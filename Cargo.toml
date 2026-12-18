@@ -1,5 +1,6 @@
 [workspace]
 members = [
+    "crates/agents",
     "crates/app",
     "crates/diff-model",
     "crates/diff-ui",
