@@ -1257,7 +1257,7 @@ impl Diffbrew {
                             .gap_2()
                             .p_4()
                             .text_center()
-                            .child(icon("turtle", 22., colors.muted))
+                            .child(icon("brewer", 22., colors.muted))
                             .child(
                                 div()
                                     .text_size(crate::appearance::ui_text(12.))
@@ -1413,9 +1413,9 @@ impl Diffbrew {
                     .flex()
                     .items_center()
                     .gap_2()
-                    // A project carries the turtle mark; only a group keeps the
+                    // A project carries the brewer mark; only a group keeps the
                     // folder, so the two never look alike.
-                    .child(icon("turtle", 15., colors.sidebar_row(active).1))
+                    .child(icon("brewer", 15., colors.sidebar_row(active).1))
                     .child(div().min_w_0().truncate().child(name.clone()))
                     .children(detail.as_ref().map(|detail| {
                         div()
