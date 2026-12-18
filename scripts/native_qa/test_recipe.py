@@ -66,7 +66,7 @@ class RecipeTest(unittest.TestCase):
         self.assertEqual(self.git(repo, "cat-file", "-t", "v1"), "tag")
         self.assertEqual(self.git(repo, "cat-file", "-t", "light"), "commit")
         self.assertEqual(set(self.git(repo, "log", "--all", "--format=%an <%ae>").splitlines()),
-                         {"diffbrew QA <qa@example.invalid>"})
+                         {"GitTurtle QA <qa@example.invalid>"})
         # The clock dates every operation; an explicit date keeps its offset.
         self.assertEqual(self.git(repo, "log", "-1", "--format=%ad", "--date=iso-strict", manifest["commits"][0]),
                          "2026-09-01T09:00:00Z")

@@ -17,7 +17,8 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-QA_NAME = "diffbrew QA"
+# Kept from upstream: evidence fixtures pin commit IDs built with this author.
+QA_NAME = "GitTurtle QA"
 QA_EMAIL = "qa@example.invalid"
 GITCONFIG = f"[user]\n\tname = {QA_NAME}\n\temail = {QA_EMAIL}\n"
 EVIDENCE_ROOT = Path("/tmp/diffbrew-evidence")

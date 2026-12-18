@@ -25,7 +25,7 @@ QA = Path(__file__).resolve().parent / "qa.py"
 # Each test's global Git configuration, as scripts/operator/test_land.py gives its own: automatic maintenance stays
 # off, so no detached Git child is still writing a temporary repository when the test removes it. A file, unlike
 # GIT_CONFIG_COUNT, also reaches the receive-pack of a local push.
-GIT_CONFIG = ("[user]\n\tname = diffbrew QA\n\temail = qa@example.invalid\n[maintenance]\n\tauto = false\n"
+GIT_CONFIG = ("[user]\n\tname = GitTurtle QA\n\temail = qa@example.invalid\n[maintenance]\n\tauto = false\n"
               "[gc]\n\tauto = 0\n\tautoDetach = false\n")
 # The delete-then-push route's fixture: `scoped` is already in main, so a safe delete accepts it, and main is one
 # commit ahead of origin/main, which it tracks, so a Push really writes.

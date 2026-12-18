@@ -52,7 +52,7 @@ class RunEnvironmentTest(unittest.TestCase):
         store = stores.store_text("porcelain")
         dirs = self.prepare(store)
         self.assertEqual((dirs.paths["HOME"] / ".gitconfig").read_text(),
-                         "[user]\n\tname = diffbrew QA\n\temail = qa@example.invalid\n")
+                         "[user]\n\tname = GitTurtle QA\n\temail = qa@example.invalid\n")
         self.assertEqual(dirs.preferences.read_bytes(), store)
         self.assertEqual(dirs.preferences, self.run_dir / "config" / "diffbrew" / "preferences.json")
         self.assertTrue((self.run_dir / "RUN-STARTED").is_file())
