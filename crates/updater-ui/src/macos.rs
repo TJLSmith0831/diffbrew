@@ -20,14 +20,14 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 use block2::{Block, RcBlock};
-use futures::channel::mpsc;
-use gitturtle_prefs::updater_state::UpdateConsent;
-use gitturtle_ui::operations::global_shutdown_gate;
-use gitturtle_updater::{
+use diffbrew_prefs::updater_state::UpdateConsent;
+use diffbrew_ui::operations::global_shutdown_gate;
+use diffbrew_updater::{
     APPLICATION_ID, DEFAULT_CHECK_INTERVAL_SECS, InstalledIdentity, MACOS_FEED_URL,
     MIN_CHECK_INTERVAL_SECS, MacosCandidate, PAYLOAD_TIMEOUT_SECS, SemVer, parse_build_number_str,
     validate_macos_appcast_url, validate_macos_update_candidate, validate_sparkle_public_ed_key,
 };
+use futures::channel::mpsc;
 use objc2::rc::{Allocated, Retained};
 use objc2::runtime::{AnyClass, AnyObject, Bool, NSObject, NSObjectProtocol};
 use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send};
@@ -38,7 +38,7 @@ use objc2_foundation::{
 
 use crate::TerminateDecision;
 
-const UPDATER_ERROR_DOMAIN: &str = "com.gitturtle.GitTurtle.updater";
+const UPDATER_ERROR_DOMAIN: &str = "com.diffbrew.diffbrew.updater";
 const SPARKLE_ERROR_DOMAIN: &str = "SUSparkleErrorDomain";
 
 /// `SPUUpdateCheckUpdates` in Sparkle 2.10.1 `SPUUpdateCheck.h`.
@@ -70,7 +70,7 @@ static TERMINATE_DRAIN_IN_FLIGHT: AtomicBool = AtomicBool::new(false);
 /// Why `Sparkle.framework` could not be initialized for the current process.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum UnavailableReason {
-    /// Running outside a valid packaged `com.gitturtle.GitTurtle` `.app` bundle
+    /// Running outside a valid packaged `com.diffbrew.diffbrew` `.app` bundle
     /// (for example `cargo run`, `cargo test`, or a bundle missing Sparkle keys
     /// or `Contents/Frameworks/Sparkle.framework`).
     DevBuild,
@@ -89,7 +89,7 @@ pub(super) struct SparkleSettings {
     pub(super) last_checked_unix: Option<i64>,
 }
 
-/// Non-reentrant events emitted by `GitTurtleSparkleDelegate` and the AppKit
+/// Non-reentrant events emitted by `DiffbrewSparkleDelegate` and the AppKit
 /// `applicationShouldTerminate:` hook onto the app-lifetime GPUI task.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum SparkleEvent {
@@ -125,7 +125,7 @@ struct DelegateIvars {
     postponed_active: AtomicBool,
     relaunching: AtomicBool,
     /// Main-thread-only retained copy of Sparkle's postponed `installHandler`
-    /// block (`void (^)(void)`). Because `GitTurtleSparkleDelegate` is
+    /// block (`void (^)(void)`). Because `DiffbrewSparkleDelegate` is
     /// `MainThreadOnly`, no `unsafe impl Send` is needed for the block.
     pending_install_block: RefCell<Option<RcBlock<dyn Fn()>>>,
     /// Snapshot of top-level `SUAppcastItem` entries from the most recent
@@ -159,16 +159,16 @@ impl DelegateIvars {
 define_class!(
     // SAFETY: `NSObject` has no subclassing requirements; `SPUUpdaterDelegate`
     // is annotated `NS_SWIFT_UI_ACTOR` (main-thread-only) in Sparkle 2.10.1,
-    // matching `MainThreadOnly`; `GitTurtleSparkleDelegate` does not implement
+    // matching `MainThreadOnly`; `DiffbrewSparkleDelegate` does not implement
     // `Drop`, and `define_class!` drops `DelegateIvars` during `dealloc`.
     #[unsafe(super(NSObject))]
     #[thread_kind = MainThreadOnly]
     #[ivars = DelegateIvars]
-    struct GitTurtleSparkleDelegate;
+    struct DiffbrewSparkleDelegate;
 
-    unsafe impl NSObjectProtocol for GitTurtleSparkleDelegate {}
+    unsafe impl NSObjectProtocol for DiffbrewSparkleDelegate {}
 
-    impl GitTurtleSparkleDelegate {
+    impl DiffbrewSparkleDelegate {
         #[unsafe(method(updater:mayPerformUpdateCheck:error:))]
         fn may_perform_update_check(
             &self,
@@ -182,7 +182,7 @@ define_class!(
                     write_out_error(
                         error,
                         ERR_CODE_DRAINING,
-                        "GitTurtle is finishing active work before restarting to update.",
+                        "diffbrew is finishing active work before restarting to update.",
                     );
                     return Bool::NO;
                 }
@@ -556,17 +556,17 @@ define_class!(
     }
 );
 
-impl GitTurtleSparkleDelegate {
+impl DiffbrewSparkleDelegate {
     fn new(mtm: MainThreadMarker, ivars: DelegateIvars) -> Retained<Self> {
         let this = Self::alloc(mtm).set_ivars(ivars);
         // SAFETY: `-[NSObject init]` is `NSObject`'s designated initializer on a
-        // freshly allocated `GitTurtleSparkleDelegate` with initialized ivars.
+        // freshly allocated `DiffbrewSparkleDelegate` with initialized ivars.
         unsafe { msg_send![super(this), init] }
     }
 }
 
 /// Owns the dynamically loaded `SPUStandardUpdaterController` and strongly
-/// retains its weakly referenced `GitTurtleSparkleDelegate`.
+/// retains its weakly referenced `DiffbrewSparkleDelegate`.
 ///
 /// Field declaration order ensures `updater` and `controller` are released
 /// before `delegate`.
@@ -574,7 +574,7 @@ pub(super) struct SparkleBridge {
     _mtm: MainThreadMarker,
     updater: Retained<AnyObject>,
     controller: Retained<AnyObject>,
-    delegate: Retained<GitTurtleSparkleDelegate>,
+    delegate: Retained<DiffbrewSparkleDelegate>,
     store_corrupt: Arc<AtomicBool>,
     started: bool,
 }
@@ -606,7 +606,7 @@ impl SparkleBridge {
         };
         // SAFETY: `framework_bundle` refers to the validated, non-symlinked
         // `Contents/Frameworks/Sparkle.framework` inside the running
-        // `com.gitturtle.GitTurtle` `.app` bundle (subject to macOS Hardened Runtime
+        // `com.diffbrew.diffbrew` `.app` bundle (subject to macOS Hardened Runtime
         // Library Validation), and `loadAndReturnError` is invoked on the main thread.
         if unsafe { framework_bundle.loadAndReturnError() }.is_err() {
             return Err(UnavailableReason::LoadFailed);
@@ -616,8 +616,8 @@ impl SparkleBridge {
             return Err(UnavailableReason::LoadFailed);
         };
 
-        let user_agent = format!("GitTurtle/{}", crate::host_app_version());
-        let delegate = GitTurtleSparkleDelegate::new(
+        let user_agent = format!("diffbrew/{}", crate::host_app_version());
+        let delegate = DiffbrewSparkleDelegate::new(
             mtm,
             DelegateIvars {
                 installed,
@@ -745,7 +745,7 @@ impl SparkleBridge {
         struct QueuedCheck {
             updater: Retained<AnyObject>,
             controller: Retained<AnyObject>,
-            _delegate: Retained<GitTurtleSparkleDelegate>,
+            _delegate: Retained<DiffbrewSparkleDelegate>,
         }
 
         let target = QueuedCheck {
@@ -790,7 +790,7 @@ impl SparkleBridge {
         });
         // SAFETY: `NSOperationQueue::mainQueue()` runs `block` asynchronously on
         // the AppKit main run loop (matching `MainThreadOnly`) after the current
-        // GPUI turn finishes and releases `App` / `GitTurtle` borrows.
+        // GPUI turn finishes and releases `App` / `diffbrew` borrows.
         unsafe {
             NSOperationQueue::mainQueue().addOperationWithBlock(&block);
         }

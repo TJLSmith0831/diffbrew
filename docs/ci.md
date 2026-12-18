@@ -69,8 +69,8 @@ For pull requests:
 - CI helpers, `scripts/dev/` helpers, non-Markdown development-controller files
   under `docs/development/` (such as `tasks.json`), agent guides,
   `.github/workflows/release.yml`, and post-release packaging metadata
-  (`packaging/homebrew/gitturtle.rb`, `packaging/aur/gitturtle-bin/PKGBUILD`,
-  `packaging/aur/gitturtle-bin/.SRCINFO`) route to the macOS and Ubuntu
+  (`packaging/homebrew/diffbrew.rb`, `packaging/aur/diffbrew-bin/PKGBUILD`,
+  `packaging/aur/diffbrew-bin/.SRCINFO`) route to the macOS and Ubuntu
   development-tooling matrix (Linux skips `ci-tests` because the parallel
   `CI unit tests` job already runs it). Post-release doc-sync scripts
   (`scripts/release/sync-release-docs.py`,
@@ -414,7 +414,7 @@ and each platform's archived test shards start as soon as its single build job c
   workflow jobs (preserving the exact rendered job names required by
   `scripts/release/github.py`) so Linux downstream work never waits on macOS.
   Each restores the **release** cache
-  and builds `gitturtle` with `--release --locked --timings` and an explicit platform
+  and builds `diffbrew` with `--release --locked --timings` and an explicit platform
   target. Each job packages that executable without rebuilding it. Linux checks
   archive extraction, isolated installation, installed bytes, notices, desktop
   entry, dynamic libraries and the expected no-display launch failure; macOS
@@ -470,7 +470,7 @@ and each platform's archived test shards start as soon as its single build job c
   share `CARGO_PROFILE_TEST_DEBUG=0` and `CARGO_PROFILE_TEST_CODEGEN_UNITS=64`,
   paired in root `Cargo.toml` with `[profile.dev] debug = 1` (all 18 workspace
   library crates at `opt-level = 0`),
-  `[profile.dev.package.gitturtle] opt-level = 1`, and
+  `[profile.dev.package.diffbrew] opt-level = 1`, and
   `[profile.dev.package."*"] opt-level = 2, debug = false` across the 19-crate
   workspace (including the 11 extracted UI/helper/worker crates `crates/helper`,
   `crates/ui`, `crates/diff-ui`, `crates/github-ui`, `crates/history-ui`,
@@ -482,7 +482,7 @@ and each platform's archived test shards start as soon as its single build job c
   locations come from Rust `#[track_caller]` location tables rather than DWARF,
   macOS defaults to `split-debuginfo = "unpacked"` (whose `.rcgu.o` DWARF files
   are not included in nextest archives anyway, saving ~598 MiB of macOS DWARF I/O)
-  while keeping the `gitturtle` unit-test binary's `__TEXT.__eh_frame` under macOS `ld`'s
+  while keeping the `diffbrew` unit-test binary's `__TEXT.__eh_frame` under macOS `ld`'s
   16 MiB threshold, Linux archives stay compact, and Clippy keeps the exact same
   debug cache key as `rust-build-*`.
 - Exact Rust cache hits (`CI_RUST_CACHE_HIT=true` exported by
@@ -587,9 +587,9 @@ without an unambiguous crate-level `#![cfg(...)]` requiring
 `target_os = "linux"` is automatically included on macOS. Because `crates/app`
 is a binary-only crate (`[[bin]]` only, no vestigial `[lib]`), skipping the
 five Linux-only seccomp integration tests on macOS avoids compiling the
-non-test `gitturtle` binary on macOS while `cargo test --locked --workspace --doc --timings`
+non-test `diffbrew` binary on macOS while `cargo test --locked --workspace --doc --timings`
 runs across all 18 library crates with zero extra compilation units (and
-Linux still compiles the non-test `gitturtle` binary for `CARGO_BIN_EXE_gitturtle`
+Linux still compiles the non-test `diffbrew` binary for `CARGO_BIN_EXE_diffbrew`
 and `libdav1d_elf.py`). Each of the four downstream test shards then runs
 `cargo-nextest nextest run --archive-file ... --workspace-remap "$GITHUB_WORKSPACE" -P ci --no-fail-fast --partition "hash:$SHARD/4"`
 without recompiling. Passing `--lib --bins` plus the selected integration tests
@@ -656,7 +656,7 @@ digests matched the release's published `.sha256` assets and GitHub's recorded
 asset digests, and the installer itself fetched the Linux archive, matched its
 digest and resolved `cargo-nextest 0.9.152 (26ebeda79 2026-11-13)`. The parsers
 were checked on real output, not on release notes: that executable ran
-`gitturtle-preview` with the `ci` profile, whole and as `--partition slice:1/2`,
+`diffbrew-preview` with the `ci` profile, whole and as `--partition slice:1/2`,
 on a Linux arm64 host under x86_64 emulation, and its `Starting`, `PASS`, `SKIP`
 and `Summary` lines have the shapes of the 0.9.146 lines kept in
 `scripts/ci/tests/test_executed_tests.py`. `scripts/ci/executed_tests.py` read
@@ -675,7 +675,7 @@ after all three attempts: three inside GitHub's incident of November 9, 2026
 The fault behind the retry was a network request in every test job.
 
 **Rule.** `install-nextest --archive-cache` first looks for the pinned archive in
-`$CARGO_HOME/registry/gitturtle-tool-archives`, which the Rust dependency cache
+`$CARGO_HOME/registry/diffbrew-tool-archives`, which the Rust dependency cache
 restores and saves with Cargo's registry. On a hit it makes no request. On a miss
 it makes one anonymous request and stores the archive there once its digest
 matched, under a temporary name and by rename. The line the step prints ends in
@@ -774,8 +774,8 @@ python3 scripts/ci/executed_tests.py compare --before unsharded-job.log --after 
 [`executed_tests.py`](../scripts/ci/executed_tests.py) reads libtest `Running` and
 `Doc-tests` headers with their `test … ok|ignored|FAILED` lines, and the result
 lines of a nextest run. It keys each test by target kind and Cargo crate name
-(`lib:gitturtle_core history::…`, `bin:gitturtle …`, `test:worktrees_reflog …`,
-`doc:gitturtle_core …`).
+(`lib:diffbrew_core history::…`, `bin:diffbrew …`, `test:worktrees_reflog …`,
+`doc:diffbrew_core …`).
 
 It compares counts, not only names, because a name in a hosted log need not be
 one test. The wrapper's
@@ -813,7 +813,7 @@ figure. Printing cannot remove a real result line, so that takes a test name the
 pattern cannot read or a write into nextest's own stream; the comparison is evidence
 about a run that is not trying to deceive it. A count of more than nine digits is
 refused as unreadable. These are cargo-nextest 0.9.146's shapes,
-taken from three runs of `gitturtle-preview` (unsharded, `slice:1/2` and
+taken from three runs of `diffbrew-preview` (unsharded, `slice:1/2` and
 `slice:2/2`) and the retained hosted logs; 0.9.152 printed the same shapes in
 two such runs (unsharded and `slice:1/2`). A Summary line in another shape is
 refused rather than guessed, and so is a log whose `PASS` and `FAIL` lines are not
@@ -901,8 +901,8 @@ and Arch likewise run 4 shards each on 4-core Linux runners.
   as the platform's sole debug cache writer (on `main` only). On Linux, the bundle
   also includes `gzip -1` of `$(rustup which cargo)` (~13 MiB) so
   `crates/preview`'s offline `cargo metadata --no-deps --offline` test runs on
-  test shards without `rustup` or `rustc`; tests that spawn `gitturtle` read
-  `std::env::var_os("CARGO_BIN_EXE_gitturtle")` before falling back to `env!`.
+  test shards without `rustup` or `rustc`; tests that spawn `diffbrew` read
+  `std::env::var_os("CARGO_BIN_EXE_diffbrew")` before falling back to `env!`.
 - `rust-test-{macos,ubuntu,arch}` skips `rustup`, Cargo cache restore, and Rust
   compilation completely. Each shard checks out with sparse checkout (excluding
   `docs/evidence/`, `docs/benchmarks/`, `docs/screenshots/`, `website/`),
@@ -1857,7 +1857,7 @@ hosted runner either.
 
 The `sign` job in [`release.yml`](../.github/workflows/release.yml) runs on
 `macos-26` (timeout `105` minutes to accommodate two sequential `notarytool`
-submissions for `GitTurtle.app` and the `ULFO` `.dmg`). **Before** any signing
+submissions for `diffbrew.app` and the `ULFO` `.dmg`). **Before** any signing
 or notarization secret is exposed to a step environment, it creates an isolated
 virtual environment under `$RUNNER_TEMP/dmgbuild-venv` (after asserting Python
 `>= 3.11`) and installs two pure-Python MIT wheels (`36 kB` total, zero C
@@ -1884,23 +1884,23 @@ directly, so the wrapper `dmgbuild` wheel itself is intentionally omitted.
   [`scripts/release/macos_bundle.py`](../scripts/release/macos_bundle.py)
   `fetch-sparkle` (and `build-macos` in [`release.yml`](../.github/workflows/release.yml)
   fetches and verifies the same pinned archive with `curl` + `shasum -a 256`) and
-  exports `GITTURTLE_SPARKLE_ARCHIVE` before packaging.
+  exports `DIFFBREW_SPARKLE_ARCHIVE` before packaging.
   No Sparkle or Linux update-signing secrets are exposed to PRs or `quality.yml`.
 - **Optional update-signing jobs in `release.yml`** (`sign_updates: true`, with
   `release_summary` hashed into `approval_sha256`) run in three separate
-  protected environments isolated from `gitturtle-macos-signing`:
-  - `sign-sparkle` (`environment: gitturtle-sparkle-signing`, `macos-26`, strictly
+  protected environments isolated from `diffbrew-macos-signing`:
+  - `sign-sparkle` (`environment: diffbrew-sparkle-signing`, `macos-26`, strictly
     after `sign` appends `build-info.json`): extracts `bin/sign_update` and
     `bin/BinaryDelta` from the pinned `Sparkle-2.10.1.tar.xz` archive, generates
     and verifies `.delta` patches before secret exposure, signs the final
     post-staple `.zip`, deltas, CSP-hardened HTML notes, and `appcast.xml`, and
     self-verifies without secrets in `workflow.py finish-sparkle-signing`.
-  - `sign-linux-updates` (`environment: gitturtle-linux-signing`, `ubuntu-24.04`):
+  - `sign-linux-updates` (`environment: diffbrew-linux-signing`, `ubuntu-24.04`):
     downloads and SHA-256-verifies `minisign-2.0.1-linux.tar.gz` (`366,010` B,
     `sha256:a6e6f0eb5affcd13b730fcd04acc0537c9260ef03eee0b510af2c35255c4273d`),
     signs `linux.json` and both `.tar.gz` archives with `-S -H` (prehashed `ED`),
     and self-verifies without secrets in `workflow.py finish-linux-signing`.
-  - `sign-apt` (`environment: gitturtle-apt-signing`, `ubuntu-24.04`): signs
+  - `sign-apt` (`environment: diffbrew-apt-signing`, `ubuntu-24.04`): signs
     static Debian/Ubuntu APT repository metadata (`InRelease`, `Packages*`,
     `by-hash/{SHA256,SHA512}/*`, `_redirects.apt`) using an isolated OpenPGP
     signing subkey and self-verifies without secrets in
@@ -2103,7 +2103,7 @@ The raw manifest/lock digest is part of the compatibility prefix; unlike upstrea
 broader fallback, this deliberately does not restore an older dependency graph.
 Compiler/flags/platform/source mismatches cannot fall back to an incompatible
 prefix. The full upstream key remains in the Actions cache log; local diagnostics
-retain its setup prefix. Changing the versioned `gitturtle-rust-v2` prefix is a
+retain its setup prefix. Changing the versioned `diffbrew-rust-v2` prefix is a
 reviewable way to isolate a cold experiment without deleting another job's cache.
 Any edit to the setup action already changes the key because its files are hashed;
 the prefix moved from `v1` to `v2` with vendored reuse so the two generations are
@@ -2503,7 +2503,7 @@ and a changed one refuses the save.
   creates no directory, rewinds no timestamp, exports nothing and prints
   nothing. `prepare` calls it, exports the key, and keeps the parts, the native
   part's keyed lines and a digest of each flag's value in
-  `gitturtle-cache-identity.json` under the runner's temporary directory. The
+  `diffbrew-cache-identity.json` under the runner's temporary directory. The
   finish phase's `Compare cache identity with setup` step calls it again, as
   the build account, with the profile, container and account that setup had.
 - *The verdict.* The recomputed key is compared with the `CI_RUST_CACHE_KEY`
@@ -2976,7 +2976,7 @@ in the older combined mode. A vendored-reuse fixture builds an excluded `vendor/
 path package and a `crates/` member, shows that checkout times alone recompile the
 kept vendored package, that after rewinding it stays `Fresh` while the cleaned
 member recompiles, and that a vendored content change produces a new key. Run the optional Cargo fixtures explicitly with
-`GITTURTLE_CACHE_CARGO_QA=1 python3 -B -m unittest discover -s scripts/ci/tests -p 'test_rust_cache*.py'`;
+`DIFFBREW_CACHE_CARGO_QA=1 python3 -B -m unittest discover -s scripts/ci/tests -p 'test_rust_cache*.py'`;
 ordinary development-tooling jobs do not install a Rust toolchain just for these
 fixtures. These checks establish source behavior, not a hosted cache hit, pinned
 action archive execution or speed improvement. C1 still requires a reviewed main revision to seed trusted
@@ -2992,7 +2992,7 @@ Hosted Quality run
 on PR #292 exercised the Phase 6 modularized workspace (`crates/helper`,
 `crates/ui`, `crates/diff-ui`), split `crates/app` test CGUs (`views_tests/`,
 `github_view_tests/`, `motion_tests/`), `CARGO_PROFILE_TEST_CODEGEN_UNITS=128`,
-`[profile.dev.package.gitturtle] opt-level = 1`, `arch-pkgs.tar` wrapping, and
+`[profile.dev.package.diffbrew] opt-level = 1`, `arch-pkgs.tar` wrapping, and
 `metrics.py` `Peak RSS MiB` collection cold against a newly restructured dependency
 key, passing 100% across all platforms:
 
@@ -3045,7 +3045,7 @@ modularization (extracting `crates/github-ui`, `crates/history-ui`,
 `crates/settings-ui`, `crates/updater-ui`, and `crates/worker` — reducing
 `crates/app` LOC by `43.3%` — plus five additional split test CGU directories),
 dev/test profile tuning (`18` workspace library crates at `-O0`, modularized
-`gitturtle` at `-O1`, `CARGO_PROFILE_TEST_CODEGEN_UNITS=64`), macOS release
+`diffbrew` at `-O1`, `CARGO_PROFILE_TEST_CODEGEN_UNITS=64`), macOS release
 `-Wl,-exported_symbol,_main` + `-Wl,-dead_strip`, and the unified **CI Health
 Dashboard** emitted to `$GITHUB_STEP_SUMMARY` by `Quality gate`
 (`scripts/ci/changes.py gate` consuming scalar outputs from
@@ -3064,12 +3064,12 @@ advisories` green in `27s`): run
 - **Linux build times & Peak RSS (cold key vs. `main`):**
   - `Rust build · ubuntu-24.04`: `11m37s` job (`652.0s` wall / `643.0s` compile,
     `6.19 GiB` Peak RSS) in run `49180390454` and `813.1s` wall (`5.77 GiB` RSS,
-    `gitturtle` units `203.1s` vs `352.0s`) in run `49176305023`, down from
+    `diffbrew` units `203.1s` vs `352.0s`) in run `49176305023`, down from
     `16m34s` job (`898.2s` wall, `8.24 GiB` RSS) on `main` (`-25%` to `-30%`
     Peak RSS, zero doctest recompiles, `4,109/4,109` tests passed across 4 shards).
   - `Rust build · archlinux`: `13m59s` job (`777.4s` wall / `771.0s` compile,
     `6.04 GiB` Peak RSS) in run `49180390454` and `801.7s` wall (`5.72 GiB` RSS,
-    `gitturtle` units `183.1s` vs `363.2s`) in run `49176305023`, down from
+    `diffbrew` units `183.1s` vs `363.2s`) in run `49176305023`, down from
     `17m24s` job (`958.6s` wall, `8.24 GiB` RSS) on `main` (`-27%` to `-31%`
     Peak RSS, zero doctest recompiles, `4,109/4,109` tests passed across 4 shards).
 - **macOS build, `__eh_frame`, & 5-slot proof (cold key):**
@@ -3089,7 +3089,7 @@ advisories` green in `27s`): run
   - `Rust release`: `ubuntu-24.04` `9m10s` (vs `10m17s` `main`), `ubuntu-24.04-arm`
     `8m29s` (vs `10m03s` `main`), `macos-26` `11m32s` (`614.0s` wall, `3.19 GiB`
     RSS in `49180390454`; `457.2s` / `3.27 GiB` in `49176305023`). Local Apple
-    Silicon `--release -p gitturtle` binary measured **`76.89 MiB`**
+    Silicon `--release -p diffbrew` binary measured **`76.89 MiB`**
     (`80,620,448` B, `-6.98 MiB` under the `83.87 MiB` ceiling) with
     `-Wl,-exported_symbol,_main` and `-Wl,-dead_strip`.
 - **Release-CD readiness audit (`release.yml`, `quality.yml`, `advisories.yml`, `website.yml`):**

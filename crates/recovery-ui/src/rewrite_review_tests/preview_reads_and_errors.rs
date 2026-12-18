@@ -186,7 +186,7 @@ async fn a_failed_changed_file_read_is_said_in_the_file_box(cx: &mut gpui_kit::T
             let accent: gpui::Hsla = cx.read(|cx| rgb(palette(cx).accent).into());
             let edge = bounds(cx, "series-files");
             assert!(
-                gitturtle_ui::focus_ring::painted_outlines(cx, accent)
+                diffbrew_ui::focus_ring::painted_outlines(cx, accent)
                     .iter()
                     .any(|ring| ring.bounds == edge),
                 "{at}: the box rings its own edge at {edge:?}"
@@ -454,7 +454,7 @@ async fn the_preview_keeps_its_box_between_images_and_text(cx: &mut gpui_kit::Te
         // Past the text preview's line limit, which a notice says.
         std::fs::write(
             repo.path().join("long.txt"),
-            format!("{round}\n").repeat(gitturtle_core::MAX_DIFF_LINES + 1),
+            format!("{round}\n").repeat(diffbrew_core::MAX_DIFF_LINES + 1),
         )
         .unwrap();
         git(repo.path(), &["add", "."]);

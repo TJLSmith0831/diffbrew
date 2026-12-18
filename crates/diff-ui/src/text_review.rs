@@ -1,8 +1,8 @@
 //! Bounded, presentation-only UI constants, captions, and options-bar
 //! helpers for text review.
 
-pub use gitturtle_diff_model::text_review::{CONTEXT_STEPS, Options, next_change};
-use gitturtle_ui::{
+pub use diffbrew_diff_model::text_review::{CONTEXT_STEPS, Options, next_change};
+use diffbrew_ui::{
     LineKey, TextWidth, appearance, cached_text_width, cached_width, counted, line_widths, refusing,
 };
 use gpui_kit::{

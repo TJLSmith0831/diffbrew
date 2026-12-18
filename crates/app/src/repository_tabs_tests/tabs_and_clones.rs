@@ -452,7 +452,7 @@ async fn a_cold_switch_never_takes_a_swapped_git_entry(cx: &mut TestAppContext) 
     let root = app.read_with(cx, |app, _| app.path.clone().expect("a repository"));
     let other = crate::views::tests::fixture_repository(fixture.path().join("other"));
     let third = crate::views::tests::fixture_repository(fixture.path().join("third"));
-    let third_git = gitturtle_core::GitRepository::open(third.path())
+    let third_git = diffbrew_core::GitRepository::open(third.path())
         .unwrap()
         .git_dir()
         .to_owned();
@@ -542,14 +542,14 @@ async fn a_refused_watch_warns_only_while_the_repository_is_still_there(cx: &mut
     let (fixture, app, cx) = crate::views::tests::history_window(cx).await;
     let root = app.read_with(cx, |app, _| app.path.clone().expect("a repository"));
     let third = crate::views::tests::fixture_repository(fixture.path().join("third"));
-    let third_git = gitturtle_core::GitRepository::open(third.path())
+    let third_git = diffbrew_core::GitRepository::open(third.path())
         .unwrap()
         .git_dir()
         .to_owned();
     app.read_with(cx, |app, _| app.operations.drain());
     crate::views::tests::settle(&app, cx).await;
     crate::views::tests::hold_quiet_reads_for_test(&app, cx);
-    let refuse_watch = |app: &Entity<GitTurtle>, cx: &mut VisualTestContext| {
+    let refuse_watch = |app: &Entity<Diffbrew>, cx: &mut VisualTestContext| {
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
                 app.watch_through(crate::local_refresh::Backend::Unavailable, window, cx)
@@ -787,7 +787,7 @@ async fn an_opened_link_to_a_repository_folder_refreshes_and_restores(cx: &mut T
     let link = base.join("link-to-repository");
     std::os::unix::fs::symlink(&root, &link).unwrap();
     let destination = isolated_session("opened-through-a-link.json");
-    let opened = |app: &Entity<GitTurtle>, cx: &mut VisualTestContext, after: &str| {
+    let opened = |app: &Entity<Diffbrew>, cx: &mut VisualTestContext, after: &str| {
         assert_eq!(
             first_tab(app, cx),
             (
@@ -881,7 +881,7 @@ fn right_click_menu_holds_focus(cx: &mut VisualTestContext) -> bool {
 /// commit's menu is drawn, whether a right-click menu holds focus, the
 /// shown tab and what holds focus.
 async fn after_tab_change(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
 ) -> (bool, bool, Option<usize>, Option<FocusHandle>) {
     settle_tab_test(app, cx).await;
@@ -911,7 +911,7 @@ fn bind_app_keys(cx: &mut VisualTestContext) {
 /// first commit selected by a click, which focuses the list.
 async fn clones_in_two_tabs(
     cx: &mut TestAppContext,
-) -> (tempfile::TempDir, Entity<GitTurtle>, &mut VisualTestContext) {
+) -> (tempfile::TempDir, Entity<Diffbrew>, &mut VisualTestContext) {
     let (fixture, app, cx) = crate::views::tests::history_window(cx).await;
     bind_app_keys(cx);
     let twin = clone_of_history(&fixture, "twin");
@@ -943,7 +943,7 @@ fn announced_since_forget() -> Vec<String> {
 /// The name assistive technology reads for what holds focus, History's
 /// list or the navigator, as the last frame drawn wrote it; `None` where
 /// neither holds it.
-fn focused_name(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) -> Option<String> {
+fn focused_name(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) -> Option<String> {
     let (list, navigator) = app.read_with(cx, |app, _| (app.focus.clone(), app.nav_focus.clone()));
     let id = cx.update(|window, _| {
         if list.is_focused(window) {
@@ -1100,7 +1100,7 @@ async fn the_branch_picker_s_menu_closes_as_a_new_tab_opens(cx: &mut TestAppCont
 /// Opens History's commit menu from the keyboard, Shift+F10 on the
 /// list's selected row, and draws it; returns whether it is open, drawn
 /// and holding focus.
-fn open_commit_menu_by_key(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) -> bool {
+fn open_commit_menu_by_key(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) -> bool {
     cx.simulate_keystrokes("shift-f10");
     crate::views::tests::draw(cx);
     crate::views::tests::draw(cx);
@@ -1292,7 +1292,7 @@ async fn cold_tab_restores_rendered_history_offset_without_revealing_manual_sele
     let destination = isolated_session("isolated-session.json");
     crate::views::tests::init_app(cx);
     cx.update(|cx| {
-        cx.bind_keys([KeyBinding::new("end", LastRow, Some("GitTurtleList"))]);
+        cx.bind_keys([KeyBinding::new("end", LastRow, Some("diffbrewList"))]);
     });
     let mut expected_y = None;
     let mut expected_oid = None;
@@ -1521,11 +1521,11 @@ async fn warm_tabs_restore_measured_viewports_with_their_manual_scroll_positions
     let next = second.path().to_owned();
     let destination = isolated_session("isolated-session.json");
     crate::views::tests::init_app(cx);
-    let captured: Rc<RefCell<Option<Entity<GitTurtle>>>> = Default::default();
+    let captured: Rc<RefCell<Option<Entity<Diffbrew>>>> = Default::default();
     let observed = captured.clone();
     let (_, window_cx) = cx.add_window_view(move |window, cx| {
         let app = cx.new(|cx| {
-            let mut app = GitTurtle::new(
+            let mut app = Diffbrew::new(
                 Some(initial),
                 Preferences::default(),
                 Session::default(),
@@ -1613,11 +1613,11 @@ async fn compare_patch_decorations_count_toward_the_retained_tabs_bound(cx: &mut
     let next = second.path().to_owned();
     let destination = isolated_session("isolated-session.json");
     crate::views::tests::init_app(cx);
-    let captured: Rc<RefCell<Option<Entity<GitTurtle>>>> = Default::default();
+    let captured: Rc<RefCell<Option<Entity<Diffbrew>>>> = Default::default();
     let observed = captured.clone();
     let (_, window_cx) = cx.add_window_view(move |window, cx| {
         let app = cx.new(|cx| {
-            let mut app = GitTurtle::new(
+            let mut app = Diffbrew::new(
                 Some(initial),
                 Preferences::default(),
                 Session::default(),
@@ -1680,7 +1680,7 @@ async fn compare_patch_decorations_count_toward_the_retained_tabs_bound(cx: &mut
     });
 
     // Fill the warm tab so the undecorated patch exactly reaches the bound.
-    let at_bound = |app: &mut GitTurtle| {
+    let at_bound = |app: &mut Diffbrew| {
         app.repository_tabs.tabs[0]
             .warm
             .as_mut()
@@ -1759,13 +1759,13 @@ async fn closing_warm_tabs_keeps_open_repository_keyboard_shortcut_reachable(
     };
     crate::views::tests::init_app(cx);
     cx.update(|cx| {
-        cx.bind_keys([KeyBinding::new(open_key, OpenRepository, Some("GitTurtle"))]);
+        cx.bind_keys([KeyBinding::new(open_key, OpenRepository, Some("diffbrew"))]);
     });
-    let captured: Rc<RefCell<Option<Entity<GitTurtle>>>> = Default::default();
+    let captured: Rc<RefCell<Option<Entity<Diffbrew>>>> = Default::default();
     let observed = captured.clone();
     let (_, window_cx) = cx.add_window_view(move |window, cx| {
         let app = cx.new(|cx| {
-            let mut app = GitTurtle::new(
+            let mut app = Diffbrew::new(
                 Some(initial),
                 Preferences::default(),
                 Session::default(),
@@ -1916,7 +1916,7 @@ async fn clone_and_create_refuse_at_tab_limit_before_touching_disk(cx: &mut Test
                 &projects::ProjectEvent::Clone {
                     source: "https://example.invalid/repo.git".into(),
                     destination: clone_dest.clone(),
-                    options: gitturtle_core::CloneOptions::default(),
+                    options: diffbrew_core::CloneOptions::default(),
                 },
                 window,
                 cx,

@@ -1,6 +1,6 @@
 //! Single-instance Linux IPC over a private user-runtime Unix domain socket.
 //!
-//! Launching `gitturtle [path...]` (from a terminal, file manager, or Walker)
+//! Launching `diffbrew [path...]` (from a terminal, file manager, or Walker)
 //! while an instance using the same configuration directory is already running
 //! forwards the byte-safe target paths and optional `XDG_ACTIVATION_TOKEN` to
 //! the running instance so it opens new tabs and raises its window instead of
@@ -94,7 +94,7 @@ struct Endpoint {
 
 /// Returns whether single-instance IPC is explicitly disabled by environment.
 fn disabled_by_env() -> bool {
-    std::env::var_os("GITTURTLE_NO_SINGLE_INSTANCE")
+    std::env::var_os("DIFFBREW_NO_SINGLE_INSTANCE")
         .is_some_and(|v| !v.is_empty() && v != OsStr::new("0"))
 }
 
@@ -140,7 +140,7 @@ fn endpoint_for(
     let active_config = absolute(xdg_config)
         .map(Path::to_path_buf)
         .or_else(|| default_config.clone())?;
-    let active_dir = active_config.join("gitturtle");
+    let active_dir = active_config.join("diffbrew");
     let config_tag = canonical_or_raw(&active_dir).into_os_string().into_vec();
     if config_tag.is_empty() || config_tag.len() > MAX_CONFIG_TAG_BYTES {
         return None;
@@ -150,10 +150,10 @@ fn endpoint_for(
         .as_deref()
         .is_some_and(|default| default == active_config);
     let socket_name = if uses_default {
-        "gitturtle.sock".to_owned()
+        "diffbrew.sock".to_owned()
     } else {
         format!(
-            "gitturtle-{:012x}.sock",
+            "diffbrew-{:012x}.sock",
             fnv1a_64(&config_tag) & 0xffff_ffff_ffff
         )
     };
@@ -265,7 +265,7 @@ fn listen_at(endpoint: Endpoint, mut tx: mpsc::Sender<Activation>) -> Option<Lis
     let thread_rejecting = Arc::clone(&rejecting);
     let config_tag = endpoint.config_tag;
     let Ok(handle) = std::thread::Builder::new()
-        .name("gitturtle-ipc".into())
+        .name("diffbrew-ipc".into())
         .spawn(move || {
             while !thread_stop.load(Ordering::Acquire) {
                 let mut fds = [
@@ -318,7 +318,7 @@ fn bind_private_socket(socket_path: &Path) -> io::Result<(UnixListener, u64, u64
     let file_name = socket_path
         .file_name()
         .and_then(OsStr::to_str)
-        .unwrap_or("gitturtle.sock");
+        .unwrap_or("diffbrew.sock");
 
     for attempt in 0..2 {
         // Bind an exclusive temporary sibling socket inside the verified 0700
@@ -610,10 +610,7 @@ mod tests {
         let uid = rustix::process::geteuid().as_raw();
 
         let default_ep = endpoint_for(runtime.path(), None, Some(&home), uid).unwrap();
-        assert_eq!(
-            default_ep.socket_path,
-            runtime.path().join("gitturtle.sock")
-        );
+        assert_eq!(default_ep.socket_path, runtime.path().join("diffbrew.sock"));
 
         let scoped_ep = endpoint_for(runtime.path(), Some(&custom_cfg), Some(&home), uid).unwrap();
         assert_ne!(scoped_ep.socket_path, default_ep.socket_path);
@@ -624,7 +621,7 @@ mod tests {
                 .unwrap()
                 .to_str()
                 .unwrap()
-                .starts_with("gitturtle-")
+                .starts_with("diffbrew-")
         );
         assert_ne!(scoped_ep.config_tag, default_ep.config_tag);
     }
@@ -641,8 +638,8 @@ mod tests {
     fn round_trip_preserves_non_utf8_paths_activation_token_and_rejects_mismatched_config() {
         let runtime = private_runtime_dir();
         let endpoint = Endpoint {
-            socket_path: runtime.path().join("gitturtle.sock"),
-            config_tag: b"/home/u/.config/gitturtle".to_vec(),
+            socket_path: runtime.path().join("diffbrew.sock"),
+            config_tag: b"/home/u/.config/diffbrew".to_vec(),
         };
         let (tx, mut rx) = mpsc::channel(16);
         let mut guard = listen_at(endpoint.clone(), tx).expect("bind socket");
@@ -662,7 +659,7 @@ mod tests {
         // A client for a different config directory must be rejected.
         let other = Endpoint {
             socket_path: endpoint.socket_path.clone(),
-            config_tag: b"/tmp/isolated-qa/gitturtle".to_vec(),
+            config_tag: b"/tmp/isolated-qa/diffbrew".to_vec(),
         };
         assert_eq!(try_send_to(&other, &sent), HandOff::Proceed);
         assert!(rx.try_recv().is_err());
@@ -675,7 +672,7 @@ mod tests {
     fn shutdown_returns_promptly_even_when_socket_is_unlinked_externally() {
         let runtime = private_runtime_dir();
         let endpoint = Endpoint {
-            socket_path: runtime.path().join("gitturtle.sock"),
+            socket_path: runtime.path().join("diffbrew.sock"),
             config_tag: b"/cfg".to_vec(),
         };
         let (tx, _rx) = mpsc::channel(4);
@@ -687,7 +684,7 @@ mod tests {
     #[test]
     fn bind_recovers_stale_socket_never_clobbers_live_socket_and_refuses_regular_file() {
         let runtime = private_runtime_dir();
-        let stale_path = runtime.path().join("gitturtle.sock");
+        let stale_path = runtime.path().join("diffbrew.sock");
         // Create and immediately drop a socket to leave a stale socket file.
         {
             let _stale = UnixListener::bind(&stale_path).unwrap();
@@ -750,7 +747,7 @@ mod tests {
     fn rejecting_listener_refuses_handoff_without_enqueueing_and_resumes_when_cleared() {
         let runtime = private_runtime_dir();
         let endpoint = Endpoint {
-            socket_path: runtime.path().join("gitturtle.sock"),
+            socket_path: runtime.path().join("diffbrew.sock"),
             config_tag: b"/cfg".to_vec(),
         };
         let (tx, mut rx) = mpsc::channel(4);

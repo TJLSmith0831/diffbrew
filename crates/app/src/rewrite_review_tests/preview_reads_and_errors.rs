@@ -72,7 +72,7 @@ async fn the_actions_stand_still_from_open_to_settled(cx: &mut gpui_kit::TestApp
     // Where each painted frame from open to settled put the actions, and
     // where they settled; the review's read has landed.
     fn opened(
-        app: &Entity<GitTurtle>,
+        app: &Entity<Diffbrew>,
         cx: &mut gpui::VisualTestContext,
     ) -> (Entity<SeriesBrowser>, Vec<(Pixels, bool)>, Pixels) {
         size_to(app, cx, 18, 461., 490.);

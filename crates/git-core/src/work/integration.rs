@@ -281,7 +281,7 @@ impl GitRepository {
             "rebase-merge/message",
             "rebase-merge/message-squash",
             "rebase-merge/message-fixup",
-            "rebase-merge/gitturtle-message-edit",
+            "rebase-merge/diffbrew-message-edit",
             "rebase-apply/head-name",
             "rebase-apply/onto",
             "rebase-apply/orig-head",
@@ -636,7 +636,7 @@ impl GitRepository {
     pub fn execute_integration(&self, operation: &IntegrationCommand) -> Result<WriteOutcome> {
         ensure!(!self.bare, "Open a working copy to perform Git operations");
         let mut command = normal_command(self.target());
-        // GitTurtle presents the message and resolution itself. Continuing must
+        // diffbrew presents the message and resolution itself. Continuing must
         // not launch a terminal editor, but normal hooks and signing still run.
         command.env("GIT_EDITOR", "true");
         match operation {
@@ -778,7 +778,7 @@ impl GitRepository {
                     );
                     ensure!(
                         !expected.requires_message_editor,
-                        "This interactive rebase includes a message-editing step. Continue it with `git rebase --continue` in your configured Git editor so reword, squash, and edited fixup messages are preserved. GitTurtle has left the sequence, index, and working files unchanged."
+                        "This interactive rebase includes a message-editing step. Continue it with `git rebase --continue` in your configured Git editor so reword, squash, and edited fixup messages are preserved. diffbrew has left the sequence, index, and working files unchanged."
                     );
                 } else if abort {
                     // AUTO_MERGE records the paths actually produced by Git's

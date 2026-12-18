@@ -107,7 +107,7 @@ pub(crate) fn to_color_attribute(color: Color) -> Id<AnyObject> {
     unsafe { Id::retain(cg_color as *mut AnyObject).unwrap() }
 }
 
-// GitTurtle patch (GITTURTLE-PATCH.md): reject non-finite or empty/inverted
+// diffbrew patch (DIFFBREW-PATCH.md): reject non-finite or empty/inverted
 // rectangles so NaN/Inf/degenerate layout coordinates fail closed as clipped out.
 fn is_valid_rect(rect: Rect) -> bool {
     rect.x0.is_finite()
@@ -118,7 +118,7 @@ fn is_valid_rect(rect: Rect) -> bool {
         && rect.y1 > rect.y0
 }
 
-// GitTurtle patch (GITTURTLE-PATCH.md): bounding boxes of all clipping
+// diffbrew patch (DIFFBREW-PATCH.md): bounding boxes of all clipping
 // ancestors of `node`, nearest first, in root container physical coordinates.
 pub(crate) fn clips<'a>(node: &Node<'a>) -> impl Iterator<Item = Rect> + 'a {
     std::iter::successors(node.parent(), |ancestor| ancestor.parent())
@@ -126,7 +126,7 @@ pub(crate) fn clips<'a>(node: &Node<'a>) -> impl Iterator<Item = Rect> + 'a {
         .filter_map(|ancestor| ancestor.bounding_box())
 }
 
-// GitTurtle patch (GITTURTLE-PATCH.md): intersect `node`'s bounding box with
+// diffbrew patch (DIFFBREW-PATCH.md): intersect `node`'s bounding box with
 // every clipping ancestor so partially clipped VoiceOver focus boxes stay
 // inside the scroll viewport and wholly clipped-out controls return `None`
 // (`NSRect::ZERO`) instead of overlapping unrelated sibling controls.
@@ -151,7 +151,7 @@ pub(crate) fn clipped_bounds(node: &Node<'_>) -> Option<Rect> {
     Some(rect)
 }
 
-// GitTurtle patch (GITTURTLE-PATCH.md): whether any clipping ancestor of
+// diffbrew patch (DIFFBREW-PATCH.md): whether any clipping ancestor of
 // `node` excludes `point` (in root container physical coordinates).
 pub(crate) fn clipped_at(node: &Node<'_>, point: Point) -> bool {
     if !point.x.is_finite() || !point.y.is_finite() {

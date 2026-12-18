@@ -4,7 +4,7 @@ Research for task `atspi-disabled-state` in the historical `tasks.json` queue (r
 
 ## Decision and scope
 
-- **Question:** how GitTurtle's disabled Buttons can report a disabled state to AT-SPI on Linux. On every build so far, a disabled Button reports `enabled` and `sensitive` ([validation, September 30](../validation/2026-09.md#september-30-tab-leaves-a-focused-button-that-turns-disabled)). A screen-reader user cannot tell it from an enabled one.
+- **Question:** how diffbrew's disabled Buttons can report a disabled state to AT-SPI on Linux. On every build so far, a disabled Button reports `enabled` and `sensitive` ([validation, September 30](../validation/2026-09.md#september-30-tab-leaves-a-focused-button-that-turns-disabled)). A screen-reader user cannot tell it from an enabled one.
 - **Recommendation:** option (a). Vendor the published `accesskit_atspi_common` 0.19.1 with only the upstream #788 change, select it through `[patch.crates-io]`, and retire the patch when the toolkit moves to `accesskit_unix` 0.24 or later. No released GPUI stack carries the fix, and the backport is a +6/-4 change to one function. Its only new call, `is_read_only()`, already exists in the locked `accesskit_consumer` 0.38.0. Nothing else in the dependency graph changes.
 - **Re-check:** the planner's facts of 2026-09-30 in the task contract hold on 2026-10-01; the evidence below adds exact requirements and revisions.
 - **Outside this decision:** upgrading GPUI Kit or `gpui-pre`, `deny.toml`, the macOS adapter (`accesskit_macos`, VoiceOver), Windows, and Orca speech.
@@ -14,7 +14,7 @@ Research for task `atspi-disabled-state` in the historical `tasks.json` queue (r
 | Source | Checked date/version | Relevant finding | Limit |
 | --- | --- | --- | --- |
 | crates.io API, `gpui-pre-linux` versions and dependencies | 2026-10-01; 0.3.4 to 0.3.7 | 0.3.7 (2026-09-28) is the newest, and 0.3.5, 0.3.6 and 0.3.7 all require `accesskit ^0.24.0` and `accesskit_unix ^0.22` on Linux and FreeBSD. `gpui-pre` 0.3.7 requires `accesskit ^0.24.0`. | Registry metadata only; the GPUI repository's unreleased branches were not checked. |
-| crates.io API, `gpui-kit` | 2026-10-01; 0.6.0 to 0.7.0 | 0.7.0 (2026-09-28) is the newest and pins `gpui-pre =0.3.7`. 0.6.6 pins `=0.3.6`. GitTurtle pins `gpui-kit =0.6.0` on `gpui-pre` 0.3.4. | Upgrading the kit would also be a separate decision; it would not bring the fix. |
+| crates.io API, `gpui-kit` | 2026-10-01; 0.6.0 to 0.7.0 | 0.7.0 (2026-09-28) is the newest and pins `gpui-pre =0.3.7`. 0.6.6 pins `=0.3.6`. diffbrew pins `gpui-kit =0.6.0` on `gpui-pre` 0.3.4. | Upgrading the kit would also be a separate decision; it would not bring the fix. |
 | crates.io API, `accesskit_unix` and `accesskit_atspi_common` | 2026-10-01 | `accesskit_unix` 0.24.0 (2026-09-25) requires `accesskit ^0.25.1` and `accesskit_atspi_common ^0.21.0`; 0.23.0 requires `^0.20.0`. `accesskit_atspi_common` 0.21.0 requires `accesskit ^0.25.1` and `accesskit_consumer ^0.39.1`; 0.19.1 requires `accesskit ^0.24.1` and `accesskit_consumer ^0.38.0`. | Semver ranges, not a build. |
 | [AccessKit commit `6ee0558b`](https://github.com/AccessKit/accesskit/commit/6ee0558b6315b3ef1594db24ce45a030ecac7cb5) (#788) | 2026-10-01; commit dated 2026-09-01 | "fix: Expose non-disabled nodes as enabled and sensitive on Unix": +6/-4 in `adapters/atspi-common/src/node.rs`, `NodeWrapper::state`. A disabled node gets none of `Enabled`, `Sensitive` or `ReadOnly`; otherwise `ReadOnly` only when the role supports it and `is_read_only()`, else `Enabled \| Sensitive`. No test in the commit. | Upstream review of the change is theirs; its effect here is checked by the test below. |
 | GitHub compare API from `6ee0558b` | 2026-10-01 | Tag `accesskit_atspi_common-v0.21.0` is 18 commits ahead of the fix (contains it); `-v0.20.0` is 2 and `-v0.19.1` 29 commits behind (neither contains it). | Tags as published on GitHub. |
@@ -35,7 +35,7 @@ Research for task `atspi-disabled-state` in the historical `tasks.json` queue (r
 
 ## Enforcement and acceptance
 
-- **Owners:** `vendor/accesskit_atspi_common/GITTURTLE-PATCH.md` records provenance, the change, the consuming path and the removal condition. `vendor/AGENTS.md` lists it, `THIRD_PARTY_NOTICES.md` names its license and patch record, and `Cargo.toml` selects and excludes it.
+- **Owners:** `vendor/accesskit_atspi_common/DIFFBREW-PATCH.md` records provenance, the change, the consuming path and the removal condition. `vendor/AGENTS.md` lists it, `THIRD_PARTY_NOTICES.md` names its license and patch record, and `Cargo.toml` selects and excludes it.
 - **Regression:** `native_accessibility::atspi_state_tests` is a Linux-only application test, so every Linux run of the app's tests, Ubuntu CI included, runs it. It maps an AccessKit tree through the vendored adapter's `PlatformNode::state()`.
 - **Native:** an AT-SPI read of base and candidate on Linux X11 on 2026-10-01, recorded in [`docs/validation.md`](../validation/2026-10.md#october-1-disabled-buttons-report-disabled-to-at-spi). It covered disabled Buttons, not a disabled text input.
 - **Dependency:** `cargo deny --locked check` passed (advisories, bans, licenses and sources), and the independent security review passed on 2026-10-01.
@@ -45,6 +45,6 @@ Research for task `atspi-disabled-state` in the historical `tasks.json` queue (r
 
 Adopted option (a) on 2026-10-01 from base `151647a`. The vendored source is the 0.19.1 archive above plus upstream `6ee0558b` applied to `src/node.rs` only, and the three license files from `c88605b9`.
 
-`cargo test --locked -p gitturtle --bin gitturtle native_accessibility::atspi_state_tests` on Ubuntu 26.04:
+`cargo test --locked -p diffbrew --bin diffbrew native_accessibility::atspi_state_tests` on Ubuntu 26.04:
 - with the registry crate (no `[patch.crates-io]` entry), it fails at its first disabled node: "disabled Button reports Enabled", state set `Enabled | Sensitive | Showing | Visible`;
 - with the vendored backport, it passes.

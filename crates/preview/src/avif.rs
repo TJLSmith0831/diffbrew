@@ -82,7 +82,7 @@ pub(crate) fn decode(
         });
     };
     // mp4parse exposes `ispe`, `nclx` and `imir` only as raw pointers, so the
-    // properties GitTurtle uses are read here from the same bytes.
+    // properties diffbrew uses are read here from the same bytes.
     let properties = Properties::parse(bytes).ok_or(AvifUnreadable)?;
     let size = properties
         .spatial_extents(properties.primary)
@@ -527,7 +527,7 @@ fn orient(mut rgba: RgbaImage, rotation: u8, mirror: Option<u8>) -> RgbaImage {
     rgba
 }
 
-/// The item properties GitTurtle reads itself (ISO/IEC 23008-12 9.3): the
+/// The item properties diffbrew reads itself (ISO/IEC 23008-12 9.3): the
 /// primary item, the items with an `auxl` reference to it, and the property
 /// associations of those items only. Every length is checked against the
 /// input; `None` means unreadable.
@@ -541,7 +541,7 @@ struct Properties<'a> {
 }
 
 /// The most `ipma` entries read, summed over every `ipma` box. Each entry
-/// names one item, and an image GitTurtle decodes has a handful (the primary,
+/// names one item, and an image diffbrew decodes has a handful (the primary,
 /// its alpha, metadata; libheif's default limit is 1,000 items). A grid's
 /// tiles, which can number in the hundreds, never reach [`Properties::parse`]:
 /// the grid is refused first.

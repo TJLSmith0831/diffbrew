@@ -1,5 +1,5 @@
 [package]
-name = "gitturtle-github"
+name = "diffbrew-github"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -15,8 +15,8 @@ test-support = []
 
 [dependencies]
 anyhow = "1"
-gitturtle-core = { path = "../git-core" }
-gitturtle-prefs = { path = "../prefs" }
+diffbrew-core = { path = "../git-core" }
+diffbrew-prefs = { path = "../prefs" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.11"
@@ -39,4 +39,4 @@ oo7 = { version = "=0.6.0", default-features = false, features = ["async-std", "
 async-io = "=2.6.0"
 
 [dev-dependencies]
-gitturtle-prefs = { path = "../prefs", features = ["test-support"] }
+diffbrew-prefs = { path = "../prefs", features = ["test-support"] }

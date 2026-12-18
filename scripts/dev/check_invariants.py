@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fast build-free architectural fitness linter for GitTurtle invariants.
+"""Fast build-free architectural fitness linter for diffbrew invariants.
 
 Checks crate-level, Rust, CI, and tooling boundaries in <0.2 s without Cargo:
 1. All 19 workspace crates declare required safety attributes (`forbid`/`deny`
@@ -1092,7 +1092,7 @@ def _check_root_cargo_invariants(root: Path) -> list[Violation]:
                 '[profile.dev.package."*"] must keep `debug = false` to stay within the 10 GB CI cache cap',
             )
         )
-    app_dev = dev_pkgs.get("gitturtle")
+    app_dev = dev_pkgs.get("diffbrew")
     if require_dev_profiles or isinstance(app_dev, dict):
         opt = app_dev.get("opt-level") if isinstance(app_dev, dict) else None
         opt_ok = (isinstance(opt, int) and not isinstance(opt, bool) and opt >= 1) or opt in ("s", "z")
@@ -1102,7 +1102,7 @@ def _check_root_cargo_invariants(root: Path) -> list[Violation]:
                     "Cargo.toml",
                     1,
                     "cargo-profile-invariants",
-                    "[profile.dev.package.gitturtle] must keep `opt-level >= 1` so Mach-O __eh_frame stays under 16 MiB",
+                    "[profile.dev.package.diffbrew] must keep `opt-level >= 1` so Mach-O __eh_frame stays under 16 MiB",
                 )
             )
     release = profile.get("release") or {}
@@ -1432,34 +1432,34 @@ def check_repo(root: Path) -> list[Violation]:
             )
 
     cold_forbidden_higher = (
-        "gitturtle-github-ui",
-        "gitturtle-history-ui",
-        "gitturtle-preview-ui",
-        "gitturtle-projects-ui",
-        "gitturtle-recovery-ui",
-        "gitturtle-settings-ui",
-        "gitturtle-updater-ui",
-        "gitturtle-worker",
-        "gitturtle",
+        "diffbrew-github-ui",
+        "diffbrew-history-ui",
+        "diffbrew-preview-ui",
+        "diffbrew-projects-ui",
+        "diffbrew-recovery-ui",
+        "diffbrew-settings-ui",
+        "diffbrew-updater-ui",
+        "diffbrew-worker",
+        "diffbrew",
     )
-    violations.extend(_check_cargo_toml(root, "crates/git-core", ("libc", "gitturtle-preview", "gitturtle-helper", "gitturtle-theme", "gitturtle-diff-model", "gitturtle-prefs", "gitturtle-github", "gitturtle-updater", "gitturtle-ui", "gitturtle-diff-ui") + cold_forbidden_higher))
-    violations.extend(_check_cargo_toml(root, "crates/preview", ("gitturtle-core", "gitturtle-helper", "gitturtle-theme", "gitturtle-diff-model", "gitturtle-prefs", "gitturtle-github", "gitturtle-updater", "gitturtle-ui", "gitturtle-diff-ui") + cold_forbidden_higher))
-    violations.extend(_check_cargo_toml(root, "crates/theme", ("libc", "gitturtle-core", "gitturtle-preview", "gitturtle-helper", "gitturtle-diff-model", "gitturtle-prefs", "gitturtle-github", "gitturtle-updater", "gitturtle-ui", "gitturtle-diff-ui") + cold_forbidden_higher))
-    violations.extend(_check_cargo_toml(root, "crates/diff-model", ("libc", "gitturtle-theme", "gitturtle-prefs", "gitturtle-github", "gitturtle-preview", "gitturtle-helper", "gitturtle-updater", "gitturtle-ui", "gitturtle-diff-ui") + cold_forbidden_higher))
-    violations.extend(_check_cargo_toml(root, "crates/prefs", ("gitturtle-github", "gitturtle-preview", "gitturtle-helper", "gitturtle-updater", "gitturtle-ui", "gitturtle-diff-ui") + cold_forbidden_higher))
-    violations.extend(_check_cargo_toml(root, "crates/github", ("gitturtle-preview", "gitturtle-helper", "gitturtle-updater", "gitturtle-ui", "gitturtle-diff-ui") + cold_forbidden_higher))
-    violations.extend(_check_cargo_toml(root, "crates/updater", ("gitturtle-core", "gitturtle-preview", "gitturtle-helper", "gitturtle-theme", "gitturtle-diff-model", "gitturtle-prefs", "gitturtle-github", "gitturtle-ui", "gitturtle-diff-ui") + cold_forbidden_higher))
-    violations.extend(_check_cargo_toml(root, "crates/helper", ("gitturtle-core", "gitturtle-theme", "gitturtle-diff-model", "gitturtle-prefs", "gitturtle-github", "gitturtle-updater", "gitturtle-ui", "gitturtle-diff-ui") + cold_forbidden_higher))
-    violations.extend(_check_cargo_toml(root, "crates/ui", ("gitturtle-diff-ui", "gitturtle-github", "gitturtle-updater", "gitturtle-helper") + cold_forbidden_higher, forbidden_prefixes=()))
+    violations.extend(_check_cargo_toml(root, "crates/git-core", ("libc", "diffbrew-preview", "diffbrew-helper", "diffbrew-theme", "diffbrew-diff-model", "diffbrew-prefs", "diffbrew-github", "diffbrew-updater", "diffbrew-ui", "diffbrew-diff-ui") + cold_forbidden_higher))
+    violations.extend(_check_cargo_toml(root, "crates/preview", ("diffbrew-core", "diffbrew-helper", "diffbrew-theme", "diffbrew-diff-model", "diffbrew-prefs", "diffbrew-github", "diffbrew-updater", "diffbrew-ui", "diffbrew-diff-ui") + cold_forbidden_higher))
+    violations.extend(_check_cargo_toml(root, "crates/theme", ("libc", "diffbrew-core", "diffbrew-preview", "diffbrew-helper", "diffbrew-diff-model", "diffbrew-prefs", "diffbrew-github", "diffbrew-updater", "diffbrew-ui", "diffbrew-diff-ui") + cold_forbidden_higher))
+    violations.extend(_check_cargo_toml(root, "crates/diff-model", ("libc", "diffbrew-theme", "diffbrew-prefs", "diffbrew-github", "diffbrew-preview", "diffbrew-helper", "diffbrew-updater", "diffbrew-ui", "diffbrew-diff-ui") + cold_forbidden_higher))
+    violations.extend(_check_cargo_toml(root, "crates/prefs", ("diffbrew-github", "diffbrew-preview", "diffbrew-helper", "diffbrew-updater", "diffbrew-ui", "diffbrew-diff-ui") + cold_forbidden_higher))
+    violations.extend(_check_cargo_toml(root, "crates/github", ("diffbrew-preview", "diffbrew-helper", "diffbrew-updater", "diffbrew-ui", "diffbrew-diff-ui") + cold_forbidden_higher))
+    violations.extend(_check_cargo_toml(root, "crates/updater", ("diffbrew-core", "diffbrew-preview", "diffbrew-helper", "diffbrew-theme", "diffbrew-diff-model", "diffbrew-prefs", "diffbrew-github", "diffbrew-ui", "diffbrew-diff-ui") + cold_forbidden_higher))
+    violations.extend(_check_cargo_toml(root, "crates/helper", ("diffbrew-core", "diffbrew-theme", "diffbrew-diff-model", "diffbrew-prefs", "diffbrew-github", "diffbrew-updater", "diffbrew-ui", "diffbrew-diff-ui") + cold_forbidden_higher))
+    violations.extend(_check_cargo_toml(root, "crates/ui", ("diffbrew-diff-ui", "diffbrew-github", "diffbrew-updater", "diffbrew-helper") + cold_forbidden_higher, forbidden_prefixes=()))
     violations.extend(_check_cargo_toml(root, "crates/diff-ui", cold_forbidden_higher, forbidden_prefixes=()))
-    violations.extend(_check_cargo_toml(root, "crates/preview-ui", ("gitturtle-github-ui", "gitturtle-history-ui", "gitturtle-projects-ui", "gitturtle-recovery-ui", "gitturtle-settings-ui", "gitturtle-updater-ui", "gitturtle-worker", "gitturtle"), forbidden_prefixes=()))
-    violations.extend(_check_cargo_toml(root, "crates/github-ui", ("gitturtle-history-ui", "gitturtle-preview-ui", "gitturtle-projects-ui", "gitturtle-recovery-ui", "gitturtle-settings-ui", "gitturtle-updater-ui", "gitturtle-worker", "gitturtle"), forbidden_prefixes=()))
-    violations.extend(_check_cargo_toml(root, "crates/settings-ui", ("gitturtle-github-ui", "gitturtle-history-ui", "gitturtle-preview-ui", "gitturtle-projects-ui", "gitturtle-recovery-ui", "gitturtle-updater-ui", "gitturtle-worker", "gitturtle-diff-ui", "gitturtle"), forbidden_prefixes=()))
-    violations.extend(_check_cargo_toml(root, "crates/updater-ui", ("gitturtle-github-ui", "gitturtle-history-ui", "gitturtle-preview-ui", "gitturtle-projects-ui", "gitturtle-recovery-ui", "gitturtle-settings-ui", "gitturtle-worker", "gitturtle-diff-ui", "gitturtle"), forbidden_prefixes=()))
-    violations.extend(_check_cargo_toml(root, "crates/projects-ui", ("gitturtle-github-ui", "gitturtle-history-ui", "gitturtle-preview-ui", "gitturtle-recovery-ui", "gitturtle-settings-ui", "gitturtle-updater-ui", "gitturtle-worker", "gitturtle-diff-ui", "gitturtle"), forbidden_prefixes=()))
-    violations.extend(_check_cargo_toml(root, "crates/recovery-ui", ("gitturtle-github-ui", "gitturtle-history-ui", "gitturtle-projects-ui", "gitturtle-settings-ui", "gitturtle-updater-ui", "gitturtle-worker", "gitturtle"), forbidden_prefixes=()))
-    violations.extend(_check_cargo_toml(root, "crates/history-ui", ("gitturtle-github-ui", "gitturtle-projects-ui", "gitturtle-recovery-ui", "gitturtle-settings-ui", "gitturtle-updater-ui", "gitturtle-worker", "gitturtle"), forbidden_prefixes=()))
-    violations.extend(_check_cargo_toml(root, "crates/worker", ("gitturtle-github-ui", "gitturtle-history-ui", "gitturtle-projects-ui", "gitturtle-recovery-ui", "gitturtle-settings-ui", "gitturtle-updater-ui", "gitturtle"), forbidden_prefixes=()))
+    violations.extend(_check_cargo_toml(root, "crates/preview-ui", ("diffbrew-github-ui", "diffbrew-history-ui", "diffbrew-projects-ui", "diffbrew-recovery-ui", "diffbrew-settings-ui", "diffbrew-updater-ui", "diffbrew-worker", "diffbrew"), forbidden_prefixes=()))
+    violations.extend(_check_cargo_toml(root, "crates/github-ui", ("diffbrew-history-ui", "diffbrew-preview-ui", "diffbrew-projects-ui", "diffbrew-recovery-ui", "diffbrew-settings-ui", "diffbrew-updater-ui", "diffbrew-worker", "diffbrew"), forbidden_prefixes=()))
+    violations.extend(_check_cargo_toml(root, "crates/settings-ui", ("diffbrew-github-ui", "diffbrew-history-ui", "diffbrew-preview-ui", "diffbrew-projects-ui", "diffbrew-recovery-ui", "diffbrew-updater-ui", "diffbrew-worker", "diffbrew-diff-ui", "diffbrew"), forbidden_prefixes=()))
+    violations.extend(_check_cargo_toml(root, "crates/updater-ui", ("diffbrew-github-ui", "diffbrew-history-ui", "diffbrew-preview-ui", "diffbrew-projects-ui", "diffbrew-recovery-ui", "diffbrew-settings-ui", "diffbrew-worker", "diffbrew-diff-ui", "diffbrew"), forbidden_prefixes=()))
+    violations.extend(_check_cargo_toml(root, "crates/projects-ui", ("diffbrew-github-ui", "diffbrew-history-ui", "diffbrew-preview-ui", "diffbrew-recovery-ui", "diffbrew-settings-ui", "diffbrew-updater-ui", "diffbrew-worker", "diffbrew-diff-ui", "diffbrew"), forbidden_prefixes=()))
+    violations.extend(_check_cargo_toml(root, "crates/recovery-ui", ("diffbrew-github-ui", "diffbrew-history-ui", "diffbrew-projects-ui", "diffbrew-settings-ui", "diffbrew-updater-ui", "diffbrew-worker", "diffbrew"), forbidden_prefixes=()))
+    violations.extend(_check_cargo_toml(root, "crates/history-ui", ("diffbrew-github-ui", "diffbrew-projects-ui", "diffbrew-recovery-ui", "diffbrew-settings-ui", "diffbrew-updater-ui", "diffbrew-worker", "diffbrew"), forbidden_prefixes=()))
+    violations.extend(_check_cargo_toml(root, "crates/worker", ("diffbrew-github-ui", "diffbrew-history-ui", "diffbrew-projects-ui", "diffbrew-recovery-ui", "diffbrew-settings-ui", "diffbrew-updater-ui", "diffbrew"), forbidden_prefixes=()))
     violations.extend(_check_cargo_toml(root, "crates/app", (), forbidden_prefixes=()))
 
     # 2–7. Source scans across all workspace crates (including tests/ for gpui retries).
@@ -1490,7 +1490,7 @@ def check_repo(root: Path) -> list[Violation]:
                                     rel_test,
                                     _line_number(no_strings, offset),
                                     "gpui-test-scale-order",
-                                    "call `set_scale_factor` after `simulate_resize` (or use `gitturtle_ui::test_support::resize_at_scale`); `simulate_resize` resets GPUI's test scale to 2.0",
+                                    "call `set_scale_factor` after `simulate_resize` (or use `diffbrew_ui::test_support::resize_at_scale`); `simulate_resize` resets GPUI's test scale to 2.0",
                                 )
                             )
 
@@ -1525,7 +1525,7 @@ def check_repo(root: Path) -> list[Violation]:
                                 rel,
                                 _line_number(test_clean, offset),
                                 "gpui-test-scale-order",
-                                "call `set_scale_factor` after `simulate_resize` (or use `gitturtle_ui::test_support::resize_at_scale`); `simulate_resize` resets GPUI's test scale to 2.0",
+                                "call `set_scale_factor` after `simulate_resize` (or use `diffbrew_ui::test_support::resize_at_scale`); `simulate_resize` resets GPUI's test scale to 2.0",
                             )
                         )
 
@@ -1667,7 +1667,7 @@ def check_repo(root: Path) -> list[Violation]:
                             rel,
                             _line_number(no_strings, match.start()),
                             "model3d-confinement",
-                            f"unconfined 3D decoder call `{match.group(0).strip()}` in {rel}; route via gitturtle_helper::mesh_helper::decode_geometry",
+                            f"unconfined 3D decoder call `{match.group(0).strip()}` in {rel}; route via diffbrew_helper::mesh_helper::decode_geometry",
                         )
                     )
 
@@ -1675,7 +1675,7 @@ def check_repo(root: Path) -> list[Violation]:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Architectural fitness linter for GitTurtle.")
+    parser = argparse.ArgumentParser(description="Architectural fitness linter for diffbrew.")
     parser.add_argument(
         "--root",
         type=Path,

@@ -3,7 +3,7 @@ use gpui_kit::component::menu::{PopupMenu, PopupMenuItem};
 use gpui_kit::prelude::FluentBuilder;
 use std::cell::RefCell;
 
-impl GitTurtle {
+impl Diffbrew {
     /// The inspector, its "Changed files" header laid out as `files_header`,
     /// which the window measures where it fixes the inspector's width.
     pub(crate) fn render_inspector(
@@ -348,19 +348,19 @@ impl GitTurtle {
                         .filter(|(oid, _)| oid == &commit.oid)
                         .map(|(_, sig)| {
                             let (badge_label, raw_color) = match sig.trust {
-                                gitturtle_core::SignatureTrust::Good => {
+                                diffbrew_core::SignatureTrust::Good => {
                                     (format!("Verified {}", sig.format.label()), colors.accent)
                                 }
-                                gitturtle_core::SignatureTrust::GoodUntrusted
-                                | gitturtle_core::SignatureTrust::ExpiredSignature
-                                | gitturtle_core::SignatureTrust::ExpiredKey
-                                | gitturtle_core::SignatureTrust::MissingKey
-                                | gitturtle_core::SignatureTrust::Unverified => (
+                                diffbrew_core::SignatureTrust::GoodUntrusted
+                                | diffbrew_core::SignatureTrust::ExpiredSignature
+                                | diffbrew_core::SignatureTrust::ExpiredKey
+                                | diffbrew_core::SignatureTrust::MissingKey
+                                | diffbrew_core::SignatureTrust::Unverified => (
                                     format!("Signed ({} · unverified)", sig.format.label()),
                                     colors.warning,
                                 ),
-                                gitturtle_core::SignatureTrust::Bad
-                                | gitturtle_core::SignatureTrust::RevokedKey => (
+                                diffbrew_core::SignatureTrust::Bad
+                                | diffbrew_core::SignatureTrust::RevokedKey => (
                                     format!("Invalid {} signature", sig.format.label()),
                                     colors.removed,
                                 ),
@@ -534,7 +534,7 @@ impl GitTurtle {
                     .role(Role::ListBox)
                     .aria_label("Changed files")
                     .tab_stop(true)
-                    .key_context("GitTurtleList")
+                    .key_context("diffbrewList")
                     .track_focus(&self.file_focus)
                     .on_action(cx.listener(
                         |this, _: &gpui_kit::component::input::Copy, window, cx| {
@@ -669,7 +669,7 @@ impl GitTurtle {
         // the list's end for its inspector, but no longer in History: its
         // menu goes, as one opened on HEAD before an Undo must, which
         // offered a Revert of the commit the Undo had taken away.
-        let holds = move |app: &GitTurtle| {
+        let holds = move |app: &Diffbrew| {
             let holds = |row: usize| {
                 app.visible
                     .get(row)
@@ -766,7 +766,7 @@ impl GitTurtle {
         // row it was last beside is asked first, so a check while nothing
         // moved reads one row; the rows are the list's own, read again only
         // where they changed.
-        let holds = move |app: &GitTurtle| {
+        let holds = move |app: &Diffbrew| {
             let current_range = app
                 .history_range
                 .as_ref()
@@ -1156,7 +1156,7 @@ impl GitTurtle {
                 self.working_selected
                     .filter(|_| self.mode == WorkspaceMode::Working && !marked_working)
                     .map(|(_, area)| {
-                        let staged = area == gitturtle_core::ChangeArea::Staged;
+                        let staged = area == diffbrew_core::ChangeArea::Staged;
                         let labels = crate::appearance::labels(cx);
                         div()
                             .debug_selector(|| "preview-change-area".into())
@@ -1355,7 +1355,7 @@ impl GitTurtle {
         // The editor the text pane shows, which draws no edge of its own, so
         // the pane rings its edge for it ([`Self::shown_text`]).
         // So does Quick source's pane while it holds focus with no text
-        // (`GitTurtle::quick_source_holds_pane`), on the same edge.
+        // (`diffbrew::quick_source_holds_pane`), on the same edge.
         let text_focus = match self.shown_text() {
             Some(ShownText::Editor(editor)) => Some(editor.read(cx).focus_handle(cx)),
             _ => self
@@ -1884,11 +1884,11 @@ impl GitTurtle {
 /// there. Beside two stacked buttons at 18 pt in a 461 px wide window the
 /// footer took the comparison's last row below 480 px tall, leaving Diff
 /// none at 440 px. Its parts' heights are measured only where what they
-/// follow from changes ([`GitTurtle::download_heights`]), and it builds the
+/// follow from changes ([`diffbrew::download_heights`]), and it builds the
 /// row once, in the form it draws.
 struct DownloadRegion {
     /// The window, which builds the row in the form the region chooses.
-    owner: WeakEntity<GitTurtle>,
+    owner: WeakEntity<Diffbrew>,
     /// The column's width, which the row is built for.
     column: Pixels,
     /// What its parts take, as laid out in the column.
@@ -1903,7 +1903,7 @@ struct DownloadRegion {
 }
 
 /// The heights of a Download row's region's parts, as laid out in Compare's
-/// column ([`GitTurtle::download_heights`]).
+/// column ([`diffbrew::download_heights`]).
 #[derive(Clone, Copy)]
 pub(super) struct DownloadHeights {
     /// The row with its buttons' word, and without it.
@@ -1916,7 +1916,7 @@ pub(super) struct DownloadHeights {
 }
 
 /// What a Download row's region's heights follow from
-/// ([`GitTurtle::download_heights`]): the interface font and sizes, the
+/// ([`diffbrew::download_heights`]): the interface font and sizes, the
 /// window's scale factor, the column's width, what the row is built from
 /// (`lfs_download::CompareRow`), what the review options say, where they
 /// are drawn, and the reason beneath the text. Never the room's height,
@@ -1950,7 +1950,7 @@ pub(crate) fn forget_download_heights() {
     DOWNLOAD_HEIGHTS.with_borrow_mut(|kept| *kept = Measured::new());
 }
 
-impl GitTurtle {
+impl Diffbrew {
     /// The heights a Download row's region lays its parts out at in a
     /// column `column` wide: the row with its buttons' word and without it,
     /// the review options where `review_shown`, and the `reason` the text's
@@ -2223,7 +2223,7 @@ thread_local! {
 /// window. Where `given_way`, the footer has given way already, as a
 /// Download row's region decides it ([`DownloadRegion`]), which passes the
 /// `reason`'s height it keeps, `reason_height`, measured only where what it
-/// follows from changes ([`GitTurtle::download_heights`]); without it the
+/// follows from changes ([`diffbrew::download_heights`]); without it the
 /// reason is measured in the frame it is drawn.
 #[expect(clippy::too_many_arguments)]
 fn split_room(
@@ -2409,7 +2409,7 @@ pub(super) fn changed_file_id(file: &FileChange) -> ElementId {
 #[expect(clippy::too_many_arguments)]
 fn changed_file_menu(
     menu: PopupMenu,
-    owner: WeakEntity<GitTurtle>,
+    owner: WeakEntity<Diffbrew>,
     repository: Option<PathBuf>,
     file: FileChange,
     commit: Option<String>,
@@ -2542,7 +2542,7 @@ pub(super) fn files_label_width(window: &Window) -> Pixels {
 /// The inspector's file list heading.
 const FILES_LABEL_TEXT: &str = "Changed files";
 
-impl GitTurtle {
+impl Diffbrew {
     /// How the comparison path's row lays out its actions in a preview
     /// `column` wide whose narrowest is `column_min`, so the whole path,
     /// `path`, keeps its room before they keep theirs (DESIGN.md, "One
@@ -2587,7 +2587,7 @@ impl GitTurtle {
             .working_selected
             .filter(|_| working)
             .map_or(px(0.), |(_, area)| {
-                let word = if area == gitturtle_core::ChangeArea::Staged {
+                let word = if area == diffbrew_core::ChangeArea::Staged {
                     "Staged"
                 } else {
                     "Unstaged"
@@ -2683,8 +2683,8 @@ impl GitTurtle {
                 },
             ));
             let actions: [(Option<usize>, &str, FileAction); 2] = [
-                (history, "File history…", GitTurtle::open_file_history),
-                (blame, "Blame", GitTurtle::open_blame),
+                (history, "File history…", Diffbrew::open_file_history),
+                (blame, "Blame", Diffbrew::open_blame),
             ];
             for (index, label, action) in actions {
                 let Some(index) = index else {
@@ -2759,7 +2759,7 @@ impl GitTurtle {
     }
 }
 
-/// The text the comparison's pane shows (`GitTurtle::shown_text`).
+/// The text the comparison's pane shows (`diffbrew::shown_text`).
 #[derive(Clone, Copy)]
 pub(crate) enum ShownText<'a> {
     /// The patch, the Before or the After text, which the pane rings.
@@ -2818,12 +2818,12 @@ pub(super) enum PathActions {
 }
 
 /// An action File actions offers for the file at an index.
-type FileAction = fn(&mut GitTurtle, usize, &mut Window, &mut Context<GitTurtle>);
+type FileAction = fn(&mut Diffbrew, usize, &mut Window, &mut Context<Diffbrew>);
 
 /// The selected commit's author as one line of the inspector's metadata:
 /// whole, or ending in an ellipsis inside its box ([`ellipsis_end`]) where
 /// a narrow inspector or a large interface size leaves less room than the
-/// name, rather than cut by its box, as "GitTurtle QA" was at 18 pt. Its
+/// name, rather than cut by its box, as "diffbrew QA" was at 18 pt. Its
 /// tooltip and, as a label's value, its accessible name are the whole name.
 pub(super) fn author_line(name: SharedString, text: impl IntoElement) -> Stateful<Div> {
     let tooltip = name.clone();

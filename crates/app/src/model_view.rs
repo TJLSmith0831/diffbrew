@@ -1,4 +1,4 @@
-pub(crate) use gitturtle_preview_ui::model_view::*;
+pub(crate) use diffbrew_preview_ui::model_view::*;
 
 pub(crate) fn pause(content: Option<&crate::worker::Content>) {
     if let Some(crate::worker::Content::Rich(comparison)) = content {

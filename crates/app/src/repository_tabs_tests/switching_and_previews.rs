@@ -24,7 +24,7 @@ async fn a_tab_left_mid_restore_keeps_its_comparisons_places(cx: &mut TestAppCon
         serde_json::to_value((saved.zoom, &saved.pdf, &saved.model, &saved.markdown)).unwrap()
     };
     let show_page =
-        |page: AppPage, app: &mut GitTurtle, window: &mut Window, cx: &mut Context<GitTurtle>| {
+        |page: AppPage, app: &mut Diffbrew, window: &mut Window, cx: &mut Context<Diffbrew>| {
             match page {
                 AppPage::Settings => app.show_settings(window, cx),
                 _ => app.show_projects(window, cx),
@@ -70,7 +70,7 @@ async fn a_tab_left_mid_restore_keeps_its_comparisons_places(cx: &mut TestAppCon
     });
     // The second tab restores its comparison, whose read the reader
     // holds, idle first so nothing it ran before counts as running.
-    let restore = |app: &mut GitTurtle, window: &mut Window, cx: &mut Context<GitTurtle>| {
+    let restore = |app: &mut Diffbrew, window: &mut Window, cx: &mut Context<Diffbrew>| {
         app.clear_preview();
         app.repository_tabs.restoring = Some(saved.clone());
         app.restore_tab_selection(window, cx);
@@ -244,7 +244,7 @@ async fn a_cold_tab_left_mid_restore_takes_its_bookmark_with_it(cx: &mut TestApp
     let mut selected = compared.clone();
     selected.comparison = None;
     selected.compare = false;
-    let first_tab = |app: &GitTurtle, tabs: usize, when: &str| {
+    let first_tab = |app: &Diffbrew, tabs: usize, when: &str| {
         assert_eq!(
             app.repository_tabs.tabs.len(),
             tabs,
@@ -272,12 +272,12 @@ async fn a_cold_tab_left_mid_restore_takes_its_bookmark_with_it(cx: &mut TestApp
             "{when}: nothing of the left tab's is read"
         );
     };
-    let selected_oid = |app: &GitTurtle| {
+    let selected_oid = |app: &Diffbrew| {
         app.selected_commit
             .and_then(|index| app.commits.get(index))
             .map(|commit| commit.oid.clone())
     };
-    let shows_selection = |app: &GitTurtle| {
+    let shows_selection = |app: &Diffbrew| {
         let scroll = app.history_scroll.0.borrow();
         let offset = -scroll.base_handle.offset().y;
         let measured = scroll.last_item_size.as_ref().expect("History's geometry");
@@ -477,7 +477,7 @@ async fn a_tab_left_while_its_preview_is_read_reads_it_again(cx: &mut TestAppCon
     settle_tab_test(&app, cx).await;
     cx.update(|window, cx| app.update(cx, |app, cx| app.switch_repository_tab(0, window, cx)));
     settle_tab_test(&app, cx).await;
-    let shown = |app: &GitTurtle| {
+    let shown = |app: &Diffbrew| {
         app.selected_file
             .and_then(|index| app.files.get(index))
             .cloned()
@@ -566,7 +566,7 @@ async fn a_tab_left_while_its_preview_is_read_reads_it_again(cx: &mut TestAppCon
 /// its working side has none, and showed an empty file.
 #[gpui::test]
 async fn a_tab_left_while_its_source_is_read_reads_it_again(cx: &mut TestAppContext) {
-    use gitturtle_core::{HistoryCancellation, PathScope};
+    use diffbrew_core::{HistoryCancellation, PathScope};
     let (_first, app, cx) = crate::views::tests::history_window(cx).await;
     // The fixture's history is imported: its file is checked out and
     // changed, for a working-tree source of its own.
@@ -589,7 +589,7 @@ async fn a_tab_left_while_its_source_is_read_reads_it_again(cx: &mut TestAppCont
             app.worker.hold()
         })
     };
-    let reads = |app: &GitTurtle| (app.worker.previews(), app.worker.tracked_previews());
+    let reads = |app: &Diffbrew| (app.worker.previews(), app.worker.tracked_previews());
     // The source is read, held, as the tab is left.
     let held = hold(cx);
     cx.update(|window, cx| {
@@ -649,7 +649,7 @@ async fn a_tab_left_while_its_source_is_read_reads_it_again(cx: &mut TestAppCont
 /// reply that never came.
 #[gpui::test]
 async fn a_tab_whose_restore_is_replaced_or_fails_is_left_warm(cx: &mut TestAppContext) {
-    use gitturtle_core::{HistoryCancellation, PathScope};
+    use diffbrew_core::{HistoryCancellation, PathScope};
     let (_first, app, cx) = crate::views::tests::history_window(cx).await;
     let second = tempfile::tempdir().unwrap();
     let repo = crate::views::tests::fixture_repository(second.path().join("second"));
@@ -672,12 +672,12 @@ async fn a_tab_whose_restore_is_replaced_or_fails_is_left_warm(cx: &mut TestAppC
             app.worker.hold()
         })
     };
-    let selected_oid = |app: &GitTurtle| {
+    let selected_oid = |app: &Diffbrew| {
         app.selected_commit
             .and_then(|index| app.commits.get(index))
             .map(|commit| commit.oid.clone())
     };
-    let shows_source = |app: &GitTurtle| {
+    let shows_source = |app: &Diffbrew| {
         app.is_quick_source()
             && matches!(
                 app.content.as_deref(),
@@ -821,7 +821,7 @@ async fn a_restore_onto_a_merge_parent_keeps_its_bookmark(cx: &mut TestAppContex
     cx.update(|window, cx| app.update(cx, |app, cx| app.change_parent(1, window, cx)));
     settle_tab_test(&app, cx).await;
     app.update(cx, |app, _| app.selected_file = Some(1));
-    let shown = |app: &GitTurtle| {
+    let shown = |app: &Diffbrew| {
         (
             app.parent,
             app.files
@@ -876,7 +876,7 @@ async fn a_restore_onto_a_merge_parent_keeps_its_bookmark(cx: &mut TestAppContex
 /// A second tab whose last commit changes `notes.txt` and `report.pdf`
 /// from the commit before, opened beside the first and shown.
 async fn open_compared_tab(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     root: &Path,
     cx: &mut VisualTestContext,
 ) -> GitRepository {
@@ -901,7 +901,7 @@ async fn open_compared_tab(
 /// Compare or selected in History, shows the first tab and leaves the
 /// second cold with that bookmark, as a launch leaves it.
 async fn leave_tab_cold_on(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     commit: usize,
     name: &str,
     compare: bool,
@@ -1790,7 +1790,7 @@ async fn a_restores_unread_page_leaves_paging_on_the_shown_history(cx: &mut Test
     let path = repo.path().to_owned();
     cx.update(|window, cx| app.update(cx, |app, cx| app.open_repository_tab(path, window, cx)));
     settle_tab_test(&app, cx).await;
-    let listed = |app: &GitTurtle| {
+    let listed = |app: &Diffbrew| {
         app.commits
             .iter()
             .map(|commit| commit.oid.clone())
@@ -1861,7 +1861,7 @@ async fn a_restores_unread_page_leaves_paging_on_the_shown_history(cx: &mut Test
                 // the page's end: it ends that history, so Older stops.
                 assert_eq!(
                     app.history_paging.scope,
-                    Some(gitturtle_core::HistoryScope::FromCommit(history[1].clone())),
+                    Some(diffbrew_core::HistoryScope::FromCommit(history[1].clone())),
                     "{when}: in the saved scope"
                 );
                 assert_eq!(app.history_paging.next_offset, None, "{when}: at its end");
@@ -1901,7 +1901,7 @@ async fn a_restores_page_past_the_end_shows_the_last_page(cx: &mut TestAppContex
     let path = repo.path().to_owned();
     cx.update(|window, cx| app.update(cx, |app, cx| app.open_repository_tab(path, window, cx)));
     settle_tab_test(&app, cx).await;
-    let listed = |app: &GitTurtle| {
+    let listed = |app: &Diffbrew| {
         app.commits
             .iter()
             .map(|commit| commit.oid.clone())

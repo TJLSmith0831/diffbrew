@@ -24,7 +24,7 @@ fn channel() -> (Signal, mpsc::Receiver<()>) {
 #[cfg(target_os = "macos")]
 pub(super) fn subscribe(
     window: &gpui::Window,
-    cx: &mut gpui::Context<crate::GitTurtle>,
+    cx: &mut gpui::Context<crate::Diffbrew>,
 ) -> gpui::Task<()> {
     use block2::RcBlock;
     use futures::{FutureExt as _, StreamExt as _};

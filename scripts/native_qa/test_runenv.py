@@ -52,9 +52,9 @@ class RunEnvironmentTest(unittest.TestCase):
         store = stores.store_text("porcelain")
         dirs = self.prepare(store)
         self.assertEqual((dirs.paths["HOME"] / ".gitconfig").read_text(),
-                         "[user]\n\tname = GitTurtle QA\n\temail = qa@example.invalid\n")
+                         "[user]\n\tname = diffbrew QA\n\temail = qa@example.invalid\n")
         self.assertEqual(dirs.preferences.read_bytes(), store)
-        self.assertEqual(dirs.preferences, self.run_dir / "config" / "gitturtle" / "preferences.json")
+        self.assertEqual(dirs.preferences, self.run_dir / "config" / "diffbrew" / "preferences.json")
         self.assertTrue((self.run_dir / "RUN-STARTED").is_file())
         self.assertEqual(sorted(p.name for p in self.run_dir.iterdir()),
                          ["RUN-STARTED", "cache", "captures", "config", "data", "home", "state"])
@@ -74,8 +74,8 @@ class RunEnvironmentTest(unittest.TestCase):
         for name in runenv.LAYOUT:
             self.assertEqual(Path(env[name]), dirs.paths[name])
             self.assertTrue(Path(env[name]).is_relative_to(self.run_dir))
-        extra = runenv.launch_env(dirs, base={}, extra={"GITTURTLE_GITHUB_FIXTURE": "review"}, home=self.home)
-        self.assertEqual(extra["GITTURTLE_GITHUB_FIXTURE"], "review")
+        extra = runenv.launch_env(dirs, base={}, extra={"DIFFBREW_GITHUB_FIXTURE": "review"}, home=self.home)
+        self.assertEqual(extra["DIFFBREW_GITHUB_FIXTURE"], "review")
 
     def test_extra_variables_cannot_undo_the_isolation(self) -> None:
         for key in ("XDG_CONFIG_HOME", "HOME", "WAYLAND_DISPLAY", "GIT_DIR", "DISPLAY", "GPUI_X11_SCALE_FACTOR",
@@ -101,7 +101,7 @@ class RunEnvironmentTest(unittest.TestCase):
         outside = self.root / "fixture"
         fixture, warnings = runenv.check_fixture(outside, for_commit=False)
         self.assertEqual(fixture, outside)
-        self.assertTrue(any("outside /tmp/gitturtle-evidence" in warning for warning in warnings))
+        self.assertTrue(any("outside /tmp/diffbrew-evidence" in warning for warning in warnings))
         with self.assertRaises(runenv.Refusal):
             runenv.check_fixture(outside, for_commit=True)
         _, warnings = runenv.check_fixture(runenv.EVIDENCE_ROOT / "demo", for_commit=True)
@@ -131,7 +131,7 @@ class ReadOnlyTest(unittest.TestCase):
         self.scratch = tempfile.TemporaryDirectory()
         self.root = Path(self.scratch.name).resolve()
         self.dirs = runenv.prepare(self.root / "run", b'{"version": 6}', home=self.root / "operator")
-        self.themes = self.dirs.preferences.parent  # config/gitturtle
+        self.themes = self.dirs.preferences.parent  # config/diffbrew
         self.themes.chmod(0o755)
         self.dirs.preferences.chmod(0o664)
 
@@ -142,11 +142,11 @@ class ReadOnlyTest(unittest.TestCase):
         self.scratch.cleanup()
 
     def test_paths_are_validated(self) -> None:
-        for good in ("config/gitturtle", "config", "data/gitturtle/themes", "state/x", "cache/gitturtle/a.json"):
+        for good in ("config/diffbrew", "config", "data/diffbrew/themes", "state/x", "cache/diffbrew/a.json"):
             with self.subTest(good=good):
                 self.assertIsNone(runenv.read_only_problem(good))
-        for bad in ("", "/config/gitturtle", "config/../home", "../config", "config//gitturtle", "config/./x",
-                    "config/", "home/.config", "home", "captures/x", "config\\gitturtle", "other/x", None, 5,
+        for bad in ("", "/config/diffbrew", "config/../home", "../config", "config//diffbrew", "config/./x",
+                    "config/", "home/.config", "home", "captures/x", "config\\diffbrew", "other/x", None, 5,
                     ["config"], "config/" + "x" * 300):
             with self.subTest(bad=bad):
                 self.assertIsNotNone(runenv.read_only_problem(bad))
@@ -154,8 +154,8 @@ class ReadOnlyTest(unittest.TestCase):
             runenv.lock_read_only(self.dirs.root, "home/.gitconfig")
 
     def test_write_bits_go_until_the_restore_puts_the_old_mode_back(self) -> None:
-        store = runenv.lock_read_only(self.dirs.root, "config/gitturtle/preferences.json")
-        directory = runenv.lock_read_only(self.dirs.root, "config/gitturtle")
+        store = runenv.lock_read_only(self.dirs.root, "config/diffbrew/preferences.json")
+        directory = runenv.lock_read_only(self.dirs.root, "config/diffbrew")
         self.assertEqual((directory.old_mode, directory.new_mode), (0o755, 0o500))
         self.assertEqual((store.old_mode, store.new_mode), (0o664, 0o444))
         self.assertEqual(self.themes.stat().st_mode & 0o7777, 0o500)
@@ -179,7 +179,7 @@ class ReadOnlyTest(unittest.TestCase):
                 raise KeyboardInterrupt  # an asynchronous exception just after the mode changed
 
         with mock.patch.object(runenv.os, "fchmod", interrupted), self.assertRaises(KeyboardInterrupt):
-            runenv.lock_read_only(self.dirs.root, "config/gitturtle")
+            runenv.lock_read_only(self.dirs.root, "config/diffbrew")
         self.assertEqual(calls, [0o500, 0o755])
         self.assertEqual(self.themes.stat().st_mode & 0o7777, 0o755)
 
@@ -188,7 +188,7 @@ class ReadOnlyTest(unittest.TestCase):
         outside = self.root / "outside.json"
         outside.write_bytes(b"{}")
         outside.chmod(0o600)
-        locked = runenv.lock_read_only(self.dirs.root, "config/gitturtle/preferences.json")
+        locked = runenv.lock_read_only(self.dirs.root, "config/diffbrew/preferences.json")
         moved = self.themes / "moved.json"
         self.dirs.preferences.rename(moved)
         self.dirs.preferences.symlink_to(outside)
@@ -198,22 +198,22 @@ class ReadOnlyTest(unittest.TestCase):
 
     def test_a_link_a_missing_path_or_another_file_type_is_refused_with_nothing_changed(self) -> None:
         outside = self.root / "outside"
-        (outside / "gitturtle").mkdir(parents=True)
-        for path in (outside, outside / "gitturtle"):
+        (outside / "diffbrew").mkdir(parents=True)
+        for path in (outside, outside / "diffbrew"):
             path.chmod(0o755)
         (self.root / "run" / "data" / "link").symlink_to(outside)
         (self.root / "run" / "cache" / "store.json").symlink_to(self.dirs.preferences)
         os.mkfifo(self.root / "run" / "state" / "pipe")
         for relative, reason in (("data/link", "data/link is a symbolic link"),
-                                 ("data/link/gitturtle", "data/link is a symbolic link"),
+                                 ("data/link/diffbrew", "data/link is a symbolic link"),
                                  ("cache/store.json", "cache/store.json is a symbolic link"),
                                  ("config/absent", "config/absent does not exist"),
-                                 ("config/gitturtle/absent/x", "config/gitturtle/absent does not exist"),
-                                 ("config/gitturtle/preferences.json/x", "preferences.json is not a directory"),
+                                 ("config/diffbrew/absent/x", "config/diffbrew/absent does not exist"),
+                                 ("config/diffbrew/preferences.json/x", "preferences.json is not a directory"),
                                  ("state/pipe", "state/pipe is not a directory or regular file")):
             with self.subTest(relative=relative), self.assertRaisesRegex(runenv.Refusal, reason):
                 runenv.lock_read_only(self.dirs.root, relative)
-        self.assertEqual((outside / "gitturtle").stat().st_mode & 0o7777, 0o755)
+        self.assertEqual((outside / "diffbrew").stat().st_mode & 0o7777, 0o755)
         self.assertEqual(outside.stat().st_mode & 0o7777, 0o755)
         self.assertEqual(self.dirs.preferences.stat().st_mode & 0o7777, 0o664)
 
@@ -338,7 +338,7 @@ class AppConfigFilesTest(unittest.TestCase):
                          "'\\ud800' cannot be encoded as a file name; give the name in valid UTF-8")
 
     def test_the_longest_names_validation_allows_are_written(self) -> None:
-        directory = self.root / "gitturtle"
+        directory = self.root / "diffbrew"
         directory.mkdir()
         names = {"x" * runenv.NAME_MAX: b"x", "é" * 127 + "x": b"e"}  # 255 bytes each, the file system's limit
         self.assertIsNone(runenv.app_config_files_problem(names))
@@ -361,7 +361,7 @@ class AppConfigFilesTest(unittest.TestCase):
 
     def test_prepare_seeds_the_files_beside_the_store(self) -> None:
         dirs = runenv.prepare(self.root / "run", b'{"version": 6}', home=self.operator, app_config_files=DRAFTS)
-        self.assertEqual(dirs.app_config, dirs.paths["XDG_CONFIG_HOME"] / "gitturtle")
+        self.assertEqual(dirs.app_config, dirs.paths["XDG_CONFIG_HOME"] / "diffbrew")
         self.assertEqual(dirs.preferences.parent, dirs.app_config)
         for name, data in DRAFTS.items():
             with self.subTest(name=name):
@@ -387,7 +387,7 @@ class AppConfigFilesTest(unittest.TestCase):
     def test_a_link_or_an_existing_file_is_refused_not_followed(self) -> None:
         outside = self.root / "outside"
         outside.mkdir()
-        directory = self.root / "gitturtle"
+        directory = self.root / "diffbrew"
         directory.mkdir()
         self.assertEqual(runenv.seed_app_config(directory, DRAFTS),
                          {name: stores.sha256(data) for name, data in DRAFTS.items()})
@@ -415,7 +415,7 @@ class SnapshotTest(unittest.TestCase):
     def setUp(self) -> None:
         self.scratch = tempfile.TemporaryDirectory()
         self.root = Path(self.scratch.name).resolve()
-        self.store = self.root / "config" / "gitturtle" / "preferences.json"
+        self.store = self.root / "config" / "diffbrew" / "preferences.json"
         self.store.parent.mkdir(parents=True)
         self.now, self.sleeps, self.writes = 0.0, 0, {}
 
@@ -480,7 +480,7 @@ class SnapshotTest(unittest.TestCase):
         self.addCleanup(shutil.rmtree, outside)
         (outside / "preferences.json").write_text('{"outside": true}')
         self.store.symlink_to(outside / "preferences.json")
-        with self.assertRaisesRegex(OSError, "config/gitturtle/preferences.json is not a regular file"):
+        with self.assertRaisesRegex(OSError, "config/diffbrew/preferences.json is not a regular file"):
             self.snap()
         self.store.unlink()
         (self.root / "config" / "elsewhere.json").write_text("{}")
@@ -495,14 +495,14 @@ class SnapshotTest(unittest.TestCase):
             (target / "preferences.json").write_text("{}")
             self.store.parent.symlink_to(target)
             with self.subTest(target=target), \
-                    self.assertRaisesRegex(OSError, r"config/gitturtle is not a plain directory"):
+                    self.assertRaisesRegex(OSError, r"config/diffbrew is not a plain directory"):
                 self.snap()
             self.store.parent.unlink()
         for bad in ("../outside.json", "/etc/passwd", "config//x", "config/./x"):
             with self.subTest(bad=bad), self.assertRaisesRegex(OSError, "not a relative path"):
                 self.snap(bad)
         # A directory on the way that does not exist yet is an absent store, not an error.
-        self.assertEqual(self.snap("state/gitturtle/absent.json")["exists"], False)
+        self.assertEqual(self.snap("state/diffbrew/absent.json")["exists"], False)
 
 
 class StoreTest(unittest.TestCase):
@@ -513,11 +513,11 @@ class StoreTest(unittest.TestCase):
         self.assertIn(f"const STORE_VERSION: u32 = {stores.STORE_VERSION};", source.read_text())
 
     def test_generated_store(self) -> None:
-        store = json.loads(stores.store_text("porcelain", ["/tmp/gitturtle-evidence/a=Alpha", "/tmp/gitturtle-evidence/b"]))
+        store = json.loads(stores.store_text("porcelain", ["/tmp/diffbrew-evidence/a=Alpha", "/tmp/diffbrew-evidence/b"]))
         self.assertEqual(store["settings"], {"theme": "porcelain", "follow_system": False})
-        self.assertEqual(store["recent_repositories"], ["/tmp/gitturtle-evidence/a", "/tmp/gitturtle-evidence/b"])
-        self.assertEqual(store["project_library"][0], {"project": {"path": "/tmp/gitturtle-evidence/a"}})
-        self.assertEqual(store["project_names"], [{"path": "/tmp/gitturtle-evidence/a", "name": "Alpha"}])
+        self.assertEqual(store["recent_repositories"], ["/tmp/diffbrew-evidence/a", "/tmp/diffbrew-evidence/b"])
+        self.assertEqual(store["project_library"][0], {"project": {"path": "/tmp/diffbrew-evidence/a"}})
+        self.assertEqual(store["project_names"], [{"path": "/tmp/diffbrew-evidence/a", "name": "Alpha"}])
         self.assertNotIn("project_names", json.loads(stores.store_text()))
         with self.assertRaises(SystemExit):
             stores.store_text(projects=["relative/repo"])

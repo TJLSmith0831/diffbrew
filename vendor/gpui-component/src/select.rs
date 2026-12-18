@@ -480,7 +480,7 @@ where
             cx.emit(DismissEvent);
         }
         cx.notify();
-        // GitTurtle patch: a press right after the key that closed the
+        // diffbrew patch: a press right after the key that closed the
         // popup acts on what the window draws without it, never on the gone
         // popup ([`crate::root::draw_after_popup_close`]).
         if dismissed {
@@ -975,7 +975,7 @@ mod tests {
         }
     }
 
-    /// GitTurtle patch: a click given right after the key that closes a
+    /// diffbrew patch: a click given right after the key that closes a
     /// Select, before the window's next frame, lands on the page under
     /// where its list was and never on the gone list, before or after the
     /// key's release and whichever key closed it: Enter, on an item, or

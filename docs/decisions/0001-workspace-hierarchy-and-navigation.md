@@ -4,7 +4,7 @@
 - **Status:** Accepted
 
 ## Context
-GitTurtle needed a fast, dense desktop workspace comparable in ergonomics to mature native Git clients without adopting Electron, webviews, or decorative dashboards that waste vertical space.
+diffbrew needed a fast, dense desktop workspace comparable in ergonomics to mature native Git clients without adopting Electron, webviews, or decorative dashboards that waste vertical space.
 
 ## Decision
 - Render a native Rust/GPUI workspace with four full-height surfaces: History (left rail, virtualized commit graph/table, right changed-files inspector), Compare (full-width comparison with collapsed left rail and persistent file inspector), Working Changes (staged/unstaged groups + anchored commit composer), and grouped Projects/Settings pages.

@@ -2156,7 +2156,7 @@ mod tests {
         cx: &mut TestAppContext,
     ) -> (Entity<ModalScopeTestView>, &mut VisualTestContext) {
         cx.update(crate::init);
-        // GitTurtle patch: modals open at rest. GPUI times an animation
+        // diffbrew patch: modals open at rest. GPUI times an animation
         // that is not synced from the wall clock, not the test clock, so a
         // dialog's 250 ms slide (`dialog.rs`, `slide-down`) went on in real
         // time between the frame whose bounds a test read and the frames

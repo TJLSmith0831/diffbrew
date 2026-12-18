@@ -16,7 +16,7 @@ use core::prelude::v1::test;
 async fn reopening_focuses_only_what_the_body_shows_whole(cx: &mut TestAppContext) {
     let (_fixture, app, panel, pull, cx) = fixture_panel(cx).await;
     crate::views::tests::hold_quiet_reads_for_test(&app, cx);
-    let captured = pull.capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+    let captured = pull.capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let files = Client(UiTransport::Fixture { moved: false })
         .files(&captured, 1, &OperationControl::default())
         .unwrap()
@@ -234,7 +234,7 @@ async fn a_first_open_by_a_click_marks_the_ring_on_its_focus(cx: &mut TestAppCon
 /// its target has, after the fixture PR's full head and base commit IDs, and its text
 /// `lines` lines long, ending "The reply's last line.".
 fn confirmed_long_reply(lines: usize) -> Confirmation {
-    let repository = Repository::parse("gitturtle-fixture/native-review").unwrap();
+    let repository = Repository::parse("diffbrew-fixture/native-review").unwrap();
     let target = CapturedThread {
         pull: github::review::fixture_pull(false).capture(repository),
         account: "offline-reviewer".into(),

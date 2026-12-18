@@ -1,9 +1,9 @@
-//! Typed crate-boundary errors for `gitturtle-core`.
+//! Typed crate-boundary errors for `diffbrew-core`.
 
 use std::path::{Path, PathBuf};
 use thiserror::Error;
 
-/// Typed boundary errors emitted by `gitturtle-core` so callers can match
+/// Typed boundary errors emitted by `diffbrew-core` so callers can match
 /// exhaustively instead of downcasting ad-hoc marker structs.
 #[derive(Debug, Error)]
 pub enum CoreError {
@@ -32,7 +32,7 @@ pub enum CoreError {
     /// A repository `GitRepository::open` refused because `core.worktree`
     /// points outside the folder holding its `.git` entry.
     #[error(
-        "GitTurtle opens a repository only inside the folder Git found it in: the work tree of the repository at {} is {} (core.worktree).",
+        "diffbrew opens a repository only inside the folder Git found it in: the work tree of the repository at {} is {} (core.worktree).",
         .path.display(),
         .work_tree.display()
     )]

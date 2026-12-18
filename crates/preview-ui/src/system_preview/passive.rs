@@ -2,7 +2,7 @@
 
 //! What Linux may hand to the desktop's default application, decided from the
 //! captured bytes alone with the preview pipeline's own detectors
-//! (`gitturtle_preview::metadata`). The repository file name never
+//! (`diffbrew_preview::metadata`). The repository file name never
 //! contributes: it is attacker-controlled and would choose the handler. The
 //! type decided here is not the last word: the launcher also asks GIO and,
 //! for `xdg-open`, `xdg-mime` what they make of the written copy, and opens
@@ -32,7 +32,7 @@
 //! retries through libarchive, plays a playlist inside it and fetches its
 //! URLs; `docs/file-previews.md` lists how.
 use anyhow::Result;
-use gitturtle_preview::{
+use diffbrew_preview::{
     MAX_INPUT_BYTES,
     metadata::{self, Container},
 };

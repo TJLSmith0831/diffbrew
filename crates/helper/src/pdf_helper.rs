@@ -1,11 +1,11 @@
-//! GitTurtle's Linux PDF helper process (its entry, self-confinement and
+//! diffbrew's Linux PDF helper process (its entry, self-confinement and
 //! seccomp allow-list) and the client that runs it.
 //!
 //! The app binary becomes the helper only when started with exactly
-//! `--gitturtle-pdf-helper <protocol version> <parent pid>`: [`run_if_requested`]
+//! `--diffbrew-pdf-helper <protocol version> <parent pid>`: [`run_if_requested`]
 //! is the first statement of `main`. The helper confines itself before it
 //! reads a byte, then serves one request with
-//! `gitturtle_preview::pdf_helper::serve` and exits; hayro never runs in the
+//! `diffbrew_preview::pdf_helper::serve` and exits; hayro never runs in the
 //! app process. `Client::render` starts one helper per page from
 //! `/proc/self/exe`, at most two across the app, and kills and reaps it on the
 //! calling thread at the deadline, when the caller's check fails, or when its
@@ -15,7 +15,7 @@
 //! [architecture review](../../docs/development/2026-11-02-linux-pdf-pages-architecture.md).
 //!
 //! The module depends only on std, `libc`, `rustix`, `anyhow`, and
-//! `gitturtle-preview`, and is exposed from `gitturtle-helper` so
+//! `diffbrew-preview`, and is exposed from `diffbrew-helper` so
 //! `crates/app/tests/pdf_helper.rs` and `crates/app/tests/pdf_pages_bench.rs`
 //! drive the filter and the real binary directly without recompiling it.
 
@@ -40,7 +40,7 @@ mod linux {
     use std::sync::{Condvar, Mutex, PoisonError};
     use std::time::{Duration, Instant};
 
-    use gitturtle_preview::pdf_helper::{
+    use diffbrew_preview::pdf_helper::{
         ErrorKind, MAX_REPLY_BYTES, MAX_REQUEST_BYTES, MAX_SEARCH_REPLY_BYTES, PROTOCOL_VERSION,
         PageReply, encode_request, encode_search_request, read_reply, read_search_reply, serve,
         serve_buffer,
@@ -50,7 +50,7 @@ mod linux {
     use rustix::process::{DumpableBehavior, Pid, PidfdFlags, Resource, Rlimit, Signal};
 
     /// The first argument that makes this binary the helper.
-    pub const HELPER_FLAG: &str = "--gitturtle-pdf-helper";
+    pub const HELPER_FLAG: &str = "--diffbrew-pdf-helper";
 
     /// The helper's fixed exit codes, besides 0 once the reply is written. Every
     /// code but [`exit::REPLY`] means the helper stopped before reading input.
@@ -235,7 +235,7 @@ mod linux {
         let _ = std::fs::write("/proc/self/oom_score_adj", "1000");
         // (b) No core file or ptrace by the same user; a recognizable name.
         if rustix::process::set_dumpable_behavior(DumpableBehavior::NotDumpable).is_err()
-            || rustix::thread::set_name(c"gitturtle-pdf").is_err()
+            || rustix::thread::set_name(c"diffbrew-pdf").is_err()
         {
             return Err(exit::SETUP);
         }
@@ -264,7 +264,7 @@ mod linux {
         close_inherited()?;
         // Preload optional libdav1d.so.7 before lowering RLIMIT_NOFILE to 3 and
         // installing seccomp; absence is non-fatal so PDF/JP2/mesh continue working.
-        gitturtle_preview::preload_libdav1d();
+        diffbrew_preview::preload_libdav1d();
         for (resource, soft, hard) in LIMITS {
             tighten(resource, soft, hard)?;
         }
@@ -862,12 +862,12 @@ mod linux {
         // vm.memfd_noexec=1; fall back to MFD_CLOEXEC | MFD_ALLOW_SEALING on older kernels.
         let base_flags = MemfdFlags::CLOEXEC | MemfdFlags::ALLOW_SEALING;
         let fd = match rustix::fs::memfd_create(
-            c"gitturtle-helper",
+            c"diffbrew-helper",
             base_flags | MemfdFlags::NOEXEC_SEAL,
         ) {
             Ok(fd) => fd,
             Err(rustix::io::Errno::INVAL) => {
-                let Ok(fd) = rustix::fs::memfd_create(c"gitturtle-helper", base_flags) else {
+                let Ok(fd) = rustix::fs::memfd_create(c"diffbrew-helper", base_flags) else {
                     return Ok(None);
                 };
                 fd
@@ -1122,7 +1122,7 @@ mod linux {
             pdf: &[u8],
             query: &str,
             check: &dyn Fn() -> anyhow::Result<()>,
-        ) -> Result<gitturtle_preview::PdfSearchReply, Failure> {
+        ) -> Result<diffbrew_preview::PdfSearchReply, Failure> {
             let prefix = encode_search_request(query, pdf).map_err(Failure::Refused)?;
             classify_search(
                 self.runner
@@ -1370,7 +1370,7 @@ mod linux {
         }
     }
 
-    fn classify_search(outcome: Outcome) -> Result<gitturtle_preview::PdfSearchReply, Failure> {
+    fn classify_search(outcome: Outcome) -> Result<diffbrew_preview::PdfSearchReply, Failure> {
         let reply = match outcome {
             Outcome::Replied(reply) => reply,
             Outcome::Cancelled(error) => return Err(Failure::Cancelled(error)),

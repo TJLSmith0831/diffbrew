@@ -28,7 +28,7 @@ fn path_field(
         .child(label(id, path.display().to_string()).whitespace_normal())
 }
 
-impl GitTurtle {
+impl Diffbrew {
     pub(super) fn confirm_discard(
         &mut self,
         repository: PathBuf,
@@ -267,7 +267,7 @@ impl GitTurtle {
                 .take(12)
                 .map(|item| {
                     let raw = item.entry.path.display().to_string();
-                    let cleaned = gitturtle_core::strip_bidi_controls(&raw);
+                    let cleaned = diffbrew_core::strip_bidi_controls(&raw);
                     if item.entry.untracked {
                         format!("{cleaned} (delete untracked)")
                     } else {
@@ -391,7 +391,7 @@ impl GitTurtle {
         &mut self,
         diff: Arc<PartialDiff>,
         selection: PartialSelection,
-        on_cancel: impl Fn(&mut GitTurtle, &mut App) + 'static,
+        on_cancel: impl Fn(&mut Diffbrew, &mut App) + 'static,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {

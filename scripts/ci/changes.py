@@ -202,9 +202,9 @@ def classify_paths(paths: list[bytes], *, has_images: bool | None = None,
                             "docs/doc-manifest.json",
                             "scripts/gate.py", "scripts/test_gate.py",
                             "scripts/test_rm_hook.py", "scripts/test_claude_rm_hook.py",
-                            "packaging/homebrew/gitturtle.rb",
-                            "packaging/aur/gitturtle-bin/PKGBUILD",
-                            "packaging/aur/gitturtle-bin/.SRCINFO")
+                            "packaging/homebrew/diffbrew.rb",
+                            "packaging/aur/diffbrew-bin/PKGBUILD",
+                            "packaging/aur/diffbrew-bin/.SRCINFO")
                 or parts[-1] in ("AGENTS.md", "CLAUDE.md", "GEMINI.md")):
             selected.add("tooling")
         elif path.startswith("website/"):

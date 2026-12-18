@@ -1,9 +1,9 @@
-//! Host paging actions for [`gitturtle_worker::history_paging`].
+//! Host paging actions for [`diffbrew_worker::history_paging`].
 
 use crate::*;
-pub use gitturtle_worker::history_paging::*;
+pub use diffbrew_worker::history_paging::*;
 
-impl GitTurtle {
+impl Diffbrew {
     /// Reads the ordinary-history page at `offset` in the window's scope.
     /// Returns whether it asked for it: refused while a read, a search or a
     /// write runs, or with no repository or captured scope.
@@ -23,7 +23,7 @@ impl GitTurtle {
     /// (`finish_tab_snapshot`).
     pub(super) fn request_history_page_in(
         &mut self,
-        scope: gitturtle_core::HistoryScope,
+        scope: diffbrew_core::HistoryScope,
         offset: usize,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -33,7 +33,7 @@ impl GitTurtle {
 
     fn read_history_page(
         &mut self,
-        reading: Option<gitturtle_core::HistoryScope>,
+        reading: Option<diffbrew_core::HistoryScope>,
         offset: usize,
         window: &mut Window,
         cx: &mut Context<Self>,

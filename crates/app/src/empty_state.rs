@@ -9,9 +9,9 @@
 //! existing control, never starting a write or a network action itself.
 
 use crate::*;
-pub(crate) use gitturtle_ui::empty_state::*;
+pub(crate) use diffbrew_ui::empty_state::*;
 
-impl GitTurtle {
+impl Diffbrew {
     /// The repository's edge for the Git action bar, once its status is read
     /// and while its tab is not marked (`header_status`).
     pub(crate) fn repository_edge(&self) -> Option<RepositoryEdge> {
@@ -68,7 +68,7 @@ pub(crate) mod tests {
         input: &str,
     ) -> (
         tempfile::TempDir,
-        Entity<GitTurtle>,
+        Entity<Diffbrew>,
         &'a mut VisualTestContext,
         PathBuf,
     ) {
@@ -80,7 +80,7 @@ pub(crate) mod tests {
     }
 
     /// Reads the working tree, its branch and remotes again, as Refresh does.
-    async fn refresh(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+    async fn refresh(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
         cx.update(|window, cx| app.update(cx, |app, cx| app.refresh_worktree(window, cx)));
         settle(app, cx).await;
     }
@@ -90,18 +90,18 @@ pub(crate) mod tests {
     /// with the reply, so the test waits for that read
     /// (`tags::tests::read_lands`) rather than for wall-clock time, which a
     /// slow read outlasted.
-    async fn open_tags(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+    async fn open_tags(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
         cx.update(|window, cx| app.update(cx, |app, cx| app.open_tags(window, cx)));
         crate::tags::tests::read_lands(app, cx).await;
         draw(cx);
     }
 
     /// Opens the GitHub panel and draws it once its local read has landed
-    /// (`GitTurtle::github_local_read_lands`): the panel shows Name
+    /// (`diffbrew::github_local_read_lands`): the panel shows Name
     /// repository once that read finds no GitHub remote.
-    fn open_github(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+    fn open_github(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
         cx.update(|window, cx| app.update(cx, |app, cx| app.open_github(window, cx)));
-        GitTurtle::github_local_read_lands(app, cx);
+        Diffbrew::github_local_read_lands(app, cx);
         assert!(
             cx.debug_bounds("github-choose-destination").is_some(),
             "the panel's local read found no GitHub remote"
@@ -341,13 +341,13 @@ pub(crate) mod tests {
     /// branch; an upstream gives the counts instead.
     #[test]
     fn the_bar_names_the_outermost_edge() {
-        let remote = gitturtle_core::Remote {
+        let remote = diffbrew_core::Remote {
             name: "origin".into(),
             url: "local".into(),
             push_url: "local".into(),
         };
         let status = |branch: Option<&str>, head: Option<&str>, upstream: Option<&str>| {
-            gitturtle_core::RepositoryStatus {
+            diffbrew_core::RepositoryStatus {
                 branch: branch.map(Into::into),
                 head: head.map(Into::into),
                 upstream: upstream.map(Into::into),
@@ -737,7 +737,7 @@ pub(crate) mod tests {
 
     /// Searches for what the fixture has no commit for, its debounce still
     /// to run: the test clock stands still until a test advances it.
-    fn search_for_nothing(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+    fn search_for_nothing(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
                 app.search.update(cx, |input, cx| {

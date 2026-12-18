@@ -4,11 +4,11 @@ use crate::test_support::{
     shaped_code_font, text_mark,
 };
 use core::prelude::v1::test;
-use gitturtle_core::{GitRepository, OperationControl, test_fixture::FSYNC_NONE_ENV};
-use gitturtle_github::{Client, Repository, review::UiTransport};
-use gitturtle_ui::appearance::{ThemeChoice, ThemeChoiceExt as _, code_scale};
-use gitturtle_ui::copy_feedback::test_probes::click;
-use gitturtle_ui::shortcuts::host_os;
+use diffbrew_core::{GitRepository, OperationControl, test_fixture::FSYNC_NONE_ENV};
+use diffbrew_github::{Client, Repository, review::UiTransport};
+use diffbrew_ui::appearance::{ThemeChoice, ThemeChoiceExt as _, code_scale};
+use diffbrew_ui::copy_feedback::test_probes::click;
+use diffbrew_ui::shortcuts::host_os;
 use gpui_kit::component::{Root, WindowExt};
 use std::{cell::RefCell, rc::Rc};
 
@@ -345,7 +345,7 @@ fn patch_lines_use_the_code_font(cx: &mut TestAppContext) {
 
 /// At every code size Settings offers, the line-number columns take Compare's width for
 /// the file's widest number, scaled with the code size, and fit it in the code font: each
-/// number ends [`gitturtle_diff_ui::diff_view::CELL_PADDING`] inside its column's right edge, as
+/// number ends [`diffbrew_diff_ui::diff_view::CELL_PADDING`] inside its column's right edge, as
 /// Compare's gutter paints it, without crossing the column's left edge, and the patch text
 /// starts [`source_text_inset`] after both columns.
 #[gpui::test]
@@ -355,7 +355,7 @@ fn line_numbers_fit_the_widest_number_at_every_code_size(cx: &mut TestAppContext
         fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
             let widest = self.0.old.max(self.0.new).unwrap_or(0);
             let column = px(
-                gitturtle_diff_ui::diff_view::line_number_column_width(u64::from(widest))
+                diffbrew_diff_ui::diff_view::line_number_column_width(u64::from(widest))
                     * appearance::code_scale(),
             );
             div()
@@ -388,8 +388,8 @@ fn line_numbers_fit_the_widest_number_at_every_code_size(cx: &mut TestAppContext
         let new = bounds("github-patch-new-0", cx);
         let text = bounds("github-patch-text-0", cx);
         let scale = appearance::code_scale();
-        let column = gitturtle_diff_ui::diff_view::line_number_column_width(99_999) * scale;
-        let padding = gitturtle_diff_ui::diff_view::CELL_PADDING * scale;
+        let column = diffbrew_diff_ui::diff_view::line_number_column_width(99_999) * scale;
+        let padding = diffbrew_diff_ui::diff_view::CELL_PADDING * scale;
         // The number as the column's text element shapes it.
         let number = cx.update(|window, cx| {
             let family = gpui_kit::component::Theme::global(cx)
@@ -703,7 +703,7 @@ async fn source_patch_takes_the_decorations_its_file_preparation_made(cx: &mut T
 /// line without one does not count.
 #[test]
 fn source_presentation_stops_at_compares_bounds() {
-    use gitturtle_core::{MAX_DIFF_BYTES, MAX_DIFF_LINES};
+    use diffbrew_core::{MAX_DIFF_BYTES, MAX_DIFF_LINES};
     // Bytes: one hunk whose context line fills the patch, with no trailing newline.
     let header = "@@ -1 +1 @@\n ";
     let at_bytes = format!("{header}{}", "x".repeat(MAX_DIFF_BYTES - header.len()));
@@ -772,7 +772,7 @@ async fn source_patch_draws_compares_gutter(cx: &mut TestAppContext) {
     app.read_with(cx, |app, _| app.operations.drain());
     cx.run_until_parked();
     let pull = model::fixture_pull(false);
-    let captured_pull = pull.capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+    let captured_pull = pull.capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let files = Client(UiTransport::Fixture { moved: false })
         .files(&captured_pull, 1, &OperationControl::default())
         .unwrap()
@@ -820,7 +820,7 @@ async fn source_patch_draws_compares_gutter(cx: &mut TestAppContext) {
     let (compare, compare_decorations, compare_view) = cx.update(|window, cx| {
         let (editor, decorations) =
             text::editor_with_decorations(&patch, "diff", Some(&presentation), window, cx);
-        let view = gitturtle_diff_ui::diff_view::new(editor.clone(), &presentation, window, cx);
+        let view = diffbrew_diff_ui::diff_view::new(editor.clone(), &presentation, window, cx);
         (
             editor,
             decorations.expect("a prepared patch is decorated"),
@@ -904,7 +904,7 @@ async fn source_reaches_the_file_lists_bottom_in_whole_lines(cx: &mut TestAppCon
     cx.update(|window, cx| app.update(cx, |app, cx| app.apply_appearance(window, cx)));
     cx.simulate_resize(size(px(1480.), px(980.)));
     let pull = model::fixture_pull(false);
-    let captured_pull = pull.capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+    let captured_pull = pull.capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let files = Client(UiTransport::Fixture { moved: false })
         .files(&captured_pull, 1, &OperationControl::default())
         .unwrap()
@@ -1111,7 +1111,7 @@ async fn changes_reach_the_file_lists_bottom_in_whole_rows(cx: &mut TestAppConte
     cx.update(|window, cx| app.update(cx, |app, cx| app.apply_appearance(window, cx)));
     cx.simulate_resize(size(px(1480.), px(980.)));
     let pull = model::fixture_pull(false);
-    let captured_pull = pull.capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+    let captured_pull = pull.capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let files = Client(UiTransport::Fixture { moved: false })
         .files(&captured_pull, 1, &OperationControl::default())
         .unwrap()
@@ -1222,7 +1222,7 @@ async fn the_range_hint_wraps_between_its_phrases(cx: &mut TestAppContext) {
     cx.update(|window, cx| app.update(cx, |app, cx| app.apply_appearance(window, cx)));
     cx.simulate_resize(size(px(1480.), px(980.)));
     let pull = model::fixture_pull(false);
-    let captured_pull = pull.capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+    let captured_pull = pull.capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let files = Client(UiTransport::Fixture { moved: false })
         .files(&captured_pull, 1, &OperationControl::default())
         .unwrap()
@@ -1293,7 +1293,7 @@ async fn switching_modes_keeps_the_review_box_edge(cx: &mut TestAppContext) {
     cx.update(|window, cx| app.update(cx, |app, cx| app.apply_appearance(window, cx)));
     cx.simulate_resize(size(px(1480.), px(980.)));
     let pull = model::fixture_pull(false);
-    let captured_pull = pull.capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+    let captured_pull = pull.capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let files = Client(UiTransport::Fixture { moved: false })
         .files(&captured_pull, 1, &OperationControl::default())
         .unwrap()
@@ -1369,7 +1369,7 @@ async fn changes_and_source_start_their_text_at_one_place(cx: &mut TestAppContex
     cx.update(|window, cx| app.update(cx, |app, cx| app.apply_appearance(window, cx)));
     cx.simulate_resize(size(px(1480.), px(980.)));
     let pull = model::fixture_pull(false);
-    let captured_pull = pull.capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+    let captured_pull = pull.capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let files = Client(UiTransport::Fixture { moved: false })
         .files(&captured_pull, 1, &OperationControl::default())
         .unwrap()
@@ -1461,7 +1461,7 @@ async fn changes_and_source_start_their_text_at_one_place(cx: &mut TestAppContex
                     .unwrap()
                     .column_width
             }) * scale;
-            let padding = gitturtle_diff_ui::diff_view::CELL_PADDING * scale;
+            let padding = diffbrew_diff_ui::diff_view::CELL_PADDING * scale;
             let painted = |columns: f32| px(1. + column * columns - padding);
             let shown = (
                 input.top() - source.top(),
@@ -1663,7 +1663,7 @@ fn review_line_panel(
 ) {
     let (fixture, app, panel, cx) = review_panel(cx);
     let pull = model::fixture_pull(false);
-    let captured = pull.capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+    let captured = pull.capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let files = Client(UiTransport::Fixture { moved: false })
         .files(&captured, 1, &OperationControl::default())
         .unwrap()
@@ -2285,14 +2285,14 @@ async fn a_return_on_reply_types_nothing_into_its_reply(cx: &mut TestAppContext)
 /// the first one's reply.
 fn receive_fixture_threads(panel: &Entity<Panel>, cx: &mut gpui_kit::VisualTestContext) {
     let identity = model::fixture_pull(false)
-        .capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+        .capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let page = Client(UiTransport::Fixture { moved: false })
         .review_threads(&identity, None, &OperationControl::default())
         .unwrap();
     cx.update(|window, cx| {
         panel.update(cx, |panel, cx| {
             panel.destination.update(cx, |input, cx| {
-                input.set_value("gitturtle-fixture/native-review", window, cx)
+                input.set_value("diffbrew-fixture/native-review", window, cx)
             });
             panel.account = Some("offline-reviewer".into());
             panel.receive_threads(page, None);
@@ -2331,7 +2331,7 @@ fn a_return_left_in_the_review_body(cx: &mut TestAppContext, route: &str) {
             }
             if route == "Keep editing" {
                 panel.change_section(Section::Review, window, cx);
-                let repository = Repository::parse("gitturtle-fixture/native-review").unwrap();
+                let repository = Repository::parse("diffbrew-fixture/native-review").unwrap();
                 panel.confirm = Some(Confirmation {
                     action: Action::Comment {
                         pull: model::fixture_pull(false).capture(repository),

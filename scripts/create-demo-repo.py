@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Create an isolated, deterministic GitTurtle native-UI QA repository.
+"""Create an isolated, deterministic diffbrew native-UI QA repository.
 
 Defaults to .local/demo-repository plus .local/demo-repository-worktree.
 Both destinations must be absent or empty. Existing repositories are always
@@ -147,16 +147,16 @@ def create(output: Path, worktree: Path) -> dict[str, object]:
     output.mkdir(parents=True, exist_ok=True)
     # Exclusive ownership marker prevents a second generator from claiming this
     # directory. Nothing is removed if generation fails; reruns then refuse it.
-    marker = output / ".gitturtle-demo-fixture"
+    marker = output / ".diffbrew-demo-fixture"
     with marker.open("x", encoding="utf-8") as handle:
-        handle.write("Disposable GitTurtle demo fixture. Created by scripts/create-demo-repo.py.\n")
+        handle.write("Disposable diffbrew demo fixture. Created by scripts/create-demo-repo.py.\n")
     demo = Demo(output)
     demo.git("init", "--template=", "--object-format=sha1", "--initial-branch=main")
     demo.git("config", "core.fileMode", "true")
-    demo.write(".gitignore", ".gitturtle-demo-fixture\n.fixture-manifest.json\nnode_modules/\ndist/\n")
+    demo.write(".gitignore", ".diffbrew-demo-fixture\n.fixture-manifest.json\nnode_modules/\ndist/\n")
     demo.write("README.md", """# Aurora UI
 
-A tiny, fictional workspace dashboard used to inspect GitTurtle's native UI.
+A tiny, fictional workspace dashboard used to inspect diffbrew's native UI.
 All files are synthetic test fixtures; the colored PNG panels are not artwork.
 
 The fixture includes text, code, images, transparent pixels, SVG, binary data,
@@ -210,7 +210,7 @@ Give the work room to breathe. Keep the sidebar calm and content readable.
 - Preserve keyboard focus when content refreshes.
 - Use an accent color to make the selected destination clear.
 """)
-    demo.write("scripts/preview.sh", "#!/bin/sh\n# This fixture script is never run by GitTurtle.\nprintf 'Aurora UI fixture preview\\n'\n")
+    demo.write("scripts/preview.sh", "#!/bin/sh\n# This fixture script is never run by diffbrew.\nprintf 'Aurora UI fixture preview\\n'\n")
     demo.write("public/panels/overview.png", png_panel((52, 120, 235)))
     demo.write("public/panels/legacy.png", png_panel((220, 64, 82)))
     demo.write("public/icons/orbit.svg", '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="180" viewBox="0 0 240 180">\n  <circle cx="120" cy="90" r="56" fill="none" stroke="#3b82f6" stroke-width="12"/>\n  <circle cx="120" cy="90" r="16" fill="#172033"/>\n</svg>\n')
@@ -300,7 +300,7 @@ visible and make keyboard navigation predictable.
         demo.git("update-ref", f"refs/remotes/origin/{name}", oid)
     demo.git("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main")
     demo.git("worktree", "add", "-b", "review/accessibility", str(worktree), merge)
-    demo.git("worktree", "lock", "--reason", "Disposable GitTurtle native UI fixture", str(worktree))
+    demo.git("worktree", "lock", "--reason", "Disposable diffbrew native UI fixture", str(worktree))
 
     manifest: dict[str, object] = {
         "repository": str(output),

@@ -13,22 +13,21 @@ use crate::{
         TagBrowser, TagForm, build_create_tag_dialog, build_tag_details_dialog, build_tags_dialog,
     },
 };
-use futures::channel::oneshot;
-use gitturtle_core::{
+use diffbrew_core::{
     BoundedBlob, CommitRecoveryPlan, FileChange, GitRepository, LfsDownloadTarget, RemoteConfig,
     RewriteReview, StashEntry, Tag, TextPreview, WriteCommand,
 };
-use gitturtle_diff_model::patch::PatchPresentation;
-use gitturtle_diff_ui::text;
-use gitturtle_preview::{MAX_INPUT_BYTES, detect_lfs_pointer};
-use gitturtle_preview_ui::{
+use diffbrew_diff_model::patch::PatchPresentation;
+use diffbrew_diff_ui::text;
+use diffbrew_preview::{MAX_INPUT_BYTES, detect_lfs_pointer};
+use diffbrew_preview_ui::{
     PreviewHost,
     lfs_download::Asker,
     rich_preview::{self, Side},
     test_support::TestPreviewHost,
     types::{ImageMetadata, ImageSide, render_image},
 };
-use gitturtle_ui::{
+use diffbrew_ui::{
     ClearSearch,
     appearance::{
         self, DEFAULT_CODE_TEXT_SIZE, DEFAULT_INTERFACE_TEXT_SIZE, ThemeChoice, ThemeChoiceExt as _,
@@ -38,6 +37,7 @@ use gitturtle_ui::{
     image_lifetime,
     operations::SerialExecutor,
 };
+use futures::channel::oneshot;
 use gpui_kit::{
     App, AppContext as _, Background, Bounds, Context, Entity, FocusHandle, Hsla, KeyBinding,
     Keystroke, Modifiers, Pixels, PlatformInput, Point, Render, ScaledPixels, ScrollDelta,
@@ -67,12 +67,12 @@ pub const TOOLTIP_DELAY: std::time::Duration = std::time::Duration::from_millis(
 /// Initializes a test GPUI application context with Midnight theme, keybindings
 /// needed by recovery-ui inputs/search filters, and image lifetime tracking.
 pub fn init_app(cx: &mut TestAppContext) {
-    gitturtle_prefs::fresh_test_settings_directory();
+    diffbrew_prefs::fresh_test_settings_directory();
     cx.update(|cx| {
         gpui_kit::init(cx);
         image_lifetime::init(cx);
-        gitturtle_ui::menu::set_overlay_room(cx);
-        gitturtle_ui::menu::bind_keys(cx);
+        diffbrew_ui::menu::set_overlay_room(cx);
+        diffbrew_ui::menu::bind_keys(cx);
         cx.bind_keys([
             KeyBinding::new("escape", ClearSearch, Some("SearchInput")),
             KeyBinding::new(
@@ -81,7 +81,7 @@ pub fn init_app(cx: &mut TestAppContext) {
                 } else {
                     "ctrl-r"
                 },
-                gitturtle_ui::actions::Refresh,
+                diffbrew_ui::actions::Refresh,
                 None,
             ),
             KeyBinding::new(
@@ -97,7 +97,7 @@ pub fn init_app(cx: &mut TestAppContext) {
 }
 
 /// Blank root view wrapped in `Root`, giving `crates/recovery-ui` tests a
-/// `Window` + dialog host without instantiating `GitTurtle`.
+/// `Window` + dialog host without instantiating `diffbrew`.
 pub struct TestWindowRoot {
     pub draw_count: usize,
     pub focus: FocusHandle,
@@ -126,7 +126,7 @@ impl gpui_kit::base::RootPlugin for TestWindowActionHost {
         };
         div()
             .size_full()
-            .on_action(move |_: &gitturtle_ui::actions::Refresh, window, cx| {
+            .on_action(move |_: &diffbrew_ui::actions::Refresh, window, cx| {
                 if window.has_active_sheet(cx) || !window.has_active_dialog(cx) {
                     return;
                 }
@@ -156,8 +156,8 @@ impl Render for TestWindowRoot {
         div()
             .track_focus(&self.focus)
             .size_full()
-            .children(gitturtle_ui::copy_feedback::announcement(window, cx))
-            .children(gitturtle_ui::copy_feedback::alert_announcement(window, cx))
+            .children(diffbrew_ui::copy_feedback::announcement(window, cx))
+            .children(diffbrew_ui::copy_feedback::alert_announcement(window, cx))
             .child(self.focus_ring.pointer_listener())
     }
 }
@@ -229,7 +229,7 @@ pub struct TestRecoveryState {
     pub publication_checks: Vec<(String, String)>,
     pub focused_workspace: usize,
     pub open_confirm_dialogs: bool,
-    pub persisted_drafts: Vec<(gitturtle_prefs::recovery_drafts::Key, Option<String>)>,
+    pub persisted_drafts: Vec<(diffbrew_prefs::recovery_drafts::Key, Option<String>)>,
 }
 
 impl Default for TestRecoveryState {
@@ -238,7 +238,7 @@ impl Default for TestRecoveryState {
             repository: None,
             operation_busy: None,
             operation_shown: None,
-            busy_reason: gitturtle_ui::controls::BUSY_REASON,
+            busy_reason: diffbrew_ui::controls::BUSY_REASON,
             focus_ring: Some(FocusRing::default()),
             root_focus: None,
             active_stashes: Rc::default(),
@@ -280,8 +280,8 @@ impl Default for TestRecoveryState {
     }
 }
 
-/// Test [`RecoveryHost`] implementation enabling standalone `gitturtle-recovery-ui`
-/// tests without instantiating `GitTurtle`.
+/// Test [`RecoveryHost`] implementation enabling standalone `diffbrew-recovery-ui`
+/// tests without instantiating `diffbrew`.
 pub struct TestRecoveryHost {
     pub state: Rc<RefCell<TestRecoveryState>>,
     preview_host: Rc<dyn PreviewHost>,
@@ -298,7 +298,7 @@ impl TestRecoveryHost {
         })
     }
 
-    pub fn hold_operations(&self) -> gitturtle_ui::operations::Held {
+    pub fn hold_operations(&self) -> diffbrew_ui::operations::Held {
         self.state.borrow().operations.hold()
     }
 
@@ -455,7 +455,7 @@ impl RecoveryHost for TestRecoveryHost {
     fn show_error_details(&self, error: &str, window: &mut Window, cx: &mut App) {
         self.state.borrow_mut().error_details.push(error.to_owned());
         let full: Arc<str> = Arc::from(error.to_owned());
-        let mark = gitturtle_ui::copy_feedback::Mark::new("copy-operation-details", &*full);
+        let mark = diffbrew_ui::copy_feedback::Mark::new("copy-operation-details", &*full);
         window.open_alert_dialog(cx, move |dialog, window, cx| {
             let full = Arc::clone(&full);
             let copy_mark = mark.clone();
@@ -465,9 +465,9 @@ impl RecoveryHost for TestRecoveryHost {
                 .max_h(crate::host::dialog_max_height(window))
                 .child(div().text_xs().child(full.to_string()))
                 .child(
-                    gitturtle_ui::copy_feedback::copy_button(mark.clone(), "Copy details", "", cx)
+                    diffbrew_ui::copy_feedback::copy_button(mark.clone(), "Copy details", "", cx)
                         .on_click(move |_, window, cx| {
-                            gitturtle_ui::copy_feedback::copy(
+                            diffbrew_ui::copy_feedback::copy(
                                 window,
                                 cx,
                                 Some(copy_mark.clone()),
@@ -476,7 +476,7 @@ impl RecoveryHost for TestRecoveryHost {
                             )
                         }),
                 )
-                .footer(gitturtle_ui::scroll_cue::dialog_footer("Close", None))
+                .footer(diffbrew_ui::scroll_cue::dialog_footer("Close", None))
         });
     }
 
@@ -512,7 +512,7 @@ impl RecoveryHost for TestRecoveryHost {
                 .kind(gpui_kit::component::dialog::DialogKind::Alert)
                 .title(title.clone())
                 .child(
-                    gitturtle_ui::a11y::static_text(
+                    diffbrew_ui::a11y::static_text(
                         div()
                             .id("operation-consequences")
                             .debug_selector(|| "operation-consequences".into()),
@@ -520,7 +520,7 @@ impl RecoveryHost for TestRecoveryHost {
                     )
                     .child(explanation.clone()),
                 )
-                .footer(gitturtle_ui::scroll_cue::dialog_footer(
+                .footer(diffbrew_ui::scroll_cue::dialog_footer(
                     action,
                     Some("Cancel"),
                 ))
@@ -734,9 +734,9 @@ impl RecoveryHost for TestRecoveryHost {
                                     )
                                 };
                                 let command = if pop {
-                                    gitturtle_core::RecoveryCommand::PopStash { plan }
+                                    diffbrew_core::RecoveryCommand::PopStash { plan }
                                 } else {
-                                    gitturtle_core::RecoveryCommand::ApplyStash { plan }
+                                    diffbrew_core::RecoveryCommand::ApplyStash { plan }
                                 };
                                 let reopen_host = TestRecoveryHost {
                                     state: Rc::clone(&state_ref),
@@ -920,7 +920,7 @@ impl RecoveryHost for TestRecoveryHost {
                 state.lfs_cancelling = true;
                 let words = state
                     .lfs_cancelling_words
-                    .unwrap_or(gitturtle_ui::controls::CANCELLING_PROGRESS);
+                    .unwrap_or(diffbrew_ui::controls::CANCELLING_PROGRESS);
                 state.lfs_progress = Some(words.to_owned());
             }
         }
@@ -1071,7 +1071,7 @@ impl InteractiveRebaseHost for TestRecoveryHost {
 
     fn persist_recovery_draft(
         &self,
-        key: gitturtle_prefs::recovery_drafts::Key,
+        key: diffbrew_prefs::recovery_drafts::Key,
         value: Option<String>,
         _window: &mut Window,
         _cx: &mut App,
@@ -1169,7 +1169,7 @@ impl TestReviewWorker {
         let worker_gate = Arc::clone(&gate);
         let worker_cancel = Arc::clone(&cancelled);
         let _ = std::thread::Builder::new()
-            .name("gitturtle-recovery-test-worker".into())
+            .name("diffbrew-recovery-test-worker".into())
             .spawn(move || {
                 loop {
                     let job = {
@@ -1299,7 +1299,7 @@ fn read_side_bytes(
     match repo.blob_bounded(oid, MAX_INPUT_BYTES, None)? {
         BoundedBlob::Bytes(bytes) => {
             if let Some(pointer) = detect_lfs_pointer(&bytes)
-                && let gitturtle_core::LocalLfsObject::Verified(object) =
+                && let diffbrew_core::LocalLfsObject::Verified(object) =
                     repo.local_lfs_read(&pointer.oid, pointer.size, MAX_INPUT_BYTES)?
             {
                 return Ok(Some(object));
@@ -1333,10 +1333,10 @@ fn prepare_test_image_side(
         }),
         (Some(_), Ok(Some(bytes))) => {
             let captured: Arc<[u8]> = Arc::from(bytes.as_slice());
-            let system_preview = gitturtle_preview_ui::system_preview::offer(&bytes, &|| Ok(()))
+            let system_preview = diffbrew_preview_ui::system_preview::offer(&bytes, &|| Ok(()))
                 .ok()
                 .flatten();
-            match gitturtle_preview::decode_image(&bytes, name, 2048) {
+            match diffbrew_preview::decode_image(&bytes, name, 2048) {
                 Ok(decoded) => {
                     let meta = ImageMetadata {
                         width: decoded.width,
@@ -1421,7 +1421,7 @@ pub fn prepare_test_review_content(
         .extension()
         .and_then(|ext| ext.to_str())
         .is_some_and(|ext| ext.eq_ignore_ascii_case("pdf"));
-    if is_pdf || gitturtle_preview::model3d::is_model_path(path) {
+    if is_pdf || diffbrew_preview::model3d::is_model_path(path) {
         let old = prepare_test_rich_side(
             repo,
             file.old_oid.as_deref(),
@@ -1439,13 +1439,13 @@ pub fn prepare_test_review_content(
             new: Arc::new(new),
         })));
     }
-    if gitturtle_preview::is_image_path(path) {
+    if diffbrew_preview::is_image_path(path) {
         let old = prepare_test_image_side(repo, file.old_oid.as_deref(), file.old_path.as_deref());
         let new = prepare_test_image_side(repo, file.new_oid.as_deref(), file.new_path.as_deref());
         return Ok(Arc::new(ReviewContent::Images { old, new }));
     }
     let sources =
-        repo.text_preview_with_algorithm(file, gitturtle_core::DiffAlgorithm::default())?;
+        repo.text_preview_with_algorithm(file, diffbrew_core::DiffAlgorithm::default())?;
     let resolved = repo.resolved_lfs_text(file, &sources.old, &sources.new)?;
     let (preview, old_bytes, new_bytes) = match resolved.text {
         Some(lfs_sources) => (lfs_sources.preview, lfs_sources.old, lfs_sources.new),
@@ -1485,8 +1485,8 @@ pub fn prepare_test_review_content(
         ..
     } = &mut content
     {
-        let mermaid_theme = gitturtle_preview::mermaid::MermaidTheme::Dark;
-        if let Some(markdown) = gitturtle_preview_ui::markdown_view::prepare_with_theme(
+        let mermaid_theme = diffbrew_preview::mermaid::MermaidTheme::Dark;
+        if let Some(markdown) = diffbrew_preview_ui::markdown_view::prepare_with_theme(
             old,
             new,
             file,
@@ -1528,8 +1528,8 @@ pub fn git(path: &Path, args: &[&str]) {
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
         .env(
-            gitturtle_core::test_fixture::FSYNC_NONE_ENV.0,
-            gitturtle_core::test_fixture::FSYNC_NONE_ENV.1,
+            diffbrew_core::test_fixture::FSYNC_NONE_ENV.0,
+            diffbrew_core::test_fixture::FSYNC_NONE_ENV.1,
         )
         .output()
         .expect("git test command spawned");
@@ -1541,7 +1541,7 @@ pub fn git(path: &Path, args: &[&str]) {
 }
 
 pub fn fixture_repository(directory: PathBuf) -> GitRepository {
-    gitturtle_core::test_fixture::init_fixture_repo(&directory)
+    diffbrew_core::test_fixture::init_fixture_repo(&directory)
         .expect("fixture repository initializes");
     GitRepository::open(&directory).expect("fixture repository opens")
 }
@@ -1578,8 +1578,8 @@ pub fn selectors(name: &str, count: usize) -> Vec<&'static str> {
 }
 
 pub fn draw(cx: &mut VisualTestContext) {
-    gitturtle_ui::scroll_cue::settling::reset();
-    gitturtle_ui::test_support::draw(cx);
+    diffbrew_ui::scroll_cue::settling::reset();
+    diffbrew_ui::test_support::draw(cx);
 }
 
 pub fn frame(cx: &mut VisualTestContext) {
@@ -2163,7 +2163,7 @@ pub fn enter(cx: &mut VisualTestContext, down: bool) {
 
 pub fn ring_around(cx: &mut VisualTestContext, control: Bounds<Pixels>) -> Option<PaintedOutline> {
     let accent: Hsla = cx.read(|cx| rgb(appearance::palette(cx).accent).into());
-    gitturtle_ui::test_support::painted_outlines_where(cx, move |color| {
+    diffbrew_ui::test_support::painted_outlines_where(cx, move |color| {
         color.a > 0.
             && Hsla {
                 a: accent.a,

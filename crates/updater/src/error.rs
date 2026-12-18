@@ -1,4 +1,4 @@
-//! Typed, sanitized error boundary for `gitturtle-updater`.
+//! Typed, sanitized error boundary for `diffbrew-updater`.
 //!
 //! Error messages carry only static ASCII descriptions (plus numeric HTTP status
 //! codes) so untrusted comments, proxy URLs, credentials, or external diagnostic
@@ -6,7 +6,7 @@
 
 use core::fmt;
 
-/// All errors returned by `gitturtle-updater`.
+/// All errors returned by `diffbrew-updater`.
 ///
 /// Deriving [`Copy`] enforces at compile time that no variant can hold heap-allocated
 /// untrusted strings (stderr, proxy URLs, credentials, or manifest comments).
@@ -107,7 +107,7 @@ impl fmt::Display for UpdaterError {
             Self::Cancelled => f.write_str("update operation was cancelled"),
             Self::Timeout(msg) => write!(f, "update operation timed out: {msg}"),
             Self::UnsafePath(msg) => write!(f, "unsafe update path: {msg}"),
-            Self::AlreadyLocked => f.write_str("another GitTurtle update is already in progress"),
+            Self::AlreadyLocked => f.write_str("another diffbrew update is already in progress"),
             Self::InvalidArchive(msg) => write!(f, "invalid update archive: {msg}"),
             Self::InvalidElf(msg) => write!(f, "invalid Linux executable: {msg}"),
             Self::IdentityMismatch(msg) => write!(f, "update build identity mismatch: {msg}"),
@@ -117,7 +117,7 @@ impl fmt::Display for UpdaterError {
             Self::SwapRolledBack(msg) => {
                 write!(f, "update installation failed and was rolled back: {msg}")
             }
-            Self::RelaunchFailed(msg) => write!(f, "failed to relaunch updated GitTurtle: {msg}"),
+            Self::RelaunchFailed(msg) => write!(f, "failed to relaunch updated diffbrew: {msg}"),
             Self::NotSelfUpdatable(msg) => write!(f, "installation cannot self-update: {msg}"),
             Self::Io(msg) => write!(f, "update I/O error: {msg}"),
         }

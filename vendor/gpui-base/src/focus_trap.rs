@@ -53,7 +53,7 @@ impl<T: InteractiveElement + Sized> FocusTrapElement for T {}
 pub(crate) struct FocusTrapManager {
     /// Map from container element ID to its focus trap info
     traps: HashMap<GlobalElementId, WeakFocusHandle>,
-    /// GitTurtle patch: the node each modal trap was last laid out to write,
+    /// diffbrew patch: the node each modal trap was last laid out to write,
     /// with the synthetic title it adds, if any, read by
     /// [`focused_modal_nodes`] and [`focused_modal_titles`]. Debug builds
     /// only, as GPUI keeps its own node provenance.
@@ -149,7 +149,7 @@ impl<E: InteractiveElement + ParentElement + Styled + Element> FocusTrapContaine
         }
     }
 
-    /// GitTurtle patch: the title node a modal `dialog` named by its plain
+    /// diffbrew patch: the title node a modal `dialog` named by its plain
     /// captured title adds to read it, if it adds one. A title that is a
     /// node of its own already reads in the dialog, which takes its name; a
     /// synthetic title would repeat it.
@@ -158,7 +158,7 @@ impl<E: InteractiveElement + ParentElement + Styled + Element> FocusTrapContaine
     /// adapters name a label by its value and never by its label property
     /// (AT-SPI announces the value as the name; macOS reports it as the
     /// static text's `AXValue`). Upstream set only the label property, so
-    /// AT-SPI reached the title of a plain-text dialog, such as GitTurtle's
+    /// AT-SPI reached the title of a plain-text dialog, such as diffbrew's
     /// command palette, without a name. No label property repeats it, which
     /// macOS would report as the title's `AXTitle` beside its value.
     fn synthetic_title(&self, dialog: &gpui::accesskit::Node) -> Option<gpui::accesskit::Node> {
@@ -232,7 +232,7 @@ impl<E: InteractiveElement + ParentElement + Styled + Element + 'static> Element
 
     fn write_a11y_info(&self, node: &mut gpui::accesskit::Node) {
         self.base.write_a11y_info(node);
-        // GitTurtle patch: modal dialogs announce modal state and capture
+        // diffbrew patch: modal dialogs announce modal state and capture
         // visible plain-text DialogTitle fallback names.
         if matches!(node.role(), gpui::Role::Dialog | gpui::Role::AlertDialog) {
             node.set_modal();
@@ -338,7 +338,7 @@ pub fn active_focus_trap(window: &Window, cx: &App) -> Option<FocusHandle> {
     FocusTrapManager::find_active_trap(window, cx)
 }
 
-/// GitTurtle patch: the accessibility nodes of the modal dialogs that hold
+/// diffbrew patch: the accessibility nodes of the modal dialogs that hold
 /// focus, each as its focus trap last laid it out to write: role, modal
 /// state and name. GPUI writes a node only while an assistive technology is
 /// active, which a test never is. Debug builds only.
@@ -358,7 +358,7 @@ pub fn focused_modal_nodes(window: &Window, cx: &App) -> Vec<gpui::accesskit::No
         .collect()
 }
 
-/// GitTurtle patch: the synthetic title node each modal dialog holding
+/// diffbrew patch: the synthetic title node each modal dialog holding
 /// focus adds to read its plain-text title, as its focus trap last laid it
 /// out to write; a dialog whose title is a node of its own adds none. GPUI
 /// writes a window's tree only while an assistive technology is active,

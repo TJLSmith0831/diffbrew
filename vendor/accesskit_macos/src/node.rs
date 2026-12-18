@@ -458,7 +458,7 @@ declare_class!(
                     }
                 };
 
-                // GitTurtle patch (GITTURTLE-PATCH.md): intersect bounds with
+                // diffbrew patch (DIFFBREW-PATCH.md): intersect bounds with
                 // every clipping ancestor so VoiceOver focus boxes stay within
                 // scroll viewports and wholly clipped-out nodes report zero rect.
                 clipped_bounds(node).map_or_else(

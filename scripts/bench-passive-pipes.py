@@ -12,7 +12,7 @@ import tempfile
 import time
 
 HARNESS = r'''
-use gitturtle_core::{GitRepository, HistoryCancellation, HistoryScope};
+use diffbrew_core::{GitRepository, HistoryCancellation, HistoryScope};
 use std::time::Instant;
 fn main() -> anyhow::Result<()> {
     let repo = GitRepository::open(std::env::args_os().nth(1).unwrap())?;
@@ -69,7 +69,7 @@ def main():
         "attempts": [],
         "sources": {},
     }
-    with tempfile.TemporaryDirectory(prefix="gitturtle-passive-bench-") as temporary:
+    with tempfile.TemporaryDirectory(prefix="diffbrew-passive-bench-") as temporary:
         root = Path(temporary)
         fixture = root / "fixture"
         fixture.mkdir()

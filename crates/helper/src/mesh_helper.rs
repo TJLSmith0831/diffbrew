@@ -2,14 +2,14 @@
 //! for GLB `EXT_meshopt_compression` views).
 //!
 //! On Linux x86-64 and AArch64 production builds, `.obj`, `.fbx`, and GLB
-//! `EXT_meshopt_compression` buffer views run inside GitTurtle's seccomp
+//! `EXT_meshopt_compression` buffer views run inside diffbrew's seccomp
 //! helper process (`crate::pdf_helper::Runner`) using the same two slots and
 //! 10 s deadline as PDF pages and AVIF/JPEG 2000 images. They never fall back
 //! to an in-process native decode on helper failure. Plain GLB, STL, 3MF, and
 //! STEP stay pure-Rust in-process.
 //!
-//! Exposed from `gitturtle-helper` so `crates/app/tests/mesh_helper.rs`
-//! exercises the real `gitturtle` helper binary under seccomp.
+//! Exposed from `diffbrew-helper` so `crates/app/tests/mesh_helper.rs`
+//! exercises the real `diffbrew` helper binary under seccomp.
 
 #[cfg(all(
     target_os = "linux",
@@ -27,19 +27,19 @@ use std::fmt;
 ))]
 use std::path::Path;
 
-use gitturtle_preview::model3d::ModelGeometry;
+use diffbrew_preview::model3d::ModelGeometry;
 #[cfg(all(
     target_os = "linux",
     any(target_arch = "x86_64", target_arch = "aarch64")
 ))]
-use gitturtle_preview::model3d::{
+use diffbrew_preview::model3d::{
     MeshoptViewJob, ModelTriangle, decode_glb_geometry_with_meshopt, finish_ufbx_geometry,
 };
 #[cfg(all(
     target_os = "linux",
     any(target_arch = "x86_64", target_arch = "aarch64")
 ))]
-use gitturtle_preview::pdf_helper::{
+use diffbrew_preview::pdf_helper::{
     MAX_MESHOPT_REPLY_BYTES, MAX_UFBX_REPLY_BYTES, MeshErrorKind, encode_meshopt_request,
     encode_ufbx_request, read_meshopt_reply, read_ufbx_reply,
 };
@@ -74,7 +74,7 @@ pub fn decode_geometry(
     ))]
     {
         // Unit tests inside `cargo test --lib` run under the test harness binary
-        // rather than `bin/gitturtle`; exercise the exact binary IPC framing
+        // rather than `bin/diffbrew`; exercise the exact binary IPC framing
         // in-process while `tests/mesh_helper.rs` tests the real seccomp binary.
         decode_geometry_framed_in_process(bytes, name, check)
     }
@@ -83,7 +83,7 @@ pub fn decode_geometry(
         any(target_arch = "x86_64", target_arch = "aarch64")
     )))]
     {
-        gitturtle_preview::model3d::decode_geometry(bytes, name, check)
+        diffbrew_preview::model3d::decode_geometry(bytes, name, check)
     }
 }
 
@@ -111,7 +111,7 @@ fn decode_geometry_framed_in_process(
             request.extend_from_slice(&header);
             request.extend_from_slice(bytes);
             let mut reply = Vec::new();
-            gitturtle_preview::pdf_helper::serve_buffer(request, &mut reply)?;
+            diffbrew_preview::pdf_helper::serve_buffer(request, &mut reply)?;
             let triangles = read_ufbx_reply(&reply[..])
                 .map_err(|_| anyhow::anyhow!("{}", Failure::Unreadable))?
                 .map_err(|kind| anyhow::anyhow!("{}", Failure::Document(kind)))?;
@@ -122,14 +122,14 @@ fn decode_geometry_framed_in_process(
             check()?;
             let request = encode_meshopt_request(jobs)?;
             let mut reply = Vec::new();
-            gitturtle_preview::pdf_helper::serve_buffer(request, &mut reply)?;
+            diffbrew_preview::pdf_helper::serve_buffer(request, &mut reply)?;
             let decoded = read_meshopt_reply(&reply[..])
                 .map_err(|_| anyhow::anyhow!("{}", Failure::Unreadable))?
                 .map_err(|kind| anyhow::anyhow!("{}", Failure::Document(kind)))?;
             check()?;
             Ok(decoded)
         }),
-        _ => gitturtle_preview::model3d::decode_geometry(bytes, name, check),
+        _ => diffbrew_preview::model3d::decode_geometry(bytes, name, check),
     }
 }
 
@@ -160,7 +160,7 @@ pub fn decode_geometry_with(
         "glb" => decode_glb_geometry_with_meshopt(bytes, check, |jobs| {
             client.decode_meshopt(jobs, check).map_err(worded)
         }),
-        _ => gitturtle_preview::model3d::decode_geometry(bytes, name, check),
+        _ => diffbrew_preview::model3d::decode_geometry(bytes, name, check),
     }
 }
 

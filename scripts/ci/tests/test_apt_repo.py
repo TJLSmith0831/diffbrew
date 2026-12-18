@@ -17,9 +17,9 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[3]
 APT_REPO_PATH = ROOT / "scripts/release/apt_repo.py"
-spec = importlib.util.spec_from_file_location("gitturtle_apt_repo", APT_REPO_PATH)
+spec = importlib.util.spec_from_file_location("diffbrew_apt_repo", APT_REPO_PATH)
 apt_repo = importlib.util.module_from_spec(spec)
-sys.modules["gitturtle_apt_repo"] = apt_repo
+sys.modules["diffbrew_apt_repo"] = apt_repo
 spec.loader.exec_module(apt_repo)
 
 
@@ -47,11 +47,11 @@ def make_synthetic_deb(
     extra_control: str = "",
     depends: str = "libc6 (>= 2.39), libgcc-s1, git",
     homepage: str = "https://gitturtle.com",
-    package: str = "gitturtle",
+    package: str = "diffbrew",
     payload_seed: bytes = b"synthetic-elf",
 ) -> Path:
     """Create a valid Debian `.deb` archive readable by both `dpkg-deb` and pure-Python ar reader."""
-    name = f"GitTurtle-{version}-{commit[:12]}-linux-{arch}.deb"
+    name = f"diffbrew-{version}-{commit[:12]}-linux-{arch}.deb"
     path = directory / name
     control_text = (
         f"Package: {package}\n"
@@ -60,14 +60,14 @@ def make_synthetic_deb(
         "Priority: optional\n"
         f"Architecture: {arch}\n"
         "Installed-Size: 1024\n"
-        "Maintainer: GitTurtle Contributors <gitturtle@users.noreply.github.com>\n"
+        "Maintainer: diffbrew Contributors <diffbrew@users.noreply.github.com>\n"
         f"Homepage: {homepage}\n"
         f"Depends: {depends}\n"
         "Recommends: libdav1d7, curl\n"
         "Suggests: git-lfs, gh\n"
         f"{extra_control}"
         "Description: Fast native Git client for history inspection and everyday Git work\n"
-        " GitTurtle is a fast native Rust/GPUI Git client built for clear history\n"
+        " diffbrew is a fast native Rust/GPUI Git client built for clear history\n"
         " inspection, diff review, and everyday repository work.\n"
     ).encode("utf-8")
 
@@ -82,7 +82,7 @@ def make_synthetic_deb(
     data_buf = io.BytesIO()
     with gzip.GzipFile(filename="", mode="wb", fileobj=data_buf, mtime=0) as gz:
         with tarfile.open(fileobj=gz, mode="w:") as tf:
-            info = tarfile.TarInfo("./usr/bin/gitturtle")
+            info = tarfile.TarInfo("./usr/bin/diffbrew")
             info.size = len(payload_seed)
             info.mode = 0o755
             tf.addfile(info, io.BytesIO(payload_seed))
@@ -107,7 +107,7 @@ def generate_ephemeral_gpg_keypair(tmp: Path, passphrase: str = "ephemeral-test-
             [
                 "gpg", "--homedir", str(homedir), "--batch", "--no-tty",
                 "--passphrase", passphrase, "--pinentry-mode", "loopback",
-                "--quick-generate-key", "GitTurtle Test APT <test-apt@example.invalid>",
+                "--quick-generate-key", "diffbrew Test APT <test-apt@example.invalid>",
                 "ed25519", "cert", "never",
             ],
             check=True, env=env, capture_output=True,
@@ -178,7 +178,7 @@ class AptRepoUnitTests(unittest.TestCase):
         crc_b64 = base64.b64encode(crc.to_bytes(3, "big")).decode("ascii")
         armored = (
             "-----BEGIN PGP PUBLIC KEY BLOCK-----\n"
-            "Comment: GitTurtle test\n"
+            "Comment: diffbrew test\n"
             "\n"
             f"{body_b64}\n"
             f"={crc_b64}\n"
@@ -202,7 +202,7 @@ class AptRepoUnitTests(unittest.TestCase):
         stanza = apt_repo.build_stanza_from_deb(good, expected_version="0.1.5", expected_commit=commit, expected_arch="amd64")
         self.assertEqual(stanza.version, "0.1.5")
         self.assertEqual(stanza.architecture, "amd64")
-        self.assertEqual(stanza.filename, f"pool/main/g/gitturtle/{good.name}")
+        self.assertEqual(stanza.filename, f"pool/main/d/diffbrew/{good.name}")
         self.assertEqual(stanza.size, good.stat().st_size)
 
         # Pure-Python ar fallback produces identical control bytes.
@@ -241,9 +241,9 @@ class AptRepoUnitTests(unittest.TestCase):
 
         # Reject whitespace-only continuation line (M5) and repeated blank lines in Packages.
         with self.assertRaisesRegex(apt_repo.AptRepoError, "blank or whitespace-only"):
-            apt_repo.parse_rfc822_stanza("Package: gitturtle\nDescription: line1\n \n line2\n", "test")
+            apt_repo.parse_rfc822_stanza("Package: diffbrew\nDescription: line1\n \n line2\n", "test")
         with self.assertRaisesRegex(apt_repo.AptRepoError, "blank lines"):
-            apt_repo.parse_packages_index(b"\nPackage: gitturtle\n", expected_arch="amd64")
+            apt_repo.parse_packages_index(b"\nPackage: diffbrew\n", expected_arch="amd64")
 
         # Pure-Python ar fallback rejects corrupted gzip, duplicate control, and traversal names (M1).
         bad_gz_deb = self.root / "bad-gz.deb"
@@ -307,9 +307,9 @@ class AptRepoUnitTests(unittest.TestCase):
 
         for bad_line in (
             "/apt/pool/* https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.5/:splat 302\n",
-            f"/apt/pool/main/g/gitturtle/{amd.name} https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.5/{amd.name} 301\n",
-            f"/apt/pool/main/g/gitturtle/{amd.name} https://evil.example/{amd.name} 302\n",
-            f"/apt/pool/main/g/gitturtle/{amd.name} https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.5/{amd.name}?x=1 302\n",
+            f"/apt/pool/main/d/diffbrew/{amd.name} https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.5/{amd.name} 301\n",
+            f"/apt/pool/main/d/diffbrew/{amd.name} https://evil.example/{amd.name} 302\n",
+            f"/apt/pool/main/d/diffbrew/{amd.name} https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.5/{amd.name}?x=1 302\n",
         ):
             with self.subTest(bad_line=bad_line.strip()):
                 red.write_text(bad_line, encoding="ascii")
@@ -318,7 +318,7 @@ class AptRepoUnitTests(unittest.TestCase):
 
         # Missing arm64 entry rejected.
         red.write_text(
-            f"/apt/pool/main/g/gitturtle/{amd.name} https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.5/{amd.name} 302\n",
+            f"/apt/pool/main/d/diffbrew/{amd.name} https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.5/{amd.name} 302\n",
             encoding="ascii",
         )
         with self.assertRaisesRegex(apt_repo.AptRepoError, "missing 1"):
@@ -470,7 +470,7 @@ class AptRepoGpgLiveTests(unittest.TestCase):
             )
         # 1-bit flip inside signed Release body refused by gpgv.
         flipped = bytearray(orig_inrel)
-        idx = orig_inrel.index(b"Origin: GitTurtle")
+        idx = orig_inrel.index(b"Origin: diffbrew")
         flipped[idx + 10] ^= 0x01
         inrel.write_bytes(bytes(flipped))
         with self.assertRaisesRegex(apt_repo.AptRepoError, "gpgv rejected"):

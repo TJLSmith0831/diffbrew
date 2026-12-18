@@ -1,4 +1,4 @@
-# GitTurtle
+# diffbrew
 
 Native Rust/GPUI Git client for macOS (Apple Silicon) and Linux (Arch/Omarchy, Ubuntu; x86-64/ARM64). No Electron, webview, or AI product features.
 

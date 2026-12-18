@@ -286,7 +286,7 @@ impl ColumnSettings {
         // Folded, the subject cell keeps its floor beside the compact pill.
         let floor = floor + narrow.pill;
         let graph =
-            gitturtle_diff_model::graph::fitted_width(narrow.lanes, viewport - floor, narrow.pitch);
+            diffbrew_diff_model::graph::fitted_width(narrow.lanes, viewport - floor, narrow.pitch);
         let mut columns: Vec<_> = chosen
             .columns
             .into_iter()

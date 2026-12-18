@@ -3,13 +3,13 @@ use crate::*;
 use gpui_kit::component::WindowExt;
 use std::rc::Rc;
 
-pub(crate) use gitturtle_recovery_ui::reflog::ReflogBrowser;
+pub(crate) use diffbrew_recovery_ui::reflog::ReflogBrowser;
 #[cfg(test)]
-use gitturtle_recovery_ui::reflog::ReflogOpener;
-use gitturtle_recovery_ui::reflog::{build_reflog_dialog, prepare_show_reflog};
+use diffbrew_recovery_ui::reflog::ReflogOpener;
+use diffbrew_recovery_ui::reflog::{build_reflog_dialog, prepare_show_reflog};
 
 #[cfg(test)]
-impl ReflogOpener for GitTurtle {
+impl ReflogOpener for Diffbrew {
     fn open_reflog(
         &mut self,
         window: &mut Window,
@@ -27,7 +27,7 @@ fn show(browser: Entity<ReflogBrowser>, window: &mut Window, cx: &mut App) {
     window.focus(&filter, cx);
 }
 
-impl GitTurtle {
+impl Diffbrew {
     /// Opens the browser in its dialog and starts reading HEAD's log on the
     /// browser's own thread. Returns the browser, unless an operation is
     /// running or no repository is open.
@@ -40,7 +40,7 @@ impl GitTurtle {
             return None;
         }
         let repo = self.repository.clone()?;
-        let host: Rc<dyn gitturtle_recovery_ui::RecoveryHost> =
+        let host: Rc<dyn diffbrew_recovery_ui::RecoveryHost> =
             Rc::new(crate::recovery::AppRecoveryHost(cx.entity().downgrade()));
         let browser = cx.new(|cx| ReflogBrowser::new(host, repo, window, cx));
         browser.update(cx, |this, cx| this.refresh(window, cx));
@@ -115,7 +115,7 @@ mod tests {
             let mut dialog = Node::new(A11yRole::Dialog);
             dialog.set_label("Local reflog and recovery");
             dialog.set_modal();
-            let mut tree = written::Assembly::default().written("gitturtle-page", None);
+            let mut tree = written::Assembly::default().written("diffbrew-page", None);
             if let Some((id, text)) = copy_feedback::tests::alerted(cx) {
                 let key = id.to_string();
                 assert_eq!(
@@ -623,7 +623,7 @@ mod tests {
         cx: &'a mut TestAppContext,
         repo: &GitRepository,
     ) -> (
-        Entity<GitTurtle>,
+        Entity<Diffbrew>,
         Entity<ReflogBrowser>,
         &'a mut VisualTestContext,
     ) {
@@ -631,7 +631,7 @@ mod tests {
         cx.simulate_resize(size(px(1000.), px(680.)));
         draw(cx);
         let browser = cx.update(|window, cx| {
-            let host: Rc<dyn gitturtle_recovery_ui::RecoveryHost> =
+            let host: Rc<dyn diffbrew_recovery_ui::RecoveryHost> =
                 Rc::new(crate::recovery::AppRecoveryHost(app.downgrade()));
             let browser = cx.new(|cx| ReflogBrowser::new(host, repo.clone(), window, cx));
             browser.update(cx, |this, cx| this.refresh(window, cx));
@@ -719,7 +719,7 @@ mod tests {
     }
 
     /// Applies `interface` as the interface text size, as Settings does.
-    fn set_interface_text_size(cx: &mut VisualTestContext, app: &Entity<GitTurtle>, interface: u8) {
+    fn set_interface_text_size(cx: &mut VisualTestContext, app: &Entity<Diffbrew>, interface: u8) {
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
                 app.settings.interface_text_size = interface;
@@ -1063,7 +1063,7 @@ mod tests {
             written::forget();
             draw(cx);
             let mut tree = written::Assembly::default()
-                .written("gitturtle-page", None)
+                .written("diffbrew-page", None)
                 .written("history-pane", None)
                 .written("files-pane", None);
             for index in 0..40 {
@@ -1143,7 +1143,7 @@ mod tests {
 
         let browser = cx.update(|window, cx| {
             let repo = app.read(cx).repository.clone().expect("a repository");
-            let host: Rc<dyn gitturtle_recovery_ui::RecoveryHost> =
+            let host: Rc<dyn diffbrew_recovery_ui::RecoveryHost> =
                 Rc::new(crate::recovery::AppRecoveryHost(app.downgrade()));
             let browser = cx.new(|cx| ReflogBrowser::new(host, repo, window, cx));
             browser.update(cx, |this, cx| this.refresh(window, cx));
@@ -1165,15 +1165,15 @@ mod tests {
         );
         // The page holds History's list, the dialog does not lie in it, and
         // it is hidden only while the dialog is open.
-        let page = written::get("gitturtle-page").expect("the page writes a node");
+        let page = written::get("diffbrew-page").expect("the page writes a node");
         assert!(page.parent.is_none() && page.node.is_hidden(), "{page:?}");
         assert!(
-            written::lies_in("history-pane", "gitturtle-page"),
+            written::lies_in("history-pane", "diffbrew-page"),
             "History's list lies in the page"
         );
         assert!(
             written::get("reflog-browser-content").is_some()
-                && !written::lies_in("reflog-browser-content", "gitturtle-page"),
+                && !written::lies_in("reflog-browser-content", "diffbrew-page"),
             "the Reflog is drawn beside the page"
         );
 
@@ -1191,7 +1191,7 @@ mod tests {
             history(&reached) > 2,
             "History is in reach again: {reached:?}"
         );
-        let page = written::get("gitturtle-page").expect("the page writes a node");
+        let page = written::get("diffbrew-page").expect("the page writes a node");
         assert!(!page.node.is_hidden(), "{page:?}");
     }
 }

@@ -57,7 +57,7 @@ fn focus(editor: &Entity<EditorState>, cx: &mut VisualTestContext) {
 /// Opens Find on `editor`, focused, and checks that its field, which then
 /// holds focus, takes text input and types: `typed` reaches the query.
 async fn find_field_takes_text_input(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     editor: &Entity<EditorState>,
     typed: &str,
     at: &str,
@@ -112,7 +112,7 @@ async fn the_diff_text_with_line_controls_refuses_text_input(cx: &mut TestAppCon
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             app.text_mode = TextMode::Unified;
-            app.select_working(0, gitturtle_core::ChangeArea::Unstaged, window, cx);
+            app.select_working(0, diffbrew_core::ChangeArea::Unstaged, window, cx);
         })
     });
     settle(&app, cx).await;

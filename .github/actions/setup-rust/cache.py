@@ -48,7 +48,7 @@ VENDOR_PREFIX = "vendor/"
 # via include_str! in any library target; excluding them avoids invalidating
 # all Rust caches on patch-note or guidance edits while preserving the invariant
 # that every rewound vendor file's bytes are hashed into the key.
-VENDOR_DOC_NAMES = frozenset({"AGENTS.md", "CLAUDE.md", "GITTURTLE-PATCH.md", "CHANGELOG.md"})
+VENDOR_DOC_NAMES = frozenset({"AGENTS.md", "CLAUDE.md", "DIFFBREW-PATCH.md", "CHANGELOG.md"})
 VENDOR_MTIME_NS = 1_153_704_088 * 10**9
 # The Arch container's inputs to compiled output, by pacman package: the C
 # toolchain and its headers, then the libraries that build scripts probe or
@@ -209,7 +209,7 @@ FLAG_EXCLUDED = {"CARGO_TARGET_DIR"}
 # The identity prepare keyed, kept beside the job for the finish phase: the
 # comparison names what changed from it. Its verdict is the one word that
 # lets the bound phase save; everything else refuses.
-IDENTITY_STATE = "gitturtle-cache-identity.json"
+IDENTITY_STATE = "diffbrew-cache-identity.json"
 IDENTITY_UNCHANGED = "unchanged"
 IDENTITY_REFUSAL = "cache identity changed or was not confirmed since setup"
 TRIPLE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,63}")
@@ -232,7 +232,7 @@ TOOLCHAIN_CHANNEL = re.compile(r'^channel[ \t]*=[ \t]*"([^"\n]*)"[ \t]*(?:#.*)?$
 # whose lanes install it key the pin, read from the installer's own literals,
 # so a pin move is a new key and never a mismatch in a restored entry. The
 # identity keys the pin and never what the directory holds.
-TOOL_ARCHIVES = "gitturtle-tool-archives"
+TOOL_ARCHIVES = "diffbrew-tool-archives"
 TOOL_PROFILES = {"debug"}
 TOOL_INSTALLER = "scripts/ci/tools.py"
 TOOL_VERSION = re.compile(r"\d+\.\d+\.\d+")
@@ -1072,7 +1072,7 @@ def output_file(name, fields):
 def roots():
     root = Path(os.environ["GITHUB_WORKSPACE"]).resolve()
     temp = Path(os.environ["RUNNER_TEMP"]).resolve()
-    cargo = temp / "gitturtle-cargo"
+    cargo = temp / "diffbrew-cargo"
     if os.environ.get("CARGO_HOME") != str(cargo):
         raise ValueError("cache cleanup requires the action's isolated Cargo home")
     target = root / "target"
@@ -1497,7 +1497,7 @@ def prepare():
     temp = Path(os.environ["RUNNER_TEMP"]).resolve()
     identity = cache_identity()
     profile, inputs = identity["parts"]["profile"], identity["inputs"]
-    cargo = temp / "gitturtle-cargo"
+    cargo = temp / "diffbrew-cargo"
     cargo.mkdir(exist_ok=True)
     if cargo.is_symlink() or (root / "target").is_symlink():
         raise ValueError("symlinked cache roots refused")
@@ -1537,7 +1537,7 @@ def prepare():
 
 def restored():
     root, temp, paths = roots()
-    started = float((temp / "gitturtle-cache-start").read_text())
+    started = float((temp / "diffbrew-cache-start").read_text())
     hit = os.environ.get("CACHE_HIT") == "true" and os.environ.get("CACHE_OUTCOME") == "success"
     # Upstream reports false for misses, partial compatibility matches and
     # download/extraction errors. Discard all such payloads, including partially
@@ -1601,7 +1601,7 @@ def main():
     elif args.phase == "prepare":
         prepare()
     elif args.phase == "start":
-        (Path(os.environ["RUNNER_TEMP"]) / "gitturtle-cache-start").write_text(str(time.monotonic()))
+        (Path(os.environ["RUNNER_TEMP"]) / "diffbrew-cache-start").write_text(str(time.monotonic()))
     elif args.phase == "restored":
         restored()
     else:

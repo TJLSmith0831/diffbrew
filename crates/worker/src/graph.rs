@@ -1,6 +1,6 @@
-pub use gitturtle_diff_model::graph::*;
-pub use gitturtle_theme::palette_colors;
-use gitturtle_ui::appearance::palette;
+pub use diffbrew_diff_model::graph::*;
+pub use diffbrew_theme::palette_colors;
+use diffbrew_ui::appearance::palette;
 use gpui_kit::{
     AnyElement, App, Bounds, ContentMask, IntoElement, ParentElement, PathBuilder, Styled, canvas,
     div, fill, point, px, quad, rgb, size,

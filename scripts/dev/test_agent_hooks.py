@@ -44,21 +44,21 @@ class ProtectPathsTests(unittest.TestCase):
         env = {
             key: value
             for key, value in os.environ.items()
-            if not key.startswith(("GITTURTLE_", "CLAUDE_", "GEMINI_"))
+            if not key.startswith(("DIFFBREW_", "CLAUDE_", "GEMINI_"))
         }
         env.update(environment)
         return subprocess.run([sys.executable, str(PROTECT_HOOK)], input=json.dumps(payload),
                               capture_output=True, text=True, env=env)
 
     def test_active_task_queue_is_protected_during_a_guarded_session(self):
-        for flag in ("GITTURTLE_PROTECT_PATHS", "GITTURTLE_LOOP"):
+        for flag in ("DIFFBREW_PROTECT_PATHS", "DIFFBREW_LOOP"):
             with self.subTest(flag=flag):
-                result = self.hook(QUEUE, **{flag: "1", "GITTURTLE_TASKS_PATH": QUEUE})
+                result = self.hook(QUEUE, **{flag: "1", "DIFFBREW_TASKS_PATH": QUEUE})
                 self.assertEqual(result.returncode, 2)
                 self.assertIn(QUEUE, result.stderr)
 
     def test_task_scope_outside_the_policy_paths_stays_editable(self):
-        result = self.hook("crates/app/src/main.rs", GITTURTLE_PROTECT_PATHS="1", GITTURTLE_TASKS_PATH=QUEUE)
+        result = self.hook("crates/app/src/main.rs", DIFFBREW_PROTECT_PATHS="1", DIFFBREW_TASKS_PATH=QUEUE)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stderr, "")
 
@@ -80,8 +80,8 @@ class ProtectPathsTests(unittest.TestCase):
                     path_key=key,
                     tool_name=tool,
                     include_cwd=not extra_env,
-                    GITTURTLE_PROTECT_PATHS="1",
-                    GITTURTLE_TASKS_PATH=QUEUE,
+                    DIFFBREW_PROTECT_PATHS="1",
+                    DIFFBREW_TASKS_PATH=QUEUE,
                     **extra_env,
                 )
                 self.assertEqual(result.returncode, 2)
@@ -92,9 +92,9 @@ class ProtectPathsTests(unittest.TestCase):
         env = {
             key: value
             for key, value in os.environ.items()
-            if not key.startswith(("GITTURTLE_", "CLAUDE_", "GEMINI_"))
+            if not key.startswith(("DIFFBREW_", "CLAUDE_", "GEMINI_"))
         }
-        env["GITTURTLE_PROTECT_PATHS"] = "1"
+        env["DIFFBREW_PROTECT_PATHS"] = "1"
 
         deny_payload = {
             "conversationId": "conv-1",
@@ -137,7 +137,7 @@ class ProtectPathsTests(unittest.TestCase):
         self.assertEqual(json.loads(res_allow.stdout), {})
 
     def test_interactive_sessions_are_unaffected(self):
-        result = self.hook(QUEUE, GITTURTLE_TASKS_PATH=QUEUE)
+        result = self.hook(QUEUE, DIFFBREW_TASKS_PATH=QUEUE)
         self.assertEqual(result.returncode, 0, result.stderr)
         result = self.hook("AGENTS.md")
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -162,8 +162,8 @@ class ProtectPathsTests(unittest.TestCase):
             with self.subTest(relative=relative):
                 result = self.hook(
                     relative,
-                    GITTURTLE_PROTECT_PATHS="1",
-                    GITTURTLE_TASKS_PATH=QUEUE,
+                    DIFFBREW_PROTECT_PATHS="1",
+                    DIFFBREW_TASKS_PATH=QUEUE,
                 )
                 self.assertEqual(result.returncode, 2, f"expected block for {relative}: {result.stderr}")
                 self.assertIn(relative, result.stderr)
@@ -171,9 +171,9 @@ class ProtectPathsTests(unittest.TestCase):
         env = {
             key: value
             for key, value in os.environ.items()
-            if not key.startswith(("GITTURTLE_", "CLAUDE_", "GEMINI_"))
+            if not key.startswith(("DIFFBREW_", "CLAUDE_", "GEMINI_"))
         }
-        env["GITTURTLE_PROTECT_PATHS"] = "1"
+        env["DIFFBREW_PROTECT_PATHS"] = "1"
         for patch_target in ("Scripts/dev/guards.py", ".clinerules", ".Claude/settings.json"):
             with self.subTest(apply_patch_target=patch_target):
                 payload = {
@@ -193,9 +193,9 @@ class ProtectPathsTests(unittest.TestCase):
         env = {
             key: value
             for key, value in os.environ.items()
-            if not key.startswith(("GITTURTLE_", "CLAUDE_", "GEMINI_"))
+            if not key.startswith(("DIFFBREW_", "CLAUDE_", "GEMINI_"))
         }
-        env["GITTURTLE_PROTECT_PATHS"] = "1"
+        env["DIFFBREW_PROTECT_PATHS"] = "1"
 
         # 1. Codex apply_patch touching a protected file in a multi-file patch (string and list command).
         for cmd in (
@@ -346,7 +346,7 @@ class ReinjectTaskTests(unittest.TestCase):
             env = {
                 k: v
                 for k, v in os.environ.items()
-                if k not in ("GITTURTLE_TASK_CONTEXT", "CARGO_TARGET_DIR", "CLAUDE_PROJECT_DIR", "GEMINI_PROJECT_DIR")
+                if k not in ("DIFFBREW_TASK_CONTEXT", "CARGO_TARGET_DIR", "CLAUDE_PROJECT_DIR", "GEMINI_PROJECT_DIR")
             }
             result = subprocess.run(
                 [sys.executable, str(REINJECT_HOOK)],
@@ -360,9 +360,9 @@ class ReinjectTaskTests(unittest.TestCase):
             self.assertIn("Current git status -sb:", ctx)
             self.assertIn(str(root / ".local" / "target"), ctx)
 
-            # Relative GITTURTLE_TASK_CONTEXT resolves against repo root even when invoked from a subdirectory.
+            # Relative DIFFBREW_TASK_CONTEXT resolves against repo root even when invoked from a subdirectory.
             (root / ".local" / "task.md").write_text("Task contract XYZ\n", encoding="utf-8")
-            env_rel = {**env, "GITTURTLE_TASK_CONTEXT": ".local/task.md"}
+            env_rel = {**env, "DIFFBREW_TASK_CONTEXT": ".local/task.md"}
             result_rel = subprocess.run(
                 [sys.executable, str(REINJECT_HOOK)],
                 input=json.dumps({"cwd": str(sub)}),
@@ -373,8 +373,8 @@ class ReinjectTaskTests(unittest.TestCase):
             ctx_rel = json.loads(result_rel.stdout)["hookSpecificOutput"]["additionalContext"]
             self.assertIn("Task contract XYZ", ctx_rel)
 
-            # Missing GITTURTLE_TASK_CONTEXT falls back to STATE.md rather than dropping state.
-            env_missing = {**env, "GITTURTLE_TASK_CONTEXT": ".local/nonexistent.md"}
+            # Missing DIFFBREW_TASK_CONTEXT falls back to STATE.md rather than dropping state.
+            env_missing = {**env, "DIFFBREW_TASK_CONTEXT": ".local/nonexistent.md"}
             result_missing = subprocess.run(
                 [sys.executable, str(REINJECT_HOOK)],
                 input=json.dumps({"cwd": str(sub)}),
@@ -399,7 +399,7 @@ class ReinjectTaskTests(unittest.TestCase):
             env = {
                 k: v
                 for k, v in os.environ.items()
-                if k not in ("GITTURTLE_TASK_CONTEXT", "CARGO_TARGET_DIR", "CLAUDE_PROJECT_DIR", "GEMINI_PROJECT_DIR")
+                if k not in ("DIFFBREW_TASK_CONTEXT", "CARGO_TARGET_DIR", "CLAUDE_PROJECT_DIR", "GEMINI_PROJECT_DIR")
             }
 
             result = subprocess.run(
@@ -414,13 +414,13 @@ class ReinjectTaskTests(unittest.TestCase):
             self.assertIn("Current git status -sb:", ctx)
             self.assertIn(str(root / ".local" / "target"), ctx)
 
-            # Relative GITTURTLE_TASK_CONTEXT also resolves against workspace_cwd repo root.
+            # Relative DIFFBREW_TASK_CONTEXT also resolves against workspace_cwd repo root.
             result_rel = subprocess.run(
                 [sys.executable, str(REINJECT_HOOK)],
                 input=json.dumps({"cwd": str(outside), "workspace_cwd": str(sub)}),
                 cwd=str(outside),
                 capture_output=True, text=True,
-                env={**env, "GITTURTLE_TASK_CONTEXT": ".local/task.md"},
+                env={**env, "DIFFBREW_TASK_CONTEXT": ".local/task.md"},
                 check=False,
             )
             self.assertEqual(result_rel.returncode, 0, result_rel.stderr)
@@ -501,7 +501,7 @@ class StopGateTests(unittest.TestCase):
             env = {
                 k: v
                 for k, v in os.environ.items()
-                if k not in ("CARGO_TARGET_DIR", "GITTURTLE_SKIP_STOP_GATE", "CLAUDE_PROJECT_DIR", "GEMINI_PROJECT_DIR")
+                if k not in ("CARGO_TARGET_DIR", "DIFFBREW_SKIP_STOP_GATE", "CLAUDE_PROJECT_DIR", "GEMINI_PROJECT_DIR")
             }
             env["RUSTUP_TOOLCHAIN"] = "stable"
             result = subprocess.run(
@@ -577,7 +577,7 @@ class StopGateTests(unittest.TestCase):
             env = {
                 k: v
                 for k, v in os.environ.items()
-                if k not in ("CARGO_TARGET_DIR", "GITTURTLE_SKIP_STOP_GATE", "CLAUDE_PROJECT_DIR", "GEMINI_PROJECT_DIR")
+                if k not in ("CARGO_TARGET_DIR", "DIFFBREW_SKIP_STOP_GATE", "CLAUDE_PROJECT_DIR", "GEMINI_PROJECT_DIR")
             }
 
             result = subprocess.run(

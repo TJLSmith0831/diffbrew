@@ -1,15 +1,15 @@
 # Architecture
 
-GitTurtle is a native Rust/GPUI desktop Git client organized into 19 workspace crates (`Cargo.toml`). Crate safety attributes, upward-dependency boundaries, preview/headless purity, Git command boundaries, and non-blocking render rules are mechanically enforced by `scripts/dev/check_invariants.py`.
+diffbrew is a native Rust/GPUI desktop Git client organized into 19 workspace crates (`Cargo.toml`). Crate safety attributes, upward-dependency boundaries, preview/headless purity, Git command boundaries, and non-blocking render rules are mechanically enforced by `scripts/dev/check_invariants.py`.
 
 ```mermaid
 flowchart LR
     UI[GPUI workspace state] -->|Replaceable reads| Worker[2-lane worker + LRU cache]
     UI -->|Explicit writes| Ops[Serialized operation executor]
     UI -->|Settings & drafts| Prefs[Serialized preference writer]
-    Worker --> Core[gitturtle-core passive reads]
-    Worker --> Preview[gitturtle-preview / Linux seccomp helper]
-    Ops --> CoreWrite[gitturtle-core explicit writes]
+    Worker --> Core[diffbrew-core passive reads]
+    Worker --> Preview[diffbrew-preview / Linux seccomp helper]
+    Ops --> CoreWrite[diffbrew-core explicit writes]
     Core --> Gen[Generation & repo-identity guard] --> UI
 ```
 

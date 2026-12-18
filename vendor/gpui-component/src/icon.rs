@@ -183,7 +183,7 @@ impl Icon {
     /// The colour set on this icon with `text_color`, or `None` where none
     /// is set and it draws in the text colour it inherits.
     ///
-    /// GitTurtle patch: upstream keeps it private. An application's tests
+    /// diffbrew patch: upstream keeps it private. An application's tests
     /// read the colour of the icon it hands a Button, which the test
     /// platform paints into no sprite they can read.
     pub fn own_color(&self) -> Option<Hsla> {

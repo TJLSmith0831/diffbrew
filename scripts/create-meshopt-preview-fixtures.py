@@ -18,7 +18,7 @@ def raster_limit(helper):
     positions = struct.pack("<9f", -1, 0, 0, 1, 0, 0, 0, 2, 0)
     indices = struct.pack("<3H", 0, 1, 2) * 1000
     document = {
-        "asset": {"version": "2.0", "generator": "GitTurtle synthetic raster budget fixture"},
+        "asset": {"version": "2.0", "generator": "diffbrew synthetic raster budget fixture"},
         "scene": 0, "scenes": [{"nodes": [0]}], "nodes": [{"mesh": 0}],
         "meshes": [{"primitives": [{"attributes": {"POSITION": 0}, "indices": 1}]}],
         "bufferViews": [
@@ -105,7 +105,7 @@ def main():
     write("added.GLB", after_bytes)
     write("one-side-failed.glb", before_bytes[:-13])
     write("lfs-one-side.glb", pointer(after_bytes))
-    with tempfile.TemporaryDirectory(prefix="gitturtle-raster-source-") as temporary:
+    with tempfile.TemporaryDirectory(prefix="diffbrew-raster-source-") as temporary:
         source = Path(temporary) / "raster.glb"
         source.write_bytes(raster_limit(helper))
         raster_reference = json.loads(subprocess.check_output([

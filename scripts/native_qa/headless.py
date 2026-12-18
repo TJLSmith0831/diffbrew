@@ -4,7 +4,7 @@ Headless runs never claim native Wayland/XWayland or GPU parity: `Session` logs
 them under `BACKEND_LABEL` ("Xvfb + Lavapipe (headless software)") so software
 regression frames stay explicitly distinguished from native desktop evidence.
 This module never sets `ZED_HEADLESS` (which is an upstream GPUI test-platform
-switch unrelated to GitTurtle).
+switch unrelated to diffbrew).
 """
 
 from __future__ import annotations
@@ -111,7 +111,7 @@ def headless_env(icd_path: Path, extra: dict[str, str] | None = None) -> dict[st
     merged: dict[str, str] = {}
     if extra:
         if "ZED_HEADLESS" in extra:
-            raise runenv.Refusal("ZED_HEADLESS is not a GitTurtle launch variable")
+            raise runenv.Refusal("ZED_HEADLESS is not a diffbrew launch variable")
         runenv.check_extra(extra)
         merged.update(extra)
     merged["VK_ICD_FILENAMES"] = str(resolved)

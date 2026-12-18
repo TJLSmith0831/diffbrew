@@ -64,7 +64,7 @@ The "Landed" lines of items 11-18 and 20 cite two native passes on Linux X11 at 
    - Source: `.local/themes-evidence/evidence-import-export-301d82a/design-review.md` N5, N6.
    - Acceptance: a `#[gpui::test]` asserts all five names, following the picker's `card_names` hook (`settings.rs:1003-1006`); DESIGN.md line 155 states both header names.
    - Evidence changed: none. Kind: test-only.
-8. **TEST-NOJOB (done): the no-job test uses a proxy.** `settings.rs:3539` detects a job through `GitTurtle::request`'s side effects, not through a worker submission counter.
+8. **TEST-NOJOB (done): the no-job test uses a proxy.** `settings.rs:3539` detects a job through `diffbrew::request`'s side effects, not through a worker submission counter.
    - Source: `HANDOFF.md` "Follow-ups after the run" (8).
    - Acceptance: the test asserts zero submissions on the worker queue.
    - Evidence changed: none. Kind: test-only.
@@ -191,7 +191,7 @@ Source: `HANDOFF.md` 2026-09-23 "Controller lessons", and its "Proposed, not yet
   - N10 is fixed: both dark `11-edit-return-commits` frames are committed under `docs/evidence/themes/editor/`.
   - The save goes through the preference writer (`theme_editor.rs:1161`).
 - **Harness and QA guidance:**
-  - The per-launch `XDG_CONFIG_HOME` rule is in `.agents/skills/gitturtle-native-qa/SKILL.md:20` and `.claude/agents/native-qa.md:9` (`21749e1`).
+  - The per-launch `XDG_CONFIG_HOME` rule is in `.agents/skills/diffbrew-native-qa/SKILL.md:20` and `.claude/agents/native-qa.md:9` (`21749e1`).
   - Harness items #23 and #24 landed as `cdc54ad` and `7af6e8c`.
   - The macOS tooling test fix `967bc4f` is green on #23.
 - **Obsolete:**

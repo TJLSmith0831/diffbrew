@@ -4,25 +4,24 @@
 //! Both run Git at the repository's path, so a check that the repository is
 //! still the one found there costs each of them a process.
 //!
-//! Build with `cargo test --locked --release -p gitturtle --bin gitturtle
+//! Build with `cargo test --locked --release -p diffbrew --bin diffbrew
 //! --no-run`, then run the executable with `--ignored --exact
 //! worker::working_bench::working_read_and_stage_release_benchmark` and
-//! `GITTURTLE_WORKING_BENCH_OUT` naming the JSON file it writes
-//! (`GITTURTLE_WORKING_BENCH_SAMPLES`, default 60). It builds its own
+//! `DIFFBREW_WORKING_BENCH_OUT` naming the JSON file it writes
+//! (`DIFFBREW_WORKING_BENCH_SAMPLES`, default 60). It builds its own
 //! fixture: 300 committed files of 40 lines, 30 of them modified.
 
 use super::*;
-use gitturtle_core::WriteCommand;
+use diffbrew_core::WriteCommand;
 use std::fmt::Write as _;
 
 #[test]
-#[ignore = "Opt-in release benchmark: set GITTURTLE_WORKING_BENCH_OUT and run with --release --ignored"]
+#[ignore = "Opt-in release benchmark: set DIFFBREW_WORKING_BENCH_OUT and run with --release --ignored"]
 fn working_read_and_stage_release_benchmark() {
     let output = PathBuf::from(
-        std::env::var("GITTURTLE_WORKING_BENCH_OUT")
-            .expect("GITTURTLE_WORKING_BENCH_OUT is not set"),
+        std::env::var("DIFFBREW_WORKING_BENCH_OUT").expect("DIFFBREW_WORKING_BENCH_OUT is not set"),
     );
-    let samples: usize = std::env::var("GITTURTLE_WORKING_BENCH_SAMPLES")
+    let samples: usize = std::env::var("DIFFBREW_WORKING_BENCH_SAMPLES")
         .map_or(60, |value| value.parse().expect("a sample count"));
     let fixture = tempfile::tempdir_in("/tmp").expect("a fixture directory");
     let root = fixture.path().join("bench");

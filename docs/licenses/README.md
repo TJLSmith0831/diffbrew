@@ -19,11 +19,11 @@ Two records carry a decision of the project owner's license review of
 November 15, 2026; each record's `note` states it:
 
 - `mac` 0.1.1 declares MIT/Apache-2.0 and has no license file upstream or in its
-  crate. GitTurtle distributes it under the MIT option. Its notice is the one
+  crate. diffbrew distributes it under the MIT option. Its notice is the one
   text here that is **composed, not fetched**: the standard MIT License text
   from the SPDX dataset revision `hexf-parse` uses, with its one placeholder
   copyright line filled in as `Copyright (c) Jonathan Reem`.
-- `ufbx` 0.11.5 declares MIT OR Unlicense. GitTurtle distributes it under the
+- `ufbx` 0.11.5 declares MIT OR Unlicense. diffbrew distributes it under the
   Unlicense option, which requires no attribution. The upstream `LICENSE` that
   already shipped, and the native library's notice in `assets/`, are unchanged.
 
@@ -50,10 +50,10 @@ fetch new notice text, rewrite licenses, or consider an SPDX declaration alone a
 complete recovered notice. Cargo metadata may download missing locked crates.
 
 ```sh
-python3 scripts/collect-third-party-licenses.py --target x86_64-unknown-linux-gnu /tmp/gitturtle-linux-licenses
+python3 scripts/collect-third-party-licenses.py --target x86_64-unknown-linux-gnu /tmp/diffbrew-linux-licenses
 # Required before distributing a public binary. Both Linux and macOS targets
 # pass --require-complete on GPUI Kit 0.10.0 / GPUI 0.3.12 (objc2).
-python3 scripts/collect-third-party-licenses.py --require-complete --target x86_64-unknown-linux-gnu /tmp/gitturtle-release-licenses
+python3 scripts/collect-third-party-licenses.py --require-complete --target x86_64-unknown-linux-gnu /tmp/diffbrew-release-licenses
 ```
 
 Use a new or empty output directory. Exit 0 means the local collection completed,
@@ -67,7 +67,7 @@ The [Linux notice review](linux-notice-review.md) records exact package/source
 identity for the two Linux gaps, the upstream findings, and how each was
 resolved: the Rust `ufbx` wrapper's by its 0.11.5 release, `mac`'s by the
 owner's license review. The four previously unresolved macOS-only packages
-(`block`, `objc_exception`, `leak`, and `leaky-cow`) left `gitturtle`'s
+(`block`, `objc_exception`, `leak`, and `leaky-cow`) left `diffbrew`'s
 packaged binary graph with the GPUI Kit 0.10.0 / GPUI 0.3.12 `objc2` upgrade,
 so macOS targets now pass `--require-complete` as well.
 

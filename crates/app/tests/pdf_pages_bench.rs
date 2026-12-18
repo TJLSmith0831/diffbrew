@@ -2,12 +2,12 @@
 //! (section 5 of `docs/development/2026-11-02-linux-pdf-pages-architecture.md`).
 //!
 //! Opt-in and ignored by default. Every regular `*.pdf` file in the directory
-//! named by `GITTURTLE_PDF_BENCH_DIR` is measured, never one reached through a
+//! named by `DIFFBREW_PDF_BENCH_DIR` is measured, never one reached through a
 //! symbolic link, and one past the 32 MiB input limit is refused unread
 //! beyond it, with two documents the test
 //! generates itself: a 300-page dense-text document and a 32 MiB image-heavy
 //! file. Each fixture's first, middle and last page is requested
-//! `GITTURTLE_PDF_BENCH_RUNS` times (default 20) from a new helper, as the app
+//! `DIFFBREW_PDF_BENCH_RUNS` times (default 20) from a new helper, as the app
 //! does, both through an instrumented exchange that times every phase and
 //! through the app's own client for the whole request. The helper's own peak
 //! resident memory, its `VmHWM`, is read from `/proc` in untimed requests of
@@ -17,19 +17,19 @@
 //! helper's start, its `VmSize` once it is confined, and the time from a
 //! kill to the reap, idle and at work, are measured apart, the kill at work
 //! only once the helper is confined and its request written. The
-//! JSON goes to the file named by `GITTURTLE_PDF_BENCH_OUT`. It names each
+//! JSON goes to the file named by `DIFFBREW_PDF_BENCH_OUT`. It names each
 //! fixture by its file name in that directory and the executable by its file
 //! name, the commit built into it (looked for in its first 256 MiB) and
 //! whether the source tree it was built from was clean, never by an absolute
 //! path, and no helper's reply is read past the largest the client accepts.
 //!
-//! Uses `gitturtle_helper::pdf_helper` directly.
+//! Uses `diffbrew_helper::pdf_helper` directly.
 #![cfg(all(
     target_os = "linux",
     any(target_arch = "x86_64", target_arch = "aarch64")
 ))]
 
-use gitturtle_helper::pdf_helper;
+use diffbrew_helper::pdf_helper;
 
 use std::fs;
 use std::io::{Read, Write};
@@ -38,25 +38,23 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 use std::time::{Duration, Instant};
 
-use gitturtle_preview::MAX_INPUT_BYTES;
-use gitturtle_preview::pdf_helper::{
-    MAX_REPLY_BYTES, PROTOCOL_VERSION, encode_request, read_reply,
-};
+use diffbrew_preview::MAX_INPUT_BYTES;
+use diffbrew_preview::pdf_helper::{MAX_REPLY_BYTES, PROTOCOL_VERSION, encode_request, read_reply};
 use pdf_helper::{Client, DEADLINE, HELPER_FLAG, HelperCommand, Slots};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
 fn binary() -> std::ffi::OsString {
-    std::env::var_os("CARGO_BIN_EXE_gitturtle")
-        .unwrap_or_else(|| env!("CARGO_BIN_EXE_gitturtle").into())
+    std::env::var_os("CARGO_BIN_EXE_diffbrew")
+        .unwrap_or_else(|| env!("CARGO_BIN_EXE_diffbrew").into())
 }
 /// The commit the build script embeds in this package's targets, the
 /// executable's among them.
-const REVISION: &str = env!("GITTURTLE_BUILD_REVISION");
+const REVISION: &str = env!("DIFFBREW_BUILD_REVISION");
 /// Whether the source tree the build script saw was "clean", "modified" or
 /// "unknown", as `--build-info` reports it as `source_tree`: one script run
 /// builds this test and the executable.
-const TREE: &str = env!("GITTURTLE_BUILD_TREE");
+const TREE: &str = env!("DIFFBREW_BUILD_TREE");
 /// The most of the executable read to find its commit: a release build is
 /// about 100 MB.
 const MAX_EXECUTABLE_BYTES: usize = 256 * 1024 * 1024;
@@ -244,7 +242,7 @@ fn own_filters() -> u64 {
 /// is not yet reaped keeps both, so a caller reads its state first
 /// (`confined`).
 fn is_confined(status: &str, inherited: u64) -> bool {
-    status.contains("Name:\tgitturtle-pdf")
+    status.contains("Name:\tdiffbrew-pdf")
         && status_value(status, "Seccomp_filters:").unwrap_or(0) > inherited
 }
 
@@ -562,7 +560,7 @@ fn image_heavy() -> Vec<u8> {
     }
     let pdf = document(contents, images);
     assert!(
-        pdf.len() <= gitturtle_preview::MAX_INPUT_BYTES && pdf.len() > 31 * 1024 * 1024,
+        pdf.len() <= diffbrew_preview::MAX_INPUT_BYTES && pdf.len() > 31 * 1024 * 1024,
         "the image-heavy fixture is just under the 32 MiB input limit: {}",
         pdf.len()
     );
@@ -591,16 +589,15 @@ fn host() -> Value {
 }
 
 /// Measures every fixture and writes the JSON record. Release: `cargo test
-/// --locked --release -p gitturtle --test pdf_pages_bench -- --ignored
+/// --locked --release -p diffbrew --test pdf_pages_bench -- --ignored
 /// --nocapture` with the three variables set.
 #[test]
-#[ignore = "a release measurement; set GITTURTLE_PDF_BENCH_OUT and GITTURTLE_PDF_BENCH_DIR"]
+#[ignore = "a release measurement; set DIFFBREW_PDF_BENCH_OUT and DIFFBREW_PDF_BENCH_DIR"]
 fn measure_pdf_pages_through_the_helper() {
-    let out = PathBuf::from(
-        std::env::var_os("GITTURTLE_PDF_BENCH_OUT").expect("GITTURTLE_PDF_BENCH_OUT"),
-    );
-    let directory = std::env::var_os("GITTURTLE_PDF_BENCH_DIR").map(PathBuf::from);
-    let runs: usize = std::env::var("GITTURTLE_PDF_BENCH_RUNS")
+    let out =
+        PathBuf::from(std::env::var_os("DIFFBREW_PDF_BENCH_OUT").expect("DIFFBREW_PDF_BENCH_OUT"));
+    let directory = std::env::var_os("DIFFBREW_PDF_BENCH_DIR").map(PathBuf::from);
+    let runs: usize = std::env::var("DIFFBREW_PDF_BENCH_RUNS")
         .ok()
         .and_then(|runs| runs.parse().ok())
         .unwrap_or(20)
@@ -620,7 +617,7 @@ fn measure_pdf_pages_through_the_helper() {
     ];
     if let Some(directory) = &directory {
         let mut listed: Vec<PathBuf> = fs::read_dir(directory)
-            .expect("GITTURTLE_PDF_BENCH_DIR is readable")
+            .expect("DIFFBREW_PDF_BENCH_DIR is readable")
             .filter_map(|entry| entry.ok().map(|entry| entry.path()))
             .filter(|path| path.extension().is_some_and(|extension| extension == "pdf"))
             .collect();
@@ -806,7 +803,7 @@ fn fixtures_and_replies_are_read_within_their_limits() {
 #[test]
 fn the_executable_is_read_within_its_limit() {
     let directory = tempfile::tempdir().expect("a directory");
-    let path = directory.path().join("gitturtle");
+    let path = directory.path().join("diffbrew");
     let mut bytes = vec![0; 4096];
     bytes.extend_from_slice(REVISION.as_bytes());
     fs::write(&path, &bytes).expect("an executable");
@@ -815,7 +812,7 @@ fn the_executable_is_read_within_its_limit() {
     assert_eq!(past["bytes"], json!(bytes.len()), "{past}");
     let within = executable_at(&path, bytes.len());
     assert_eq!(within["revision_embedded"], json!(true), "{within}");
-    assert_eq!(within["name"], json!("gitturtle"), "{within}");
+    assert_eq!(within["name"], json!("diffbrew"), "{within}");
     assert_eq!(within["source_tree"], json!(TREE), "{within}");
     assert!(["clean", "modified", "unknown"].contains(&TREE), "{TREE}");
 }

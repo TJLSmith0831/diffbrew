@@ -40,7 +40,7 @@ pub(super) fn resolve_default_mono_font(cx: &mut App) {
     if cx.global::<super::Theme>().mono_font_family != default_mono_font_family() {
         return;
     }
-    // GitTurtle patch: GPUI's TestTextSystem reports no system font names (and
+    // diffbrew patch: GPUI's TestTextSystem reports no system font names (and
     // lays out any family), so preserve the platform default monospace family
     // rather than collapsing it onto `.SystemUIFont`.
     if installed_font_names(cx).is_empty() {

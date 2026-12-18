@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
-use gitturtle_prefs::updater_state::UpdateConsent;
-use gitturtle_updater::{AvailableUpdate, InstallOrigin, UpdaterState as EngineState};
+use diffbrew_prefs::updater_state::UpdateConsent;
+use diffbrew_updater::{AvailableUpdate, InstallOrigin, UpdaterState as EngineState};
 use gpui::accesskit::Role as AccessKitRole;
 use gpui_kit::component::{Root, WindowExt};
 use gpui_kit::{
@@ -12,7 +12,7 @@ use super::{AppUpdater, UpdaterSnapshot};
 use crate::appearance::{self, Density, ThemeChoice, ThemeChoiceExt as _};
 use crate::preferences::Preferences;
 use crate::{
-    CheckForUpdates, GitTurtle, ShowCommandPalette, activity, gpui, native_accessibility,
+    CheckForUpdates, Diffbrew, ShowCommandPalette, activity, gpui, native_accessibility,
     recovery_drafts, repository_tabs, settings, shortcuts, views,
 };
 
@@ -23,7 +23,8 @@ fn sample_update() -> AvailableUpdate {
         published_at: "2026-12-15T18:00:00Z".to_owned(),
         summary: "Bug fixes, sharper focus rings, and faster diff scrolling across large patches."
             .to_owned(),
-        release_notes_url: "https://github.com/FernandoX7/GitTurtle/releases/tag/v0.1.1".to_owned(),
+        release_notes_url: "https://github.com/TJLSmith0831/diffbrew/releases/tag/v0.1.1"
+            .to_owned(),
         archive_size: Some(24_117_248),
         stale_feed_note: None,
     }
@@ -38,9 +39,9 @@ fn draw(cx: &mut VisualTestContext) {
     cx.run_until_parked();
 }
 
-fn open_app_window(cx: &mut TestAppContext) -> (Entity<GitTurtle>, VisualTestContext) {
+fn open_app_window(cx: &mut TestAppContext) -> (Entity<Diffbrew>, VisualTestContext) {
     assert_eq!(crate::app_quit_mode(), gpui::QuitMode::Explicit);
-    // `GitTurtle::new` loads profiles on the background `gitturtle-preferences`
+    // `diffbrew::new` loads profiles on the background `diffbrew-preferences`
     // thread; allow parking so its reply never trips GPUI's cross-thread check.
     cx.executor().allow_parking();
     views::tests::init_app(cx);
@@ -49,10 +50,10 @@ fn open_app_window(cx: &mut TestAppContext) -> (Entity<GitTurtle>, VisualTestCon
         shortcuts::bind_keys(cx);
         ThemeChoice::Midnight.apply(None, cx);
     });
-    let mut created: Option<Entity<GitTurtle>> = None;
+    let mut created: Option<Entity<Diffbrew>> = None;
     let handle = cx.add_window(|window, cx| {
         let view = cx.new(|cx| {
-            GitTurtle::new(
+            Diffbrew::new(
                 None,
                 Preferences::default(),
                 repository_tabs::Session::default(),
@@ -65,7 +66,7 @@ fn open_app_window(cx: &mut TestAppContext) -> (Entity<GitTurtle>, VisualTestCon
         created = Some(view.clone());
         Root::new(view, window, cx)
     });
-    let app = created.expect("GitTurtle root entity created");
+    let app = created.expect("diffbrew root entity created");
     let mut visual = VisualTestContext::from_window(handle.into(), cx);
     draw(&mut visual);
     (app, visual)
@@ -90,14 +91,14 @@ async fn macos_app_menu_places_check_for_updates_directly_after_about(cx: &mut T
         let menus = cx.get_menus().expect("menu bar installed");
         let app_menu = menus
             .iter()
-            .find(|menu| menu.name.as_ref() == "GitTurtle")
-            .expect("GitTurtle application menu");
+            .find(|menu| menu.name.as_ref() == "diffbrew")
+            .expect("diffbrew application menu");
         assert!(
             matches!(
                 app_menu.items.first(),
-                Some(gpui::OwnedMenuItem::Action { name, .. }) if name == "About GitTurtle"
+                Some(gpui::OwnedMenuItem::Action { name, .. }) if name == "About diffbrew"
             ),
-            "About GitTurtle must remain item index 0"
+            "About diffbrew must remain item index 0"
         );
         assert!(
             matches!(
@@ -105,7 +106,7 @@ async fn macos_app_menu_places_check_for_updates_directly_after_about(cx: &mut T
                 Some(gpui::OwnedMenuItem::Action { name, disabled, .. })
                     if name == "Check for Updates…" && !disabled
             ),
-            "Check for Updates… must immediately follow About GitTurtle at index 1 and be enabled"
+            "Check for Updates… must immediately follow About diffbrew at index 1 and be enabled"
         );
     });
 
@@ -118,14 +119,14 @@ async fn macos_app_menu_places_check_for_updates_directly_after_about(cx: &mut T
         let menus = cx.get_menus().expect("menu bar installed");
         let app_menu = menus
             .iter()
-            .find(|menu| menu.name.as_ref() == "GitTurtle")
-            .expect("GitTurtle application menu");
+            .find(|menu| menu.name.as_ref() == "diffbrew")
+            .expect("diffbrew application menu");
         assert!(
             matches!(
                 app_menu.items.first(),
-                Some(gpui::OwnedMenuItem::Action { name, .. }) if name == "About GitTurtle"
+                Some(gpui::OwnedMenuItem::Action { name, .. }) if name == "About diffbrew"
             ),
-            "About GitTurtle must stay item index 0"
+            "About diffbrew must stay item index 0"
         );
         assert!(
             matches!(
@@ -193,7 +194,7 @@ async fn installing_state_hides_cancel_in_banner_dialog_and_settings(cx: &mut Te
 
     let snap = UpdaterSnapshot {
         origin: InstallOrigin::UserLocal {
-            executable: PathBuf::from("/home/tester/.local/bin/gitturtle"),
+            executable: PathBuf::from("/home/tester/.local/bin/diffbrew"),
         },
         state: EngineState::Installing {
             update: sample_update(),
@@ -214,7 +215,7 @@ async fn installing_state_hides_cancel_in_banner_dialog_and_settings(cx: &mut Te
         draining_for_restart: true,
         can_check_manually: false,
         uses_sparkle: false,
-        status_summary: "Installing GitTurtle 0.1.1…".to_owned(),
+        status_summary: "Installing diffbrew 0.1.1…".to_owned(),
         revision_count: 1,
     };
     cx.update(|_, cx| AppUpdater::set_snapshot_for_test(snap, cx));
@@ -245,11 +246,11 @@ async fn installing_state_hides_cancel_in_banner_dialog_and_settings(cx: &mut Te
     assert_eq!(dialog_status.node.role(), AccessKitRole::Status);
     assert_eq!(
         dialog_status.node.label(),
-        Some("Installing GitTurtle 0.1.1…")
+        Some("Installing diffbrew 0.1.1…")
     );
     assert_eq!(
         dialog_status.node.value(),
-        Some("Installing GitTurtle 0.1.1…")
+        Some("Installing diffbrew 0.1.1…")
     );
     assert!(
         cx.debug_bounds("update-cancel-op").is_none(),
@@ -267,7 +268,7 @@ async fn error_and_corrupt_dialog_expose_status_role_and_system_readonly_copy(
     // SystemReadOnly uses distinct read-only copy in Settings and Error dialog has Role::Status.
     let err_snap = UpdaterSnapshot {
         origin: InstallOrigin::SystemReadOnly {
-            reason: "root-owned /opt/gitturtle".to_owned(),
+            reason: "root-owned /opt/diffbrew".to_owned(),
         },
         state: EngineState::Error {
             message: "HTTP\x1B 503\u{202E}".to_owned(),
@@ -338,27 +339,27 @@ async fn linux_managed_install_notice_shows_exact_command_and_disables_self_upda
     let cases: [(InstallOrigin, Option<&'static str>); 4] = [
         (
             InstallOrigin::Pacman {
-                package: "gitturtle-bin".to_owned(),
+                package: "diffbrew-bin".to_owned(),
             },
             Some("update-managed-command: paru -Syu"),
         ),
         (
             InstallOrigin::Dpkg {
-                package: "gitturtle".to_owned(),
+                package: "diffbrew".to_owned(),
                 apt_repo_configured: false,
             },
             None,
         ),
         (
             InstallOrigin::Dpkg {
-                package: "gitturtle".to_owned(),
+                package: "diffbrew".to_owned(),
                 apt_repo_configured: true,
             },
             Some("update-managed-command: sudo apt update && sudo apt upgrade"),
         ),
         (
             InstallOrigin::Flatpak,
-            Some("update-managed-command: flatpak update com.gitturtle.GitTurtle"),
+            Some("update-managed-command: flatpak update com.diffbrew.diffbrew"),
         ),
     ];
 
@@ -389,7 +390,7 @@ async fn linux_managed_install_notice_shows_exact_command_and_disables_self_upda
             draining_for_restart: false,
             can_check_manually: true,
             uses_sparkle: false,
-            status_summary: format!("GitTurtle 0.1.1 is available ({}).", origin.label()),
+            status_summary: format!("diffbrew 0.1.1 is available ({}).", origin.label()),
             revision_count: 1,
         };
         cx.update(|_, cx| AppUpdater::set_snapshot_for_test(snap, cx));
@@ -464,7 +465,7 @@ async fn settings_updates_and_dialog_fit_narrow_460x480_at_18pt_both_densities_a
     let cx = &mut visual;
     let snap = UpdaterSnapshot {
         origin: InstallOrigin::UserLocal {
-            executable: PathBuf::from("/home/tester/.local/bin/gitturtle"),
+            executable: PathBuf::from("/home/tester/.local/bin/diffbrew"),
         },
         state: EngineState::Available(sample_update()),
         consent: UpdateConsent::Allowed,
@@ -483,7 +484,7 @@ async fn settings_updates_and_dialog_fit_narrow_460x480_at_18pt_both_densities_a
         draining_for_restart: false,
         can_check_manually: true,
         uses_sparkle: false,
-        status_summary: "GitTurtle 0.1.1 is available.".to_owned(),
+        status_summary: "diffbrew 0.1.1 is available.".to_owned(),
         revision_count: 1,
     };
     cx.update(|_, cx| AppUpdater::set_snapshot_for_test(snap, cx));
@@ -620,7 +621,7 @@ async fn sparkle_settings_hides_noop_cancel_and_redundant_error_review(cx: &mut 
     let mut available_snap = base.clone();
     available_snap.state = EngineState::Available(sample_update());
     available_snap.can_check_manually = true;
-    available_snap.status_summary = "GitTurtle 0.1.1 is available.".to_owned();
+    available_snap.status_summary = "diffbrew 0.1.1 is available.".to_owned();
     cx.update(|_, cx| AppUpdater::set_snapshot_for_test(available_snap, cx));
     draw(cx);
     assert!(
@@ -651,7 +652,7 @@ async fn corrupt_store_reset_failure_and_in_flight_render_in_settings_and_modal(
 
     let mut snap = cx.update(|_, cx| AppUpdater::snapshot(cx));
     snap.origin = InstallOrigin::UserLocal {
-        executable: PathBuf::from("/home/tester/.local/bin/gitturtle"),
+        executable: PathBuf::from("/home/tester/.local/bin/diffbrew"),
     };
     snap.uses_sparkle = false;
     snap.can_check_manually = false;

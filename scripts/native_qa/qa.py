@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""GitTurtle native-QA tooling: scenarios, isolated launches, frame comparison, privacy scan, build identity.
+"""diffbrew native-QA tooling: scenarios, isolated launches, frame comparison, privacy scan, build identity.
 
   python3 scripts/native_qa/qa.py scenario check SPEC
   python3 scripts/native_qa/qa.py scenario fixture SPEC [--fixtures-dir /abs/dir]
@@ -495,7 +495,7 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--project", action="append", default=[], metavar="PATH[=NAME]",
                    help="add a project to the generated store (repeatable)")
     p.add_argument("--app-config", type=key_value, action="append", default=[], metavar="NAME=PATH",
-                   help="seed the file PATH as NAME beside the store, in config/gitturtle/, for example "
+                   help="seed the file PATH as NAME beside the store, in config/diffbrew/, for example "
                         "recovery-drafts.json=/abs/drafts.json (repeatable; not preferences.json)")
     p.add_argument("--scenario", type=Path, help="JSON list of steps (default: settle, park, capture 00-launch)")
     p.add_argument("--size", type=size, default=(1000, 680), help="window size, default 1000x680")
@@ -506,7 +506,7 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--scale", default=runenv.DEFAULT_SCALE, help="GPUI_X11_SCALE_FACTOR (default 1)")
     p.add_argument("--settle", type=float, default=5.0, help="seconds after the resize before the first input")
     p.add_argument("--env", type=key_value, action="append", default=[], metavar="KEY=VALUE",
-                   help="extra variable, for example GITTURTLE_GITHUB_FIXTURE=review")
+                   help="extra variable, for example DIFFBREW_GITHUB_FIXTURE=review")
     p.add_argument("--input", choices=("mutter", "xtest"),
                    help="input backend; default mutter where XWayland runs with -enable-ei-portal (XTest is "
                         "refused there), otherwise xtest")
@@ -555,7 +555,7 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--json", type=Path, help="write the identities here")
     p.set_defaults(func=identity_command)
 
-    p = commands.add_parser("display-check", help="date -u, GitTurtle/driver processes and windows, session lock")
+    p = commands.add_parser("display-check", help="date -u, diffbrew/driver processes and windows, session lock")
     p.add_argument("--display", default=runenv.DEFAULT_DISPLAY)
     p.add_argument("--allow-pid", type=int, action="append", default=[], help="a known process that is not foreign")
     p.set_defaults(func=display_check)

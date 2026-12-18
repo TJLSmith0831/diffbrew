@@ -480,7 +480,7 @@ section[id], [id^="panel-"] { scroll-margin-top: 18px; }
 .desktop-shot figcaption { margin-top: 12px; color: #bdd2c2; font-size: .76rem; line-height: 1.55; }
 .omarchy-section :focus-visible { outline-color: #bdedc9; }
 
-/* Bottom Get GitTurtle */
+/* Bottom Get diffbrew */
 .install-intro > p:not(.section-label) { margin-top: 20px; }
 .platforms { border-bottom: 1px solid #bfcebf; }
 .platforms a { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 17px 3px; border-top: 1px solid #bfcebf; color: var(--ink); text-decoration: none; }

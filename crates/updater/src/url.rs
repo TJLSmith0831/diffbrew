@@ -54,8 +54,8 @@ pub const PAYLOAD_TIMEOUT_SECS: u64 = 300;
 
 const WEBSITE_HOST: &str = "gitturtle.com";
 const GITHUB_HOST: &str = "github.com";
-const GITHUB_DOWNLOAD_PREFIX: &str = "/FernandoX7/GitTurtle/releases/download/v";
-const GITHUB_TAG_PREFIX: &str = "/FernandoX7/GitTurtle/releases/tag/v";
+const GITHUB_DOWNLOAD_PREFIX: &str = "/TJLSmith0831/diffbrew/releases/download/v";
+const GITHUB_TAG_PREFIX: &str = "/TJLSmith0831/diffbrew/releases/tag/v";
 const MACOS_NOTES_PATH_PREFIX: &str = "/updates/macos/notes/";
 const PAYLOAD_REDIRECT_HOSTS: &[&str] = &[
     "objects.githubusercontent.com",
@@ -350,7 +350,7 @@ pub fn validate_linux_manifest_sig_url(url: &str) -> Result<(), UpdaterError> {
     Ok(())
 }
 
-/// Validates `https://github.com/FernandoX7/GitTurtle/releases/download/v<version>/<asset>`
+/// Validates `https://github.com/TJLSmith0831/diffbrew/releases/download/v<version>/<asset>`
 /// and returns the single validated `<asset>` filename segment.
 pub fn validate_payload_initial_url<'a>(
     url: &'a str,
@@ -394,7 +394,7 @@ pub fn validate_payload_redirect_url(url: &str) -> Result<(), UpdaterError> {
     Ok(())
 }
 
-/// Validates `https://github.com/FernandoX7/GitTurtle/releases/tag/v<version>`.
+/// Validates `https://github.com/TJLSmith0831/diffbrew/releases/tag/v<version>`.
 pub fn validate_release_notes_page_url(url: &str, version: &str) -> Result<(), UpdaterError> {
     SemVer::parse_strict(version)?;
     parse_strict_https(url, false, false)?;

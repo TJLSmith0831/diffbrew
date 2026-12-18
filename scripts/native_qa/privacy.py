@@ -106,7 +106,7 @@ def ncc_python(frame: bytes, width: int, height: int, template: bytes, tw: int, 
 def cache_dir() -> Path:
     base = os.environ.get("XDG_CACHE_HOME", "")
     root = Path(base) if base and Path(base).is_absolute() else Path.home() / ".cache"
-    return root / "gitturtle-native-qa"
+    return root / "diffbrew-native-qa"
 
 
 HELPER_FLAG_SETS: tuple[tuple[str, ...], ...] = (
@@ -179,7 +179,7 @@ def ncc_c(binary: Path, frame: bytes, width: int, height: int, templates: dict, 
           threads: int = 1) -> dict:
     names = list(templates)
     worker_threads = max(1, int(threads))
-    with tempfile.TemporaryDirectory(prefix="gitturtle-privacy-") as scratch:
+    with tempfile.TemporaryDirectory(prefix="diffbrew-privacy-") as scratch:
         scratch = Path(scratch)
         (scratch / "frame.raw").write_bytes(frame)
         argv = [str(binary)]
@@ -224,12 +224,12 @@ def git_unignored(path: Path) -> str | None:
     return None if ignored.returncode == 0 else top.stdout.strip()
 
 
-TEMPLATES_ENV = "GITTURTLE_PRIVACY_TEMPLATES"
+TEMPLATES_ENV = "DIFFBREW_PRIVACY_TEMPLATES"
 TEMPLATES_DIR = Path(".local/privacy/templates")
 
 
 def default_templates(root: Path = HERE.parents[1]) -> Path | None:
-    """The gate's templates: $GITTURTLE_PRIVACY_TEMPLATES, else .local/privacy/templates in this checkout
+    """The gate's templates: $DIFFBREW_PRIVACY_TEMPLATES, else .local/privacy/templates in this checkout
     or in the main checkout of a linked worktree (`privacy_templates` in scripts/gate.py)."""
     configured = os.environ.get(TEMPLATES_ENV, "")
     if configured:

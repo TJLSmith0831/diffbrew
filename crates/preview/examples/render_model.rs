@@ -1,6 +1,6 @@
 //! Render supplied model bytes to four PNGs for decoder/presentation inspection.
 use anyhow::{Context, Result, ensure};
-use gitturtle_preview::{MAX_INPUT_BYTES, model3d};
+use diffbrew_preview::{MAX_INPUT_BYTES, model3d};
 use std::{io::Read, path::PathBuf};
 
 fn main() -> Result<()> {

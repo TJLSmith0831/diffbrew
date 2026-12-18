@@ -55,7 +55,7 @@ pub mod metadata;
 pub mod model3d;
 #[cfg(target_os = "macos")]
 mod native;
-// Linux renders PDF pages with hayro only inside GitTurtle's confined helper
+// Linux renders PDF pages with hayro only inside diffbrew's confined helper
 // process: `pdf_helper::serve` is the single way in, so the app never runs it.
 // The helper supports x86-64 and AArch64; other targets keep refusing PDF pages.
 #[cfg(all(
@@ -473,7 +473,7 @@ pub fn decode_image(bytes: &[u8], file_name: &str, max_edge: u32) -> Result<Imag
     }
 }
 
-/// The format GitTurtle's confined Linux helper decodes for `bytes` (AVIF,
+/// The format diffbrew's confined Linux helper decodes for `bytes` (AVIF,
 /// JP2 or a raw J2K codestream), by signature alone: the single decision that
 /// routes an image to the helper instead of `decode_image`. HEIF and HEIC are
 /// never routed. `bytes` may be a prefix of at least the first 4,096 bytes.
@@ -882,7 +882,7 @@ pub(crate) mod test_pdf {
         output
     }
 
-    const DOCUMENT_ID: &[u8; 16] = b"GitTurtleFixture";
+    const DOCUMENT_ID: &[u8; 16] = b"diffbrew-fixture";
     const PERMISSIONS: i32 = -4;
     // ISO 32000-1, 7.6.3.3, Algorithm 2 step a.
     const PADDING: [u8; 32] = [

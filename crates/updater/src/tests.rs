@@ -1,4 +1,4 @@
-//! Unit and property-based tests for `gitturtle-updater`.
+//! Unit and property-based tests for `diffbrew-updater`.
 
 use std::collections::BTreeMap;
 use std::io::Write;
@@ -31,7 +31,7 @@ use crate::manifest::{
     verify_and_parse_manifest,
 };
 use crate::origin::{
-    InstallOrigin, OriginProbe, UserLocalCheck, apt_sources_has_gitturtle_repo,
+    InstallOrigin, OriginProbe, UserLocalCheck, apt_sources_has_diffbrew_repo,
     classify_with_probes, escape_dpkg_glob, is_valid_package_name, parse_dpkg_query_owner,
     parse_pacman_owner, verify_system_tool,
 };
@@ -88,18 +88,18 @@ fn sample_manifest_json(
   "version": "{version}",
   "build": {build},
   "source_revision": "{rev}",
-  "release_notes_url": "https://github.com/FernandoX7/GitTurtle/releases/tag/v{version}",
+  "release_notes_url": "https://github.com/TJLSmith0831/diffbrew/releases/tag/v{version}",
   "summary": "{summary}",
   "targets": {{
     "{LINUX_TARGET_X86_64}": {{
-      "url": "https://github.com/FernandoX7/GitTurtle/releases/download/v{version}/{x64_name}",
-      "signature_url": "https://github.com/FernandoX7/GitTurtle/releases/download/v{version}/{x64_name}.minisig",
+      "url": "https://github.com/TJLSmith0831/diffbrew/releases/download/v{version}/{x64_name}",
+      "signature_url": "https://github.com/TJLSmith0831/diffbrew/releases/download/v{version}/{x64_name}.minisig",
       "size": {x64_size},
       "sha256": "{x64_sha}"
     }},
     "{LINUX_TARGET_AARCH64}": {{
-      "url": "https://github.com/FernandoX7/GitTurtle/releases/download/v{version}/{arm_name}",
-      "signature_url": "https://github.com/FernandoX7/GitTurtle/releases/download/v{version}/{arm_name}.minisig",
+      "url": "https://github.com/TJLSmith0831/diffbrew/releases/download/v{version}/{arm_name}",
+      "signature_url": "https://github.com/TJLSmith0831/diffbrew/releases/download/v{version}/{arm_name}.minisig",
       "size": {arm64_size},
       "sha256": "{arm64_sha}"
     }}
@@ -216,13 +216,13 @@ fn minimal_valid_bundle_gz(stem: &str, bin_bytes: &[u8], licenses: &[(&str, &[u8
     let mut tb = TarBuilder::new();
     tb.add_dir(&format!("{stem}/"), 0o755);
     tb.add_dir(&format!("{stem}/bin/"), 0o755);
-    tb.add_file(&format!("{stem}/bin/gitturtle"), 0o755, bin_bytes);
+    tb.add_file(&format!("{stem}/bin/diffbrew"), 0o755, bin_bytes);
     tb.add_file(
         &format!("{stem}/build-info.json"),
         0o644,
         br#"{"version":"0.1.1"}"#,
     );
-    tb.add_file(&format!("{stem}/README.md"), 0o644, b"# GitTurtle 0.1.1\n");
+    tb.add_file(&format!("{stem}/README.md"), 0o644, b"# diffbrew 0.1.1\n");
     tb.add_file(
         &format!("{stem}/install.py"),
         0o755,
@@ -516,8 +516,8 @@ fn minisign_verification_dual_key_rotation_and_negative_cases() {
     let ring = KeyRing::from_base64_keys(&[&l1_pub, &l2_pub]).unwrap();
     let ring_l1_only = KeyRing::from_base64_keys(&[&l1_pub]).unwrap();
 
-    let payload = b"hello signed gitturtle release payload";
-    let comment = "app=com.gitturtle.GitTurtle kind=manifest channel=stable version=0.1.1 build=2 rev=0123456789abcdef0123456789abcdef01234567";
+    let payload = b"hello signed diffbrew release payload";
+    let comment = "app=com.diffbrew.diffbrew kind=manifest channel=stable version=0.1.1 build=2 rev=0123456789abcdef0123456789abcdef01234567";
 
     let sig1 = l1.sign_prehashed(payload, comment, "SECRET_UNTRUSTED_COMMENT_DO_NOT_LEAK");
     let sig2 = l2.sign_prehashed(payload, comment, "key 2 signature");
@@ -716,18 +716,18 @@ fn manifest_verify_before_parse_and_strict_schema_checks() {
   "version": "0.1.1",
   "build": 2,
   "source_revision": "{TEST_REV}",
-  "release_notes_url": "https://github.com/FernandoX7/GitTurtle/releases/tag/v0.1.1",
+  "release_notes_url": "https://github.com/TJLSmith0831/diffbrew/releases/tag/v0.1.1",
   "summary": "ok",
   "targets": {{
     "{LINUX_TARGET_X86_64}": {{
-      "url": "https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.1/{x64_name}",
-      "signature_url": "https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.1/{x64_name}.minisig",
+      "url": "https://github.com/TJLSmith0831/diffbrew/releases/download/v0.1.1/{x64_name}",
+      "signature_url": "https://github.com/TJLSmith0831/diffbrew/releases/download/v0.1.1/{x64_name}.minisig",
       "size": 100,
       "sha256": "{TEST_SHA}"
     }},
     "{LINUX_TARGET_X86_64}": {{
-      "url": "https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.1/{x64_name}",
-      "signature_url": "https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.1/{x64_name}.minisig",
+      "url": "https://github.com/TJLSmith0831/diffbrew/releases/download/v0.1.1/{x64_name}",
+      "signature_url": "https://github.com/TJLSmith0831/diffbrew/releases/download/v0.1.1/{x64_name}.minisig",
       "size": 200,
       "sha256": "{TEST_SHA}"
     }}
@@ -827,7 +827,7 @@ fn url_allowlists_and_redirects_enforce_section_4() {
     );
     assert!(
         validate_macos_info_url(
-            "https://github.com/FernandoX7/GitTurtle/releases/tag/v0.1.1",
+            "https://github.com/TJLSmith0831/diffbrew/releases/tag/v0.1.1",
             "0.1.1"
         )
         .is_ok()
@@ -841,18 +841,18 @@ fn url_allowlists_and_redirects_enforce_section_4() {
     );
     assert!(
         validate_release_notes_page_url(
-            "https://github.com/FernandoX7/GitTurtle/releases/tag/v0.1.1",
+            "https://github.com/TJLSmith0831/diffbrew/releases/tag/v0.1.1",
             "0.1.1"
         )
         .is_ok()
     );
     assert_eq!(
         validate_payload_initial_url(
-            "https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.1/GitTurtle-0.1.1.tar.gz",
+            "https://github.com/TJLSmith0831/diffbrew/releases/download/v0.1.1/diffbrew-0.1.1.tar.gz",
             "0.1.1"
         )
         .unwrap(),
-        "GitTurtle-0.1.1.tar.gz"
+        "diffbrew-0.1.1.tar.gz"
     );
 
     // Payload CDN redirects (including explicit :443 and signed Azure SAS query with %2F).
@@ -906,7 +906,7 @@ fn url_allowlists_and_redirects_enforce_section_4() {
     assert!(validate_linux_manifest_url("https://gitturtle.com:443/updates/linux.json").is_err());
     assert!(
         validate_payload_initial_url(
-            "https://github.com:443/FernandoX7/GitTurtle/releases/download/v0.1.1/a.tar.gz",
+            "https://github.com:443/TJLSmith0831/diffbrew/releases/download/v0.1.1/a.tar.gz",
             "0.1.1"
         )
         .is_err()
@@ -914,7 +914,7 @@ fn url_allowlists_and_redirects_enforce_section_4() {
     // Double dot inside asset filename forbidden.
     assert!(
         validate_payload_initial_url(
-            "https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.1/a..b.tar.gz",
+            "https://github.com/TJLSmith0831/diffbrew/releases/download/v0.1.1/a..b.tar.gz",
             "0.1.1"
         )
         .is_err()
@@ -1006,21 +1006,23 @@ fn version_anti_rollback_and_macos_candidate_checks() {
         build_unix_seconds: Some(1_797_357_600),
     };
     let deltas = [(
-        "https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.1/GitTurtle-0.1.1-from-0.1.0.delta",
+        "https://github.com/TJLSmith0831/diffbrew/releases/download/v0.1.1/diffbrew-0.1.1-from-0.1.0.delta",
         1024u64,
     )];
     let candidate = MacosCandidate {
         version_string: "2",
         display_version_string: "0.1.1",
         file_url: Some(
-            "https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.1/GitTurtle-0.1.1.zip",
+            "https://github.com/TJLSmith0831/diffbrew/releases/download/v0.1.1/diffbrew-0.1.1.zip",
         ),
         content_length: 2048,
         is_delta: false,
         deltas: &deltas,
         release_notes_url: Some("https://gitturtle.com/updates/macos/notes/0.1.1.html"),
-        info_url: Some("https://github.com/FernandoX7/GitTurtle/releases/tag/v0.1.1"),
-        full_release_notes_url: Some("https://github.com/FernandoX7/GitTurtle/releases/tag/v0.1.1"),
+        info_url: Some("https://github.com/TJLSmith0831/diffbrew/releases/tag/v0.1.1"),
+        full_release_notes_url: Some(
+            "https://github.com/TJLSmith0831/diffbrew/releases/tag/v0.1.1",
+        ),
         channel: None,
     };
     assert_eq!(
@@ -1124,7 +1126,8 @@ fn state_machine_discards_stale_generations() {
         build: 2,
         published_at: "2026-12-15T18:00:00Z".to_owned(),
         summary: "Summary".to_owned(),
-        release_notes_url: "https://github.com/FernandoX7/GitTurtle/releases/tag/v0.1.1".to_owned(),
+        release_notes_url: "https://github.com/TJLSmith0831/diffbrew/releases/tag/v0.1.1"
+            .to_owned(),
         archive_size: Some(4096),
         stale_feed_note: None,
     };
@@ -1237,7 +1240,7 @@ case "$last" in
   https://gitturtle.com/updates/linux.json.minisig)
     printf 'HTTP/1.1 302 Found\r\nLocation: https://objects.githubusercontent.com/evil\r\n\r\n' > "$header_file"
     ;;
-  https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.1/ok.tar.gz)
+  https://github.com/TJLSmith0831/diffbrew/releases/download/v0.1.1/ok.tar.gz)
     printf 'HTTP/1.1 302 Found\r\nLocation: https://objects.githubusercontent.com/hop1?sig=a%%2Fb\r\n\r\n' > "$header_file"
     printf 'redirect body ignored'
     ;;
@@ -1245,7 +1248,7 @@ case "$last" in
     printf 'HTTP/2 200 OK\r\n\r\n' > "$header_file"
     printf 'PAYLOAD123'
     ;;
-  https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.1/loop.tar.gz)
+  https://github.com/TJLSmith0831/diffbrew/releases/download/v0.1.1/loop.tar.gz)
     printf 'HTTP/1.1 302 Found\r\nLocation: https://objects.githubusercontent.com/loop1\r\n\r\n' > "$header_file"
     ;;
   https://objects.githubusercontent.com/loop1)
@@ -1257,7 +1260,7 @@ case "$last" in
   https://objects.githubusercontent.com/loop3)
     printf 'HTTP/1.1 302 Found\r\nLocation: https://objects.githubusercontent.com/loop4\r\n\r\n' > "$header_file"
     ;;
-  https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.1/big.tar.gz)
+  https://github.com/TJLSmith0831/diffbrew/releases/download/v0.1.1/big.tar.gz)
     printf 'HTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\n' > "$header_file"
     printf '12345678901234567890'
     ;;
@@ -1340,7 +1343,7 @@ esac
         .unwrap();
     let n = transport
         .download_to_file(
-            "https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.1/ok.tar.gz",
+            "https://github.com/TJLSmith0831/diffbrew/releases/download/v0.1.1/ok.tar.gz",
             RequestKind::PayloadInitial,
             &mut dest,
             10,
@@ -1355,7 +1358,7 @@ esac
     // 4. More than 3 redirects returns TooManyRedirects.
     assert_eq!(
         transport.fetch_bytes(
-            "https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.1/loop.tar.gz",
+            "https://github.com/TJLSmith0831/diffbrew/releases/download/v0.1.1/loop.tar.gz",
             RequestKind::PayloadInitial,
             64,
             10,
@@ -1377,7 +1380,7 @@ esac
     ));
     assert!(matches!(
         transport.fetch_bytes(
-            "https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.1/big.tar.gz",
+            "https://github.com/TJLSmith0831/diffbrew/releases/download/v0.1.1/big.tar.gz",
             RequestKind::PayloadInitial,
             4,
             10,
@@ -1410,7 +1413,7 @@ struct FakeProbe {
 impl Default for FakeProbe {
     fn default() -> Self {
         Self {
-            exe: Some(b"/home/alice/.local/bin/gitturtle".to_vec()),
+            exe: Some(b"/home/alice/.local/bin/diffbrew".to_vec()),
             flatpak_info: false,
             flatpak_id: false,
             snap_env: false,
@@ -1453,7 +1456,7 @@ impl OriginProbe for FakeProbe {
     fn query_dpkg_owner(&self, _exe: &[u8]) -> Option<String> {
         self.dpkg.clone()
     }
-    fn has_gitturtle_apt_source(&self) -> bool {
+    fn has_diffbrew_apt_source(&self) -> bool {
         self.apt_repo_configured
     }
     fn uid(&self) -> u32 {
@@ -1484,7 +1487,7 @@ fn linux_origin_all_8_tiers_and_parsers() {
     assert_eq!(
         origin,
         InstallOrigin::UserLocal {
-            executable: PathBuf::from("/home/alice/.local/bin/gitturtle")
+            executable: PathBuf::from("/home/alice/.local/bin/diffbrew")
         }
     );
     assert!(origin.can_self_update());
@@ -1497,13 +1500,13 @@ fn linux_origin_all_8_tiers_and_parsers() {
     assert_eq!(classify_with_probes(&p), InstallOrigin::Flatpak);
     assert_eq!(
         InstallOrigin::Flatpak.update_command(),
-        Some("flatpak update com.gitturtle.GitTurtle")
+        Some("flatpak update com.diffbrew.diffbrew")
     );
     p.flatpak_info = false;
     p.flatpak_id = true;
     assert_eq!(classify_with_probes(&p), InstallOrigin::Flatpak);
     p.flatpak_id = false;
-    p.exe = Some(b"/app/bin/gitturtle".to_vec());
+    p.exe = Some(b"/app/bin/diffbrew".to_vec());
     assert_eq!(classify_with_probes(&p), InstallOrigin::Flatpak);
 
     // Tier 2: Snap (`SNAP` env and `/snap/`).
@@ -1513,14 +1516,14 @@ fn linux_origin_all_8_tiers_and_parsers() {
     };
     assert_eq!(classify_with_probes(&p), InstallOrigin::Snap);
     let p = FakeProbe {
-        exe: Some(b"/snap/gitturtle/current/bin/gitturtle".to_vec()),
+        exe: Some(b"/snap/diffbrew/current/bin/diffbrew".to_vec()),
         ..Default::default()
     };
     assert_eq!(classify_with_probes(&p), InstallOrigin::Snap);
 
     // Deleted executable refused.
     let p = FakeProbe {
-        exe: Some(b"/home/alice/.local/bin/gitturtle (deleted)".to_vec()),
+        exe: Some(b"/home/alice/.local/bin/diffbrew (deleted)".to_vec()),
         ..Default::default()
     };
     assert!(matches!(
@@ -1531,41 +1534,41 @@ fn linux_origin_all_8_tiers_and_parsers() {
 
     // Tier 3: Nix.
     let p = FakeProbe {
-        exe: Some(b"/nix/store/abc123-gitturtle/bin/gitturtle".to_vec()),
+        exe: Some(b"/nix/store/abc123-diffbrew/bin/diffbrew".to_vec()),
         ..Default::default()
     };
     assert_eq!(classify_with_probes(&p), InstallOrigin::Nix);
 
-    // Tier 4: Pacman (`gitturtle-git`).
+    // Tier 4: Pacman (`diffbrew-git`).
     let p = FakeProbe {
-        pacman: Some("gitturtle-git".to_owned()),
+        pacman: Some("diffbrew-git".to_owned()),
         ..Default::default()
     };
     assert_eq!(
         classify_with_probes(&p),
         InstallOrigin::Pacman {
-            package: "gitturtle-git".to_owned()
+            package: "diffbrew-git".to_owned()
         }
     );
 
-    // Tier 5: Dpkg (`gitturtle:amd64:`).
+    // Tier 5: Dpkg (`diffbrew:amd64:`).
     assert_eq!(
-        parse_dpkg_query_owner("gitturtle:amd64: /usr/bin/gitturtle\n"),
-        Some("gitturtle".to_owned())
+        parse_dpkg_query_owner("diffbrew:amd64: /usr/bin/diffbrew\n"),
+        Some("diffbrew".to_owned())
     );
     assert_eq!(
-        parse_dpkg_query_owner("gitturtle-bin, other: /usr/bin/gitturtle\n"),
-        Some("gitturtle-bin".to_owned())
+        parse_dpkg_query_owner("diffbrew-bin, other: /usr/bin/diffbrew\n"),
+        Some("diffbrew-bin".to_owned())
     );
     assert_eq!(
         parse_dpkg_query_owner(
-            "local diversion from: /usr/bin/gitturtle\nlocal diversion to: /usr/bin/gitturtle.distrib\ngitturtle:amd64: /usr/bin/gitturtle\n"
+            "local diversion from: /usr/bin/diffbrew\nlocal diversion to: /usr/bin/diffbrew.distrib\ndiffbrew:amd64: /usr/bin/diffbrew\n"
         ),
-        Some("gitturtle".to_owned())
+        Some("diffbrew".to_owned())
     );
     assert_eq!(
-        parse_pacman_owner("gitturtle-git\n"),
-        Some("gitturtle-git".to_owned())
+        parse_pacman_owner("diffbrew-git\n"),
+        Some("diffbrew-git".to_owned())
     );
     assert_eq!(parse_pacman_owner("a\nb\n"), None);
     assert!(!is_valid_package_name("BadUpper"));
@@ -1575,7 +1578,7 @@ fn linux_origin_all_8_tiers_and_parsers() {
         b"/home/a\\*b\\?c\\[1\\]\\\\d"
     );
     let p = FakeProbe {
-        dpkg: parse_dpkg_query_owner("gitturtle:amd64: /usr/bin/gitturtle\n"),
+        dpkg: parse_dpkg_query_owner("diffbrew:amd64: /usr/bin/diffbrew\n"),
         apt_repo_configured: false,
         ..Default::default()
     };
@@ -1583,7 +1586,7 @@ fn linux_origin_all_8_tiers_and_parsers() {
     assert_eq!(
         standalone_dpkg,
         InstallOrigin::Dpkg {
-            package: "gitturtle".to_owned(),
+            package: "diffbrew".to_owned(),
             apt_repo_configured: false,
         }
     );
@@ -1591,11 +1594,11 @@ fn linux_origin_all_8_tiers_and_parsers() {
     assert!(
         standalone_dpkg
             .guidance()
-            .contains("https://gitturtle.com/install/ubuntu/")
+            .contains("https://github.com/TJLSmith0831/diffbrew/releases")
     );
 
     let p_apt = FakeProbe {
-        dpkg: parse_dpkg_query_owner("gitturtle:amd64: /usr/bin/gitturtle\n"),
+        dpkg: parse_dpkg_query_owner("diffbrew:amd64: /usr/bin/diffbrew\n"),
         apt_repo_configured: true,
         ..Default::default()
     };
@@ -1603,7 +1606,7 @@ fn linux_origin_all_8_tiers_and_parsers() {
     assert_eq!(
         apt_dpkg,
         InstallOrigin::Dpkg {
-            package: "gitturtle".to_owned(),
+            package: "diffbrew".to_owned(),
             apt_repo_configured: true,
         }
     );
@@ -1618,44 +1621,44 @@ fn linux_origin_all_8_tiers_and_parsers() {
     );
 
     // APT .sources (deb822) and .list parser edge cases.
-    assert!(apt_sources_has_gitturtle_repo(
-        "gitturtle.sources",
-        "Types: deb\nURIs: https://gitturtle.com/apt/\nSuites: stable\nComponents: main\nSigned-By: /etc/apt/keyrings/gitturtle-archive-keyring.asc\n"
+    assert!(apt_sources_has_diffbrew_repo(
+        "diffbrew.sources",
+        "Types: deb\nURIs: https://gitturtle.com/apt/\nSuites: stable\nComponents: main\nSigned-By: /etc/apt/keyrings/diffbrew-archive-keyring.asc\n"
     ));
-    assert!(apt_sources_has_gitturtle_repo(
-        "gitturtle.sources",
+    assert!(apt_sources_has_diffbrew_repo(
+        "diffbrew.sources",
         "Types: deb\nURIs:\n https://example.invalid/repo\n https://gitturtle.com/apt\nSuites: stable\nComponents: main\n"
     ));
-    assert!(!apt_sources_has_gitturtle_repo(
-        "gitturtle.sources",
+    assert!(!apt_sources_has_diffbrew_repo(
+        "diffbrew.sources",
         "Enabled: no\nTypes: deb\nURIs: https://gitturtle.com/apt/\nSuites: stable\nComponents: main\n"
     ));
-    assert!(!apt_sources_has_gitturtle_repo(
-        "gitturtle.sources",
+    assert!(!apt_sources_has_diffbrew_repo(
+        "diffbrew.sources",
         "Types: deb-src\nURIs: https://gitturtle.com/apt/\nSuites: stable\nComponents: main\n"
     ));
-    assert!(!apt_sources_has_gitturtle_repo(
-        "gitturtle.sources",
+    assert!(!apt_sources_has_diffbrew_repo(
+        "diffbrew.sources",
         "Types: deb\nURIs: http://gitturtle.com/apt/\nSuites: stable\nComponents: main\n"
     ));
-    assert!(!apt_sources_has_gitturtle_repo(
-        "gitturtle.sources",
+    assert!(!apt_sources_has_diffbrew_repo(
+        "diffbrew.sources",
         "Types: deb\nURIs: https://gitturtle.com.evil.example/apt/\nSuites: stable\nComponents: main\n"
     ));
-    assert!(!apt_sources_has_gitturtle_repo(
-        "gitturtle.sources",
+    assert!(!apt_sources_has_diffbrew_repo(
+        "diffbrew.sources",
         "# URIs: https://gitturtle.com/apt/\nTypes: deb\nURIs: https://archive.ubuntu.com/ubuntu\n"
     ));
-    assert!(apt_sources_has_gitturtle_repo(
-        "gitturtle.list",
-        "deb [arch=amd64 signed-by=/etc/apt/keyrings/gitturtle-archive-keyring.asc] https://gitturtle.com/apt/ stable main\n"
+    assert!(apt_sources_has_diffbrew_repo(
+        "diffbrew.list",
+        "deb [arch=amd64 signed-by=/etc/apt/keyrings/diffbrew-archive-keyring.asc] https://gitturtle.com/apt/ stable main\n"
     ));
-    assert!(!apt_sources_has_gitturtle_repo(
-        "gitturtle.list",
+    assert!(!apt_sources_has_diffbrew_repo(
+        "diffbrew.list",
         "# deb https://gitturtle.com/apt/ stable main\ndeb-src https://gitturtle.com/apt/ stable main\n"
     ));
-    assert!(!apt_sources_has_gitturtle_repo(
-        "gitturtle.txt",
+    assert!(!apt_sources_has_diffbrew_repo(
+        "diffbrew.txt",
         "deb https://gitturtle.com/apt/ stable main\n"
     ));
 
@@ -1689,12 +1692,12 @@ fn linux_origin_all_8_tiers_and_parsers() {
         )
         .unwrap();
         std::fs::set_permissions(&target, std::fs::Permissions::from_mode(0o644)).unwrap();
-        std::os::unix::fs::symlink(&target, parts.join("gitturtle.sources")).unwrap();
+        std::os::unix::fs::symlink(&target, parts.join("diffbrew.sources")).unwrap();
         assert!(!crate::origin::probe_apt_root_fd(&apt_fd, euid));
-        std::fs::remove_file(parts.join("gitturtle.sources")).unwrap();
+        std::fs::remove_file(parts.join("diffbrew.sources")).unwrap();
 
         // Group-writable .sources file (0664) must be ignored.
-        let src = parts.join("gitturtle.sources");
+        let src = parts.join("diffbrew.sources");
         std::fs::write(
             &src,
             "Types: deb\nURIs: https://gitturtle.com/apt/\nSuites: stable\nComponents: main\n",
@@ -1724,11 +1727,11 @@ fn linux_origin_all_8_tiers_and_parsers() {
 
     // Tier 6: System paths, root euid==0, setuid, setgid, non-writable parent.
     for sys in [
-        b"/usr/bin/gitturtle".as_slice(),
-        b"/opt/gitturtle/gitturtle",
-        b"/bin/gitturtle",
-        b"/sbin/gitturtle",
-        b"/lib/gitturtle/gitturtle",
+        b"/usr/bin/diffbrew".as_slice(),
+        b"/opt/diffbrew/diffbrew",
+        b"/bin/diffbrew",
+        b"/sbin/diffbrew",
+        b"/lib/diffbrew/diffbrew",
     ] {
         let p = FakeProbe {
             exe: Some(sys.to_vec()),
@@ -1787,7 +1790,7 @@ fn linux_origin_all_8_tiers_and_parsers() {
 
     // Tier 8: dev checkout path.
     let mut dev = FakeProbe {
-        exe: Some(b"/home/alice/GitTurtle/target/debug/gitturtle".to_vec()),
+        exe: Some(b"/home/alice/diffbrew/target/debug/diffbrew".to_vec()),
         ..Default::default()
     };
     dev.local.is_expected_path = false;
@@ -1914,7 +1917,7 @@ fn tar_extraction_accepts_valid_ustar_and_gnu_longname_and_skips_helpers() {
     let stem = expected_linux_bundle_stem("0.1.1", TEST_REV, LINUX_TARGET_X86_64).unwrap();
     let mut tb = TarBuilder::new();
     tb.add_dir(&format!("{stem}/"), 0o755);
-    tb.add_file(&format!("{stem}/bin/gitturtle"), 0o755, b"BIN");
+    tb.add_file(&format!("{stem}/bin/diffbrew"), 0o755, b"BIN");
     tb.add_file(&format!("{stem}/build-info.json"), 0o644, b"{}");
     tb.add_file(&format!("{stem}/README.md"), 0o644, b"readme");
     tb.add_file(&format!("{stem}/install.py"), 0o755, b"helper");
@@ -1936,7 +1939,7 @@ fn tar_extraction_accepts_valid_ustar_and_gnu_longname_and_skips_helpers() {
     let (dir_fd, _) =
         walk_dir_nofollow(tmp.path(), tmp.path(), rustix::process::geteuid().as_raw()).unwrap();
     let extracted = extract_tar_gz_to_dir(gz.as_slice(), dir_fd.as_fd(), &stem).unwrap();
-    assert!(extracted.files.contains(&"bin/gitturtle".to_owned()));
+    assert!(extracted.files.contains(&"bin/diffbrew".to_owned()));
     assert!(extracted.files.contains(&"licenses/sub/MIT.txt".to_owned()));
     assert!(extracted.files.contains(&long_rel));
     // Skipped helpers must NOT be written to disk.
@@ -1957,7 +1960,7 @@ fn tar_extraction_accepts_valid_ustar_and_gnu_longname_and_skips_helpers() {
 
 #[test]
 fn tar_extraction_rejects_all_forbidden_types_paths_modes_and_caps() {
-    let stem = "GitTurtle-0.1.1-0123456789ab-linux-x86_64-release";
+    let stem = "diffbrew-0.1.1-0123456789ab-linux-x86_64-release";
 
     let bad_types = *b"xgSK12346V";
     for tf in bad_types {
@@ -1979,8 +1982,8 @@ fn tar_extraction_rejects_all_forbidden_types_paths_modes_and_caps() {
         format!("{stem}/../escape"),
         "/etc/passwd".to_owned(),
         format!("{stem}/licenses\\evil"),
-        "OtherStem/bin/gitturtle".to_owned(),
-        format!("{stem}/./bin/gitturtle"),
+        "OtherStem/bin/diffbrew".to_owned(),
+        format!("{stem}/./bin/diffbrew"),
         format!("{stem}/unknown.txt"),
     ] {
         let mut tb = TarBuilder::new();
@@ -1997,7 +2000,7 @@ fn tar_extraction_rejects_all_forbidden_types_paths_modes_and_caps() {
 
     // Duplicate and case-folded collision.
     let mut dup = TarBuilder::new();
-    dup.add_file(&format!("{stem}/bin/gitturtle"), 0o755, b"a");
+    dup.add_file(&format!("{stem}/bin/diffbrew"), 0o755, b"a");
     dup.add_file(&format!("{stem}/build-info.json"), 0o644, b"{}");
     dup.add_file(&format!("{stem}/README.md"), 0o644, b"r");
     dup.add_file(&format!("{stem}/readme.md"), 0o644, b"r2");
@@ -2008,7 +2011,7 @@ fn tar_extraction_rejects_all_forbidden_types_paths_modes_and_caps() {
 
     // Setuid bit rejected.
     let mut suid = TarBuilder::new();
-    suid.add_file(&format!("{stem}/bin/gitturtle"), 0o4755, b"a");
+    suid.add_file(&format!("{stem}/bin/diffbrew"), 0o4755, b"a");
     suid.add_file(&format!("{stem}/build-info.json"), 0o644, b"{}");
     suid.add_file(&format!("{stem}/README.md"), 0o644, b"r");
     assert!(matches!(
@@ -2020,7 +2023,7 @@ fn tar_extraction_rejects_all_forbidden_types_paths_modes_and_caps() {
     let mut ifmt_ok = TarBuilder::new();
     ifmt_ok.add_dir(&format!("{stem}/"), 0o040_755);
     ifmt_ok.add_dir(&format!("{stem}/bin/"), 0o040_755);
-    ifmt_ok.add_file(&format!("{stem}/bin/gitturtle"), 0o100_755, b"a");
+    ifmt_ok.add_file(&format!("{stem}/bin/diffbrew"), 0o100_755, b"a");
     ifmt_ok.add_file(&format!("{stem}/build-info.json"), 0o100_644, b"{}");
     ifmt_ok.add_file(&format!("{stem}/README.md"), 0o100_644, b"r");
     validate_tar_gz_stream(ifmt_ok.finish_gz().as_slice(), stem).unwrap();
@@ -2035,7 +2038,7 @@ fn tar_extraction_rejects_all_forbidden_types_paths_modes_and_caps() {
         0o200_755, // high bit above 0o177777
     ] {
         let mut bad = TarBuilder::new();
-        bad.add_file(&format!("{stem}/bin/gitturtle"), bad_file_mode, b"a");
+        bad.add_file(&format!("{stem}/bin/diffbrew"), bad_file_mode, b"a");
         bad.add_file(&format!("{stem}/build-info.json"), 0o644, b"{}");
         bad.add_file(&format!("{stem}/README.md"), 0o644, b"r");
         assert!(
@@ -2048,7 +2051,7 @@ fn tar_extraction_rejects_all_forbidden_types_paths_modes_and_caps() {
     }
     let mut bad_dir = TarBuilder::new();
     bad_dir.add_dir(&format!("{stem}/"), 0o100_755); // S_IFREG on directory
-    bad_dir.add_file(&format!("{stem}/bin/gitturtle"), 0o755, b"a");
+    bad_dir.add_file(&format!("{stem}/bin/diffbrew"), 0o755, b"a");
     bad_dir.add_file(&format!("{stem}/build-info.json"), 0o644, b"{}");
     bad_dir.add_file(&format!("{stem}/README.md"), 0o644, b"r");
     assert!(matches!(
@@ -2058,7 +2061,7 @@ fn tar_extraction_rejects_all_forbidden_types_paths_modes_and_caps() {
 
     // Execute bit on non-binary regular file rejected.
     let mut bad_exec = TarBuilder::new();
-    bad_exec.add_file(&format!("{stem}/bin/gitturtle"), 0o755, b"a");
+    bad_exec.add_file(&format!("{stem}/bin/diffbrew"), 0o755, b"a");
     bad_exec.add_file(&format!("{stem}/build-info.json"), 0o644, b"{}");
     bad_exec.add_file(&format!("{stem}/README.md"), 0o755, b"r");
     assert!(matches!(
@@ -2066,9 +2069,9 @@ fn tar_extraction_rejects_all_forbidden_types_paths_modes_and_caps() {
         Err(UpdaterError::InvalidArchive(_))
     ));
 
-    // Missing execute bit on bin/gitturtle rejected.
+    // Missing execute bit on bin/diffbrew rejected.
     let mut no_exec = TarBuilder::new();
-    no_exec.add_file(&format!("{stem}/bin/gitturtle"), 0o644, b"a");
+    no_exec.add_file(&format!("{stem}/bin/diffbrew"), 0o644, b"a");
     no_exec.add_file(&format!("{stem}/build-info.json"), 0o644, b"{}");
     no_exec.add_file(&format!("{stem}/README.md"), 0o644, b"r");
     assert!(matches!(
@@ -2182,7 +2185,7 @@ fn elf64_and_build_info_validation() {
     );
     let manifest = parse_linux_manifest_strict(&manifest_raw).unwrap();
     let good_info = format!(
-        r#"{{"application":"GitTurtle","version":"0.1.1","build":2,"source_revision":"{TEST_REV}","target":"{LINUX_TARGET_X86_64}","source_tree":"clean","profile":"release","rustc":"rustc 1.100.0","build_unix_seconds":"1797357600"}}"#
+        r#"{{"application":"diffbrew","version":"0.1.1","build":2,"source_revision":"{TEST_REV}","target":"{LINUX_TARGET_X86_64}","source_tree":"clean","profile":"release","rustc":"rustc 1.100.0","build_unix_seconds":"1797357600"}}"#
     );
     assert!(verify_build_info_json(good_info.as_bytes(), &manifest, LINUX_TARGET_X86_64).is_ok());
 
@@ -2207,7 +2210,7 @@ fn setup_fake_home(root: &Path) -> (PathBuf, PathBuf, PathBuf) {
     let home = root.join("home");
     let bin_dir = home.join(".local/bin");
     let xdg = home.join(".local/share");
-    let data_gt = xdg.join("gitturtle");
+    let data_gt = xdg.join("diffbrew");
     let licenses = data_gt.join("licenses");
     let icons_hicolor = xdg.join("icons/hicolor/64x64/apps");
 
@@ -2227,7 +2230,7 @@ fn setup_fake_home(root: &Path) -> (PathBuf, PathBuf, PathBuf) {
         std::fs::set_permissions(d, std::fs::Permissions::from_mode(0o755)).unwrap();
     }
 
-    let bin = bin_dir.join("gitturtle");
+    let bin = bin_dir.join("diffbrew");
     std::fs::write(&bin, b"OLD-BIN-V1").unwrap();
     std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o755)).unwrap();
 
@@ -2389,19 +2392,19 @@ fn end_to_end_check_stage_swap_prune_and_rollback() {
 
         assert_eq!(std::fs::read(&bin).unwrap(), b"OLD-BIN-V1");
         assert_eq!(
-            std::fs::read(xdg.join("gitturtle/build-info.json")).unwrap(),
+            std::fs::read(xdg.join("diffbrew/build-info.json")).unwrap(),
             br#"{"version":"0.1.0"}"#
         );
         assert_eq!(
-            std::fs::read(xdg.join("gitturtle/README.md")).unwrap(),
+            std::fs::read(xdg.join("diffbrew/README.md")).unwrap(),
             b"OLD-README"
         );
         assert_eq!(
-            std::fs::read(xdg.join("gitturtle/licenses/OLD_ONLY.txt")).unwrap(),
+            std::fs::read(xdg.join("diffbrew/licenses/OLD_ONLY.txt")).unwrap(),
             b"obsolete-license"
         );
         assert_eq!(
-            std::fs::read(xdg.join("gitturtle/licenses/LICENSE")).unwrap(),
+            std::fs::read(xdg.join("diffbrew/licenses/LICENSE")).unwrap(),
             b"old-mit"
         );
         assert_eq!(
@@ -2429,11 +2432,11 @@ fn end_to_end_check_stage_swap_prune_and_rollback() {
     // 4. Explicit `AppliedSwap::rollback()` restores everything after a successful swap.
     let applied = staged.apply().unwrap();
     assert_eq!(std::fs::read(&bin).unwrap(), b"NEW-BIN-V2");
-    assert!(!xdg.join("gitturtle/licenses/OLD_ONLY.txt").exists());
+    assert!(!xdg.join("diffbrew/licenses/OLD_ONLY.txt").exists());
     applied.rollback().unwrap();
     assert_eq!(std::fs::read(&bin).unwrap(), b"OLD-BIN-V1");
     assert_eq!(
-        std::fs::read(xdg.join("gitturtle/licenses/OLD_ONLY.txt")).unwrap(),
+        std::fs::read(xdg.join("diffbrew/licenses/OLD_ONLY.txt")).unwrap(),
         b"obsolete-license"
     );
 
@@ -2464,18 +2467,18 @@ fn end_to_end_check_stage_swap_prune_and_rollback() {
     // Verify new files and pruned obsolete license file.
     assert_eq!(std::fs::read(&bin).unwrap(), b"NEW-BIN-V2");
     assert_eq!(
-        std::fs::read(xdg.join("gitturtle/build-info.json")).unwrap(),
+        std::fs::read(xdg.join("diffbrew/build-info.json")).unwrap(),
         br#"{"version":"0.1.1"}"#
     );
     assert_eq!(
-        std::fs::read(xdg.join("gitturtle/README.md")).unwrap(),
-        b"# GitTurtle 0.1.1\n"
+        std::fs::read(xdg.join("diffbrew/README.md")).unwrap(),
+        b"# diffbrew 0.1.1\n"
     );
     assert_eq!(
-        std::fs::read(xdg.join("gitturtle/licenses/LICENSE")).unwrap(),
+        std::fs::read(xdg.join("diffbrew/licenses/LICENSE")).unwrap(),
         b"new-mit"
     );
-    assert!(!xdg.join("gitturtle/licenses/OLD_ONLY.txt").exists());
+    assert!(!xdg.join("diffbrew/licenses/OLD_ONLY.txt").exists());
     assert_eq!(
         std::fs::read(xdg.join(format!("icons/{APPLICATION_ID}.png"))).unwrap(),
         b"PNG-NEW-ROOT"
@@ -2485,10 +2488,10 @@ fn end_to_end_check_stage_swap_prune_and_rollback() {
         b"PNG-NEW-64"
     );
 
-    // Plant a symlink named `.gitturtle-prev-symlink` pointing to a sentinel file; prune MUST NOT unlink target or symlink.
+    // Plant a symlink named `.diffbrew-prev-symlink` pointing to a sentinel file; prune MUST NOT unlink target or symlink.
     let sentinel = tmp.path().join("sentinel.txt");
     std::fs::write(&sentinel, b"keep").unwrap();
-    let sym = home.join(".local/bin/.gitturtle-prev-symlink");
+    let sym = home.join(".local/bin/.diffbrew-prev-symlink");
     std::os::unix::fs::symlink(&sentinel, &sym).unwrap();
 
     let pruned = prune_previous_backups(&home).unwrap();
@@ -2500,12 +2503,12 @@ fn end_to_end_check_stage_swap_prune_and_rollback() {
     // No staging directories remain.
     for entry in std::fs::read_dir(home.join(".local/bin")).unwrap() {
         let name = entry.unwrap().file_name().into_string().unwrap();
-        assert!(!name.starts_with(".gitturtle-update-"), "leftover {name}");
+        assert!(!name.starts_with(".diffbrew-update-"), "leftover {name}");
     }
-    for entry in std::fs::read_dir(xdg.join("gitturtle")).unwrap() {
+    for entry in std::fs::read_dir(xdg.join("diffbrew")).unwrap() {
         let name = entry.unwrap().file_name().into_string().unwrap();
         assert!(
-            !name.starts_with(".gitturtle-data-stage-"),
+            !name.starts_with(".diffbrew-data-stage-"),
             "leftover {name}"
         );
     }
@@ -2553,7 +2556,7 @@ fn walk_dir_nofollow_and_xdg_resolution_reject_symlinks_and_relative_paths() {
     ));
 
     // Beneath the 0700-confined ancestor, euid-owned non-symlink children may be 0775 or 0777
-    // (such as ~/.local/share/gitturtle 0775 and ~/.local/share/icons 0777 under 0700 ~/.local/share).
+    // (such as ~/.local/share/diffbrew 0775 and ~/.local/share/icons 0777 under 0700 ~/.local/share).
     use std::os::unix::fs::PermissionsExt;
     std::fs::set_permissions(&real_dir, std::fs::Permissions::from_mode(0o775)).unwrap();
     assert!(walk_dir_nofollow(&real_dir, tmp.path(), euid).is_ok());
@@ -2901,35 +2904,31 @@ fn strict_upg_table_parsing_and_dir_confinement_policy() {
 }
 
 #[test]
-fn swap_and_rollback_honor_0700_confined_0777_icons_and_0775_gitturtle_dirs() {
+fn swap_and_rollback_honor_0700_confined_0777_icons_and_0775_diffbrew_dirs() {
     use std::os::unix::fs::{MetadataExt, PermissionsExt};
 
     let tmp = canonical_test_root();
     let home = tmp.path().join("home");
     let xdg = home.join(".local/share");
     std::fs::create_dir_all(home.join(".local/bin")).unwrap();
-    std::fs::create_dir_all(xdg.join("gitturtle/licenses")).unwrap();
+    std::fs::create_dir_all(xdg.join("diffbrew/licenses")).unwrap();
     std::fs::create_dir_all(xdg.join("icons/hicolor/64x64/apps")).unwrap();
 
-    // Mirror Pop!_OS / Ubuntu host layout: 0700 ~/.local/share containing 0777 icons and 0775 gitturtle.
+    // Mirror Pop!_OS / Ubuntu host layout: 0700 ~/.local/share containing 0777 icons and 0775 diffbrew.
     std::fs::set_permissions(&xdg, std::fs::Permissions::from_mode(0o700)).unwrap();
     std::fs::set_permissions(xdg.join("icons"), std::fs::Permissions::from_mode(0o777)).unwrap();
-    std::fs::set_permissions(
-        xdg.join("gitturtle"),
-        std::fs::Permissions::from_mode(0o775),
-    )
-    .unwrap();
+    std::fs::set_permissions(xdg.join("diffbrew"), std::fs::Permissions::from_mode(0o775)).unwrap();
 
-    let bin = home.join(".local/bin/gitturtle");
+    let bin = home.join(".local/bin/diffbrew");
     std::fs::write(&bin, b"OLD-BIN-V1").unwrap();
     std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o755)).unwrap();
     std::fs::write(
-        xdg.join("gitturtle/build-info.json"),
+        xdg.join("diffbrew/build-info.json"),
         br#"{"version":"0.1.0"}"#,
     )
     .unwrap();
-    std::fs::write(xdg.join("gitturtle/README.md"), b"OLD-README").unwrap();
-    std::fs::write(xdg.join("gitturtle/licenses/LICENSE"), b"old-mit").unwrap();
+    std::fs::write(xdg.join("diffbrew/README.md"), b"OLD-README").unwrap();
+    std::fs::write(xdg.join("diffbrew/licenses/LICENSE"), b"old-mit").unwrap();
     std::fs::write(xdg.join(format!("icons/{APPLICATION_ID}.png")), b"OLD-ICON").unwrap();
 
     let meta = std::fs::symlink_metadata(&bin).unwrap();
@@ -2940,7 +2939,7 @@ fn swap_and_rollback_honor_0700_confined_0777_icons_and_0775_gitturtle_dirs() {
 
     let mut tb = TarBuilder::new();
     tb.add_dir(&format!("{stem}/"), 0o755);
-    tb.add_file(&format!("{stem}/bin/gitturtle"), 0o755, b"NEW-BIN-V2");
+    tb.add_file(&format!("{stem}/bin/diffbrew"), 0o755, b"NEW-BIN-V2");
     tb.add_file(
         &format!("{stem}/build-info.json"),
         0o644,
@@ -2964,7 +2963,7 @@ fn swap_and_rollback_honor_0700_confined_0777_icons_and_0775_gitturtle_dirs() {
     let mut paths = InstallPaths::new(home, xdg.clone());
     paths.skip_elf_and_probe_for_test = true;
 
-    // 1. Apply succeeds across 0700 ~/.local/share -> 0777 icons & 0775 gitturtle,
+    // 1. Apply succeeds across 0700 ~/.local/share -> 0777 icons & 0775 diffbrew,
     //    and explicit rollback also succeeds across those exact confined dirs.
     let staged = stage_linux_update(
         &transport, &ring, &installed, 1, &manifest, keynum, &paths, exe_id, &cancel, None,
@@ -2983,7 +2982,7 @@ fn swap_and_rollback_honor_0700_confined_0777_icons_and_0775_gitturtle_dirs() {
         b"OLD-ICON"
     );
     assert_eq!(
-        std::fs::read(xdg.join("gitturtle/build-info.json")).unwrap(),
+        std::fs::read(xdg.join("diffbrew/build-info.json")).unwrap(),
         br#"{"version":"0.1.0"}"#
     );
 
@@ -3110,9 +3109,9 @@ fn extra_security_edge_cases_manifest_tar_elf_and_swap() {
     );
 
     // Tarball: base-256 size, bad checksum, exec bit on SHA256SUMS, missing required member.
-    let stem = "GitTurtle-0.1.1-0123456789ab-linux-x86_64-release";
+    let stem = "diffbrew-0.1.1-0123456789ab-linux-x86_64-release";
     let mut bad_helper = TarBuilder::new();
-    bad_helper.add_file(&format!("{stem}/bin/gitturtle"), 0o755, b"a");
+    bad_helper.add_file(&format!("{stem}/bin/diffbrew"), 0o755, b"a");
     bad_helper.add_file(&format!("{stem}/build-info.json"), 0o644, b"{}");
     bad_helper.add_file(&format!("{stem}/README.md"), 0o644, b"r");
     bad_helper.add_file(&format!("{stem}/SHA256SUMS"), 0o755, b"s");
@@ -3122,7 +3121,7 @@ fn extra_security_edge_cases_manifest_tar_elf_and_swap() {
     ));
 
     let mut missing_req = TarBuilder::new();
-    missing_req.add_file(&format!("{stem}/bin/gitturtle"), 0o755, b"a");
+    missing_req.add_file(&format!("{stem}/bin/diffbrew"), 0o755, b"a");
     missing_req.add_file(&format!("{stem}/build-info.json"), 0o644, b"{}");
     assert!(matches!(
         validate_tar_gz_stream(missing_req.finish_gz().as_slice(), stem),
@@ -3170,7 +3169,7 @@ fn extra_security_edge_cases_manifest_tar_elf_and_swap() {
         Err(UpdaterError::InvalidElf(_))
     ));
 
-    // Staging rejects tampered archive, symlinked ~/.local/bin/gitturtle, and inode drift before apply.
+    // Staging rejects tampered archive, symlinked ~/.local/bin/diffbrew, and inode drift before apply.
     let l1 = test_key_l1();
     let l2 = test_key_l2();
     let archive_gz = minimal_valid_bundle_gz(stem, b"NEW-V2", &[("LICENSE", b"mit")]);
@@ -3252,7 +3251,7 @@ fn extra_security_edge_cases_manifest_tar_elf_and_swap() {
     .unwrap();
     rot_staged.cleanup();
 
-    // Symlinked bin/gitturtle rejected.
+    // Symlinked bin/diffbrew rejected.
     let target = tmp.path().join("real-bin");
     std::fs::write(&target, b"real").unwrap();
     std::fs::remove_file(&bin).unwrap();
@@ -3293,13 +3292,13 @@ case "$last" in
     printf 'HTTP/1.1 200 OK\r\n\r\n' > "$header_file"
     printf 'ok'
     ;;
-  https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.1/dup.tar.gz)
+  https://github.com/TJLSmith0831/diffbrew/releases/download/v0.1.1/dup.tar.gz)
     printf 'HTTP/1.1 302 Found\r\nLocation: https://objects.githubusercontent.com/a\r\nLocation: https://objects.githubusercontent.com/b\r\n\r\n' > "$header_file"
     ;;
-  https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.1/rel.tar.gz)
+  https://github.com/TJLSmith0831/diffbrew/releases/download/v0.1.1/rel.tar.gz)
     printf 'HTTP/1.1 302 Found\r\nLocation: /relative\r\n\r\n' > "$header_file"
     ;;
-  https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.1/slow.tar.gz)
+  https://github.com/TJLSmith0831/diffbrew/releases/download/v0.1.1/slow.tar.gz)
     sleep 5
     ;;
   *)
@@ -3333,7 +3332,7 @@ esac
 
     assert_eq!(
         transport.fetch_bytes(
-            "https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.1/missing.tar.gz",
+            "https://github.com/TJLSmith0831/diffbrew/releases/download/v0.1.1/missing.tar.gz",
             RequestKind::PayloadInitial,
             16,
             10,
@@ -3343,7 +3342,7 @@ esac
     );
     assert!(matches!(
         transport.fetch_bytes(
-            "https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.1/dup.tar.gz",
+            "https://github.com/TJLSmith0831/diffbrew/releases/download/v0.1.1/dup.tar.gz",
             RequestKind::PayloadInitial,
             16,
             10,
@@ -3353,7 +3352,7 @@ esac
     ));
     assert!(matches!(
         transport.fetch_bytes(
-            "https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.1/rel.tar.gz",
+            "https://github.com/TJLSmith0831/diffbrew/releases/download/v0.1.1/rel.tar.gz",
             RequestKind::PayloadInitial,
             16,
             10,
@@ -3378,7 +3377,7 @@ esac
     // Timeout kills process group promptly (1 s timeout against `sleep 5`).
     assert!(matches!(
         transport.fetch_bytes(
-            "https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.1/slow.tar.gz",
+            "https://github.com/TJLSmith0831/diffbrew/releases/download/v0.1.1/slow.tar.gz",
             RequestKind::PayloadInitial,
             16,
             1,
@@ -3448,7 +3447,7 @@ proptest! {
 
     #[test]
     fn prop_tar_and_elf_parsers_never_panic(bytes in prop::collection::vec(any::<u8>(), 0..1024)) {
-        let _ = validate_tar_gz_stream(bytes.as_slice(), "GitTurtle-0.1.1-0123456789ab-linux-x86_64-release");
+        let _ = validate_tar_gz_stream(bytes.as_slice(), "diffbrew-0.1.1-0123456789ab-linux-x86_64-release");
         let _ = inspect_elf64_bytes(&bytes, LINUX_TARGET_X86_64);
         let _ = inspect_elf64_bytes(&bytes, LINUX_TARGET_AARCH64);
     }

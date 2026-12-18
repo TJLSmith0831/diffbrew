@@ -32,7 +32,7 @@ const DROPDOWN_ENTER_DURATION: Duration = Duration::from_millis(150);
 /// `2` is `0.5rem`, which is 8px at the default root size.
 const DROPDOWN_ENTER_OFFSET: Pixels = px(-8.);
 
-/// GitTurtle patch: its drawn edge, not only its fill, stays the popup
+/// diffbrew patch: its drawn edge, not only its fill, stays the popup
 /// margin inside the window ([`crate::popup_fill_margin`]).
 fn dropdown_positioner(bounds: Bounds<Pixels>) -> gpui_base::Positioner {
     gpui_base::Positioner::side(bounds)
@@ -131,7 +131,7 @@ pub struct Popover {
     appearance: bool,
     overlay_closable: bool,
     on_open_change: Option<Rc<dyn Fn(&bool, &mut Window, &mut App)>>,
-    /// GitTurtle patch: the open surface's accessible name
+    /// diffbrew patch: the open surface's accessible name
     /// ([`Popover::aria_label`]).
     aria_label: Option<SharedString>,
 }
@@ -160,7 +160,7 @@ impl Popover {
         }
     }
 
-    /// GitTurtle patch: the name assistive technology reads for the open
+    /// diffbrew patch: the name assistive technology reads for the open
     /// surface (gpui-base's `Popover::aria_label`).
     pub fn aria_label(mut self, label: impl Into<SharedString>) -> Self {
         self.aria_label = Some(label.into());
@@ -314,7 +314,7 @@ impl Popover {
         window: &mut Window,
         cx: &mut App,
     ) -> Stateful<Div> {
-        // GitTurtle patch: the theme's popup gap past the drawn edge, or
+        // diffbrew patch: the theme's popup gap past the drawn edge, or
         // upstream's quarter rem to the fill ([`crate::popup_offset`]).
         let offset = crate::popup_offset(window, cx);
         v_flex()
@@ -322,7 +322,7 @@ impl Popover {
             .occlude()
             .tab_group()
             .when(appearance, |this| this.popover_style(cx).p_3())
-            // GitTurtle patch: the gap from the trigger is a margin, which the
+            // diffbrew patch: the gap from the trigger is a margin, which the
             // popup host measures and keeps inside the window and above the
             // application's bottom inset with the surface. Upstream offset
             // the surface by its relative `top`, which the host never saw,
@@ -367,7 +367,7 @@ impl RenderOnce for Popover {
 
         BasePopover::new(self.id)
             .anchor(self.anchor)
-            // GitTurtle patch: the host keeps the drawn edge, the ring
+            // diffbrew patch: the host keeps the drawn edge, the ring
             // outside the surface's fill, the popup margin inside the
             // window, where it kept the fill there and the ring 1 px nearer
             // ([`crate::POPUP_WINDOW_MARGIN`]).
@@ -378,7 +378,7 @@ impl RenderOnce for Popover {
             .default_open(self.default_open)
             .overlay_closable(self.overlay_closable)
             .content(move |state, window, cx| {
-                // GitTurtle patch: nothing the popover draws, its shadow
+                // diffbrew patch: nothing the popover draws, its shadow
                 // included, reaches the trigger on the side its anchor
                 // opens it from ([`ClearOfOpener`]).
                 let opener = match anchor {
@@ -801,7 +801,7 @@ mod tests {
         window.update(|window, cx| crate::test_redraw(window, cx));
         window.update(|window, cx| crate::test_redraw(window, cx));
         // Clamp to the window margin instead of flipping below the trigger.
-        // GitTurtle patch: the fill keeps `popup_fill_margin` (9 px) so the
+        // diffbrew patch: the fill keeps `popup_fill_margin` (9 px) so the
         // 1 px outer popover ring stays at `POPUP_WINDOW_MARGIN` (8 px).
         assert_eq!(
             window.debug_bounds("positioned-content").unwrap().top(),
@@ -1083,7 +1083,7 @@ mod tests {
         }
     }
 
-    /// GitTurtle patch (test only): with reduce motion on, a popover a click
+    /// diffbrew patch (test only): with reduce motion on, a popover a click
     /// opens is drawn in the frame it opens and asks for no frame after it,
     /// and a click takes it away in the next frame, as a dialog opens and
     /// closes. The kit's Popover has no motion of its own; a dropdown surface
@@ -1160,7 +1160,7 @@ mod tests {
     /// 2 px, three device pixels at scale 1.5.
     const TRIGGER_INSETS: [f32; 2] = [6.5, 2.];
 
-    /// GitTurtle patch: two open popovers, each a surface 120 px wide too
+    /// diffbrew patch: two open popovers, each a surface 120 px wide too
     /// wide for its side of the window from a 40 px trigger `inset` from
     /// that side: one opening from its trigger's leading corner at the
     /// left, one from its trailing corner at the right, as the Main Menu
@@ -1197,7 +1197,7 @@ mod tests {
         }
     }
 
-    /// GitTurtle patch: a popover moved in from either side of the window
+    /// diffbrew patch: a popover moved in from either side of the window
     /// draws its edge, the ring outside its fill, 8 px from that side, on
     /// the device pixel, at scale 1, 1.5 and 2: 8, 12 and 16 device pixels.
     /// Each fill is painted where it is laid out, wholly on device pixels,

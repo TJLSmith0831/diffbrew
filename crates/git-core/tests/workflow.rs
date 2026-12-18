@@ -1,4 +1,4 @@
-use gitturtle_core::{
+use diffbrew_core::{
     BlameTarget, ChangeArea, ChangeStatus, FoundAtPath, GitRepository, HistoryCancellation,
     TextPreview, WriteCommand,
 };
@@ -1004,7 +1004,7 @@ fn local_http_authentication_failure_reports_helper_recovery_without_prompting()
         "config",
         "--add",
         "credential.helper",
-        "gitturtle-fixture-missing-helper",
+        "diffbrew-fixture-missing-helper",
     ]);
     f.git(&[
         "remote",

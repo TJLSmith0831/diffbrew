@@ -42,7 +42,7 @@ impl ImageSide {
     }
 }
 
-pub fn render_image(mut preview: gitturtle_preview::ImagePreview) -> Result<Arc<RenderImage>> {
+pub fn render_image(mut preview: diffbrew_preview::ImagePreview) -> Result<Arc<RenderImage>> {
     // GPUI RenderImage expects BGRA although image::Frame names the buffer RGBA.
     // Swizzle in place so large images do not duplicate their decoded pixel buffer.
     let (pixels, remainder) = preview.rgba.as_chunks_mut::<4>();

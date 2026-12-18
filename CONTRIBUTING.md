@@ -1,8 +1,8 @@
-# Contributing to GitTurtle
+# Contributing to diffbrew
 
-Thanks for helping make GitTurtle useful. Small bug fixes, clearer docs, reproducible reports and thoughtful interface improvements are welcome. For a substantial feature, [open a feature request](https://github.com/FernandoX7/GitTurtle/issues/new?template=feature_request.yml) first so we can agree on its scope.
+Thanks for helping make diffbrew useful. Small bug fixes, clearer docs, reproducible reports and thoughtful interface improvements are welcome. For a substantial feature, [open a feature request](https://github.com/TJLSmith0831/diffbrew/issues/new?template=feature_request.yml) first so we can agree on its scope.
 
-GitTurtle is a native Rust/GPUI Git client for macOS and Linux. Keep changes focused on local history inspection and everyday Git work, with explicit user actions for writes and network access. The [design](DESIGN.md), [architecture](docs/architecture.md) and [project agreements](AGENTS.md) explain the boundaries. Please follow the [code of conduct](CODE_OF_CONDUCT.md).
+diffbrew is a native Rust/GPUI Git client for macOS and Linux. Keep changes focused on local history inspection and everyday Git work, with explicit user actions for writes and network access. The [design](DESIGN.md), [architecture](docs/architecture.md) and [project agreements](AGENTS.md) explain the boundaries. Please follow the [code of conduct](CODE_OF_CONDUCT.md).
 
 Use your preferred editor and development tools. The same architecture, commit and validation requirements apply to every contribution. See [AGENTS.md](AGENTS.md) and [agent guidance](docs/agent-guidance.md) for the minimal constitution and executable invariant checks (`scripts/dev/check_invariants.py`, `scripts/dev/guards.py`, and `.githooks/`).
 
@@ -17,15 +17,15 @@ From the repository root:
 
 ```sh
 rustup toolchain install
-cargo check --locked -p gitturtle
-cargo run --locked -p gitturtle -- /absolute/path/to/repository
+cargo check --locked -p diffbrew
+cargo run --locked -p diffbrew -- /absolute/path/to/repository
 ```
 
 Use a disposable repository when exercising writes. The fixture generator creates history, preview files and a sibling linked worktree, and refuses a nonempty destination:
 
 ```sh
-python3 scripts/create-demo-repo.py --output /tmp/gitturtle-contribution-demo
-cargo run --release --locked -p gitturtle -- /tmp/gitturtle-contribution-demo
+python3 scripts/create-demo-repo.py --output /tmp/diffbrew-contribution-demo
+cargo run --release --locked -p diffbrew -- /tmp/diffbrew-contribution-demo
 ```
 
 Choose a fresh fixture path for later runs. Keep test repositories and generated build outputs out of your contribution.
@@ -51,10 +51,10 @@ During Rust iteration, run formatting, the app check and the tests relevant to t
 
 ```sh
 cargo fmt --all -- --check
-cargo check --locked -p gitturtle
-cargo test --locked -p gitturtle
-cargo test --locked -p gitturtle-core
-cargo test --locked -p gitturtle-preview
+cargo check --locked -p diffbrew
+cargo test --locked -p diffbrew
+cargo test --locked -p diffbrew-core
+cargo test --locked -p diffbrew-preview
 ```
 
 Choose the affected test package or a focused test name while iterating. Before submitting Rust code or dependency changes, run the combined checks:
@@ -64,7 +64,7 @@ cargo test --locked --workspace
 cargo clippy --locked --workspace --all-targets -- -D warnings
 ```
 
-For packaging or performance work, also run `cargo build --release --locked -p gitturtle`. Measure the affected path before claiming a speed improvement. For UI changes, exercise the changed workflow in the real native app and include readable screenshots where useful; follow the [validation guidance](docs/validation.md#current-validation-guidance). Identify the source/build, OS and session used, and distinguish actual desktop checks from virtual displays. Report unavailable platform checks plainly.
+For packaging or performance work, also run `cargo build --release --locked -p diffbrew`. Measure the affected path before claiming a speed improvement. For UI changes, exercise the changed workflow in the real native app and include readable screenshots where useful; follow the [validation guidance](docs/validation.md#current-validation-guidance). Identify the source/build, OS and session used, and distinguish actual desktop checks from virtual displays. Report unavailable platform checks plainly.
 
 Docs-only changes need link, command and diff checks. Artwork changes need verification of their consumers and derived resources; see [asset conventions](assets/icons/README.md). Neither requires unrelated Rust tests.
 

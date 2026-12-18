@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Shared package provenance for locally built, trusted GitTurtle executables.
+"""Shared package provenance for locally built, trusted diffbrew executables.
 
 This verifies a supplied build against explicit expectations; it does not
 authenticate an executable downloaded from an untrusted sender. Release tag and
@@ -23,7 +23,7 @@ import tempfile
 import time
 import tomllib
 
-APP_ID = "com.gitturtle.GitTurtle"
+APP_ID = "com.diffbrew.diffbrew"
 LINUX_TARGETS = ("x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu")
 TARGETS = (*LINUX_TARGETS, "aarch64-apple-darwin")
 ELF_MACHINES = dict(zip(LINUX_TARGETS, (62, 183)))  # EM_X86_64, EM_AARCH64
@@ -174,7 +174,7 @@ def validate_identity(value: dict, *, revision: str, version: str, target: str,
         raise PackageError("Expected a full source commit SHA")
     if not isinstance(version, str) or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:[-+][0-9A-Za-z.+-]+)?", version):
         raise PackageError("Unsupported project version")
-    expected = dict(application="GitTurtle", source_revision=revision,
+    expected = dict(application="diffbrew", source_revision=revision,
                     version=version, target=target, profile=profile)
     if target not in TARGETS or profile not in ("debug", "release"):
         raise PackageError("Unsupported target or profile")
@@ -264,7 +264,7 @@ def create_manifest(*, binary: Path, licenses: Path, root: Path, target: str,
         raise PackageError("Unexpected platform signing status")
     if input_sha256 is not None and not re.fullmatch(r"[0-9a-f]{64}", input_sha256):
         raise PackageError("Invalid pre-signing executable digest")
-    return dict(format=2, application="GitTurtle", bundle_id=APP_ID, target=target,
+    return dict(format=2, application="diffbrew", bundle_id=APP_ID, target=target,
                 packaged_from_revision=revision, packaging_tree_status=tree,
                 release_built_by_packager=built,
                 binary_sha256=before, input_binary_sha256=input_sha256 or before,
@@ -278,7 +278,7 @@ def create_manifest(*, binary: Path, licenses: Path, root: Path, target: str,
 def archive_manifest(archive: Path, package_info: Path) -> dict:
     """Keep the archive digest outside the archive to avoid a recursive hash."""
     package = read_json(package_info)
-    if package.get("format") != 2 or package.get("application") != "GitTurtle":
+    if package.get("format") != 2 or package.get("application") != "diffbrew":
         raise PackageError("Unsupported package manifest")
     return dict(format=1, archive=archive.name, archive_sha256=digest(archive),
                 archive_bytes=archive.stat().st_size,
@@ -287,7 +287,7 @@ def archive_manifest(archive: Path, package_info: Path) -> dict:
 
 def validate_manifest(value: dict, binary: Path, licenses: Path) -> None:
     """Verify an extracted payload before installation; no source checkout needed."""
-    if (value.get("format") != 2 or value.get("application") != "GitTurtle"
+    if (value.get("format") != 2 or value.get("application") != "diffbrew"
             or value.get("bundle_id") != APP_ID
             or value.get("distribution") not in ("development", "complete-notices")):
         raise PackageError("Unsupported package manifest")

@@ -28,7 +28,7 @@
 
 ## Enforcement and acceptance
 
-- **Owner.** A follow-ups round in `vendor/gpui-pre-linux/`: the backport, ideally as a small pure function with a unit test. It also adds a provenance note giving the registry checksum. The root `Cargo.toml` gets the patch entry, the exclude list and its comment. `vendor/AGENTS.md` gets a new row, and the Wayland input-method clause comes out of the `gpui-base` and `gpui-component` rows (X11 stays). `THIRD_PARTY_NOTICES.md` and both `GITTURTLE-PATCH.md` limitation passages are updated.
+- **Owner.** A follow-ups round in `vendor/gpui-pre-linux/`: the backport, ideally as a small pure function with a unit test. It also adds a provenance note giving the registry checksum. The root `Cargo.toml` gets the patch entry, the exclude list and its comment. `vendor/AGENTS.md` gets a new row, and the Wayland input-method clause comes out of the `gpui-base` and `gpui-component` rows (X11 stays). `THIRD_PARTY_NOTICES.md` and both `DIFFBREW-PATCH.md` limitation passages are updated.
 - **Checks.** `scripts/vendor-crate-test.sh vendor/gpui-pre-linux` runs the crate's tests and the new unit test. `cargo deny --locked check` runs because the lock changes. A security review compares the vendored tree with the registry `.crate` it came from: Cargo stops checking the checksum once the crate comes from a path.
 - **Native evidence.** The GPUI test platform has no Wayland, so these checks run natively under `WAYLAND_DEBUG=1`:
   - Focus on a dropdown logs `zwp_text_input_v3.disable`, and a 2 s hold gives one press and one menu.

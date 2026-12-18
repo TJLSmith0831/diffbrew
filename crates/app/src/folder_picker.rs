@@ -13,8 +13,8 @@ use std::path::PathBuf;
 const MAX_DETAIL_CHARS: usize = 160;
 
 #[cfg(test)]
-pub(super) use gitturtle_ui::text_layout::detail_start;
-pub(super) use gitturtle_ui::text_layout::{DETAIL, styled_message};
+pub(super) use diffbrew_ui::text_layout::detail_start;
+pub(super) use diffbrew_ui::text_layout::{DETAIL, styled_message};
 
 /// What a native dialog was opened for, so its failure names that.
 #[derive(Clone, Copy)]
@@ -106,7 +106,7 @@ fn guidance(message: &str, picker: Picker) -> String {
     #[cfg(target_os = "linux")]
     {
         let repository = match picker {
-            Picker::Folder => " You can also open a repository by passing its path to GitTurtle.",
+            Picker::Folder => " You can also open a repository by passing its path to diffbrew.",
             Picker::File | Picker::Destination => "",
         };
         format!(
@@ -165,7 +165,7 @@ mod tests {
         );
         #[cfg(target_os = "linux")]
         assert!(
-            first.contains("xdg-desktop-portal") && first.contains("passing its path to GitTurtle"),
+            first.contains("xdg-desktop-portal") && first.contains("passing its path to diffbrew"),
             "{first}"
         );
 
@@ -185,7 +185,7 @@ mod tests {
         assert_eq!(futures::executor::block_on(new_path(receiver)), Ok(None));
 
         let (sender, receiver) = oneshot::channel();
-        let chosen = PathBuf::from("/tmp/sunset.gitturtle-theme.json");
+        let chosen = PathBuf::from("/tmp/sunset.diffbrew-theme.json");
         sender.send(Ok(Some(chosen.clone()))).unwrap();
         assert_eq!(
             futures::executor::block_on(new_path(receiver)),
@@ -217,7 +217,7 @@ mod tests {
             let first = message.lines().next().unwrap_or_default();
             assert!(first.contains("xdg-desktop-portal"), "{message}");
             assert!(
-                !message.contains("passing its path to GitTurtle"),
+                !message.contains("passing its path to diffbrew"),
                 "only the repository picker suggests the command line: {message}"
             );
         }

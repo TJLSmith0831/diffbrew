@@ -58,7 +58,7 @@ fn small_window_with_branches<'a>(
     cx: &'a mut TestAppContext,
     fixture: &std::path::Path,
     branches: usize,
-) -> (GitRepository, Entity<GitTurtle>, &'a mut VisualTestContext) {
+) -> (GitRepository, Entity<Diffbrew>, &'a mut VisualTestContext) {
     let repo = tagged_repository(fixture);
     for index in 0..branches {
         git(repo.path(), &["branch", &format!("feature-{index:02}")]);
@@ -173,7 +173,7 @@ async fn open_branch_chooser<'a>(
     cx: &'a mut TestAppContext,
     fixture: &std::path::Path,
     branches: usize,
-) -> (Entity<GitTurtle>, FocusReveal, &'a mut VisualTestContext) {
+) -> (Entity<Diffbrew>, FocusReveal, &'a mut VisualTestContext) {
     let (_repo, app, cx) = small_window_with_branches(cx, fixture, branches);
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
@@ -194,7 +194,7 @@ async fn open_remote_manager<'a>(
     cx: &'a mut TestAppContext,
     fixture: &std::path::Path,
     remotes: usize,
-) -> (Entity<GitTurtle>, FocusReveal, &'a mut VisualTestContext) {
+) -> (Entity<Diffbrew>, FocusReveal, &'a mut VisualTestContext) {
     let (repo, app, cx) = small_window_with_branches(cx, fixture, 0);
     add_remotes(fixture, &repo, remotes);
     cx.update(|window, cx| app.update(cx, |app, cx| app.open_remote_manager(window, cx)));
@@ -215,7 +215,7 @@ async fn open_remote_manager<'a>(
 /// controls; and Escape gives focus back to the list. Each dialog once
 /// opened with focus on its shell, which draws no ring.
 async fn assert_opens_on_its_search(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     remotes: bool,
     name: &str,
@@ -377,7 +377,7 @@ async fn remote_manager_that_fits_paints_no_thumb(cx: &mut TestAppContext) {
 /// form opens again with the reason, which holds `reason`, in its line
 /// beneath the fields, `line`, an alert announced at once.
 async fn review_fails(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     line: &str,
     reason: &str,
@@ -719,7 +719,7 @@ async fn with_held_branch(
     cx: &mut TestAppContext,
 ) -> (
     tempfile::TempDir,
-    Entity<GitTurtle>,
+    Entity<Diffbrew>,
     &mut VisualTestContext,
     std::path::PathBuf,
 ) {
@@ -742,7 +742,7 @@ async fn with_held_branch(
 }
 
 /// Reads `repository` again as History's Refresh does.
-async fn reopen(app: &Entity<GitTurtle>, cx: &mut VisualTestContext, repository: &std::path::Path) {
+async fn reopen(app: &Entity<Diffbrew>, cx: &mut VisualTestContext, repository: &std::path::Path) {
     let repository = repository.to_owned();
     cx.update(|window, cx| app.update(cx, |app, cx| app.open(repository, None, window, cx)));
     crate::views::tests::settle(app, cx).await;
@@ -1082,7 +1082,7 @@ fn close_dialog(cx: &mut VisualTestContext) {
 
 /// Opens local branch `name`'s dialog, as the branch picker and the chooser
 /// do, in place of the one open.
-async fn open_branch(app: &Entity<GitTurtle>, cx: &mut VisualTestContext, name: &str) {
+async fn open_branch(app: &Entity<Diffbrew>, cx: &mut VisualTestContext, name: &str) {
     close_dialog(cx);
     let name = name.to_owned();
     cx.update(|window, cx| {
@@ -1423,7 +1423,7 @@ async fn the_branch_picker_builds_its_text_only_when_what_it_shows_changes(
         });
         (label, tooltip, node.label().map(str::to_owned))
     };
-    fn status(app: &mut GitTurtle) -> &mut gitturtle_core::RepositoryStatus {
+    fn status(app: &mut Diffbrew) -> &mut diffbrew_core::RepositoryStatus {
         Arc::make_mut(app.work_status.as_mut().expect("the status is read"))
     }
     let size_to = |cx: &mut VisualTestContext, text: u8, width: f32, height: f32| {

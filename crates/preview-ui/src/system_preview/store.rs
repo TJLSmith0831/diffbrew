@@ -11,8 +11,8 @@
 //! Layout, under the user's cache (`$XDG_CACHE_HOME`, else `~/.cache`):
 //!
 //! ```text
-//! gitturtle/captured-copies/            0700, owned by the user, never a symlink
-//!   session-<random>/                   0700, one per running GitTurtle process
+//! diffbrew/captured-copies/            0700, owned by the user, never a symlink
+//!   session-<random>/                   0700, one per running diffbrew process
 //!     lock                              0600, held exclusively for the process's life
 //!     copy-<random>/                    0500 once written, one per click
 //!       Captured revision.<suffix>      0400, the exact captured bytes
@@ -29,7 +29,7 @@
 //! only to be removed.
 use super::passive::Kind;
 use anyhow::{Context as _, Result, ensure};
-use gitturtle_preview::MAX_INPUT_BYTES;
+use diffbrew_preview::MAX_INPUT_BYTES;
 use std::{
     collections::VecDeque,
     fs::{self, DirBuilder, File, OpenOptions},
@@ -108,14 +108,14 @@ fn default_root() -> Option<PathBuf> {
     };
     absolute("XDG_CACHE_HOME")
         .or_else(|| absolute("HOME").map(|home| home.join(".cache")))
-        .map(|cache| cache.join("gitturtle").join("captured-copies"))
+        .map(|cache| cache.join("diffbrew").join("captured-copies"))
 }
 
 /// Tests never write to the user's cache.
 #[cfg(test)]
 fn default_root() -> Option<PathBuf> {
     Some(
-        gitturtle_prefs::test_settings_directory()
+        diffbrew_prefs::test_settings_directory()
             .path()
             .join("captured-copies"),
     )
@@ -416,7 +416,7 @@ mod tests {
     #[test]
     fn copies_are_exact_private_read_only_and_typed_by_content() {
         let home = tempfile::tempdir().unwrap();
-        let store = Store::new(home.path().join("cache/gitturtle/captured-copies"));
+        let store = Store::new(home.path().join("cache/diffbrew/captured-copies"));
         let bytes = b"%PDF-1.7\n%\xe2\xe3\n";
         let copy = store.write(bytes, Kind::Pdf).unwrap();
         // The name is fixed and the suffix is the kind's, never a stored name.

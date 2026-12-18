@@ -7,6 +7,6 @@ fuzz_target!(|data: &[u8]| {
     if let Some((&selector, payload)) = data.split_first() {
         let ext = EXTENSIONS[usize::from(selector) % EXTENSIONS.len()];
         let name = format!("fuzz.{ext}");
-        let _ = gitturtle_preview::model3d::decode_geometry(payload, &name, || Ok(()));
+        let _ = diffbrew_preview::model3d::decode_geometry(payload, &name, || Ok(()));
     }
 });

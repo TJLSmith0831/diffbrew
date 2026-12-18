@@ -1,13 +1,13 @@
 //! Authoritative native conversations and independent, captured reply drafts.
 use crate::panel::*;
-use gitturtle_github::{
+use diffbrew_github::{
     self as github, Action, Client,
     conversations::{CapturedThread, CursorPage, Thread},
     drafts::{self, Draft, ReplyDraft},
     review::UiTransport,
 };
-use gitturtle_ui::appearance::{self, palette};
-use gitturtle_ui::copy_feedback;
+use diffbrew_ui::appearance::{self, palette};
+use diffbrew_ui::copy_feedback;
 use gpui_kit::base::ElementExt as _;
 use gpui_kit::component::{
     Disableable,
@@ -56,7 +56,7 @@ pub struct State {
     /// (`Panel::conversation_part`), and the focus it last showed.
     pub list_scroll: ScrollHandle,
     pub list_scroll_rest: std::rc::Rc<std::cell::Cell<Pixels>>,
-    pub reply_error_scroll: gitturtle_ui::scroll_cue::NestedScroll,
+    pub reply_error_scroll: diffbrew_ui::scroll_cue::NestedScroll,
     pub list_revealed: std::rc::Rc<std::cell::RefCell<super::review::FocusObservation>>,
     /// Where the list's blocks start: its conversations and their rows, each comment with
     /// its author's line, so a reveal never cuts one at the list's top.
@@ -164,12 +164,12 @@ pub(super) type TopLineTexts<'a> = [Option<&'a str>; 3];
 
 thread_local! {
     /// Send's label at a compact Button's 12 pt, laid out once per font and size
-    /// ([`gitturtle_ui::label_text_width`]).
-    static SEND_LABEL: gitturtle_ui::TextWidth = const { std::cell::RefCell::new(None) };
+    /// ([`diffbrew_ui::label_text_width`]).
+    static SEND_LABEL: diffbrew_ui::TextWidth = const { std::cell::RefCell::new(None) };
     /// Keep editing's, likewise.
-    static KEEP_LABEL: gitturtle_ui::TextWidth = const { std::cell::RefCell::new(None) };
+    static KEEP_LABEL: diffbrew_ui::TextWidth = const { std::cell::RefCell::new(None) };
     /// The busy row's Cancel's, likewise.
-    static CANCEL_LABEL: gitturtle_ui::TextWidth = const { std::cell::RefCell::new(None) };
+    static CANCEL_LABEL: diffbrew_ui::TextWidth = const { std::cell::RefCell::new(None) };
 }
 #[cfg(any(test, feature = "test-support"))]
 thread_local! {
@@ -187,7 +187,7 @@ impl State {
     /// changes none of them shapes nothing and allocates nothing, and otherwise decided now:
     /// the guidance, the top line's text and the busy row's label shaped with the text system's
     /// wrap at the widths they are laid out in, Send and Keep editing beside each other where
-    /// their measured labels fit the width ([`gitturtle_ui::placed_button_width`]) and on two rows
+    /// their measured labels fit the width ([`diffbrew_ui::placed_button_width`]) and on two rows
     /// where not, as the actions' row wraps them, and the room around the region, the Buttons'
     /// frames and the gaps from their sizes, each on the device pixel layout places it.
     pub fn confirm_form(
@@ -232,7 +232,7 @@ impl State {
         let gap = snap(rem * 0.5);
         // A shaping failure counts as more lines than any body holds beside the region.
         let shaped = |text: &str, width: Pixels| {
-            let lines = gitturtle_ui::text_layout::wrapped_lines(text, size, width, window);
+            let lines = diffbrew_ui::text_layout::wrapped_lines(text, size, width, window);
             line * lines.min(usize::from(u16::MAX)) as f32
         };
         // Shaped with GPUI's wrap at the width its label is laid out at, the region's or the
@@ -248,8 +248,8 @@ impl State {
                     height + shaped(text, wrap) + if index > 0 { gap } else { Pixels::ZERO }
                 });
         let placed = |label: &str, cache| {
-            gitturtle_ui::placed_button_width(
-                gitturtle_ui::label_text_width(label, cache, window),
+            diffbrew_ui::placed_button_width(
+                diffbrew_ui::label_text_width(label, cache, window),
                 false,
                 window,
             )
@@ -295,13 +295,13 @@ impl State {
 
 /// The width the panel's top line wraps its text at while a conversation is open, in `window`:
 /// the panel's width less the dialog's 1 px edge and its side padding at either side, the
-/// scroll gutter the line keeps at its right ([`gitturtle_ui::scroll_cue::ScrollCue::gutter`]) and the
+/// scroll gutter the line keeps at its right ([`diffbrew_ui::scroll_cue::ScrollCue::gutter`]) and the
 /// panel's text inset at its left, as [`Panel::pin_top_line`] lays it out.
 fn top_line_width(window: &Window, cx: &App) -> Pixels {
     let snap = |length: Pixels| window.pixel_snap(length);
     snap(super::panel_width(window))
         - (snap(px(1.)) + snap(gpui_kit::component::dialog::dialog_side_padding(window, cx))) * 2.
-        - snap(gitturtle_ui::scroll_cue::ScrollCue::gutter())
+        - snap(diffbrew_ui::scroll_cue::ScrollCue::gutter())
         - snap(super::text_inset())
 }
 
@@ -342,7 +342,7 @@ fn confirm_width(window: &Window, cx: &App) -> Pixels {
     let (edge, ring) = (snap(px(1.)), appearance::button_ring_room(cx));
     snap(super::panel_width(window))
         - (edge + snap(gpui_kit::component::dialog::dialog_side_padding(window, cx))) * 2.
-        - (snap(ring + gitturtle_ui::scroll_cue::ScrollCue::gutter()) - snap(ring))
+        - (snap(ring + diffbrew_ui::scroll_cue::ScrollCue::gutter()) - snap(ring))
         - (snap(super::text_inset() - px(1.)) + edge) * 2.
 }
 
@@ -360,8 +360,8 @@ fn confirm_line(style: &TextStyle, window: &Window) -> Pixels {
 }
 
 /// The confirmation region's cue that its destination and text continue past an edge: the
-/// shared scroll cue's edge fades ([`gitturtle_ui::scroll_cue::ScrollCue`]), a band
-/// [`gitturtle_ui::scroll_cue::EDGE_FADE`] tall at the interface size and at most a quarter of the region, at
+/// shared scroll cue's edge fades ([`diffbrew_ui::scroll_cue::ScrollCue`]), a band
+/// [`diffbrew_ui::scroll_cue::EDGE_FADE`] tall at the interface size and at most a quarter of the region, at
 /// each edge more lies past, opaque at the edge in the dialog's surface, the palette's canvas,
 /// and clear inward; none at an end the region is scrolled to, none where what it holds fits,
 /// and none in a region shorter than one fade. Unlike a list's cue it draws no scrollbar at any
@@ -378,7 +378,7 @@ fn region_fades(scroll: ScrollHandle) -> impl IntoElement {
         |_, _, _| (),
         move |_, _, window, cx| {
             let region = scroll.bounds();
-            let full = appearance::ui_size(gitturtle_ui::scroll_cue::EDGE_FADE);
+            let full = appearance::ui_size(diffbrew_ui::scroll_cue::EDGE_FADE);
             if region.size.height < full {
                 return;
             }
@@ -514,7 +514,7 @@ impl State {
 fn comments_shown(shown: usize, total: u32) -> String {
     format!(
         "{shown} of {}",
-        gitturtle_ui::counted(total, "comment", "comments")
+        diffbrew_ui::counted(total, "comment", "comments")
     )
 }
 
@@ -1013,7 +1013,7 @@ impl Panel {
             Action::Review(review) => format!(
                 "{} review · {}\n\n{}{}",
                 review.event.label(),
-                gitturtle_ui::counted(review.comments.len(), "inline comment", "inline comments"),
+                diffbrew_ui::counted(review.comments.len(), "inline comment", "inline comments"),
                 review.body,
                 review
                     .comments
@@ -1072,7 +1072,7 @@ impl Panel {
             .owner
             .focus_ring(cx)
             .and_then(|ring| ring.edge(focus, rgb(p.accent)));
-        let region = gitturtle_ui::a11y::clips_children(
+        let region = diffbrew_ui::a11y::clips_children(
             div()
                 .id("github-confirm-region")
                 .debug_selector(|| "github-confirm-region".into())
@@ -1112,7 +1112,7 @@ impl Panel {
                     );
                     move |_, _, _| rest.set(scroll.offset().y)
                 })
-                .on_scroll(gitturtle_ui::scroll_cue::chain_scroll_wheel(
+                .on_scroll(diffbrew_ui::scroll_cue::chain_scroll_wheel(
                     self.conversations.confirm_scroll.clone(),
                     self.conversations.confirm_scroll_rest.clone(),
                 ))
@@ -1421,7 +1421,7 @@ impl Panel {
                 .child(self.button("github-close-reply","Save and close reply","",false, cx).disabled(self.pending).on_click(cx.listener(|this,event,window,cx|{this.save_reply(window,cx);this.conversations.active=None;this.confirm=None;this.focus_visible_section(window,cx);this.hold_enter_on_composer(event,window,cx);cx.notify();})))
                 .child(self.held_button("github-copy-reply",copy_button(reply_mark(target),"Copy reply", "", cx),cx).on_click(cx.listener(|this,_,window,cx|{if let Some(draft)=this.reply_snapshot(cx){let Draft::Reply(reply)=&draft else {return};copy_feedback::copy(window,cx,Some(reply_mark(&reply.target)),"reply",draft.recovery_text());}})))
                 .child({
-                    use gitturtle_ui::a11y::LiveRegion as _;
+                    use diffbrew_ui::a11y::LiveRegion as _;
                     label("github-reply-save", self.save_status.clone())
                         .role(Role::Status)
                         .when(!self.save_status.is_empty(), |el| {
@@ -1468,7 +1468,7 @@ impl Panel {
         let next = self.conversations.next_cursor.clone();
         // The pane is a part of the body, and so are its header, its list and its pager:
         // Tab into one shows that one, and onto the pane itself shows the whole pane.
-        self.ringed_part("conversations", div(), &self.review.section_focus, cx).child(self.stop_mark(&self.review.section_focus,super::review::ring_room,true,false)).min_w_0().child(gitturtle_ui::a11y::clips_children(div()
+        self.ringed_part("conversations", div(), &self.review.section_focus, cx).child(self.stop_mark(&self.review.section_focus,super::review::ring_room,true,false)).min_w_0().child(diffbrew_ui::a11y::clips_children(div()
             .on_children_prepainted(move |bounds, window, cx| {
                 // Everything but the list, the second child: the pane's padding and border
                 // around the span of its children, less the list.
@@ -1490,7 +1490,7 @@ impl Panel {
                 .child(super::phrases("github-conversations-heading",format!("Conversations · {unresolved} unresolved on this page")).min_w_0().font_weight(FontWeight::SEMIBOLD))
                 .child(div().flex_1())
                 .child(self.button("github-threads-refresh","Refresh conversations","refresh",false, cx).disabled(self.pending).on_click(cx.listener(|this,_,window,cx|this.thread_page(None,window,cx)))))
-            .child(self.part("conversation-list", div(), cx).flex_shrink_0().min_w_0().child(super::review::clipped_lines(gitturtle_ui::a11y::clips_children(div()
+            .child(self.part("conversation-list", div(), cx).flex_shrink_0().min_w_0().child(super::review::clipped_lines(diffbrew_ui::a11y::clips_children(div()
                 .on_children_prepainted({
                     let list_rest = self.conversations.list_scroll_rest.clone();
                     move |_, window, cx| {
@@ -1501,7 +1501,7 @@ impl Panel {
                 })
                 .id("github-threads").debug_selector(||"github-threads".into())
                 .track_scroll(&self.conversations.list_scroll)
-                .on_scroll(gitturtle_ui::scroll_cue::chain_scroll_wheel(
+                .on_scroll(diffbrew_ui::scroll_cue::chain_scroll_wheel(
                     self.conversations.list_scroll.clone(),
                     self.conversations.list_scroll_rest.clone(),
                 ))
@@ -1552,9 +1552,9 @@ mod tests {
     use crate::review::Section;
     use crate::test_support::{TestHostView, fixture_identity, init_test_app};
     use core::prelude::v1::test;
-    use gitturtle_core::{GitRepository, OperationControl, test_fixture::FSYNC_NONE_ENV};
-    use gitturtle_github::Repository;
-    use gitturtle_ui::a11y::written;
+    use diffbrew_core::{GitRepository, OperationControl, test_fixture::FSYNC_NONE_ENV};
+    use diffbrew_github::Repository;
+    use diffbrew_ui::a11y::written;
     use gpui_kit::component::{Root, WindowExt, input::InputEvent};
     use std::{cell::RefCell, rc::Rc};
 
@@ -1643,7 +1643,7 @@ mod tests {
             .unwrap();
         cx.executor().run_until_parked();
         let pull = github::review::fixture_pull(false);
-        let identity = pull.capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+        let identity = pull.capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
         let page = Client(UiTransport::Fixture { moved: false })
             .review_threads(&identity, None, &OperationControl::default())
             .unwrap();
@@ -1651,7 +1651,7 @@ mod tests {
         cx.update(|window, cx| {
             panel.update(cx, |panel, cx| {
                 panel.destination.update(cx, |input, cx| {
-                    input.set_value("gitturtle-fixture/native-review", window, cx)
+                    input.set_value("diffbrew-fixture/native-review", window, cx)
                 });
                 panel.account = Some("offline-reviewer".into());
                 panel.pull = Some(pull);

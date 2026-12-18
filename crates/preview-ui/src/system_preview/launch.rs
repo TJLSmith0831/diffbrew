@@ -589,7 +589,7 @@ fn session(
 /// Its environment is exactly `environment` (the session's, which the
 /// launcher needs to find the desktop and its handlers) without any `GIT_`
 /// variable: `GIT_DIR`, `GIT_WORK_TREE` or `GIT_CONFIG_*` inherited from how
-/// GitTurtle was started would point an unrelated application's Git
+/// diffbrew was started would point an unrelated application's Git
 /// integration at a repository and its configured commands.
 pub(super) fn launcher_command(
     program: &Path,

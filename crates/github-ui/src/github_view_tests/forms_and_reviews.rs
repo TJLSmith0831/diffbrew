@@ -3,17 +3,17 @@ use crate::panel::*;
 use crate::review::{self, Section};
 use crate::test_support::{TestHostView, draw as shared_draw, enter, prepare_window};
 use core::prelude::v1::test;
-use gitturtle_core::OperationControl;
-use gitturtle_github::{
+use diffbrew_core::OperationControl;
+use diffbrew_github::{
     self as github, Action, Client, NewPull, PullRequest, Repository, ReviewDraft, ReviewEvent,
     conversations::CapturedThread,
     drafts::{self, Draft},
     review::UiTransport,
 };
-use gitturtle_ui::a11y::written;
-use gitturtle_ui::appearance::{self, palette};
-use gitturtle_ui::shortcuts::{self};
-use gitturtle_ui::text_layout::shaped_width;
+use diffbrew_ui::a11y::written;
+use diffbrew_ui::appearance::{self, palette};
+use diffbrew_ui::shortcuts::{self};
+use diffbrew_ui::text_layout::shaped_width;
 use gpui_kit::component::WindowExt;
 use gpui_kit::*;
 
@@ -2820,7 +2820,7 @@ async fn a_refusal_drawn_above_the_body_asks_for_no_reveal_later(cx: &mut TestAp
     let answer = (422, github::EXISTS);
     let send = review_creation(&app, &panel, &script, at, answer, false, cx).await;
     let identity = github::review::fixture_pull(false)
-        .capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+        .capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let target = Client(UiTransport::Fixture { moved: false })
         .review_threads(&identity, None, &OperationControl::default())
         .unwrap()
@@ -2904,7 +2904,7 @@ async fn assert_a_return_held_on_send_types_nothing_into_its_draft(
     let scripted = script.clone();
     cx.update(|_, cx| cx.set_reduce_motion(true));
     let pull = github::review::fixture_pull(false);
-    let repository = Repository::parse("gitturtle-fixture/native-review").unwrap();
+    let repository = Repository::parse("diffbrew-fixture/native-review").unwrap();
     let mut threads = Client(UiTransport::Fixture { moved: false })
         .review_threads(
             &pull.capture(repository),
@@ -2929,7 +2929,7 @@ async fn assert_a_return_held_on_send_types_nothing_into_its_draft(
             panel.account = Some(github::Scripted::LOGIN.into());
             panel.notice = None;
             panel.destination.update(cx, |input, cx| {
-                input.set_value("gitturtle-fixture/native-review", window, cx)
+                input.set_value("diffbrew-fixture/native-review", window, cx)
             });
             panel.pull = Some(pull);
             panel.review.show_list = false;

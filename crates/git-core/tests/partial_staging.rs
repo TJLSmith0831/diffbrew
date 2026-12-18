@@ -1,4 +1,4 @@
-use gitturtle_core::{
+use diffbrew_core::{
     ChangeArea, GitRepository, PartialDiff, PartialLineKind, PartialSelection, WorktreePreview,
     WriteCommand,
 };

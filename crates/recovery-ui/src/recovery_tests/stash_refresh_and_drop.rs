@@ -1165,7 +1165,7 @@ async fn the_refresh_key_says_what_it_found_once(cx: &mut gpui_kit::TestAppConte
 
     // A read of the list no press asked for says nothing.
     cx.executor()
-        .advance_clock(gitturtle_ui::copy_feedback::RESTORE_AFTER);
+        .advance_clock(diffbrew_ui::copy_feedback::RESTORE_AFTER);
     draw(cx);
     cx.update(|window, cx| browser.update(cx, |this, cx| this.load_page(0, window, cx)));
     StashBrowser::lands(&browser, cx);
@@ -1313,8 +1313,8 @@ async fn cancelling_drop_returns_to_stashes_where_the_person_acted(
     assert!(
         matches!(
             &executed[0],
-            (gitturtle_core::WriteCommand::Recovery(cmd), "Drop stash")
-                if matches!(cmd.as_ref(), gitturtle_core::RecoveryCommand::DropStash { stash } if stash.oid == oid)
+            (diffbrew_core::WriteCommand::Recovery(cmd), "Drop stash")
+                if matches!(cmd.as_ref(), diffbrew_core::RecoveryCommand::DropStash { stash } if stash.oid == oid)
         ),
         "Drop stash write command targets the selected stash: {executed:?}"
     );

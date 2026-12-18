@@ -109,7 +109,7 @@ acceptance does not close the distribution milestone.
 ## Visual direction
 
 The title leads; the message follows immediately; author, date, hash and parent
-controls form compact supporting information. Use existing GitTurtle type,
+controls form compact supporting information. Use existing diffbrew type,
 semantic colors, spacing and density. Preserve readable paragraphs and give the
 message enough breathing room without turning the inspector into a set of cards.
 
@@ -260,8 +260,8 @@ scanning. The original conditions follow for the record.
 - **Status (2026-12-09):** Completed for **Apple Silicon macOS** via public
   release **`v0.1.4`** (`cb04839e3fbaa546908393b24fbdde118a3662f2`, build `5`,
   `release.yml` run `48351547209`), with protected environments
-  `gitturtle-macos-signing`, `gitturtle-sparkle-signing`, and
-  `gitturtle-release`, active `v*` tag protection ruleset (`29002577`), dual
+  `diffbrew-macos-signing`, `diffbrew-sparkle-signing`, and
+  `diffbrew-release`, active `v*` tag protection ruleset (`29002577`), dual
   Apple notarization (`Accepted`, `0` errors/`0` warnings), verified live
   GitHub Release assets, Sigstore SLSA build provenance, quarantined Gatekeeper
   acceptance, isolated native launch, and signed Sparkle `appcast.xml` feed

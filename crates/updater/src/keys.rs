@@ -10,7 +10,7 @@ use crate::error::UpdaterError;
 use crate::url::MAX_MINISIG_BYTES;
 
 /// Reverse-DNS application identifier matching `scripts/release/updater-config.json`.
-pub const APPLICATION_ID: &str = "com.gitturtle.GitTurtle";
+pub const APPLICATION_ID: &str = "com.diffbrew.diffbrew";
 
 /// Only supported release channel for `v0.1.0`.
 pub const CHANNEL_STABLE: &str = "stable";
@@ -28,10 +28,21 @@ pub const LINUX_MANIFEST_URL: &str = "https://gitturtle.com/updates/linux.json";
 pub const LINUX_MANIFEST_SIG_URL: &str = "https://gitturtle.com/updates/linux.json.minisig";
 
 /// Canonical GitHub Releases base URL.
-pub const GITHUB_RELEASES_URL: &str = "https://github.com/FernandoX7/GitTurtle/releases";
+pub const GITHUB_RELEASES_URL: &str = "https://github.com/TJLSmith0831/diffbrew/releases";
 
-/// Canonical GitTurtle website URL for manual update fallback guidance.
-pub const WEBSITE_URL: &str = "https://gitturtle.com";
+/// Canonical DiffBrew project URL for manual update fallback guidance.
+pub const WEBSITE_URL: &str = "https://github.com/TJLSmith0831/diffbrew";
+
+/// Whether production builds may contact the signed update feeds above.
+///
+/// The feed URLs, Sparkle key and minisign keys are still the upstream
+/// GitTurtle ones. Until DiffBrew publishes its own feed and signing keys,
+/// production builds never start Sparkle or the Linux update worker, never
+/// show the consent prompt, and point people to GitHub Releases instead.
+pub const UPDATE_FEED_ENABLED: bool = false;
+
+/// Reason shown in Settings while [`UPDATE_FEED_ENABLED`] is `false`.
+pub const UPDATE_FEED_DISABLED_REASON: &str = "DiffBrew's update feed is not published yet";
 
 /// Default automatic update-check polling interval (24 hours).
 pub const DEFAULT_CHECK_INTERVAL_SECS: u64 = 86_400;

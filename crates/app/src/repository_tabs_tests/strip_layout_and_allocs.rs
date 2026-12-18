@@ -108,11 +108,11 @@ async fn repository_tab_list_keeps_room_for_every_focus_ring(cx: &mut TestAppCon
     let initial = paths[0].clone();
     let destination = isolated_session("isolated-session.json");
     crate::views::tests::init_app(cx);
-    let captured: Rc<RefCell<Option<Entity<GitTurtle>>>> = Default::default();
+    let captured: Rc<RefCell<Option<Entity<Diffbrew>>>> = Default::default();
     let observed = captured.clone();
     let (_, cx) = cx.add_window_view(move |window, cx| {
         let app = cx.new(|cx| {
-            let mut app = GitTurtle::new(
+            let mut app = Diffbrew::new(
                 Some(initial),
                 Preferences::default(),
                 Session::default(),
@@ -294,7 +294,7 @@ async fn tab_strip_keeps_every_focus_ring_inside_the_window_at_every_text_size(
     }
     fn set_text_size(
         cx: &mut VisualTestContext,
-        app: &Entity<GitTurtle>,
+        app: &Entity<Diffbrew>,
         interface: u8,
         desktop: f32,
     ) {
@@ -326,11 +326,11 @@ async fn tab_strip_keeps_every_focus_ring_inside_the_window_at_every_text_size(
     let initial = paths[0].clone();
     let destination = isolated_session("isolated-session.json");
     crate::views::tests::init_app(cx);
-    let captured: Rc<RefCell<Option<Entity<GitTurtle>>>> = Default::default();
+    let captured: Rc<RefCell<Option<Entity<Diffbrew>>>> = Default::default();
     let observed = captured.clone();
     let (_, cx) = cx.add_window_view(move |window, cx| {
         let app = cx.new(|cx| {
-            let mut app = GitTurtle::new(
+            let mut app = Diffbrew::new(
                 Some(initial),
                 Preferences::default(),
                 Session::default(),
@@ -964,7 +964,7 @@ async fn the_strip_keeps_a_rings_room_beside_its_tabs_in_the_narrow_window(
 /// window out, so nothing the strip kept for a text size and scale
 /// factor in the wide window is ever read in the narrow one. Which of
 /// Menu's and Workspaces' labels the strip keeps
-/// (`GitTurtle::tab_strip_labels`) depends on the window's width as
+/// (`diffbrew::tab_strip_labels`) depends on the window's width as
 /// well: at 18 pt the narrow strip gives both up for its tabs. With the
 /// wide window's two labels kept there for the text size and scale
 /// factor, the walk finds New tab's ring and Workspaces' painted over,
@@ -1049,7 +1049,7 @@ impl Drop for Decorated {
 
 /// In a client-decorated window, whose strip draws the window controls
 /// and, after the tabs inside the list, the drag region, the tabs take
-/// exactly the room `GitTurtle::tab_list_room` predicts for them, the
+/// exactly the room `diffbrew::tab_list_room` predicts for them, the
 /// room `window_chrome::strip_width` leaves: the list, between Menu and
 /// New tab, holds that room, one gap and the drag region's least width
 /// inside its ring's room on either side, and a tab whose name the strip
@@ -1136,7 +1136,7 @@ async fn strip_window(
     cx: &mut TestAppContext,
 ) -> (
     tempfile::TempDir,
-    Entity<GitTurtle>,
+    Entity<Diffbrew>,
     &mut VisualTestContext,
     [PathBuf; 2],
 ) {
@@ -1153,11 +1153,11 @@ async fn strip_window(
     let initial = paths[0].clone();
     let destination = isolated_session("isolated-session.json");
     crate::views::tests::init_app(cx);
-    let captured: Rc<RefCell<Option<Entity<GitTurtle>>>> = Default::default();
+    let captured: Rc<RefCell<Option<Entity<Diffbrew>>>> = Default::default();
     let observed = captured.clone();
     let (_, cx) = cx.add_window_view(move |window, cx| {
         let app = cx.new(|cx| {
-            let mut app = GitTurtle::new(
+            let mut app = Diffbrew::new(
                 Some(initial),
                 Preferences::default(),
                 Session::default(),
@@ -1183,7 +1183,7 @@ async fn strip_window(
 /// Lays the strip's window out at `interface` pt in `width` × `height`.
 async fn resize_strip(
     cx: &mut VisualTestContext,
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     (interface, width, height): (u8, f32, f32),
 ) {
     cx.update(|window, cx| {
@@ -1200,7 +1200,7 @@ async fn resize_strip(
 }
 
 /// Puts the strip's window back at the default interface size.
-fn reset_strip_text(cx: &mut VisualTestContext, app: &Entity<GitTurtle>) {
+fn reset_strip_text(cx: &mut VisualTestContext, app: &Entity<Diffbrew>) {
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             let size = appearance::DEFAULT_INTERFACE_TEXT_SIZE;
@@ -1772,7 +1772,7 @@ async fn every_ring_room_follows_the_installed_ring(cx: &mut TestAppContext) {
     fn shown(cx: &mut VisualTestContext, selector: &'static str) -> Bounds<Pixels> {
         settings::shown(cx, selector).unwrap_or_else(|| panic!("{selector} is rendered"))
     }
-    fn seed(cx: &mut VisualTestContext, app: &Entity<GitTurtle>, count: u32) {
+    fn seed(cx: &mut VisualTestContext, app: &Entity<Diffbrew>, count: u32) {
         cx.update(|_, cx| {
             app.update(cx, |app, cx| {
                 let themes = (1..=count)
@@ -1787,7 +1787,7 @@ async fn every_ring_room_follows_the_installed_ring(cx: &mut TestAppContext) {
         });
         draw(cx);
     }
-    fn scroll_rows(cx: &mut VisualTestContext, app: &Entity<GitTurtle>, y: Pixels) {
+    fn scroll_rows(cx: &mut VisualTestContext, app: &Entity<Diffbrew>, y: Pixels) {
         cx.update(|_, cx| {
             app.update(cx, |app, cx| {
                 app.theme_editor
@@ -1801,7 +1801,7 @@ async fn every_ring_room_follows_the_installed_ring(cx: &mut TestAppContext) {
         });
         draw(cx);
     }
-    fn scroll_page(cx: &mut VisualTestContext, app: &Entity<GitTurtle>, y: Pixels) {
+    fn scroll_page(cx: &mut VisualTestContext, app: &Entity<Diffbrew>, y: Pixels) {
         cx.update(|_, cx| {
             app.update(cx, |app, cx| {
                 app.theme_editor
@@ -1823,11 +1823,11 @@ async fn every_ring_room_follows_the_installed_ring(cx: &mut TestAppContext) {
         // A dialog otherwise slides in on a wall-clock animation.
         cx.set_reduce_motion(true);
     });
-    let captured: Rc<RefCell<Option<Entity<GitTurtle>>>> = Default::default();
+    let captured: Rc<RefCell<Option<Entity<Diffbrew>>>> = Default::default();
     let observed = captured.clone();
     let (_, cx) = cx.add_window_view(move |window, cx| {
         let app = cx.new(|cx| {
-            let mut app = GitTurtle::new(
+            let mut app = Diffbrew::new(
                 Some(initial),
                 Preferences::default(),
                 Session::default(),
@@ -2008,11 +2008,11 @@ async fn closing_the_last_repository_tab_keeps_application_actions_reachable(
     let path = repository.path().to_owned();
     let destination = isolated_session("isolated-session.json");
     crate::views::tests::init_app(cx);
-    let captured: Rc<RefCell<Option<Entity<GitTurtle>>>> = Default::default();
+    let captured: Rc<RefCell<Option<Entity<Diffbrew>>>> = Default::default();
     let observed = captured.clone();
     let (_, window_cx) = cx.add_window_view(move |window, cx| {
         let app = cx.new(|cx| {
-            let mut app = GitTurtle::new(
+            let mut app = Diffbrew::new(
                 Some(path),
                 Preferences::default(),
                 Session::default(),

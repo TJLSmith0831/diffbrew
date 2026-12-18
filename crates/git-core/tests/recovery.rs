@@ -1,5 +1,5 @@
 //! Recovery mutations run only in disposable repositories and local remotes.
-use gitturtle_core::{
+use diffbrew_core::{
     ConflictResolution, GitRepository, IntegrationCommand, MAX_RECOVERY_MESSAGE_BYTES,
     OperationKind, RecoveryCommand, RecoveryKind, WriteCommand, WriteOutcome,
 };
@@ -17,7 +17,7 @@ struct Fixture {
     root: PathBuf,
 }
 
-fn create_stash(f: &Fixture, name: &str, include_untracked: bool) -> gitturtle_core::StashEntry {
+fn create_stash(f: &Fixture, name: &str, include_untracked: bool) -> diffbrew_core::StashEntry {
     let plan = f.repo().stash_create_plan(include_untracked).unwrap();
     f.recover(RecoveryCommand::CreateStash {
         plan,
@@ -179,7 +179,7 @@ fn failed_stash_apply_reports_git_lock_failure_without_claiming_conflicts() {
     );
     // The headline is the banner's line, never Git's later `fatal:` or `error:`.
     assert_eq!(
-        gitturtle_core::failure_summary(&error).as_deref(),
+        diffbrew_core::failure_summary(&error).as_deref(),
         Some("Stash restoration did not complete. The stash remains saved."),
         "{diagnostic}"
     );
@@ -1179,11 +1179,11 @@ fn recovery_refusals_name_the_paused_operation() {
         ] {
             let reason = format!("{:#}", refused.unwrap_err());
             assert_eq!(reason, words, "{operation:?}");
-            assert_eq!(gitturtle_core::paused_recovery_refusal(operation), words);
-            assert!(gitturtle_core::is_paused_recovery_refusal(&reason));
+            assert_eq!(diffbrew_core::paused_recovery_refusal(operation), words);
+            assert!(diffbrew_core::is_paused_recovery_refusal(&reason));
         }
     }
-    assert!(!gitturtle_core::is_paused_recovery_refusal(
+    assert!(!diffbrew_core::is_paused_recovery_refusal(
         "Create the first commit before using this recovery action"
     ));
 }
@@ -1543,7 +1543,7 @@ fn a_cut_inside_a_character_is_not_a_failure_of_the_message() {
 
 #[test]
 fn reset_soft_mixed_hard_and_stash_selected_paths_preserve_invariants() {
-    use gitturtle_core::ResetMode;
+    use diffbrew_core::ResetMode;
     // 1. Reset --soft, --mixed, --hard
     for mode in [ResetMode::Soft, ResetMode::Mixed, ResetMode::Hard] {
         let f = Fixture::new();
@@ -1600,7 +1600,7 @@ fn reset_soft_mixed_hard_and_stash_selected_paths_preserve_invariants() {
 
 #[test]
 fn reset_hard_refuses_dirty_byte_edits_after_review_and_colliding_untracked_files() {
-    use gitturtle_core::ResetMode;
+    use diffbrew_core::ResetMode;
     // 1. Concurrent modification of an already-dirty tracked file invalidates ResetPlan.
     let f = Fixture::new();
     let base = f.base();

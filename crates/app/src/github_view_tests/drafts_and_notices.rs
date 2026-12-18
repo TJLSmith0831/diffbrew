@@ -22,7 +22,7 @@ async fn a_working_read_waits_for_a_github_request_and_says_why(cx: &mut TestApp
     cx.update(|window, cx| app.update(cx, |app, cx| app.show_working(window, cx)));
     settle(&app, cx).await;
     crate::path_filter::filters_land(&app, cx);
-    let destination = "gitturtle-fixture/native-review";
+    let destination = "diffbrew-fixture/native-review";
     let panel = cx.update(|window, cx| {
         let repo = app.read(cx).repository.clone().unwrap();
         let panel = cx.new(|cx| {
@@ -68,7 +68,7 @@ async fn a_working_read_waits_for_a_github_request_and_says_why(cx: &mut TestApp
         (
             "a review comment",
             |panel, window, cx| {
-                let repository = Repository::parse("gitturtle-fixture/native-review").unwrap();
+                let repository = Repository::parse("diffbrew-fixture/native-review").unwrap();
                 panel.confirm = Some(Confirmation {
                     action: Action::Comment {
                         pull: github::review::fixture_pull(false).capture(repository),
@@ -148,7 +148,7 @@ async fn templated_fixture_panel(
     cx: &mut TestAppContext,
 ) -> (
     tempfile::TempDir,
-    Entity<GitTurtle>,
+    Entity<Diffbrew>,
     Entity<Panel>,
     &mut VisualTestContext,
 ) {
@@ -179,7 +179,7 @@ async fn a_confirmation_a_git_write_refuses_stays_to_send(cx: &mut TestAppContex
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             app.write(
-                gitturtle_core::WriteCommand::StageAll,
+                diffbrew_core::WriteCommand::StageAll,
                 "Staging files…",
                 window,
                 cx,
@@ -325,7 +325,7 @@ async fn each_github_request_names_itself_and_what_refusals_wait_for(cx: &mut Te
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             app.write(
-                gitturtle_core::WriteCommand::StageAll,
+                diffbrew_core::WriteCommand::StageAll,
                 "Staging files…",
                 window,
                 cx,
@@ -421,7 +421,7 @@ async fn the_panels_local_work_names_itself_in_what_refusals_wait_for(cx: &mut T
     }
 }
 
-/// Connect GitHub CLI account and Disconnect GitTurtle, pressed in the
+/// Connect GitHub CLI account and Disconnect diffbrew, pressed in the
 /// panel, each name themselves in the window's operation bar and the
 /// panel's busy line: their own buttons choose the request's kind, which
 /// a test sending each kind through `Panel::run` cannot tell. Both once
@@ -566,7 +566,7 @@ async fn the_operation_bars_cancel_names_what_it_cancels(cx: &mut TestAppContext
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             app.write(
-                gitturtle_core::WriteCommand::StageAll,
+                diffbrew_core::WriteCommand::StageAll,
                 "Staging files…",
                 window,
                 cx,
@@ -631,7 +631,7 @@ async fn the_operation_bars_cancel_names_what_it_cancels(cx: &mut TestAppContext
     settle_panel(&app, cx).await;
 }
 
-/// The operation bar's Cancel (`GitTurtle::cancel_operation`) stops a
+/// The operation bar's Cancel (`diffbrew::cancel_operation`) stops a
 /// PR's Changes, as the panel's own Cancel does: the comparison reads
 /// through its own cancellation, which the bar's Cancel once never
 /// reached, so the comparison ran on and opened.
@@ -784,7 +784,7 @@ async fn escape_returns_visible_focus_to_what_opened_the_panel(cx: &mut TestAppC
     });
     cx.simulate_resize(size(px(1480.), px(980.)));
     draw(cx);
-    let focused = |cx: &mut VisualTestContext, handle: fn(&GitTurtle) -> &FocusHandle| {
+    let focused = |cx: &mut VisualTestContext, handle: fn(&Diffbrew) -> &FocusHandle| {
         cx.update(|window, cx| handle(app.read(cx)).is_focused(window))
     };
     let full = cx.debug_bounds("pull-requests").unwrap().size.width;

@@ -86,10 +86,10 @@ declaration are byte-identical in both trees: every API it reads (`Palette::conf
 adaptation was needed. Each tree was built and run alone, in its own fresh target directory:
 
     UNCHANGED_DUMP_OUT=<out>.json CARGO_TARGET_DIR=<clone>/target \
-      cargo test --locked -p gitturtle --bin gitturtle \
+      cargo test --locked -p diffbrew --bin diffbrew \
       appearance::omarchy::unchanged_dump::dump_unchanged_colors -- --nocapture --exact
 
-(The crate has no library target, so `--bin gitturtle` selects the unit tests.) Both builds
+(The crate has no library target, so `--bin diffbrew` selects the unit tests.) Both builds
 and runs passed on the first attempt; the compiler did not crash.
 
 
@@ -153,7 +153,7 @@ the same colour. Base -> candidate (applied configuration):
   Omarchy vantablack           dark   #292929ff -> #1d222bff
   Omarchy white                light  #d7d7d7ff -> #dae8ffff
 
-Scope note: the kit table's right-clicked-row outline draws with `colors.selection`; GitTurtle
+Scope note: the kit table's right-clicked-row outline draws with `colors.selection`; diffbrew
 does not use the kit table, so no row or list the app draws takes the changed colour.
 
 

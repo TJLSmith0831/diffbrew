@@ -22,7 +22,7 @@ use crate::appearance::{ThemeChoice, custom::ThemeSelection};
 use crate::*;
 use ::core::prelude::v1::test;
 
-pub(crate) use gitturtle_ui::test_support::sweep::{
+pub(crate) use diffbrew_ui::test_support::sweep::{
     SIZES, assert_whole, assert_whole_except, close_dialogs, draw, interface_size, key_name, place,
     ring, rings_edge, walk_keyed,
 };
@@ -33,7 +33,7 @@ pub(crate) use gitturtle_ui::test_support::sweep::{
 /// order. Returns the bounds of every ring the walk saw, so a caller can
 /// check that Tab reached a particular pane.
 pub(crate) fn walk(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     surface: &str,
     interface: u8,
@@ -46,7 +46,7 @@ pub(crate) fn walk(
 /// scrolling body must reveal each from the other side, and Shift+Tab from
 /// the first stop round to the last.
 pub(crate) fn walk_back(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     surface: &str,
     interface: u8,
@@ -69,7 +69,7 @@ pub(crate) fn walk_back(
 /// caller that checks more at each stop, as the GitHub panel's reveal sweep
 /// checks the lines its scrolling body cuts.
 pub(crate) fn walk_each(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     key: &str,
     surface: &str,
@@ -93,7 +93,7 @@ pub(crate) fn walk_each(
 /// [`walk`], running `between` between the frames each stop's ring is read
 /// from ([`ring`]).
 fn walk_with(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     surface: &str,
     interface: u8,
@@ -115,7 +115,7 @@ fn walk_with(
 
 /// The app's key bindings, Midnight, dialogs opening at rest and a 1280 ×
 /// 800 window.
-pub(crate) fn prepare(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+pub(crate) fn prepare(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     cx.update(|window, cx| {
         native_accessibility::bind_keys(cx);
         shortcuts::bind_keys(cx);
@@ -178,12 +178,12 @@ impl Opened for AnyOpened {
 /// Opens a dialog with `open`, lets its reads finish, walks it, and closes
 /// it. Returns the bounds of every ring the walk saw ([`walk`]).
 async fn walk_dialog<O: Opened>(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     surface: &str,
     interface: u8,
     failures: &mut Vec<String>,
-    open: impl FnOnce(&mut GitTurtle, &mut Window, &mut Context<GitTurtle>) -> O,
+    open: impl FnOnce(&mut Diffbrew, &mut Window, &mut Context<Diffbrew>) -> O,
 ) -> Vec<Bounds<Pixels>> {
     open_dialog(app, cx, surface, open).await;
     let rings = walk(app, cx, surface, interface, failures);
@@ -196,10 +196,10 @@ async fn walk_dialog<O: Opened>(
 /// than while a reply can still change it; the layout grid (`layout_grid`)
 /// opens its dialogs here too.
 pub(crate) async fn open_dialog<O: Opened>(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     surface: &str,
-    open: impl FnOnce(&mut GitTurtle, &mut Window, &mut Context<GitTurtle>) -> O,
+    open: impl FnOnce(&mut Diffbrew, &mut Window, &mut Context<Diffbrew>) -> O,
 ) {
     // Each dialog opens from History's list, as from the page a person is
     // on, rather than from wherever the last dialog's close left focus.
@@ -956,7 +956,7 @@ async fn about_draws_a_whole_ring_at_every_stop_in_a_half_tile(cx: &mut TestAppC
 /// Moves History's selection between its first two rows, as a reply landing
 /// between two frames moves the selected row: a quiet refresh that lists new
 /// commits above it, such as a stash's two.
-fn move_selection(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+fn move_selection(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     cx.update(|_, cx| {
         app.update(cx, |app, cx| {
             app.selected_commit = Some(usize::from(app.selected_commit == Some(0)));

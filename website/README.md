@@ -1,6 +1,6 @@
-# GitTurtle website
+# diffbrew website
 
-GitTurtle’s homepage, product documentation and installation guides ship together as static HTML. Cloudflare Pages serves the committed files in `website/public/`. The site uses self-hosted Manrope, native application screenshots and two small optional scripts.
+diffbrew’s homepage, product documentation and installation guides ship together as static HTML. Cloudflare Pages serves the committed files in `website/public/`. The site uses self-hosted Manrope, native application screenshots and two small optional scripts.
 
 ## Preview and validate locally
 
@@ -30,23 +30,23 @@ The site checker validates internal links and fragments, public file hygiene, sc
 
 The homepage quick-install dock selects macOS, Ubuntu & Pop!_OS, or Arch & Omarchy and lets visitors switch platforms or copy verified commands; the product tour shows History first across six tabs. Clicking a tab or using Left, Right, Home or End selects a panel. Direct fragment links such as `/#panel-stage` open the corresponding panel. With JavaScript disabled, all three install panels and all six tour figures and article links appear in order. Full size opens a native image dialog. Choose Actual size to read the original pixels and pan, or Fit to window to see the full image. Closing the dialog returns to the screenshot. Without JavaScript the link opens the original PNG. Reduced motion uses immediate anchor scrolling. Installation commands are selectable text, with an optional copy button on compatible browsers.
 
-Each indexable page has its own canonical URL, title, description and social sharing metadata. The homepage identifies GitTurtle as the site name with WebSite JSON-LD and describes the Git client with SoftwareApplication data. Guide breadcrumbs are ordinary links and carry matching BreadcrumbList data. The sitemap uses the public domain. Visitors and search crawlers can read the complete instructions in the original HTML. The static checks catch crawler-specific rules that would block Googlebot, Bingbot, DuckDuckBot, DuckAssistBot, Yahoo Slurp or OAI-SearchBot from a canonical page.
+Each indexable page has its own canonical URL, title, description and social sharing metadata. The homepage identifies diffbrew as the site name with WebSite JSON-LD and describes the Git client with SoftwareApplication data. Guide breadcrumbs are ordinary links and carry matching BreadcrumbList data. The sitemap uses the public domain. Visitors and search crawlers can read the complete instructions in the original HTML. The static checks catch crawler-specific rules that would block Googlebot, Bingbot, DuckDuckBot, DuckAssistBot, Yahoo Slurp or OAI-SearchBot from a canonical page.
 
 ### Social sharing card
 
-The homepage and guides point Open Graph and X to the same [1200 × 630 PNG](public/assets/gitturtle-social.png). Each guide shares its own title and description. The [card artwork](share-card.html) combines the app icon, the full History capture and the bundled Manrope font. To update it, open the artwork locally in Chromium, set the viewport to 1200 × 630 at device scale 1 and capture the viewport once the images and font have loaded. Update the source and image hashes in `asset-provenance.json`. Check the wordmark, headline and application window in wide and square crops.
+The homepage and guides point Open Graph and X to the same [1200 × 630 PNG](public/assets/diffbrew-social.png). Each guide shares its own title and description. The [card artwork](share-card.html) combines the app icon, the full History capture and the bundled Manrope font. To update it, open the artwork locally in Chromium, set the viewport to 1200 × 630 at device scale 1 and capture the viewport once the images and font have loaded. Update the source and image hashes in `asset-provenance.json`. Check the wordmark, headline and application window in wide and square crops.
 
 ## Content and release truth
 
 The site's GitHub links open the project repository, its canonical GitHub Releases URLs, or the official Homebrew tap repository (`allowed_github_url` in `website/check.py`). The guide articles, platform installation instructions, release status, benchmark records and notices have first-party destinations. Product guides are curated from the [repository sources](guides/README.md#content-sources). Update the relevant articles when a release changes a workflow or system requirement.
 
-GitTurtle `v0.1.5` (`3e5c0be49198`, build `6`) is published on [GitHub Releases](https://github.com/FernandoX7/GitTurtle/releases/tag/v0.1.5) for both Apple Silicon macOS 12+ (Developer ID–signed, dual-notarized, stapled `.dmg` installer and `.zip` archive, plus official Homebrew Cask tap) and Linux (`x86_64` / `aarch64` minisign-signed `.tar.gz` bundles and `amd64` / `arm64` `.deb` packages), accompanied by the signed Sparkle feed under `public/updates/macos/` (`appcast.xml`, `notes/0.1.4.html`, and `notes/0.1.5.html`), the signed Linux manifest under `public/updates/` (`linux.json` and `linux.json.minisig`), and the Ed25519-signed static Debian/Ubuntu APT repository under `public/apt/` + `public/_redirects` (`https://gitturtle.com/apt/`). Dedicated AUR and Flathub listings follow separately. The [release page source](guides/reference/releases.html) records what visitors can install. When a new platform release becomes available, update the homepage, installation overview, affected platform guides and release status together, verifying the actual artifact, architecture and signing status before advertising a download.
+diffbrew `v0.1.5` (`3e5c0be49198`, build `6`) is published on [GitHub Releases](https://github.com/FernandoX7/GitTurtle/releases/tag/v0.1.5) for both Apple Silicon macOS 12+ (Developer ID–signed, dual-notarized, stapled `.dmg` installer and `.zip` archive, plus official Homebrew Cask tap) and Linux (`x86_64` / `aarch64` minisign-signed `.tar.gz` bundles and `amd64` / `arm64` `.deb` packages), accompanied by the signed Sparkle feed under `public/updates/macos/` (`appcast.xml`, `notes/0.1.4.html`, and `notes/0.1.5.html`), the signed Linux manifest under `public/updates/` (`linux.json` and `linux.json.minisig`), and the Ed25519-signed static Debian/Ubuntu APT repository under `public/apt/` + `public/_redirects` (`https://gitturtle.com/apt/`). Dedicated AUR and Flathub listings follow separately. The [release page source](guides/reference/releases.html) records what visitors can install. When a new platform release becomes available, update the homepage, installation overview, affected platform guides and release status together, verifying the actual artifact, architecture and signing status before advertising a download.
 
 The performance page identifies the source build, hardware, sample size and timing boundaries of the homepage measurements. Its underlying records live in `public/performance/records/`. The 60 GB worktree story describes the owner’s experience.
 
 ### Screenshot provenance and replacement
 
-All product images come from the repository captures in `docs/screenshots/readme/`. Eight full-size `2960 × 1946` PNGs (`history.png`, `history-filters.png`, `compare.png`, `changes.png`, `image-compare.png`, `theme-editor.png`, `github-review.png`, and `markdown.png`) are byte-for-byte copies of native Wayland captures from a clean release build of `0cd375246c4688ae7e76058c2f137f6eb117be30` (`a297bdcc…`, `rustc 1.100.0`) on an M2 Pro MacBook Pro running Omarchy 4.5.0-3 (Hyprland 0.56.2 on native Wayland, headless `2960 × 1998` output at scale 2). Three full-size `2960 × 1946` PNGs (`3d-glb-compare.png`, `pdf-compare.png`, and `structured-data.png`) are byte-for-byte copies of native XWayland captures from a clean release build of `01553cdb974692dd01b321f819f3dfbbf15360ad` (`ac51aebd…`, `rustc 1.100.0`) on Pop!_OS 26.04 LTS COSMIC Wayland (`x86_64`, `GPUI_X11_SCALE_FACTOR=2`). The three responsive tour WebPs and `gitturtle-social.png` are derivatives of the November 23 captures. `omarchy-desktop.png` retains its verified November 16 whole-monitor composite from `025eaf40bf3b1f565b4488bd4434e2e3b1c6c141` (`4bbb41f4…`). All captures show disposable demo repositories (and the offline GitHub review fixture) whose people, addresses and paths are invented. [The December 11 record](../docs/validation/2026-12.md#december-11-native-3d-glb-pdf-search-and-structured-csv-screenshots-are-captured-01553cdb), [November 23 record](../docs/validation/2026-11.md#november-23-the-readmes-and-websites-screenshots-are-refreshed-on-omarchy-45), and [November 16 record](../docs/validation/2026-11.md#november-16-the-readmes-screenshots-are-retaken-on-omarchy-45) hold the builds, methods, fixtures, hashes, and privacy checks.
+All product images come from the repository captures in `docs/screenshots/readme/`. Eight full-size `2960 × 1946` PNGs (`history.png`, `history-filters.png`, `compare.png`, `changes.png`, `image-compare.png`, `theme-editor.png`, `github-review.png`, and `markdown.png`) are byte-for-byte copies of native Wayland captures from a clean release build of `0cd375246c4688ae7e76058c2f137f6eb117be30` (`a297bdcc…`, `rustc 1.100.0`) on an M2 Pro MacBook Pro running Omarchy 4.5.0-3 (Hyprland 0.56.2 on native Wayland, headless `2960 × 1998` output at scale 2). Three full-size `2960 × 1946` PNGs (`3d-glb-compare.png`, `pdf-compare.png`, and `structured-data.png`) are byte-for-byte copies of native XWayland captures from a clean release build of `01553cdb974692dd01b321f819f3dfbbf15360ad` (`ac51aebd…`, `rustc 1.100.0`) on Pop!_OS 26.04 LTS COSMIC Wayland (`x86_64`, `GPUI_X11_SCALE_FACTOR=2`). The three responsive tour WebPs and `diffbrew-social.png` are derivatives of the November 23 captures. `omarchy-desktop.png` retains its verified November 16 whole-monitor composite from `025eaf40bf3b1f565b4488bd4434e2e3b1c6c141` (`4bbb41f4…`). All captures show disposable demo repositories (and the offline GitHub review fixture) whose people, addresses and paths are invented. [The December 11 record](../docs/validation/2026-12.md#december-11-native-3d-glb-pdf-search-and-structured-csv-screenshots-are-captured-01553cdb), [November 23 record](../docs/validation/2026-11.md#november-23-the-readmes-and-websites-screenshots-are-refreshed-on-omarchy-45), and [November 16 record](../docs/validation/2026-11.md#november-16-the-readmes-screenshots-are-retaken-on-omarchy-45) hold the builds, methods, fixtures, hashes, and privacy checks.
 
 | Website asset | README picture | Shown state |
 | --- | --- | --- |
@@ -84,17 +84,17 @@ The owner approved publication on September 14, 2026. Cloudflare Pages hosts the
 | Item | Published identity |
 | --- | --- |
 | Canonical domain | `https://gitturtle.com` |
-| Pages project | `gitturtle` |
-| Pages hostname | `https://gitturtle.pages.dev` |
+| Pages project | `diffbrew` |
+| Pages hostname | `https://diffbrew.pages.dev` |
 | Initial production deployment | `b39cf661-dde0-4d54-bfc1-347c9f62893e` |
-| Immutable deployment URL | `https://b39cf661.gitturtle.pages.dev` |
+| Immutable deployment URL | `https://b39cf661.diffbrew.pages.dev` |
 | Initial deployed source | `0db617969b94c565ec1f89d94a03055e705c1efb`, exact `website/public/` bytes |
 | Production branch label | `main` |
 | Upload tool | Wrangler `4.131.2` |
-| Current production deployment | `9b6da783-6ac0-4a24-8706-ba926f927b97` (December 11, 2026, `https://9b6da783.gitturtle.pages.dev`) |
+| Current production deployment | `9b6da783-6ac0-4a24-8706-ba926f927b97` (December 11, 2026, `https://9b6da783.diffbrew.pages.dev`) |
 | Current deployed source | `561c1e72644dddc39008346ff95277eed9cd2926` |
 
-Publication created the Pages project and custom-domain binding, then added one proxied CNAME: `gitturtle.com` → `gitturtle.pages.dev`, automatic TTL. Cloudflare reports the domain, verification and certificate validation active. Both public DNS resolvers checked resolve the apex; domain TLS and file-byte checks passed against those resolved addresses. DNS propagation temporarily limited local browser verification, so browser checks used the working Pages hostname.
+Publication created the Pages project and custom-domain binding, then added one proxied CNAME: `gitturtle.com` → `diffbrew.pages.dev`, automatic TTL. Cloudflare reports the domain, verification and certificate validation active. Both public DNS resolvers checked resolve the apex; domain TLS and file-byte checks passed against those resolved addresses. DNS propagation temporarily limited local browser verification, so browser checks used the working Pages hostname.
 
 The native and website source commits were pushed after merging the remote's workflow-only update, preserving both histories. The resulting source revision is `483782dcc1187533c59bc1f54656821a29fb5588`. Hosted checks are recorded separately from source publication. Changes follow the pull-request workflow.
 
@@ -105,7 +105,7 @@ Review the local page and run the [focused website checks](#preview-and-validate
 ```sh
 cd website
 npx --yes wrangler@4.131.2 login --scopes account:read user:read pages:write
-npx --yes wrangler@4.131.2 pages deploy public --project-name gitturtle --branch main --commit-hash "$(git rev-parse HEAD)" --commit-dirty=false
+npx --yes wrangler@4.131.2 pages deploy public --project-name diffbrew --branch main --commit-hash "$(git rev-parse HEAD)" --commit-dirty=false
 ```
 
 Login is needed only when the CLI is not already authenticated. Select the existing owner's account if prompted. For a review deployment, use a distinct `--branch` value instead of `main`; this still publishes a public Pages URL. The deployment command uploads only `public/`, requires no build command, and does not install website packages in the native workspace. Credentials remain in Wrangler's user configuration, never in this repository.
@@ -116,7 +116,7 @@ Direct Upload projects cannot later be converted to Git-integrated projects in p
 
 ### Rollback
 
-For a later bad deployment, open Cloudflare → Workers & Pages → `gitturtle` → Deployments and roll back to a known successful **production** deployment. The first known deployment is recorded above. Recheck the canonical domain after rollback; the DNS destination remains unchanged.
+For a later bad deployment, open Cloudflare → Workers & Pages → `diffbrew` → Deployments and roll back to a known successful **production** deployment. The first known deployment is recorded above. Recheck the canonical domain after rollback; the DNS destination remains unchanged.
 
 To unpublish this first launch completely, remove only the `gitturtle.com` custom-domain binding and the launch CNAME, then delete the Pages project if its public `pages.dev` URLs must also disappear. Preserve any records serving other purposes.
 

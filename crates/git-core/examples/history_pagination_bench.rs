@@ -1,19 +1,19 @@
 //! Release comparison of ordinary growing-prefix reads and bounded traversal.
 //! CSV output belongs outside the observed fixture. See bench-history-pagination.py.
 use anyhow::{Context, Result, ensure};
-use gitturtle_core::{GitRepository, HistoryCancellation, HistoryScope};
+use diffbrew_core::{GitRepository, HistoryCancellation, HistoryScope};
 use sha2::{Digest, Sha256};
 use std::{
     env,
     time::{Duration, Instant},
 };
 
-fn fingerprint(commits: &[gitturtle_core::Commit]) -> String {
+fn fingerprint(commits: &[diffbrew_core::Commit]) -> String {
     let mut digest = Sha256::new();
     for commit in commits {
         digest.update(commit.oid.as_bytes());
     }
-    gitturtle_core::lower_hex(digest.finalize())
+    diffbrew_core::lower_hex(digest.finalize())
 }
 
 fn main() -> Result<()> {

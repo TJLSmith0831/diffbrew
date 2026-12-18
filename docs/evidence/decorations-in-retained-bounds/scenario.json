@@ -2,7 +2,7 @@
  "version": 1,
  "task": "decorations-in-retained-bounds",
  "summary": "Counting patch decorations in the retained-bytes figures, and keeping the decorations handle in the Stashes inspector and the rewritten-series review, draws nothing differently: Compare's unified Diff of a commit, the Stashes inspector's Diff of a stash and the rewritten-series review's Patch of a rewritten commit, each at rest with removed, added and context rows, their gutter tints and word-level highlights, are pixel-identical between base and candidate, in their crops and in the whole window outside the status bar's per-launch timing",
- "limitations": "Linux under XWayland at scale factor 1 only, window 1000x800, Midnight at 13 pt. The fixture is built outside the spec, because a recipe has no stash operation, and opened with --fixture at /tmp/gitturtle-evidence/fixtures/decorations-in-retained-bounds-combined/repo, the path the seeded recovery-drafts.json record names; every commit is by GitTurtle QA at a fixed 2026-09-01 UTC minute: base 7db46456 on main; topic's original series d0f44bae, 1ce4dfbd, a097d876 (reset away, kept in the reflogs) and its rewrite 1fa21263, bdfb0130, d28f5a68; HEAD a3e2b0ad on main; stash@{0} 59fed7fd of an unstaged notes.txt edit; worktree clean. The rewritten-series review opens on that seeded RewriteSeries record (branch topic, base 7db46456, original a097d876), not on a rebase run in the app. Its list is driven with the pointer: on the candidate, Return on the focused series list closed the dialog instead of inspecting the selected row's rewritten files. Find over a patch, scrolling, hover, macOS, native Wayland and fractional scales are not covered",
+ "limitations": "Linux under XWayland at scale factor 1 only, window 1000x800, Midnight at 13 pt. The fixture is built outside the spec, because a recipe has no stash operation, and opened with --fixture at /tmp/diffbrew-evidence/fixtures/decorations-in-retained-bounds-combined/repo, the path the seeded recovery-drafts.json record names; every commit is by diffbrew QA at a fixed 2026-09-01 UTC minute: base 7db46456 on main; topic's original series d0f44bae, 1ce4dfbd, a097d876 (reset away, kept in the reflogs) and its rewrite 1fa21263, bdfb0130, d28f5a68; HEAD a3e2b0ad on main; stash@{0} 59fed7fd of an unstaged notes.txt edit; worktree clean. The rewritten-series review opens on that seeded RewriteSeries record (branch topic, base 7db46456, original a097d876), not on a rebase run in the app. Its list is driven with the pointer: on the candidate, Return on the focused series list closed the dialog instead of inspecting the selected row's rewritten files. Find over a patch, scrolling, hover, macOS, native Wayland and fractional scales are not covered",
  "window": [1000, 800],
  "roles": ["base", "cand"],
  "variants": [{"palette": "midnight", "text_size": 13}],
@@ -14,7 +14,7 @@
  },
  "steps": [
   {"stable": 12.0, "quiet": 1.15, "note": "the launch settles on History, All history: stash@{0}'s commit selected at the top, then its index commit, HEAD (Refine the release notes) on main, topic's rewritten series and the base"},
-  {"store_snapshot": "drafts-at-start", "path": "config/gitturtle/recovery-drafts.json", "note": "the seeded rewrite record as the app starts"},
+  {"store_snapshot": "drafts-at-start", "path": "config/diffbrew/recovery-drafts.json", "note": "the seeded rewrite record as the app starts"},
   {"click": [525, 334], "note": "the HEAD row, Refine the release notes, whose one changed file notes.txt is then selected"},
   {"park": true},
   {"stable": 8.0, "quiet": 1.15},
@@ -93,7 +93,7 @@
    "on_fail": [{"key": "Escape"}], "note": "the Patch view, the default, replaced the empty-selection message"},
   {"capture": "rewrite-patch", "crop": "rewrite",
    "shows": "the rewritten-series review's Patch of bdfb013 (Count retained bytes)'s src/series.rs at rest: ---/+++ and @@ -1,13 +1,17 @@ headers, context rows, added rows and a removed row with their gutter tints and word-level highlights, inside the box's 1 px border"},
-  {"store_snapshot": "drafts-at-end", "path": "config/gitturtle/recovery-drafts.json", "note": "the rewrite record after every state was shown"}
+  {"store_snapshot": "drafts-at-end", "path": "config/diffbrew/recovery-drafts.json", "note": "the rewrite record after every state was shown"}
  ],
  "analyses": [
   {"name": "compare-patch-identical", "kind": "compare", "a": "base:compare-patch", "b": "cand:compare-patch", "crop": "compare",

@@ -83,7 +83,7 @@ pub trait InputExtras: Default + 'static {
         Vec::new()
     }
 
-    /// GitTurtle patch: whether any decoration layer holds a bottom rule
+    /// diffbrew patch: whether any decoration layer holds a bottom rule
     /// ([`TextDecoration::bottom_rule`]); without one the renderer does no
     /// rule work.
     fn has_bottom_rules(&self) -> bool {

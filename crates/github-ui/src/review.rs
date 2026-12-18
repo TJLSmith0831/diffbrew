@@ -1,13 +1,13 @@
 //! Native PR file navigation, precise inline selection and a durable collected review.
 use crate::panel::*;
-use gitturtle_diff_ui::{editor_find, text};
-use gitturtle_github::{
+use diffbrew_diff_ui::{editor_find, text};
+use diffbrew_github::{
     self as github, Action, CapturedPull, Client, LineComment, PullRequest, ReviewDraft,
     drafts::Draft,
     review::{self as model, PullFile, UiTransport},
 };
-use gitturtle_ui::appearance::{self, CodeFont, palette};
-use gitturtle_ui::shortcuts;
+use diffbrew_ui::appearance::{self, CodeFont, palette};
+use diffbrew_ui::shortcuts;
 use gpui_kit::base::ElementExt as _;
 use gpui_kit::component::{
     Disableable,
@@ -44,9 +44,9 @@ pub(crate) fn init(cx: &mut App) {
     cx.bind_keys([KeyBinding::new(
         "enter",
         gpui_kit::NoAction,
-        Some("GitTurtleGithubButton"),
+        Some("diffbrewGithubButton"),
     )]);
-    for context in ["GitTurtleGithubFiles", "GitTurtleGithubPatch"] {
+    for context in ["diffbrewGithubFiles", "diffbrewGithubPatch"] {
         cx.bind_keys([
             KeyBinding::new("up", ReviewUp, Some(context)),
             KeyBinding::new("down", ReviewDown, Some(context)),
@@ -62,8 +62,8 @@ pub(crate) fn init(cx: &mut App) {
     // reads the key's held mark that an action does not carry: bound to no action there,
     // neither a review action nor the dialog's default Confirm takes the key.
     cx.bind_keys([
-        KeyBinding::new("enter", ReviewAccept, Some("GitTurtleGithubFiles")),
-        KeyBinding::new("enter", gpui_kit::NoAction, Some("GitTurtleGithubPatch")),
+        KeyBinding::new("enter", ReviewAccept, Some("diffbrewGithubFiles")),
+        KeyBinding::new("enter", gpui_kit::NoAction, Some("diffbrewGithubPatch")),
     ]);
     // The outbound confirmation's region scrolls its destination and text by line, by page
     // and to either end while it holds focus ([`Panel::scroll_confirmation`]).
@@ -78,7 +78,7 @@ pub(crate) fn init(cx: &mut App) {
     ]);
 }
 /// The key context of the outbound confirmation's scrolling region, the confirmation's stop.
-pub const CONFIRMATION: &str = "GitTurtleGithubConfirmation";
+pub const CONFIRMATION: &str = "diffbrewGithubConfirmation";
 #[derive(Default, PartialEq)]
 pub struct FocusObservation {
     pub focus: Option<FocusHandle>,
@@ -181,7 +181,7 @@ pub struct ReviewState {
     /// Compare's unified-patch view around the Source editor: old and new line-number
     /// columns, change tints and no editor folds, from the same presentation. `None` while the
     /// file prepares and above Compare's bounds, where Source keeps the editor's own numbers.
-    pub source_view: Option<Entity<gitturtle_diff_ui::diff_view::DiffView>>,
+    pub source_view: Option<Entity<diffbrew_diff_ui::diff_view::DiffView>>,
     /// The Source box's height inside its border in the last layout, which its fill to the
     /// file list's bottom sets and its whole-line inset leaves alone.
     pub source_height: std::rc::Rc<std::cell::Cell<Pixels>>,
@@ -282,9 +282,9 @@ pub struct ReviewState {
     pub line_scroll: UniformListScrollHandle,
     pub line_scroll_rest: std::rc::Rc<std::cell::Cell<Pixels>>,
     pub pull_scroll_rest: std::rc::Rc<std::cell::Cell<Pixels>>,
-    pub saved_drafts_scroll: gitturtle_ui::scroll_cue::NestedScroll,
-    pub attempt_list_scroll: gitturtle_ui::scroll_cue::NestedScroll,
-    pub collected_comments_scroll: gitturtle_ui::scroll_cue::NestedScroll,
+    pub saved_drafts_scroll: diffbrew_ui::scroll_cue::NestedScroll,
+    pub attempt_list_scroll: diffbrew_ui::scroll_cue::NestedScroll,
+    pub collected_comments_scroll: diffbrew_ui::scroll_cue::NestedScroll,
     pub fixture: bool,
     pub fixture_moved: bool,
     pub show_list: bool,
@@ -356,7 +356,7 @@ impl ReviewState {
             presentation: None,
             // Compare's patch is redecorated where the app applies a palette; this panel
             // follows the applied palette itself.
-            _palette: cx.observe_global::<gitturtle_ui::appearance::GlobalPalette>(|panel, cx| {
+            _palette: cx.observe_global::<diffbrew_ui::appearance::GlobalPalette>(|panel, cx| {
                 panel.review.refresh_theme(cx)
             }),
             return_press: None,
@@ -393,7 +393,7 @@ impl ReviewState {
             saved_drafts_scroll: Default::default(),
             attempt_list_scroll: Default::default(),
             collected_comments_scroll: Default::default(),
-            fixture: std::env::var("GITTURTLE_GITHUB_FIXTURE").is_ok_and(|value| value == "review"),
+            fixture: std::env::var("DIFFBREW_GITHUB_FIXTURE").is_ok_and(|value| value == "review"),
             fixture_moved: false,
             show_list: true,
             connection_open: false,
@@ -445,7 +445,7 @@ impl ReviewState {
             && let (Some(source), Some(presentation)) = (&self.source, &self.presentation)
         {
             self.source_decorations = Some(text::decorate(source, presentation, cx));
-            self.source_view = Some(gitturtle_diff_ui::diff_view::new(
+            self.source_view = Some(diffbrew_diff_ui::diff_view::new(
                 source.clone(),
                 presentation,
                 window,
@@ -463,24 +463,24 @@ impl ReviewState {
 }
 
 /// Prepare Source's patch decorations only within Compare's text bounds. Compare applies
-/// `gitturtle_core::MAX_DIFF_BYTES` and `MAX_DIFF_LINES` to each blob side in git-core, counting
+/// `diffbrew_core::MAX_DIFF_BYTES` and `MAX_DIFF_LINES` to each blob side in git-core, counting
 /// `\n` bytes; this path applies the same constants, the same way, to the supplied patch text.
 /// A larger patch is drawn as plain text.
 fn source_presentation(patch: &str) -> Option<text::PatchPresentation> {
-    (patch.len() <= gitturtle_core::MAX_DIFF_BYTES
-        && patch.bytes().filter(|byte| *byte == b'\n').count() <= gitturtle_core::MAX_DIFF_LINES)
+    (patch.len() <= diffbrew_core::MAX_DIFF_BYTES
+        && patch.bytes().filter(|byte| *byte == b'\n').count() <= diffbrew_core::MAX_DIFF_LINES)
         .then(|| text::PatchPresentation::prepare(patch))
 }
 /// The key context entry that names a part of the panel's body ([`Panel::part`]).
-pub const PART: &str = "GitTurtleGithubPart";
+pub const PART: &str = "diffbrewGithubPart";
 /// The key context entry that names a part of the conversation list, a conversation's
 /// actions ([`Panel::conversation_part`]).
-const CONVERSATION: &str = "GitTurtleGithubConversation";
+const CONVERSATION: &str = "diffbrewGithubConversation";
 /// The key context entry that names a part of the PR list, a row's title
 /// ([`Panel::pull_part`]).
-pub const PULL: &str = "GitTurtleGithubPull";
+pub const PULL: &str = "diffbrewGithubPull";
 /// The key context of the panel's scrolling body, on the focus path of whatever it draws.
-pub const BODY: &str = "GitTurtleGithubBody";
+pub const BODY: &str = "diffbrewGithubBody";
 
 #[cfg(any(test, feature = "test-support"))]
 thread_local! {
@@ -1027,7 +1027,7 @@ impl TextLines {
     /// ([`TextLines::scale`]).
     fn scales(window: &Window) -> (f32, Pixels, f32) {
         (
-            gitturtle_ui::appearance::ui_scale(),
+            diffbrew_ui::appearance::ui_scale(),
             window.rem_size(),
             window.scale_factor(),
         )
@@ -2425,7 +2425,7 @@ impl Owned {
             let (Some(content), Some(part)) = (content, owned.part.get()) else {
                 return;
             };
-            let inset = gitturtle_ui::appearance::button_ring_room(cx);
+            let inset = diffbrew_ui::appearance::button_ring_room(cx);
             let apart = !fits_together(part, content, inset, scroll.bounds().size.height);
             if owned.apart.replace(apart) != apart {
                 window.defer(cx, |window, _| window.refresh());
@@ -3786,7 +3786,7 @@ impl Panel {
             .overflow_hidden()
             .ml(rems(-0.25))
             .child(
-                gitturtle_ui::ellipsis_middle(
+                diffbrew_ui::ellipsis_middle(
                     label("github-local-save", status.clone())
                         .debug_selector(|| "github-local-save".into())
                         .min_w_0()
@@ -3911,11 +3911,11 @@ impl Panel {
                     .child(self.stop_mark(&self.review.file_focus, ring_room, false, false))
                     .flex()
                     .flex_col()
-                    .child(gitturtle_ui::a11y::clips_children(
+                    .child(diffbrew_ui::a11y::clips_children(
                         div()
                             .id("github-file-focus")
                             .debug_selector(|| "github-file-focus".into())
-                            .key_context("GitTurtleGithubFiles")
+                            .key_context("diffbrewGithubFiles")
                             .on_action(cx.listener(|this, _: &ReviewUp, window, cx| {
                                 this.review_key("up", false, window, cx);
                                 cx.stop_propagation();
@@ -4016,12 +4016,12 @@ impl Panel {
                                                                 "{} · {} · {}, {}",
                                                                 file.filename,
                                                                 file.status,
-                                                                gitturtle_ui::counted(
+                                                                diffbrew_ui::counted(
                                                                     file.additions,
                                                                     "addition",
                                                                     "additions"
                                                                 ),
-                                                                gitturtle_ui::counted(
+                                                                diffbrew_ui::counted(
                                                                     file.deletions,
                                                                     "deletion",
                                                                     "deletions"
@@ -4079,7 +4079,7 @@ impl Panel {
                                     .size_full()
                                     .track_scroll(&self.review.file_scroll)
                                     .on_scroll(
-                                        gitturtle_ui::scroll_cue::chain_uniform_list_wheel(
+                                        diffbrew_ui::scroll_cue::chain_uniform_list_wheel(
                                             self.review.file_scroll.clone(),
                                             self.review.file_scroll_rest.clone(),
                                         ),
@@ -4345,7 +4345,7 @@ impl Panel {
                             return;
                         };
                         // Less the dialog's side padding, which follows the text size
-                        // (`gitturtle_ui::dialog_ghost_room`), so the chrome measured at one size
+                        // (`diffbrew_ui::dialog_ghost_room`), so the chrome measured at one size
                         // holds at the next.
                         let chrome = super::panel_width(window)
                             - (right - left)
@@ -4477,7 +4477,7 @@ impl Panel {
         };
         // In the patch's place, which ends with the file list.
         if self.review.preparing {
-            use gitturtle_ui::a11y::LiveRegion as _;
+            use diffbrew_ui::a11y::LiveRegion as _;
             return div()
                 .flex_1()
                 .min_h_0()
@@ -4521,15 +4521,15 @@ impl Panel {
             .max()
             .unwrap_or(0);
         let column = px(
-            gitturtle_diff_ui::diff_view::line_number_column_width(u64::from(widest))
+            diffbrew_diff_ui::diff_view::line_number_column_width(u64::from(widest))
                 * appearance::code_scale(),
         );
         // The keyboard ring lies over the rows' edge, so no row moves.
         let ringed = self.ringed(&self.review.line_focus, cx);
-        gitturtle_ui::a11y::clips_children(div().id("github-patch-focus").key_context("GitTurtleGithubPatch").on_action(cx.listener(|this,_:&ReviewUp,window,cx|{this.review_key("up",false,window,cx);cx.stop_propagation();})).on_action(cx.listener(|this,_:&ReviewDown,window,cx|{this.review_key("down",false,window,cx);cx.stop_propagation();})).on_action(cx.listener(|this,_:&ReviewHome,window,cx|{this.review_key("home",false,window,cx);cx.stop_propagation();})).on_action(cx.listener(|this,_:&ReviewEnd,window,cx|{this.review_key("end",false,window,cx);cx.stop_propagation();})).on_action(cx.listener(|this,_:&ReviewPageUp,window,cx|{this.review_key("pageup",false,window,cx);cx.stop_propagation();})).on_action(cx.listener(|this,_:&ReviewPageDown,window,cx|{this.review_key("pagedown",false,window,cx);cx.stop_propagation();})).on_action(cx.listener(|this,_:&ReviewExtendUp,window,cx|{this.review_key("up",true,window,cx);cx.stop_propagation();})).on_action(cx.listener(|this,_:&ReviewExtendDown,window,cx|{this.review_key("down",true,window,cx);cx.stop_propagation();})).on_key_down(cx.listener(Self::comment_on_return)).debug_selector(||"github-patch".into()).flex_1().min_h_0().min_w_0().border_1().border_color(rgb(p.border)).rounded(px(6.)).overflow_hidden()
+        diffbrew_ui::a11y::clips_children(div().id("github-patch-focus").key_context("diffbrewGithubPatch").on_action(cx.listener(|this,_:&ReviewUp,window,cx|{this.review_key("up",false,window,cx);cx.stop_propagation();})).on_action(cx.listener(|this,_:&ReviewDown,window,cx|{this.review_key("down",false,window,cx);cx.stop_propagation();})).on_action(cx.listener(|this,_:&ReviewHome,window,cx|{this.review_key("home",false,window,cx);cx.stop_propagation();})).on_action(cx.listener(|this,_:&ReviewEnd,window,cx|{this.review_key("end",false,window,cx);cx.stop_propagation();})).on_action(cx.listener(|this,_:&ReviewPageUp,window,cx|{this.review_key("pageup",false,window,cx);cx.stop_propagation();})).on_action(cx.listener(|this,_:&ReviewPageDown,window,cx|{this.review_key("pagedown",false,window,cx);cx.stop_propagation();})).on_action(cx.listener(|this,_:&ReviewExtendUp,window,cx|{this.review_key("up",true,window,cx);cx.stop_propagation();})).on_action(cx.listener(|this,_:&ReviewExtendDown,window,cx|{this.review_key("down",true,window,cx);cx.stop_propagation();})).on_key_down(cx.listener(Self::comment_on_return)).debug_selector(||"github-patch".into()).flex_1().min_h_0().min_w_0().border_1().border_color(rgb(p.border)).rounded(px(6.)).overflow_hidden()
             // A context row's surface, so the strip below the rows reads as part of the patch.
             .bg(rgb(p.canvas))
-            .relative().track_focus(&self.review.line_focus).role(Role::ListBox).aria_label("Captured pull request patch lines").aria_description(format!("Up and Down move through lines. Shift extends a same-side range. {} starts an inline comment. Source offers exact text selection and Find.", gitturtle_ui::shortcuts::ENTER))
+            .relative().track_focus(&self.review.line_focus).role(Role::ListBox).aria_label("Captured pull request patch lines").aria_description(format!("Up and Down move through lines. Shift extends a same-side range. {} starts an inline comment. Source offers exact text selection and Find.", diffbrew_ui::shortcuts::ENTER))
 
             .child(div().size_full().on_children_prepainted({
                 let (scroll, rest) = (
@@ -4552,14 +4552,14 @@ impl Panel {
                 // Each row is a line of the body where the list shows it ([`clipped`]).
                 patch_row(index,row,column,row_height,cx).child(one_line()).bg(rgb(background)).when(selected,|row|row.child(div().absolute().left_0().top_0().bottom_0().w(px(2.)).bg(rgb(p.accent)))).role(Role::ListBoxOption).aria_label(row_label).aria_selected(selected).when(active,|row|row.aria_active_descendant()).cursor_pointer()
                     .on_click(cx.listener(move|this,event:&ClickEvent,window,cx|this.select_review_line(index,event.modifiers().shift,window,cx))).into_any_element()
-            }).collect::<Vec<_>>())).size_full().track_scroll(&self.review.line_scroll).on_scroll(gitturtle_ui::scroll_cue::chain_uniform_list_wheel(self.review.line_scroll.clone(), self.review.line_scroll_rest.clone()))).size_full())))).when(ringed, |pane| pane.child(div().absolute().inset_0().border_1().border_color(rgb(p.accent))))).into_any_element()
+            }).collect::<Vec<_>>())).size_full().track_scroll(&self.review.line_scroll).on_scroll(diffbrew_ui::scroll_cue::chain_uniform_list_wheel(self.review.line_scroll.clone(), self.review.line_scroll_rest.clone()))).size_full())))).when(ringed, |pane| pane.child(div().absolute().inset_0().border_1().border_color(rgb(p.accent))))).into_any_element()
     }
     pub(super) fn render_collected(&self, cx: &mut Context<Self>) -> AnyElement {
         let p = palette(cx);
         div().flex().flex_col().gap_2()
-            .child(label("github-review-heading",format!("{} in this review",gitturtle_ui::counted(self.review.comments.len(),"inline comment","inline comments"))).ml(super::text_inset()).font_weight(FontWeight::SEMIBOLD))
+            .child(label("github-review-heading",format!("{} in this review",diffbrew_ui::counted(self.review.comments.len(),"inline comment","inline comments"))).ml(super::text_inset()).font_weight(FontWeight::SEMIBOLD))
             .when(self.review.comments.is_empty(),|element|element.child(label("github-review-empty","Select changed lines in Files to add inline feedback, or send a review summary below.").ml(super::text_inset()).text_color(rgb(p.muted))))
-            .child(clipped(gitturtle_ui::a11y::clips_children(div().id("github-collected-comments").debug_selector(||"github-collected-comments".into()).track_scroll(&self.review.collected_comments_scroll.handle).on_scroll(self.review.collected_comments_scroll.wheel()).flex_shrink_0().max_h(px(230.)).overflow_y_scroll().flex().flex_col().gap_2().children(self.review.comments.iter().enumerate().map(|(index,comment)|div().flex_shrink_0().p_3().border_1().border_color(rgb(p.border)).rounded(px(6.)).flex().flex_col().gap_2()
+            .child(clipped(diffbrew_ui::a11y::clips_children(div().id("github-collected-comments").debug_selector(||"github-collected-comments".into()).track_scroll(&self.review.collected_comments_scroll.handle).on_scroll(self.review.collected_comments_scroll.wheel()).flex_shrink_0().max_h(px(230.)).overflow_y_scroll().flex().flex_col().gap_2().children(self.review.comments.iter().enumerate().map(|(index,comment)|div().flex_shrink_0().p_3().border_1().border_color(rgb(p.border)).rounded(px(6.)).flex().flex_col().gap_2()
                 .child(label(("github-draft-position",index),model::position_label(comment)).font_weight(FontWeight::SEMIBOLD))
                 .child(label(("github-draft-body",index),comment.body.clone()))
                 .child(div().flex().gap_2().child(self.button(("github-edit-inline",index),"Edit","",false, cx).disabled(self.pending||self.review.composing.is_some()).on_click(cx.listener(move|this,event,window,cx|{this.edit_comment(index,window,cx);this.hold_enter_click(event,window,cx);})))
@@ -4663,7 +4663,7 @@ impl Panel {
             None => {
                 self.review.body_scroll.bounds().size.width
                     - room * 2.
-                    - gitturtle_ui::scroll_cue::ScrollCue::gutter()
+                    - diffbrew_ui::scroll_cue::ScrollCue::gutter()
             }
         };
         let beside = appearance::ui_size(210.).max(px(150.)) + rem * 0.75;
@@ -4718,7 +4718,7 @@ impl Panel {
 }
 /// The width the file's mode row takes on one line: Changes, Source and Threads, then Comment
 /// on selection, or Continue comment while a comment is open, with its icon, each as the
-/// shared Button lays it out ([`gitturtle_ui::labelled_button_width`]), and the row's gaps between
+/// shared Button lays it out ([`diffbrew_ui::labelled_button_width`]), and the row's gaps between
 /// its five children, the spacer before the last among them. Measured again only when the font,
 /// the sizes, the display's scale or the last Button's label change: the key they are read by
 /// is read once a render (a view's render builds the font's default features at each read, an
@@ -4728,17 +4728,17 @@ impl Panel {
 /// device pixels widen it (`github_view::tests::files_mode_row_follows_the_display_scale`).
 fn mode_row_width(composing: bool, window: &Window) -> Pixels {
     /// The font and sizes, the display's scale and whether a comment is open.
-    type RowKey = (gitturtle_ui::LineKey, f32, bool);
+    type RowKey = (diffbrew_ui::LineKey, f32, bool);
     thread_local! {
         static ROW: std::cell::RefCell<Option<(RowKey, Pixels)>> =
             const { std::cell::RefCell::new(None) };
-        static CHANGES: gitturtle_ui::TextWidth = const { std::cell::RefCell::new(None) };
-        static SOURCE: gitturtle_ui::TextWidth = const { std::cell::RefCell::new(None) };
-        static THREADS: gitturtle_ui::TextWidth = const { std::cell::RefCell::new(None) };
-        static COMMENT: gitturtle_ui::TextWidth = const { std::cell::RefCell::new(None) };
+        static CHANGES: diffbrew_ui::TextWidth = const { std::cell::RefCell::new(None) };
+        static SOURCE: diffbrew_ui::TextWidth = const { std::cell::RefCell::new(None) };
+        static THREADS: diffbrew_ui::TextWidth = const { std::cell::RefCell::new(None) };
+        static COMMENT: diffbrew_ui::TextWidth = const { std::cell::RefCell::new(None) };
     }
     let key = (
-        gitturtle_ui::LineKey::current(window),
+        diffbrew_ui::LineKey::current(window),
         window.scale_factor(),
         composing,
     );
@@ -4749,8 +4749,8 @@ fn mode_row_width(composing: bool, window: &Window) -> Pixels {
         return width;
     }
     let plain = |label: &str, cache| {
-        gitturtle_ui::placed_button_width(
-            gitturtle_ui::label_text_width(label, cache, window),
+        diffbrew_ui::placed_button_width(
+            diffbrew_ui::label_text_width(label, cache, window),
             false,
             window,
         )
@@ -4763,7 +4763,7 @@ fn mode_row_width(composing: bool, window: &Window) -> Pixels {
     let width = plain("Changes", &CHANGES)
         + plain("Source", &SOURCE)
         + plain("Threads", &THREADS)
-        + gitturtle_ui::labelled_button_width(comment, &COMMENT, window)
+        + diffbrew_ui::labelled_button_width(comment, &COMMENT, window)
         + window.rem_size() * 0.25 * 4.;
     ROW.with(|row| *row.borrow_mut() = Some((key, width)));
     width
@@ -4822,7 +4822,7 @@ fn patch_row_height(scale: f32) -> Pixels {
 }
 
 /// One patch row's layout, `height` tall, in Source's geometry: the old and new line numbers
-/// right-aligned in `column`-wide columns, [`gitturtle_diff_ui::diff_view::CELL_PADDING`] inside each
+/// right-aligned in `column`-wide columns, [`diffbrew_diff_ui::diff_view::CELL_PADDING`] inside each
 /// column's right edge, where Compare's gutter paints them, then the line's text
 /// [`source_text_inset`] after the gutter, where Source's editor starts it. The gutter is one
 /// box as wide as both columns, as Source's is, so both round its width alike.
@@ -4834,7 +4834,7 @@ fn patch_row(
     cx: &App,
 ) -> Stateful<Div> {
     let p = palette(cx);
-    let padding = px(gitturtle_diff_ui::diff_view::CELL_PADDING * appearance::code_scale());
+    let padding = px(diffbrew_diff_ui::diff_view::CELL_PADDING * appearance::code_scale());
     let number = |side: &'static str, number: Option<u32>| {
         div()
             .pr(padding)

@@ -1,6 +1,6 @@
 //! Local history discovery, independent of the selected inspector and paging cursor.
 use crate::*;
-use gitturtle_core::HistoryScope;
+use diffbrew_core::HistoryScope;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Update {
@@ -34,16 +34,16 @@ pub(super) struct State {
     reported_vanished: Option<worker::VanishedScope>,
     pub committed: Option<String>,
     /// Counts the histories a quiet read installed that differ from the one
-    /// shown ([`GitTurtle::install_current_history`]), the only place its
+    /// shown ([`diffbrew::install_current_history`]), the only place its
     /// landing replaces History's rows, graph or page: the landing compares
     /// this count, not the rows (`automatic_refresh::QuietDrawn`).
     pub installed: u64,
-    /// History's read in place ([`GitTurtle::read_all_history_in_place`])
+    /// History's read in place ([`diffbrew::read_all_history_in_place`])
     /// is owed: asked for, and neither answered by its own reply nor
     /// settled by a snapshot that installs History ([`Self::captured`]).
     /// A status read landing in Changes stops every read
     /// (`invalidate_read`), this one with them, and asks for it again
-    /// ([`GitTurtle::read_owed_history_in_place`]).
+    /// ([`diffbrew::read_owed_history_in_place`]).
     owes_in_place: bool,
 }
 impl State {
@@ -237,7 +237,7 @@ enum Discovery {
     /// The commit a write created, selected in History.
     CreatedCommit,
     /// All history in place of a scope that vanished with the repository a
-    /// quiet read replaced ([`GitTurtle::read_all_history_in_place`]): the
+    /// quiet read replaced ([`diffbrew::read_all_history_in_place`]): the
     /// window stays where it stands, and a typed search runs again.
     InPlace,
 }
@@ -246,7 +246,7 @@ fn follows_latest(mode: WorkspaceMode, searching: bool, deep: bool, offset: f32)
     mode == WorkspaceMode::History && !searching && !deep && offset >= -0.5
 }
 
-impl GitTurtle {
+impl Diffbrew {
     /// Accept the scope of an explicit snapshot (Refresh, Show latest, a
     /// restored tab). When its branch or worktree scope had vanished the worker
     /// read All history: drop the stale scope and say once, politely, why.
@@ -657,7 +657,7 @@ impl GitTurtle {
     }
 }
 
-/// [`GitTurtle::history_update_cue`].
+/// [`diffbrew::history_update_cue`].
 pub(super) struct UpdateCue {
     /// The words the toolbar draws where they fit and announces once,
     /// politely: "1 new commit", "History updated". They stay the same as
@@ -761,7 +761,7 @@ mod tests {
         use gpui_kit::component::Root;
         use std::{cell::RefCell, rc::Rc};
 
-        // GitTurtle::new starts a real preferences worker. Its reply may wake
+        // diffbrew::new starts a real preferences worker. Its reply may wake
         // the deterministic scheduler from another thread, including on macOS.
         cx.executor().allow_parking();
         let fixture = tempfile::tempdir().unwrap();
@@ -786,11 +786,11 @@ mod tests {
             commits,
         };
         crate::views::tests::init_app(cx);
-        let captured: Rc<RefCell<Option<Entity<GitTurtle>>>> = Default::default();
+        let captured: Rc<RefCell<Option<Entity<Diffbrew>>>> = Default::default();
         let observed = captured.clone();
         let (_, window_cx) = cx.add_window_view(move |window, cx| {
             let app = cx.new(|cx| {
-                let mut app = GitTurtle::new(
+                let mut app = Diffbrew::new(
                     None,
                     Preferences::default(),
                     repository_tabs::Session::default(),
@@ -1023,7 +1023,7 @@ mod tests {
     /// top, such as the local watcher's after the fixture's own writes, shows
     /// current rows and ends the cue, and can land between a draw's frames,
     /// so the cue is set and drawn again until it lasted through them all.
-    fn draw_cued(app: &Entity<GitTurtle>, cx: &mut VisualTestContext, update: Update) {
+    fn draw_cued(app: &Entity<Diffbrew>, cx: &mut VisualTestContext, update: Update) {
         for _ in 0..50 {
             app.update(cx, |app, _| app.history_updates.pending = Some(update));
             crate::views::tests::draw(cx);
@@ -1205,7 +1205,7 @@ mod tests {
                 ],
             )
         };
-        let quiet_read = |cx: &mut VisualTestContext, done: &dyn Fn(&GitTurtle) -> bool| {
+        let quiet_read = |cx: &mut VisualTestContext, done: &dyn Fn(&Diffbrew) -> bool| {
             cx.update(|window, cx| {
                 app.update(cx, |app, cx| {
                     app.queue_automatic_refresh(
@@ -1353,7 +1353,7 @@ mod tests {
         settle(&app, cx).await;
         // The reader's reads but a working row's comparison.
         let reads =
-            |app: &GitTurtle, _: &App| app.worker.submissions() - app.worker.working_previews();
+            |app: &Diffbrew, _: &App| app.worker.submissions() - app.worker.working_previews();
         let before = app.read_with(cx, reads);
         cx.update(|window, cx| app.update(cx, |app, cx| app.show_working(window, cx)));
         app.read_with(cx, |app, _| app.operations.drain());
@@ -1407,14 +1407,14 @@ mod tests {
         fixture_git(&root, &["add", "staged.txt"]);
         cx.update(|window, cx| app.update(cx, |app, cx| app.show_working(window, cx)));
         settle(&app, cx).await;
-        let staged = |app: &GitTurtle| {
+        let staged = |app: &Diffbrew| {
             (app.work_status.iter())
                 .flat_map(|status| &status.entries)
                 .filter(|entry| entry.staged.is_some())
                 .map(|entry| entry.path.clone())
                 .collect::<Vec<_>>()
         };
-        let kept = |app: &GitTurtle| {
+        let kept = |app: &Diffbrew| {
             (app.retained_history_files.iter())
                 .flat_map(|(files, _)| files)
                 .filter_map(|file| file.new_path.clone())
@@ -1452,7 +1452,7 @@ mod tests {
         std::fs::rename(root.join(".git"), base.join("before-git-away")).unwrap();
         std::fs::rename(third.git_dir(), root.join(".git")).unwrap();
         let found_tip = tip(&root);
-        let found = gitturtle_core::GitRepository::open(&root)
+        let found = diffbrew_core::GitRepository::open(&root)
             .unwrap()
             .git_dir_inode();
         cx.update(|window, cx| {
@@ -1485,7 +1485,7 @@ mod tests {
         let reader_held = app.read_with(cx, |app, _| app.worker.hold());
         let executor_held = app.read_with(cx, |app, _| app.operations.hold());
         cx.executor().run_until_parked();
-        let asked = |app: &GitTurtle, _: &App| {
+        let asked = |app: &Diffbrew, _: &App| {
             (
                 (app.repository.as_ref()).is_some_and(|repo| repo.git_dir_inode() == found),
                 app.loading,
@@ -1523,7 +1523,7 @@ mod tests {
         // Landed once the found repository's status read and watch, asked
         // for on the operation thread, and the history read in place have
         // answered too, as with History shown.
-        let landed = |app: &GitTurtle, _: &App| {
+        let landed = |app: &Diffbrew, _: &App| {
             app.repository
                 .as_ref()
                 .is_some_and(|repo| repo.git_dir_inode() == found)
@@ -1599,7 +1599,7 @@ mod tests {
         // status, and the reader nothing but a selected row's comparison,
         // which takes the place of any read asked for before it.
         let reads =
-            |app: &GitTurtle, _: &App| app.worker.submissions() - app.worker.working_previews();
+            |app: &Diffbrew, _: &App| app.worker.submissions() - app.worker.working_previews();
         let before = app.read_with(cx, reads);
         cx.update(|window, cx| app.update(cx, |app, cx| app.refresh_worktree(window, cx)));
         app.read_with(cx, |app, _| app.operations.drain());
@@ -1729,7 +1729,7 @@ mod deepened_shallow_tests {
     /// in turn, drawing no frame of its own, as
     /// `views::tests::land_every_reply` does: each executor answers on a
     /// thread of its own, which `run_until_parked` cannot wait for.
-    fn land(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+    fn land(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
         for _ in 0..16 {
             let asked = app.update(cx, |app, _| {
                 app.worker.wait_idle();

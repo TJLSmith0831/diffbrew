@@ -1,6 +1,6 @@
 # Operating gitturtle.com
 
-GitTurtle's marketing site is a static Cloudflare Pages deployment. The owner
+diffbrew's marketing site is a static Cloudflare Pages deployment. The owner
 approved publication and the production-readiness changes on September 14, 2026.
 There is no application server, database, server-side secret, analytics script,
 or runtime package installation. Deployable files live only in `website/public/`.

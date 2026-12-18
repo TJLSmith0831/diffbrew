@@ -1,4 +1,4 @@
-# GitTurtle patch to gpui-base 0.10.0
+# diffbrew patch to gpui-base 0.10.0
 
 This directory contains the crates.io `gpui-base` 0.10.0 source, licensed Apache-2.0. The upstream copyright and license are preserved in `LICENSE-APACHE`; `.cargo_vcs_info.json` records published source revision `f697c3133d55c64fa8a5b67926147fb3dadd276d` (`crates/base`). The registry archive checksum is `4f4e5aff50636223b268a687ad5788ec54fa77c8e57ca9e53d158f19e0425d95`.
 
@@ -12,45 +12,45 @@ When rebasing the 0.6.0 patch set onto `gpui-base` 0.10.0:
   - `Popover` weak dismiss callback cycle fix (upstreamed in 0.10.0).
   - `FocusTrap` >100-stop wrap fix (upstreamed in 0.10.0).
   - `Positioner::corner_following` (retired in favor of upstream `Positioner::tracked_corner_position`) and `Slider::aria_label` compatibility alias (retired in favor of upstream `Slider::accessibility_label`).
-  - Upstream `src/input/base/a11y_text.rs` is deleted and replaced by GitTurtle's bounded `src/input/base/accessible_text.rs` projection.
+  - Upstream `src/input/base/a11y_text.rs` is deleted and replaced by diffbrew's bounded `src/input/base/accessible_text.rs` projection.
 - **Adapted to 0.10.0 architecture:**
   - `src/input/base/element.rs` & `src/input/editor/display_map/inline_line.rs`: `reveal_on_resize` only applies vertical margin padding when the selection actually changed (`px(0.)` on pure resize) so resizing a scrolled editor does not move the viewport when the caret is still visible; `LayoutMode::CodeEditor` permits shrinking to a single row when bounded by a short container; `inline_line.rs` exposes `shaped_line`.
   - `src/text_selection.rs`: added `TextSelectionRegistration::with_scrollable(above, below)` so virtualized `ListState` surfaces (such as the commit message view) can report overflow above/below their viewport for drag auto-scroll.
-  - `src/input/base/accessible_text.rs` & `src/input/base/state.rs`: retained GitTurtle's bounded 255-grapheme-run / 772-run-window AccessKit projection, `set_placeholder_fit`, and `accepts_text_input` read-only/disabled refusal alongside 0.10.0's `InputAccessibility` struct.
+  - `src/input/base/accessible_text.rs` & `src/input/base/state.rs`: retained diffbrew's bounded 255-grapheme-run / 772-run-window AccessKit projection, `set_placeholder_fit`, and `accepts_text_input` read-only/disabled refusal alongside 0.10.0's `InputAccessibility` struct.
   - `src/root.rs`: attaches `capture_key_up(note_key_up)` on the base `Root` container so held-Enter key-ups reach dialog/button suppression everywhere in the window.
   - `src/positioner.rs`, `src/popup.rs`, `src/tooltip.rs`, `src/dialog.rs`, `src/alert_dialog.rs`, `src/focus_trap.rs`, `src/button.rs`, `src/checkbox.rs`, `src/link.rs`, `src/color_picker.rs`, `src/resizable/`: rebased onto 0.10.0's `Root` / `Positioner` / `Presence` architecture and updated `Keystroke::parse` test helpers for `gpui-pre 0.3.12`'s `'static` bound.
   - `src/slider.rs`: `Slider::handle_accessibility_set_value` now unmaps `ActionData::NumericValue` from `SliderAccessibleValue`'s custom `min..=max` range back into `SliderState`'s internal `min..=max` range (for example ColorPicker's `0..=360` Hue or `0..=100` S/L/A over `0.0..=1.0` state) before committing and emitting `SliderEvent::Change` + `SliderEvent::Release`, covered by `slider::tests::retained_layout::accessible_set_value_unmaps_custom_reported_range`.
   - `src/input/base/state.rs`, `src/input/base/element.rs`, `src/text_selection.rs`: on Linux, write non-empty copyable non-secret selections (`!masked` and `value_exposed`) to the `PRIMARY` selection on left-button release and paste from `PRIMARY` on middle-click in editable inputs.
   - `src/input/base/native.rs`, `src/input/mod.rs`, `src/input/base/state.rs`: on Linux, expose a safe `OnceLock` hook `set_text_content_type_hook` + `set_text_content_type` so focused editable password/masked inputs (including unmasked fields with `value_exposed == false` and live `toggle_masked`/`set_masked` transitions) forward password content-type state to Linux Wayland/X11 IMEs (clearing any active preedit when entering secret mode and invalidating character coordinates so IME candidate bounds refresh on the next frame, while Wayland/X11 `update_ime_enabled()` clears password state when focus leaves editable inputs); map masked UTF-8 offsets through `MASK_CHAR.len_utf8()` in `bounds_for_range` so IME candidate bounds align with rendered bullets; and finalize any active `ime_marked_range` on true `blurred()` (preserving the context-menu held-blur guard).
-  - Deferred popover AT parent note: upstream `gpui-pre` 0.3.12 (`DeferredDraw`) does not snapshot `a11y.nodes.ids_stack`, so deferred popovers attach under the window root; GitTurtle avoids vendoring `gpui-pre` and instead dismisses open menus whenever dialogs/sheets or conflicting shortcuts open.
+  - Deferred popover AT parent note: upstream `gpui-pre` 0.3.12 (`DeferredDraw`) does not snapshot `a11y.nodes.ids_stack`, so deferred popovers attach under the window root; diffbrew avoids vendoring `gpui-pre` and instead dismisses open menus whenever dialogs/sheets or conflicting shortcuts open.
 
 The historical section-by-section rationale from the 0.6.0 series follows below for reference.
 
 ---
 
-The modified upstream sources in the 0.6.0 baseline were `src/button.rs`, `src/focus_trap.rs`, `src/dialog.rs`, `src/alert_dialog.rs`, `src/lib.rs`, `src/input/base/state.rs`, `src/input/base/element.rs`, `src/input/base/blink_cursor.rs`, `src/input/base/selection.rs`, `src/input/editor/decorations.rs`, `src/input/editor/mod.rs`, `src/input/base/kind.rs`, `src/input/mod.rs`, `src/otp_input.rs`, `src/checkbox.rs`, `src/switch.rs`, `src/radio.rs`, `src/toggle.rs`, `src/link.rs`, `src/color_picker.rs`, `src/popover.rs`, `src/slider.rs`, `src/popup.rs`, `src/positioner.rs`, `src/tooltip.rs`, `src/resizable/mod.rs` and `src/resizable/panel.rs`; `src/dialog_label.rs`, `src/disabled_focus.rs` and `src/input/base/accessible_text.rs` were added helpers. The existing Button element is wrapped by a private element that delegates identity, layout, painting, role, and synthetic children. When `disabled` is true, the wrapper also sets the AccessKit disabled property in `write_a11y_info`, as it does for a Button that `accessibility_disabled` reports disabled alone: that Button keeps its enabled styling, focus and click handler, for an application that refuses the press in its handler before it dims the control (GitTurtle's `workspace::refusing`, through the [component patch](../gpui-component/GITTURTLE-PATCH.md)). When the resolved role is Tab, it also reports the existing selected state without adding pressed metadata; ordinary button presentation selection remains separate. Existing disabled pointer blocking, absence of click actions and keyboard focus behavior are unchanged. Delegation preserves caller-provided synthetic children instead of replacing that hook. The Button test module no longer imports `gpui::Element`, which none of its tests use, so the crate's lib tests build without an unused-import warning; this test-only change goes with the module's tests.
+The modified upstream sources in the 0.6.0 baseline were `src/button.rs`, `src/focus_trap.rs`, `src/dialog.rs`, `src/alert_dialog.rs`, `src/lib.rs`, `src/input/base/state.rs`, `src/input/base/element.rs`, `src/input/base/blink_cursor.rs`, `src/input/base/selection.rs`, `src/input/editor/decorations.rs`, `src/input/editor/mod.rs`, `src/input/base/kind.rs`, `src/input/mod.rs`, `src/otp_input.rs`, `src/checkbox.rs`, `src/switch.rs`, `src/radio.rs`, `src/toggle.rs`, `src/link.rs`, `src/color_picker.rs`, `src/popover.rs`, `src/slider.rs`, `src/popup.rs`, `src/positioner.rs`, `src/tooltip.rs`, `src/resizable/mod.rs` and `src/resizable/panel.rs`; `src/dialog_label.rs`, `src/disabled_focus.rs` and `src/input/base/accessible_text.rs` were added helpers. The existing Button element is wrapped by a private element that delegates identity, layout, painting, role, and synthetic children. When `disabled` is true, the wrapper also sets the AccessKit disabled property in `write_a11y_info`, as it does for a Button that `accessibility_disabled` reports disabled alone: that Button keeps its enabled styling, focus and click handler, for an application that refuses the press in its handler before it dims the control (diffbrew's `workspace::refusing`, through the [component patch](../gpui-component/DIFFBREW-PATCH.md)). When the resolved role is Tab, it also reports the existing selected state without adding pressed metadata; ordinary button presentation selection remains separate. Existing disabled pointer blocking, absence of click actions and keyboard focus behavior are unchanged. Delegation preserves caller-provided synthetic children instead of replacing that hook. The Button test module no longer imports `gpui::Element`, which none of its tests use, so the crate's lib tests build without an unused-import warning; this test-only change goes with the module's tests.
 
-The Checkbox element is wrapped the same way (`src/checkbox.rs`, `AccessibleCheckbox`): it delegates identity, layout, painting, role and synthetic children, and sets the AccessKit disabled property for a disabled checkbox, which upstream announced as available as an enabled one, and for one `accessibility_disabled` reports disabled alone, which keeps its enabled styling, focus and change handler for an application that refuses the press in its own handler before it dims it (the Diff view's line checkboxes through a partial Stage or Unstage, `crates/app/src/diff_view.rs`, through the [component patch](../gpui-component/GITTURTLE-PATCH.md)'s `Checkbox::accessibility_disabled`). Disabled pointer blocking, the absence of a click action and keyboard focus are unchanged. The checkboxes the app disables are now announced unavailable while they are: Settings' Subject column, always (`crates/app/src/settings.rs`), the ignore form's containing-directory checkbox while its rule is prepared (`crates/app/src/ignore.rs`), the profile editor's signing checkbox while it saves (`crates/app/src/profiles.rs`) and the Diff view's line checkboxes; the others, in the branch, remote, stash and restore forms and Find's Match case, are never disabled and are unchanged. `checkbox::tests::accessibility_exposes_role_label_and_all_toggle_states` now expects the disabled property on a disabled and on an announced-disabled checkbox, the latter still clickable, and `an_accessibility_disabled_checkbox_keeps_its_input_and_look` clicks one and resolves its style; run `scripts/vendor-crate-test.sh vendor/gpui-base checkbox`. Remove this part when upstream Checkbox writes its disabled state and separates it from its disabled styling.
+The Checkbox element is wrapped the same way (`src/checkbox.rs`, `AccessibleCheckbox`): it delegates identity, layout, painting, role and synthetic children, and sets the AccessKit disabled property for a disabled checkbox, which upstream announced as available as an enabled one, and for one `accessibility_disabled` reports disabled alone, which keeps its enabled styling, focus and change handler for an application that refuses the press in its own handler before it dims it (the Diff view's line checkboxes through a partial Stage or Unstage, `crates/app/src/diff_view.rs`, through the [component patch](../gpui-component/DIFFBREW-PATCH.md)'s `Checkbox::accessibility_disabled`). Disabled pointer blocking, the absence of a click action and keyboard focus are unchanged. The checkboxes the app disables are now announced unavailable while they are: Settings' Subject column, always (`crates/app/src/settings.rs`), the ignore form's containing-directory checkbox while its rule is prepared (`crates/app/src/ignore.rs`), the profile editor's signing checkbox while it saves (`crates/app/src/profiles.rs`) and the Diff view's line checkboxes; the others, in the branch, remote, stash and restore forms and Find's Match case, are never disabled and are unchanged. `checkbox::tests::accessibility_exposes_role_label_and_all_toggle_states` now expects the disabled property on a disabled and on an announced-disabled checkbox, the latter still clickable, and `an_accessibility_disabled_checkbox_keeps_its_input_and_look` clicks one and resolves its style; run `scripts/vendor-crate-test.sh vendor/gpui-base checkbox`. Remove this part when upstream Checkbox writes its disabled state and separates it from its disabled styling.
 
-The existing rendered-node test now expects disabled metadata. GitTurtle also includes the equivalent rendered-node regression in its application test suite, where the matching GPUI Kit test-support feature is enabled. Run `cargo test --locked -p gitturtle native_accessibility` from the repository root. This verifies generated node role, label, disabled state, click availability and selected/unselected Tab metadata. Native VoiceOver behavior is a separate application validation gate.
+The existing rendered-node test now expects disabled metadata. diffbrew also includes the equivalent rendered-node regression in its application test suite, where the matching GPUI Kit test-support feature is enabled. Run `cargo test --locked -p diffbrew native_accessibility` from the repository root. This verifies generated node role, label, disabled state, click availability and selected/unselected Tab metadata. Native VoiceOver behavior is a separate application validation gate.
 
 The focus-trap wrapper now forwards its underlying role, accessibility metadata and synthetic subtree. Previously it dropped these methods, so focused dialog hosts had no accessible node. Dialog and AlertDialog roles also receive modal state; a generic focus-trap group does not. The app regression inspects wrapped dialog/alert/group nodes for preserved names, descriptions and correct modal state.
 
-A modal also states its kind: the added public `DialogKind` (`Dialog`, the default, or `Alert`) is set with `Dialog::kind` and `AlertDialog::kind` and decides the host's role, `Role::Dialog` or `Role::AlertDialog`. Upstream fixed the role by type, so a modal hosted by `AlertDialog` could only be an alert. The base `AlertDialog` keeps the alert role until a caller sets another kind; the [component patch](../gpui-component/GITTURTLE-PATCH.md) gives its styled dialogs the plain kind by default, so only a confirmation that interrupts with a warning, or an error, is announced as an alert. Remove this part with the component's when upstream lets an alert dialog choose its role.
+A modal also states its kind: the added public `DialogKind` (`Dialog`, the default, or `Alert`) is set with `Dialog::kind` and `AlertDialog::kind` and decides the host's role, `Role::Dialog` or `Role::AlertDialog`. Upstream fixed the role by type, so a modal hosted by `AlertDialog` could only be an alert. The base `AlertDialog` keeps the alert role until a caller sets another kind; the [component patch](../gpui-component/DIFFBREW-PATCH.md) gives its styled dialogs the plain kind by default, so only a confirmation that interrupts with a warning, or an error, is announced as an alert. Remove this part with the component's when upstream lets an alert dialog choose its role.
 
-Modal focus traps capture their own visible plain-text DialogTitle during synchronous layout. A scoped, unwind-safe stack keeps nested titles separate; each new layout clears its previous captured title. String, SharedString, literal string, and Text titles supply a UTF-8-safe name limited to 16 KiB and a labelled-by relationship to a synthetic title label, whose text is its value: AccessKit's adapters name a label by its value and never by its label property, so the synthetic title upstream wrote as a label property alone reached AT-SPI without a name (GitTurtle's command palette title), and no label property repeats the value, which macOS would report as the title's `AXTitle` beside its `AXValue`. The reader unwraps at most 16 nested AnyElement layers: the pinned component Dialog and AlertDialog erase titles before passing them through `.child(title)`, which adds another erased wrapper. Explicit caller labels or labelled-by relationships remain authoritative. A styled title that names itself, a `Stateful<Div>` with a role and an accessible name (GitTurtle's Reflog, interactive rebase, GitHub, Tags, worktree and review titles), supplies that name, read as the adapters read it: a label's value, else its label property; GPUI already writes such a title as a node of its own, so no synthetic title label repeats it. Other rich titles without directly readable text use the truthful generic name “Dialog” or “Alert dialog.” In debug builds only, each modal trap also records the node it was laid out to write (role, modal state, name) and the synthetic title it adds, if any, and the doc-hidden `focused_modal_nodes` and `focused_modal_titles` return those of the modals holding focus: GPUI writes a window's tree only while an assistive technology is active, which a test never is, so the app's `native_accessibility::dialog_tests::every_repository_dialog_is_named_by_its_title` reads each real dialog's name there, and `a_plain_text_dialog_title_is_read_by_its_text` reads the command palette's synthetic title through AccessKit's filter and, on Linux, the AT-SPI adapter. Release builds record nothing. A rendered component-title regression exercises the same erased literal/String/SharedString path used by those modal surfaces.
+Modal focus traps capture their own visible plain-text DialogTitle during synchronous layout. A scoped, unwind-safe stack keeps nested titles separate; each new layout clears its previous captured title. String, SharedString, literal string, and Text titles supply a UTF-8-safe name limited to 16 KiB and a labelled-by relationship to a synthetic title label, whose text is its value: AccessKit's adapters name a label by its value and never by its label property, so the synthetic title upstream wrote as a label property alone reached AT-SPI without a name (diffbrew's command palette title), and no label property repeats the value, which macOS would report as the title's `AXTitle` beside its `AXValue`. The reader unwraps at most 16 nested AnyElement layers: the pinned component Dialog and AlertDialog erase titles before passing them through `.child(title)`, which adds another erased wrapper. Explicit caller labels or labelled-by relationships remain authoritative. A styled title that names itself, a `Stateful<Div>` with a role and an accessible name (diffbrew's Reflog, interactive rebase, GitHub, Tags, worktree and review titles), supplies that name, read as the adapters read it: a label's value, else its label property; GPUI already writes such a title as a node of its own, so no synthetic title label repeats it. Other rich titles without directly readable text use the truthful generic name “Dialog” or “Alert dialog.” In debug builds only, each modal trap also records the node it was laid out to write (role, modal state, name) and the synthetic title it adds, if any, and the doc-hidden `focused_modal_nodes` and `focused_modal_titles` return those of the modals holding focus: GPUI writes a window's tree only while an assistive technology is active, which a test never is, so the app's `native_accessibility::dialog_tests::every_repository_dialog_is_named_by_its_title` reads each real dialog's name there, and `a_plain_text_dialog_title_is_read_by_its_text` reads the command palette's synthetic title through AccessKit's filter and, on Linux, the AT-SPI adapter. Release builds record nothing. A rendered component-title regression exercises the same erased literal/String/SharedString path used by those modal surfaces.
 
 Dialog also bridges the input module's distinct Escape action to dialog cancellation while keyboard dismissal is enabled. This bubble-phase bridge runs only after focused children can consume Escape to close Find or completion surfaces, preserving their first-Escape behavior. Application regressions render nested dialogs, verify current title names without leaking earlier titles, and exercise focused Input and read-only editor Escape dispatch, including disabled keyboard dismissal and Find-first handling.
 
-The shared input engine now accepts a compact accessibility presentation from the matching vendored `gpui-component` 0.6.0 Input and puts its resolved role/name/identifier/placeholder/value and SetValue action on the existing editing-focus element. The frame keeps its separate focus-group handle. This corrects a focused element with no role, which GPUI otherwise maps to its accessibility root. The projection never stores text; values are built only for active accessibility clients and remain suppressed for masked/secret fields. Disabled and read-only node properties are applied through the supported synthetic-child builder, and those fields omit SetValue. The application regression covers the real styled component-to-engine projection for ordinary, renamed, disabled, read-only, password and multiline fields. See [the matching component patch](../gpui-component/GITTURTLE-PATCH.md).
+The shared input engine now accepts a compact accessibility presentation from the matching vendored `gpui-component` 0.6.0 Input and puts its resolved role/name/identifier/placeholder/value and SetValue action on the existing editing-focus element. The frame keeps its separate focus-group handle. This corrects a focused element with no role, which GPUI otherwise maps to its accessibility root. The projection never stores text; values are built only for active accessibility clients and remain suppressed for masked/secret fields. Disabled and read-only node properties are applied through the supported synthetic-child builder, and those fields omit SetValue. The application regression covers the real styled component-to-engine projection for ordinary, renamed, disabled, read-only, password and multiline fields. See [the matching component patch](../gpui-component/DIFFBREW-PATCH.md).
 
 A field's text reaches assistive technology as AccessKit text runs too (`src/input/base/accessible_text.rs`, `InputBaseState::accessible_text`). AccessKit's adapters read a text field's text only through `Role::TextRun` children: the AT-SPI adapter gives a field the Text interface only when it has one, so Orca read Settings' Name field, holding "QA Fixture", by its placeholder ("Name entry Your name"), and the node's value alone reached only macOS's `AXValue`. While a client is active, the editing element now writes, through GPUI's synthetic-child builder, each line, its line break included, as runs of at most 255 characters linked on their line (`previous_on_line`, `next_on_line`), and an empty run for an empty field or the line after a final break, with the selection on them; the node keeps its value and placeholder. A run never holds more than 255 characters because AccessKit's consumer looks a position's word start up as a `u8` (`accesskit_consumer` 0.38.0 `text.rs`, `is_word_start`, `forward_to_word_start`, `backward_to_word_start`): written as one run, a 300-character line's word at character 262 read as the one at 6, 256 before it. A character is a grapheme cluster, the unit the caret moves over (a cluster longer than 255 bytes, more than a length can say, goes as its code points), and a run's word starts mark each character that is not white space after one that is, its first too where it continues its line. A long text writes its runs one node each only in the block of 256 runs holding the caret and the block on each side; the lines wholly before and after those go in one run each, and the rest of a line they cut in one run linked on that line, so a field writes at most 772 runs a frame whatever its line count or line length, and a screen reader still reads the whole text, the caret's line whole and the words near the caret. Each end of the selection lies in a run the frame writes: one past the window in the run of the lines after it only where the text has lines after the window's, and otherwise in the rest of the line the window ends in, since a window ending in the text's last line writes no run after it. An end in that run, never written, made AccessKit's consumer panic as an adapter read the selection (`accesskit_consumer` 0.38.0 `text.rs`, `text_selection`), on the UI thread, as End and then Shift+Home did in a single-line field of 130,561 characters or more. Outside the caret's window of 768 runs, the run of the lines before it and the run of the lines after it each read as one line and one word, so a screen reader's line or word move there crosses the whole run, and the start and the rest of a line the window cuts each read as one word of that line; the caret's own block and the blocks on each side read line by line and word by word. The field keeps what it segmented while a client is active, with the run nodes it last built for the caret's window, and drops them as it next renders with no client active: a field that is not rendered, such as a hidden retained editor, keeps them until it is. It segments its text again only when the text's revision changes, a count each change of the text bumps (`InputBaseState::text_revision`), and builds the window's nodes again only then or when the caret moves into another window: a frame drawn again, or one whose caret moved inside its window, clones those nodes and links them on their lines (the links name node IDs only that frame's builder gives) and builds nothing, and a keystroke segments the field's own text, nothing else. That clone still copies every run's text each frame, about the text whole, the runs before and after the window included: GPUI takes each synthetic child as an owned AccessKit node (`A11ySubtreeBuilder::push_child`, `gpui-pre` 0.3.4 `src/window/a11y.rs:342`), builds each frame's tree from none (`:471`) and strips every child the frame's update does not carry (`repair_tree_update`, `:601-624`), and an AccessKit node owns its text (`accesskit` 0.24.1 `src/lib.rs:860`, `:866`), so a frame can neither share a kept node nor leave an unchanged one out; that copy, beside the field's value, which the field's node copies each frame too, is a redrawn frame's 1.2-1.4 ms with a screen reader in a 5 MB field and nothing without one in release ([measurement](../../docs/benchmarks/2026-11-07-accessible-text-runs.md)), so the patch keeps it rather than vendor GPUI to keep unchanged nodes. A byte's character is found through a checkpoint every 1,024 characters, so no caret move walks a long line. `native_accessibility::input_tests::a_frame_drawn_again_with_no_change_builds_nothing_again` counts what each frame builds (`AccessibleText::builds`). Masked fields and those the styled input presents as secret write no runs and no value, as before. The application tests read the runs through AccessKit's consumer for a single-line, empty, password, multi-line and code-editor field and after typing (`native_accessibility::input_tests::every_text_field_writes_its_text_as_runs`) and, on Linux, Orca's reading of Settings' Name and Email through the AT-SPI adapter (`native_accessibility::atspi_state_tests::orca_reads_the_identity_fields_by_their_values`); `native_accessibility::input_tests::a_long_lines_words_read_as_themselves_past_its_256th_character` reads a 300-character line's word, next word and line at character 262 as the AT-SPI adapter does; `native_accessibility::input_tests::a_selection_from_the_end_of_a_long_last_line_reads_as_written` reads End and then Shift+Home's selection in single-line fields of 130,560 and 130,561 characters through AccessKit's consumer; the crate's own `input::accessible_text` tests cover lines, graphemes, long lines and the long-text runs, and that each end of a selection lies in a run the frame writes, at its character, over texts with and without a final break, CRLF and lone CR breaks, long first, middle and last lines and long clusters (`every_position_a_frame_reports_names_a_run_it_writes`). A test window has no assistive client, so GPUI never calls the synthetic-child builder there: the tests build the tree from `accessible_text`, the snapshot the builder writes. Remove this part when upstream's input writes text runs.
 
 The projection also carries the field's accessible description (`InputAccessibility::description`), which the editing element writes as its node's description (`aria_description`), so the styled `Input` and `Textarea` can give a field's visible helper text to assistive technology; see the component patch's field-description part. Remove it with that part.
 
-A text the user cannot change refuses text input (decided by the coordinator, 2026-11-07). `InputBaseState`'s `EntityInputHandler::accepts_text_input` (`src/input/base/state.rs`) returns `is_editable()`, which is false while the state is read-only or disabled. Upstream kept GPUI's default `true` (`gpui-pre` 0.3.4 `src/input.rs:103`), and GPUI's `ElementInputHandler` derives `prefers_ime_for_printable_keys` from the same method (`:257-265`). So a read-only text, such as the Diff view's patch, told the platform it took text, with two effects. On Wayland, `update_ime_enabled` (`gpui-pre-linux` `src/linux/wayland/window.rs:1033-1057`) kept text input (`zwp_text_input_v3`) on while the text was focused, and fcitx5 sent each repeat of a held key as a release and a fresh press, `is_held: false` (`wayland/client.rs:2008-2021`), or as a one-character commit string whose key is `" "`, not `"space"`. A held Space on the diff text's per-line staging (`crates/app/src/diff_view.rs`, `line_key`) therefore toggled the line again on every repeat. On macOS, `is_ime_printable_key` (`gpui-pre-macos` `src/window.rs:2525-2538`) sent printable keys to the input method of a non-ASCII source before any binding or key listener, so Space could go to the input method and never reach the view. With the change, Wayland turns text input off while a read-only text is focused. Its keys then come from `wl_keyboard`, and GPUI's own repeat timer marks repeats held (`client.rs:1916-1931`). On macOS such a key goes to the application's bindings first; one nothing takes still reaches the input context, whose text the read-only state rejects as before. The other consumers of the answer do nothing on GitTurtle's platforms or in its keymap. A frame's `focused_text_input_active` change calls `text_input_state_changed`, which only the test window implements. A pending multi-stroke binding starts its timeout, which flushes its keys as text, only where the answer is true, and the app binds no multi-stroke key. `prefer_character_input` is set by neither the Linux nor the macOS backend. Selection, Copy, Find, caret keys and the field's accessible text are bindings and accessibility nodes, not text input, so read-only texts keep them. The value is read at each query, from the state the frame drew. A field made read-only for a while, such as the commit title and description during a write (`readonly(busy)`) and the forms' `workspace::refusing_input`, takes text input again in the frame that draws it editable, and Wayland enables text input at that frame's end. The app's read-only texts are Compare's Before, After and Quick Open source text (`views.rs`); the Diff view (`diff_view.rs`), which also draws each side of Split and the patches of File history, the rewritten-series review, a stash's files and the GitHub panel's Source; the GitHub panel's description source; the rewritten-series review's commit sources; a stash's file text; the reflog message; the tag annotation; the conflict versions; Git operation error details; automatic refresh details; and the PDF page text and Markdown source previews. Blame draws its lines as a list, with no input handler. The crate's `input::state::tests::only_an_editable_text_accepts_text_input` checks the answer and the derived preference, read-only, disabled and both, for the editor, single-line and multi-line modes, and that a state made editable again accepts before it is drawn. The application's `read_only_text_tests` check the handler each window hands its platform through GPUI's pending-binding timeout: the Diff view's text with its per-line controls showing, Compare's Diff, Split, Before and After texts, the Find field opened on each, which takes text input and types, and the commit title as a write starts and ends. Both fail with the method removed. Native evidence under `WAYLAND_DEBUG=1` (a focused diff text logs `zwp_text_input_v3.disable`, and a 2 s Space hold toggles once) belongs to the decision record. Remove this part when upstream's input refuses text input while it cannot be edited.
+A text the user cannot change refuses text input (decided by the coordinator, 2026-11-07). `InputBaseState`'s `EntityInputHandler::accepts_text_input` (`src/input/base/state.rs`) returns `is_editable()`, which is false while the state is read-only or disabled. Upstream kept GPUI's default `true` (`gpui-pre` 0.3.4 `src/input.rs:103`), and GPUI's `ElementInputHandler` derives `prefers_ime_for_printable_keys` from the same method (`:257-265`). So a read-only text, such as the Diff view's patch, told the platform it took text, with two effects. On Wayland, `update_ime_enabled` (`gpui-pre-linux` `src/linux/wayland/window.rs:1033-1057`) kept text input (`zwp_text_input_v3`) on while the text was focused, and fcitx5 sent each repeat of a held key as a release and a fresh press, `is_held: false` (`wayland/client.rs:2008-2021`), or as a one-character commit string whose key is `" "`, not `"space"`. A held Space on the diff text's per-line staging (`crates/app/src/diff_view.rs`, `line_key`) therefore toggled the line again on every repeat. On macOS, `is_ime_printable_key` (`gpui-pre-macos` `src/window.rs:2525-2538`) sent printable keys to the input method of a non-ASCII source before any binding or key listener, so Space could go to the input method and never reach the view. With the change, Wayland turns text input off while a read-only text is focused. Its keys then come from `wl_keyboard`, and GPUI's own repeat timer marks repeats held (`client.rs:1916-1931`). On macOS such a key goes to the application's bindings first; one nothing takes still reaches the input context, whose text the read-only state rejects as before. The other consumers of the answer do nothing on diffbrew's platforms or in its keymap. A frame's `focused_text_input_active` change calls `text_input_state_changed`, which only the test window implements. A pending multi-stroke binding starts its timeout, which flushes its keys as text, only where the answer is true, and the app binds no multi-stroke key. `prefer_character_input` is set by neither the Linux nor the macOS backend. Selection, Copy, Find, caret keys and the field's accessible text are bindings and accessibility nodes, not text input, so read-only texts keep them. The value is read at each query, from the state the frame drew. A field made read-only for a while, such as the commit title and description during a write (`readonly(busy)`) and the forms' `workspace::refusing_input`, takes text input again in the frame that draws it editable, and Wayland enables text input at that frame's end. The app's read-only texts are Compare's Before, After and Quick Open source text (`views.rs`); the Diff view (`diff_view.rs`), which also draws each side of Split and the patches of File history, the rewritten-series review, a stash's files and the GitHub panel's Source; the GitHub panel's description source; the rewritten-series review's commit sources; a stash's file text; the reflog message; the tag annotation; the conflict versions; Git operation error details; automatic refresh details; and the PDF page text and Markdown source previews. Blame draws its lines as a list, with no input handler. The crate's `input::state::tests::only_an_editable_text_accepts_text_input` checks the answer and the derived preference, read-only, disabled and both, for the editor, single-line and multi-line modes, and that a state made editable again accepts before it is drawn. The application's `read_only_text_tests` check the handler each window hands its platform through GPUI's pending-binding timeout: the Diff view's text with its per-line controls showing, Compare's Diff, Split, Before and After texts, the Find field opened on each, which takes text input and types, and the commit title as a write starts and ends. Both fail with the method removed. Native evidence under `WAYLAND_DEBUG=1` (a focused diff text logs `zwp_text_input_v3.disable`, and a 2 s Space hold toggles once) belongs to the decision record. Remove this part when upstream's input refuses text input while it cannot be edited.
 
-The input viewport setter now updates the accepted, clamped scroll handle immediately when layout geometry exists, and carries that accepted offset into the next layout. Direct wheel input clears a superseded deferred request. This prevents linked split editors from reporting a stale intermediate paint offset as a new gesture and bouncing one another backwards during bursts. Cold editors retain the first-layout request. The consuming `scroll_tests` suite renders the actual Editor and covers burst setters, wheel precedence, bounds, visible rows, and retained selection/focus. Native before/after tracing also compares both panes in the same painted frame; `GITTURTLE_TRACE_SCROLL=1` enables observations without requesting extra frames.
+The input viewport setter now updates the accepted, clamped scroll handle immediately when layout geometry exists, and carries that accepted offset into the next layout. Direct wheel input clears a superseded deferred request. This prevents linked split editors from reporting a stale intermediate paint offset as a new gesture and bouncing one another backwards during bursts. Cold editors retain the first-layout request. The consuming `scroll_tests` suite renders the actual Editor and covers burst setters, wheel precedence, bounds, visible rows, and retained selection/focus. Native before/after tracing also compares both panes in the same painted frame; `DIFFBREW_TRACE_SCROLL=1` enables observations without requesting extra frames.
 
 The explicit `rescale_scroll_offset` operation preserves the logical viewport
 when a font-size change will replace the layout geometry. It defers clamping
@@ -121,7 +121,7 @@ while the Switch, Toggle and Link already stopped it before any ancestor.
 `tab_stop(false)` also writes the handle's window-wide record, which the
 enabled path rewrites on every render, so a control that is enabled again is a
 tab stop again. This is the rule of the component Button's disabled-focus patch
-([component patch](../gpui-component/GITTURTLE-PATCH.md)), applied here because
+([component patch](../gpui-component/DIFFBREW-PATCH.md)), applied here because
 these controls own the guard; the base Button and the `ColorPicker` trigger,
 which the app never disables, are unchanged, and gpui-component's Checkbox and
 Switch wrappers, which pass their handles into these controls, need no change.
@@ -134,18 +134,18 @@ containing-directory Checkbox while its rule is prepared
 saves (`crates/app/src/profiles.rs`); the always-disabled Subject column
 Checkbox in Settings never holds focus and is unchanged. The regressions are
 test-only app code; no vendored test changes.
-`cargo test --locked -p gitturtle tab_and_shift_tab_leave_focused_kit_controls_that_turn_disabled`
+`cargo test --locked -p diffbrew tab_and_shift_tab_leave_focused_kit_controls_that_turn_disabled`
 renders a bare Radio, Toggle, Link, ColorSwatch, Checkbox and Switch between
 two tab stops, focuses each with Tab, disables it, and sends Tab and Shift+Tab
 as keystrokes: each leaves it, Tab skips it while it is disabled and unfocused,
 and it is a tab stop again once enabled.
-`cargo test --locked -p gitturtle tab_and_shift_tab_leave_follow_system_once_omarchy_disables_it`
+`cargo test --locked -p diffbrew tab_and_shift_tab_leave_follow_system_once_omarchy_disables_it`
 and
-`cargo test --locked -p gitturtle tab_and_shift_tab_leave_the_directory_checkbox_while_the_rule_is_prepared`
+`cargo test --locked -p diffbrew tab_and_shift_tab_leave_the_directory_checkbox_while_the_rule_is_prepared`
 do the same for the Follow system Switch in the real Settings page and for the
 ignore form's Checkbox. The Settings regression runs only on Linux, so all
 three fail without this patch there and the other two elsewhere.
-`cargo test --locked -p gitturtle enter_and_space_leave_focused_kit_controls_that_turn_disabled_inert`
+`cargo test --locked -p diffbrew enter_and_space_leave_focused_kit_controls_that_turn_disabled_inert`
 renders the same six controls and a component Button between two tab stops,
 focuses each with Tab, checks that Enter and Space, each sent as a key-down
 and key-up, activate it while enabled, then disables it: neither key runs its
@@ -168,7 +168,7 @@ draws Compare's gutter itself and starts each row's text where decorated
 Source's editor, with that gutter in place of its line numbers, draws its own:
 the default Input padding and this margin. Changes is the mode shown first, so
 it lays its rows out before Source's editor has laid out anything to measure.
-`cargo test --locked -p gitturtle changes_and_source_start_their_text_at_one_place`
+`cargo test --locked -p diffbrew changes_and_source_start_their_text_at_one_place`
 compares Changes' text with the position the editor reports for its first
 character at 12 and 15 pt code. Remove this part when upstream exposes the
 margin or the editor's text origin before layout.
@@ -182,8 +182,8 @@ whether the Switch it draws was focused. `Switch::track_focus` now takes a
 caller-owned handle, exactly as upstream `Button::track_focus` does, and the
 Switch uses it in place of its keyed state; without one nothing changes. The
 consumer is the component Switch's focus ring
-([component patch](../gpui-component/GITTURTLE-PATCH.md)), covered by
-`cargo test --locked -p gitturtle a_focused_switch_draws_the_button_ring_whole_and_moves_nothing`.
+([component patch](../gpui-component/DIFFBREW-PATCH.md)), covered by
+`cargo test --locked -p diffbrew a_focused_switch_draws_the_button_ring_whole_and_moves_nothing`.
 Remove it when upstream Switch accepts a caller focus handle or exposes its
 focus state.
 
@@ -193,8 +193,8 @@ picker cannot reach to move focus from one swatch to another.
 `ColorSwatch::track_focus` now takes a caller-owned handle, as
 `Switch::track_focus` does, and the swatch uses it in place of its keyed
 state; without one nothing changes. The consumer is the component
-ColorPicker's palette ([component patch](../gpui-component/GITTURTLE-PATCH.md)),
-covered by `cargo test --locked -p gitturtle the_colour_pickers_arrow_keys_walk_its_one_stop_of_swatches`.
+ColorPicker's palette ([component patch](../gpui-component/DIFFBREW-PATCH.md)),
+covered by `cargo test --locked -p diffbrew the_colour_pickers_arrow_keys_walk_its_one_stop_of_swatches`.
 Remove it when upstream ColorSwatch accepts a caller focus handle or moves
 focus among swatches itself.
 
@@ -226,10 +226,10 @@ rounds down instead, so a popup no longer ends half a pixel past that room. Unse
 only its margin, as upstream; tooltips and the component's Select, Combobox
 and DatePicker dropdowns, which build their own positioners, take no inset.
 The component's context menu takes the same inset
-([component patch](../gpui-component/GITTURTLE-PATCH.md)), which also lists
+([component patch](../gpui-component/DIFFBREW-PATCH.md)), which also lists
 the consumers: every app dropdown, through this host; no app menu opens
 through the context menu.
-`cargo test --locked -p gitturtle kit_menus_stay_above_the_bottom_inset_an_application_sets`
+`cargo test --locked -p diffbrew kit_menus_stay_above_the_bottom_inset_an_application_sets`
 opens a kit dropdown and a kit right-click menu at the foot of a window under
 an inset of 120.5 px and reads each above it; without the whole-pixel rule the
 right-click menu ended half a pixel past it.
@@ -252,7 +252,7 @@ past it, it rounds toward the inside instead, as it already did at the foot,
 so a popup moved in from a side up to half a pixel past its margin no longer
 draws its ring nearer the side. The component's popover gives the host its
 `popup_fill_margin`, 9 px, so its ring stands 8 px in
-([component patch](../gpui-component/GITTURTLE-PATCH.md), the window-margin
+([component patch](../gpui-component/DIFFBREW-PATCH.md), the window-margin
 patch, which lists the consumers and tests:
 `menus_keep_their_drawn_edge_8_px_from_the_window_sides` and, on Linux,
 `the_main_menu_keeps_its_drawn_edge_8_px_from_the_windows_side`, whose Main
@@ -348,7 +348,7 @@ Upstream a `Popup` asks for the next frame (`request_animation_frame`) the
 first time its trigger is prepainted, so content it holds back until the
 trigger's bounds are known is drawn then. It asked whether or not it held
 any: a `Popover` hands it content only while open, so a menu trigger first
-drawn closed asked for a frame that drew nothing new. GitTurtle's text
+drawn closed asked for a frame that drew nothing new. diffbrew's text
 Compare folds its review options into such a menu in a narrower window, and
 Compare chooses that form in the frame it draws at a new width, so on
 Wayland every such width step drew a second frame. A popup now asks for the
@@ -362,7 +362,7 @@ after a width step once did. `Positioner::corner_following` reads the corner
 as the popup is prepainted instead, from the cell the trigger's prepaint
 fills before any deferred content is prepainted, so an open popup follows
 its trigger in the frame that moves it and asks for no frame to do so.
-`cargo test --locked -p gitturtle a_compare_width_step_draws_one_frame_where_it_settles`
+`cargo test --locked -p diffbrew a_compare_width_step_draws_one_frame_where_it_settles`
 delivers only the frames a width step asks for, and fails without the frame
 part at 13 pt as the window narrows from 1,480 to 1,000 px;
 `an_open_kit_dropdown_follows_its_button_when_the_window_changes_width`
@@ -400,7 +400,7 @@ carry the cell to the positioner the tooltip overlay builds in each frame. A
 caller that sets the cell in a deferred draw registered ahead of the overlay's
 at the same priority has the tooltip take the side in the frame that sets it.
 The component kit's `Button::tooltip_view_at` passes it
-([component patch](../gpui-component/GITTURTLE-PATCH.md)), whose
+([component patch](../gpui-component/DIFFBREW-PATCH.md)), whose
 `a_shown_tooltip_takes_a_side_changed_in_the_next_frame` covers it through
 `scripts/vendor-crate-test.sh vendor/gpui-component`, and the consumer is the
 header's Pull requests in `crates/app/src/github_view.rs`
@@ -463,7 +463,7 @@ at which a caller caps a scrolling popup so that it never covers the point
 however short its window. The
 consumer is the component's `NativeMenu` fallback, the drawn menu a
 right-click in an input, text area or editor shows on Linux
-([component patch](../gpui-component/GITTURTLE-PATCH.md)), which sets the
+([component patch](../gpui-component/DIFFBREW-PATCH.md)), which sets the
 gap to its ring's width. `point_device_row` gives the device row's own edges, where the
 component's input menu ends its shadow; a point within a thousandth of a
 device pixel of a row's top lies in that row, since a pointer on a whole
@@ -479,7 +479,7 @@ lies in, so a popup the positioner does not place can start where
 below the pointer on the same device pixel, through `point_device_row` and
 `device_pixel_at_or_after`, with the same gap for their ring. With their
 fill at the pointer, their ring lay on the pixel row above the pointer's;
-`cargo test --locked -p gitturtle a_rows_menu_below_the_pointer_draws_its_edge_below_the_pointers_row`
+`cargo test --locked -p diffbrew a_rows_menu_below_the_pointer_draws_its_edge_below_the_pointers_row`
 reads it on the row below the pointer's at scales 1 and 1.5, for a pointer
 on a whole pixel and part way into one.
 `positioner::tests::point_positioning_opens_below_or_wholly_above_the_point`
@@ -497,7 +497,7 @@ fails it at 1.2, 1.25 and 1.5, its ring on the pointer's row, and at 2), and
 popup prepainted below and above a pointer late in its pixel in a window of
 scale 1.25, which the window's scale places, through
 `scripts/vendor-crate-test.sh vendor/gpui-base positioner::`;
-`cargo test --locked -p gitturtle an_inputs_menu_opens` covers it in the
+`cargo test --locked -p diffbrew an_inputs_menu_opens` covers it in the
 app at scales 1 and 2, the drawn edge on the row below the Working Changes
 filter's pointer and on the row above the commit title's, and
 `an_editors_menu_too_tall_for_either_side_scrolls_beside_the_point` covers
@@ -522,7 +522,7 @@ a left release, `vendor/gpui-pre-macos/src/window.rs`), one released while
 the input was not drawn and one whose release never came. A later right
 release over the input of a press begun elsewhere then opened its menu at
 the old point. The menu's actions go to the window's focus (the
-[component's](../gpui-component/GITTURTLE-PATCH.md) drawn fallback on
+[component's](../gpui-component/DIFFBREW-PATCH.md) drawn fallback on
 Linux), so with another field holding focus after a click in it, the
 menu's Cut and Paste acted on that field; with the input holding focus, the
 menu moved its caret to the old offset, which, once the text had changed,
@@ -568,7 +568,7 @@ goes before the third "é" and typing "x" gives "aééxéé". Each of the
 press's other ends (a press outside, a left or right release outside, a
 left release over the input, a blur), the focus check and the clip,
 removed alone, fails at least one of them. In the app,
-`cargo test --locked -p gitturtle an_inputs_menu_opens_only_for_a_right_click_pressed_on_it`
+`cargo test --locked -p diffbrew an_inputs_menu_opens_only_for_a_right_click_pressed_on_it`
 drags a right-press from the Working Changes filter onto the commit title
 and one from the title into the filter, and neither opens a menu, focus
 staying in the title. Remove this part when upstream ends a pending
@@ -609,7 +609,7 @@ component's `DropdownMenu` keeps a dismiss subscription of its own on its
 menu (`src/menu/dropdown_menu.rs`), and a dropdown taken away while open
 goes with its element only where that subscription, too, holds neither
 the popover state nor the menu strongly
-([component patch](../gpui-component/GITTURTLE-PATCH.md)).
+([component patch](../gpui-component/DIFFBREW-PATCH.md)).
 `scripts/vendor-crate-test.sh vendor/gpui-base popover::` runs
 `popover::tests::a_popover_taken_away_while_open_lets_its_state_go`, which
 opens a popover with a press on its trigger, drops the view that holds it
@@ -628,7 +628,7 @@ longer holds its state strongly, and those tests pass without it.
 The popover-trigger patch (2026-11-03) also modifies `src/popover.rs`. A
 popover's trigger opens or closes it with Enter or Space only as the key
 goes down, never on a held key's repeats, as a menu confirms only on a
-fresh press ([component patch](../gpui-component/GITTURTLE-PATCH.md),
+fresh press ([component patch](../gpui-component/DIFFBREW-PATCH.md),
 decided by the coordinator after its review). GPUI hands an action no key
 event, so upstream's Enter and Space bindings (`Confirm` in the `Popover`
 context, which the trigger and the content both have) toggled the popover
@@ -666,7 +666,7 @@ method, such as fcitx5 on a default Omarchy, did the same while
 input handler: the held key arrived as a release and a press at the seat's
 repeat rate (every 25 ms on the probe's host), each a fresh press (native
 probe QA-90, 2026-11-03; details in the component patch). The
-[Linux backend patch](../gpui-pre-linux/GITTURTLE-PATCH.md) turns text
+[Linux backend patch](../gpui-pre-linux/DIFFBREW-PATCH.md) turns text
 input on only while a focused text field accepts it, so a focused trigger
 gets GPUI's own repeats, marked held, and from the first frame drawn after
 focus or activation the rule holds on Wayland as on macOS, with or without
@@ -690,7 +690,7 @@ panels were laid out at their sizes for the old size, and only then rescales
 them (`adjust_to_container_size`), so the first frame at a new size draws the
 panels where they were, and the rescaled panels reach the screen only with
 the next frame something asks for, as the next input: a notify during a draw
-asks for none. In GitTurtle's content columns that frame drew the inspector
+asks for none. In diffbrew's content columns that frame drew the inspector
 at its old width, held to its new range, and the comparison beside it up to
 120 px wider than it settles. `ResizableState::fit_container` rescales the
 panels for a size the caller knows before the group is laid out at it, as
@@ -705,16 +705,16 @@ Upstream's panel record and the group's adjustment notified, and so did
 the fit as first added here. Made while the frame is drawn, such a notify only
 marks a state the window drew in the frame before, but GPUI delivers it to
 the observers of one the window did not draw then once the frame is done,
-and an observer that redraws, as GitTurtle's window observes its groups,
+and an observer that redraws, as diffbrew's window observes its groups,
 drew a second frame: every width step that widened History past its narrow
 rail, which draws its navigation group again, drew twice
 (`views::tests::history_navigation_drawn_again_by_a_widening_notifies_no_one`).
 A drag, an insert, a removal and a reset still notify. The consumers are
-GitTurtle's three groups: the root render fits the project pane's group, `render_repository` the content columns' group
+diffbrew's three groups: the root render fits the project pane's group, `render_repository` the content columns' group
 and `render_content_columns` History's navigation group, each to the width
 it has in its frame (an `InFrame`) before building it. They are covered on
 every platform by
-`cargo test --locked -p gitturtle a_resize_lays_each_panel_group_out_where_it_settles`,
+`cargo test --locked -p diffbrew a_resize_lays_each_panel_group_out_where_it_settles`,
 and the project pane's fit to the width its body is drawn at, rather than to
 the window's content, by `the_project_pane_is_fitted_to_the_body_it_is_drawn_in`:
 a test window draws the body exactly as wide as its content, so a test-only
@@ -725,7 +725,7 @@ and those tests pass with the three `fit_container` calls removed.
 The placeholder-fit patch modifies `src/input/base/state.rs` and
 `src/input/base/element.rs`. An application that fits a field's placeholder
 to the width the field gives its text, single-line or multi-line, as
-GitTurtle shortens a search field's, a filter's and the commit composer's in
+diffbrew shortens a search field's, a filter's and the commit composer's in
 a narrow window, could only read that width
 once the field had been painted (`text_bounds`), so a new width drew the
 earlier width's placeholder and the application's new one only in a second
@@ -742,7 +742,7 @@ earlier width's form after a width step until something else redrew, and
 no width bounds what a screen reader reads. Without a fit the field shows
 and reports the placeholder it was given, as upstream. The text element
 runs a fit for every field that has one, single-line or multi-line.
-GitTurtle sets one through `workspace::placeholder_fit`, as the field is laid
+diffbrew sets one through `workspace::placeholder_fit`, as the field is laid
 out, on each field it fits, each covered by its own regression:
 
 - History's search field: `views::tests::history_search_fits_its_placeholder_and_keeps_its_name`;
@@ -756,7 +756,7 @@ out, on each field it fits, each covered by its own regression:
 History's search field and the changed files' filter are also stepped
 between widths, their drawn and accessible placeholders compared with a
 window opened at each width, by
-`cargo test --locked -p gitturtle draws_one_frame_where_it_settles`. Remove
+`cargo test --locked -p diffbrew draws_one_frame_where_it_settles`. Remove
 the patch when upstream chooses a placeholder from the laid-out width in the
 frame.
 
@@ -764,7 +764,7 @@ The caret-start patch modifies `src/input/base/blink_cursor.rs` and changes
 runtime code only, beside a test of its own. Upstream `BlinkCursor::start`
 toggled the caret rather than showing it, and an input starts its cursor
 as focus is reported, which GPUI does after the frame that moved focus.
-A field given focus as a frame is drawn, as GitTurtle gives a warm
+A field given focus as a frame is drawn, as diffbrew gives a warm
 repository tab its focus back in the frame that draws the tab
 (`repository_tabs::return_tab_focus`), so drew that frame with the caret
 as its blink had left it and then a second frame that only showed the
@@ -988,7 +988,7 @@ background fills: in the bundled DejaVu Sans Mono at 13 px in a 20 px line its
 top lies 16.4 px down, its 1 px stroke ending 2.6 px above the box's bottom (5
 device pixels at scale 2), and at 18 px in a 27 px line 22.4 px down, 3.6 px
 above it (7 device pixels); it would also be the property Find's accent
-underline on the current match takes. GitTurtle's Diff view and Split mark
+underline on the current match takes. diffbrew's Diff view and Split mark
 each changed word under More contrast with a 1 px rule inside its highlight
 box's bottom edge, on a decoration of its own over the word's range
 (`crates/app/src/text.rs`'s `theme_decorations` and
@@ -1061,7 +1061,7 @@ glyph to the glyph after its last, so it ends where the line's text ends; a
 line's break is never shaped, so a range that includes it paints nothing past
 the text, and a blank line, which has no glyphs, paints nothing at all. The
 editor's only full-width fill, the active line, follows the cursor in one
-theme colour and is drawn only with line numbers. GitTurtle's Diff view and
+theme colour and is drawn only with line numbers. diffbrew's Diff view and
 Split carry each changed line's tint across the editor's whole row, so a
 hunk's changed lines read as one block with a straight right edge and a blank
 changed line is tinted across its row (decision, 2026-11-05): before this
@@ -1074,7 +1074,7 @@ changed lines of one side one decoration without a background that sets the
 row background in the side's line tint (`crates/app/src/text.rs`'s
 `theme_decorations` and `crates/app/src/split_diff.rs`'s
 `SplitSide::decorations`, which leaves Split's filler rows out); having no
-background, it passes whole through GitTurtle's Find, which rebuilds every
+background, it passes whole through diffbrew's Find, which rebuilds every
 decoration that sets one around its matches, and the matches' opaque tints
 are painted over it as over the line's own runs. A range reaches a line where
 it covers some of the line's text or its line break. Both compositions,
@@ -1113,7 +1113,7 @@ the runs. Where several reach a line, the first collection's is painted, and
 within one collection the one starting first. With line numbers on, the
 active line, which the element paints before this pass, is painted again over
 a fill on its row, one quad, so its colour still shows past the text there as
-on a row without one. No current GitTurtle consumer combines line numbers with
+on a row without one. No current diffbrew consumer combines line numbers with
 row fills (the diff views turn the editor's line numbers off and draw their
 own gutter); the repaint keeps the toolkit's active line visible for any
 editor that does. It allocates nothing a line,
@@ -1508,7 +1508,7 @@ and its popover as an unnamed dialog (QA-110, found outside the checks, 2).
 GPUI's test platform never activates accessibility, so a debug build names
 the node a named slider or surface writes in a debug selector (`slider:
 <name> · <value> of <min> to <max>`, `popover: <name> · Dialog`), as the
-component kit's menu items do. `cargo test --locked -p gitturtle
+component kit's menu items do. `cargo test --locked -p diffbrew
 theme_editor::tests::the_open_pickers_controls_are_named_by_what_they_set`
 reads them through the theme editor's picker. Remove it when upstream names
 its sliders and popovers and lets a slider report shown units.

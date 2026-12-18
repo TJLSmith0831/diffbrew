@@ -1,4 +1,4 @@
-; GitTurtle patch: tree-sitter-diff 0.1.0's highlights with the file
+; diffbrew patch: tree-sitter-diff 0.1.0's highlights with the file
 ; headers, hunk locations and changed lines under names of their own, so a
 ; theme can draw them in its patch colours instead of string, keyword and
 ; attribute, and context lines, which upstream leaves uncaptured, so that a

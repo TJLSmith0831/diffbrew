@@ -1,4 +1,4 @@
-# cargo-nextest profiles for GitTurtle. Quality's tests step and
+# cargo-nextest profiles for diffbrew. Quality's tests step and
 # `scripts/gate.py` run tests with `-P ci`; the defaults apply to interactive
 # `cargo nextest run`. CI pins the nextest version in scripts/ci/tools.py.
 # Reference: https://nexte.st/docs/configuration/reference/

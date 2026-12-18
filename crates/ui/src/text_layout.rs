@@ -981,7 +981,7 @@ pub fn cut_to_fit(full: &str, fits: impl Fn(&str) -> bool) -> SharedString {
     if fits(full) {
         return SharedString::from(full.to_owned());
     }
-    let stem = gitturtle_theme::text_cut::trim_end_clusters(full, |c| c == '…');
+    let stem = diffbrew_theme::text_cut::trim_end_clusters(full, |c| c == '…');
     // The byte ends of `stem`'s first one, two, … grapheme clusters, short
     // of all, so a cut keeps a letter's marks, an emoji sequence or a flag.
     let ends: Vec<usize> = stem
@@ -990,7 +990,7 @@ pub fn cut_to_fit(full: &str, fits: impl Fn(&str) -> bool) -> SharedString {
         .map(|(end, _)| end)
         .collect();
     let cut = |clusters: usize| {
-        let kept = gitturtle_theme::text_cut::trim_end_clusters(
+        let kept = diffbrew_theme::text_cut::trim_end_clusters(
             &stem[..ends[clusters]],
             char::is_whitespace,
         );

@@ -1,5 +1,5 @@
 [package]
-name = "gitturtle-updater-ui"
+name = "diffbrew-updater-ui"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -12,20 +12,20 @@ workspace = true
 # Enables test fixtures and probes for crates/app integration tests; off in production builds.
 test-support = [
     "gpui-kit/test-support",
-    "gitturtle-prefs/test-support",
-    "gitturtle-theme/test-support",
-    "gitturtle-ui/test-support",
-    "gitturtle-updater/test-support",
+    "diffbrew-prefs/test-support",
+    "diffbrew-theme/test-support",
+    "diffbrew-ui/test-support",
+    "diffbrew-updater/test-support",
 ]
 
 [dependencies]
 anyhow = "1"
 futures = "0.3"
 gpui-kit = "=0.10.0"
-gitturtle-prefs = { path = "../prefs" }
-gitturtle-theme = { path = "../theme" }
-gitturtle-ui = { path = "../ui" }
-gitturtle-updater = { path = "../updater" }
+diffbrew-prefs = { path = "../prefs" }
+diffbrew-theme = { path = "../theme" }
+diffbrew-ui = { path = "../ui" }
+diffbrew-updater = { path = "../updater" }
 jiff = "1.0"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -39,8 +39,8 @@ objc2-foundation = { version = "=0.3.2", default-features = false, features = ["
 [dev-dependencies]
 accesskit_consumer = "=0.38.0"
 gpui-kit = { version = "=0.10.0", features = ["test-support"] }
-gitturtle-prefs = { path = "../prefs", features = ["test-support"] }
-gitturtle-theme = { path = "../theme", features = ["test-support"] }
-gitturtle-ui = { path = "../ui", features = ["test-support"] }
-gitturtle-updater = { path = "../updater", features = ["test-support"] }
+diffbrew-prefs = { path = "../prefs", features = ["test-support"] }
+diffbrew-theme = { path = "../theme", features = ["test-support"] }
+diffbrew-ui = { path = "../ui", features = ["test-support"] }
+diffbrew-updater = { path = "../updater", features = ["test-support"] }
 tempfile = "3"

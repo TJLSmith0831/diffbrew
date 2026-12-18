@@ -1,13 +1,13 @@
 //! The Linux PDF helper: its seccomp filter in forked children, the real
 //! binary as a confined helper, and the client against shell fakes.
 //!
-//! Uses `gitturtle_helper::pdf_helper` directly.
+//! Uses `diffbrew_helper::pdf_helper` directly.
 #![cfg(all(
     target_os = "linux",
     any(target_arch = "x86_64", target_arch = "aarch64")
 ))]
 
-use gitturtle_helper::pdf_helper;
+use diffbrew_helper::pdf_helper;
 
 mod filter {
     use std::fs::File;
@@ -377,7 +377,7 @@ mod filter {
         let mut action = 0u32;
         let action = &mut action as *mut u32;
         let root = c"/".as_ptr();
-        let missing = c"/nonexistent/gitturtle".as_ptr();
+        let missing = c"/nonexistent/diffbrew".as_ptr();
         // SAFETY (every case): each call is harmless had it been allowed: it
         // reads `/dev/null` or a query into the buffers above, or fails.
         let cases: Vec<Case> = vec![
@@ -646,14 +646,14 @@ mod helper {
     use std::process::{Command, Stdio};
     use std::time::{Duration, Instant};
 
-    use gitturtle_preview::pdf_helper::{PROTOCOL_VERSION, encode_request, read_reply};
+    use diffbrew_preview::pdf_helper::{PROTOCOL_VERSION, encode_request, read_reply};
 
     use super::fixtures;
     use super::pdf_helper::{HELPER_FLAG, exit};
 
     fn binary() -> std::ffi::OsString {
-        std::env::var_os("CARGO_BIN_EXE_gitturtle")
-            .unwrap_or_else(|| env!("CARGO_BIN_EXE_gitturtle").into())
+        std::env::var_os("CARGO_BIN_EXE_diffbrew")
+            .unwrap_or_else(|| env!("CARGO_BIN_EXE_diffbrew").into())
     }
 
     fn version() -> String {
@@ -897,7 +897,7 @@ mod helper {
         let mut child = command.spawn().unwrap();
         let pid = child.id();
         let status = confined_status(pid, inherited);
-        assert_eq!(field(&status, "Name"), "gitturtle-pdf");
+        assert_eq!(field(&status, "Name"), "diffbrew-pdf");
         assert_eq!(field(&status, "NoNewPrivs"), "1");
         assert_eq!(field(&status, "Threads"), "1");
         assert_eq!(u64::from_str_radix(field(&status, "SigBlk"), 16), Ok(0));
@@ -1145,7 +1145,7 @@ mod helper {
             &[HELPER_FLAG, "/tmp/repository"],
             &[HELPER_FLAG, &version, &parent, "extra"],
             &["extra", HELPER_FLAG, &version, &parent],
-            &["--gitturtle-pdf-helper=1", &version, &parent],
+            &["--diffbrew-pdf-helper=1", &version, &parent],
             &["/tmp/repository", &version, &parent],
         ];
         for form in forms {
@@ -1183,7 +1183,7 @@ mod client {
     use std::time::{Duration, Instant};
 
     use anyhow::anyhow;
-    use gitturtle_preview::pdf_helper::{ErrorKind, PROTOCOL_VERSION, PageReply};
+    use diffbrew_preview::pdf_helper::{ErrorKind, PROTOCOL_VERSION, PageReply};
 
     use super::fixtures;
     use super::pdf_helper::{
@@ -1405,7 +1405,7 @@ mod client {
             }
         }
         assert!(wrong.is_empty(), "{wrong:#?}");
-        let missing = HelperCommand::new("/nonexistent/gitturtle-helper", [""; 0]);
+        let missing = HelperCommand::new("/nonexistent/diffbrew-helper", [""; 0]);
         let failure = render_with(missing, LONG).unwrap_err();
         assert!(matches!(failure, Failure::CouldNotStart), "{failure:?}");
         assert_eq!(failure.to_string(), "The PDF renderer could not start.");
@@ -1771,14 +1771,14 @@ mod client {
 mod hostile {
     use std::time::{Duration, Instant};
 
-    use gitturtle_preview::pdf_helper::{PROTOCOL_VERSION, PageReply};
+    use diffbrew_preview::pdf_helper::{PROTOCOL_VERSION, PageReply};
 
     use super::fixtures::{assemble, page, stream};
     use super::pdf_helper::{Client, Failure, HELPER_FLAG, HelperCommand, Slots};
 
     fn binary() -> std::ffi::OsString {
-        std::env::var_os("CARGO_BIN_EXE_gitturtle")
-            .unwrap_or_else(|| env!("CARGO_BIN_EXE_gitturtle").into())
+        std::env::var_os("CARGO_BIN_EXE_diffbrew")
+            .unwrap_or_else(|| env!("CARGO_BIN_EXE_diffbrew").into())
     }
     /// Shorter than the app's 10 s so the endless inputs end sooner; the
     /// helper's CPU limit and alarm stay later than either.
@@ -2018,7 +2018,7 @@ mod hostile {
         let dir = tempfile::tempdir().unwrap();
         let input_path = dir.path().join("unsealed.req");
         let source = page(b"BT /F1 12 Tf 12 40 Td (Hello) Tj ET", None);
-        let header = gitturtle_preview::pdf_helper::encode_request(0, &source).unwrap();
+        let header = diffbrew_preview::pdf_helper::encode_request(0, &source).unwrap();
         let mut req = Vec::with_capacity(header.len() + source.len());
         req.extend_from_slice(&header);
         req.extend_from_slice(&source);
@@ -2042,7 +2042,7 @@ mod hostile {
             output.status,
             String::from_utf8_lossy(&output.stderr)
         );
-        let reply = gitturtle_preview::pdf_helper::read_reply(&output.stdout[..])
+        let reply = diffbrew_preview::pdf_helper::read_reply(&output.stdout[..])
             .unwrap()
             .unwrap();
         assert_eq!(reply.page_count, 1);

@@ -145,10 +145,10 @@ impl Render for AppMenuBar {
 
 /// A menu in the menu bar.
 pub(super) struct AppMenu {
-    /// GitTurtle patch: the bar, held weakly. The bar holds its menus, and
+    /// diffbrew patch: the bar, held weakly. The bar holds its menus, and
     /// upstream's strong handle back made a pair no drop broke, so a bar
     /// taken away kept itself and every menu, with their popup menus, for
-    /// the app's life (GITTURTLE-PATCH.md). Once the bar is gone a menu
+    /// the app's life (DIFFBREW-PATCH.md). Once the bar is gone a menu
     /// reads as closed and its input does nothing.
     menu_bar: WeakEntity<AppMenuBar>,
     ix: usize,
@@ -306,7 +306,7 @@ impl Render for AppMenu {
             )
             .on_hover(cx.listener(Self::handle_hover))
             .when(is_open, |this| {
-                // GitTurtle patch: moved in from the window's side, the
+                // diffbrew patch: moved in from the window's side, the
                 // menu's drawn edge, the ring outside its fill, stands the
                 // popup margin in, as every menu's does
                 // ([`crate::popup_fill_margin`]); 8 px to the fill left the
@@ -450,7 +450,7 @@ mod tests {
         )
     }
 
-    /// GitTurtle patch: a bar's menu that runs past the window's right side
+    /// diffbrew patch: a bar's menu that runs past the window's right side
     /// is moved in until its drawn edge, the ring outside its fill, stands
     /// 8 px from that side, as every menu's does. With 8 px to its fill,
     /// its ring stood 7 px from the side.

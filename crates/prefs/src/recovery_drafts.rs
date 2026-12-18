@@ -52,7 +52,7 @@ impl Key {
             source,
         }
     }
-    pub fn message(expected: &gitturtle_core::InteractiveRebaseResume) -> Self {
+    pub fn message(expected: &diffbrew_core::InteractiveRebaseResume) -> Self {
         Self {
             worktree: path_bytes(&expected.root),
             file: vec![],
@@ -200,12 +200,12 @@ pub struct SavedRewrite {
 }
 
 /// What the rewritten-series review says where [`latest_rewrite`] finds no
-/// capture: no rebase started in GitTurtle captured a series for the
+/// capture: no rebase started in diffbrew captured a series for the
 /// worktree. Edit local commits… stands beside it.
 pub const NO_CAPTURE: &str =
     "No rewritten series for this worktree · A rebase started in Edit local commits captures one";
 
-/// The series the latest rebase started in GitTurtle in the worktree at
+/// The series the latest rebase started in diffbrew in the worktree at
 /// `root` captured, if one did.
 pub fn latest_rewrite(root: &Path) -> Result<Option<SavedRewrite>> {
     let entries = read(&store_path()?)?;

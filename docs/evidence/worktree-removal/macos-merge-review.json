@@ -1,6 +1,6 @@
 {
   "build": {
-    "application": "GitTurtle",
+    "application": "diffbrew",
     "version": "0.1.0",
     "source_revision": "0d4d8ce184bc0941ff4e3b8f0c9437773126cd6a",
     "source_tree": "clean",

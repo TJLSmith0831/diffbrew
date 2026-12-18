@@ -1,5 +1,5 @@
 //! Linux PDF pages and page text with hayro, reached only through
-//! [`crate::pdf_helper::serve`] inside GitTurtle's confined helper process.
+//! [`crate::pdf_helper::serve`] inside diffbrew's confined helper process.
 //!
 //! hayro has no memory budget or cancellation, and some hostile inputs abort,
 //! overflow the stack or never finish; only the helper's resource limits and

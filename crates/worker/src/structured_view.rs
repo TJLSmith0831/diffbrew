@@ -1,11 +1,11 @@
 //! Bounded tabular (CSV/TSV) and structured (JSON/TOML/YAML) preview models.
 
-use gitturtle_core::FileChange;
-use gitturtle_preview::{
+use diffbrew_core::FileChange;
+use diffbrew_preview::{
     structured::{self, StructuredFormat},
     tabular::{self, TabularPreview},
 };
-use gitturtle_preview_ui::rich_preview;
+use diffbrew_preview_ui::rich_preview;
 use std::path::Path;
 
 #[derive(Debug, Clone)]

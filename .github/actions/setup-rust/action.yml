@@ -125,7 +125,7 @@ runs:
       continue-on-error: true
       uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       with:
-        prefix-key: gitturtle-rust-v2
+        prefix-key: diffbrew-rust-v2
         shared-key: ${{ env.CI_RUST_CACHE_KEY }}
         # Upstream keeps outputs only for packages whose manifest lies outside
         # this root. Rooting it at crates/ keeps registry and vendor/ path
@@ -175,7 +175,7 @@ runs:
         CACHE_RUN_AS: ${{ inputs.run-as }}
       run: python3 .github/actions/setup-rust/cache.py compare
     - name: Bound dependency cache after successful validation
-      if: inputs.phase == 'finish' && (github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main' && github.repository == 'FernandoX7/GitTurtle'
+      if: inputs.phase == 'finish' && (github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main' && github.repository == 'TJLSmith0831/diffbrew'
       id: bounded
       shell: bash
       env:
@@ -185,11 +185,11 @@ runs:
         CACHE_IDENTITY: ${{ steps.identity.outputs.identity }}
       run: python3 .github/actions/setup-rust/cache.py bound
     - name: Register successful main cache save
-      if: inputs.phase == 'finish' && steps.bounded.outputs.save == 'true' && (github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main' && github.repository == 'FernandoX7/GitTurtle'
+      if: inputs.phase == 'finish' && steps.bounded.outputs.save == 'true' && (github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main' && github.repository == 'TJLSmith0831/diffbrew'
       continue-on-error: true
       uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       with:
-        prefix-key: gitturtle-rust-v2
+        prefix-key: diffbrew-rust-v2
         shared-key: ${{ env.CI_RUST_CACHE_KEY }}
         # Upstream keeps outputs only for packages whose manifest lies outside
         # this root. Rooting it at crates/ keeps registry and vendor/ path

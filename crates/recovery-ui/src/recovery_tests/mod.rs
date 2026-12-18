@@ -25,17 +25,17 @@ pub(crate) use crate::test_support::{
 };
 #[cfg(target_os = "linux")]
 pub(crate) use crate::test_support::{assert_the_canvas_keeps_its_ring, content_mask, holds};
-pub(crate) use gitturtle_core::{GitRepository, MAX_RECOVERY_MESSAGE_BYTES};
-pub(crate) use gitturtle_prefs::CommitDraft;
+pub(crate) use diffbrew_core::{GitRepository, MAX_RECOVERY_MESSAGE_BYTES};
+pub(crate) use diffbrew_prefs::CommitDraft;
 #[cfg(target_os = "linux")]
-pub(crate) use gitturtle_preview_ui::system_preview;
-pub(crate) use gitturtle_preview_ui::{image_compare, pdf_view};
+pub(crate) use diffbrew_preview_ui::system_preview;
+pub(crate) use diffbrew_preview_ui::{image_compare, pdf_view};
 #[cfg(target_os = "linux")]
-pub(crate) use gitturtle_ui::focus_reveal::{
+pub(crate) use diffbrew_ui::focus_reveal::{
     FocusReveal,
     tests::{Control, control},
 };
-pub(crate) use gitturtle_ui::{
+pub(crate) use diffbrew_ui::{
     a11y::written,
     appearance::{self, PaletteExt as _, ThemeChoice, ThemeChoiceExt as _, palette},
     copy_feedback::test_probes::{alerted, announced, click},

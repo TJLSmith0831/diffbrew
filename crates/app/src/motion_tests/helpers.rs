@@ -10,7 +10,7 @@ pub(super) async fn open_history_window_populated<'a>(
     window_size: Size<Pixels>,
 ) -> (
     tempfile::TempDir,
-    Entity<GitTurtle>,
+    Entity<Diffbrew>,
     &'a mut VisualTestContext,
 ) {
     use gpui_kit::component::Root;
@@ -24,11 +24,11 @@ pub(super) async fn open_history_window_populated<'a>(
     )
     .unwrap();
     crate::test_support::git_fixture::populate_working_tree(&root, staged, unstaged).unwrap();
-    let captured: Rc<RefCell<Option<Entity<GitTurtle>>>> = Default::default();
+    let captured: Rc<RefCell<Option<Entity<Diffbrew>>>> = Default::default();
     let observed = captured.clone();
     let (_, cx) = cx.add_window_view(move |window, cx| {
         let app = cx.new(|cx| {
-            GitTurtle::new(
+            Diffbrew::new(
                 Some(root),
                 Preferences::default(),
                 repository_tabs::Session::default(),
@@ -63,7 +63,7 @@ pub(super) async fn open_history_window_populated<'a>(
 pub(super) async fn working(
     cx: &mut TestAppContext,
     reduce: bool,
-) -> (tempfile::TempDir, Entity<GitTurtle>, &mut VisualTestContext) {
+) -> (tempfile::TempDir, Entity<Diffbrew>, &mut VisualTestContext) {
     let (fixture, app, cx) = open_history_window_populated(
         cx,
         &[("alpha.txt", b"alpha\n"), ("beta.txt", b"beta\n")],
@@ -84,7 +84,7 @@ pub(super) async fn working(
 
 /// Waits for the status read and the rows it produces, without moving
 /// the clock.
-pub(super) async fn rows_arrived(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+pub(super) async fn rows_arrived(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     for _ in 0..8 {
         cx.executor().run_until_parked();
         let tasks = app.update(cx, |app, _| {
@@ -110,7 +110,7 @@ pub(super) async fn rows_arrived(app: &Entity<GitTurtle>, cx: &mut VisualTestCon
 
 /// Clicks the Stage or Unstage control of the row at `position` and
 /// waits for the write and the rows it produces.
-pub(super) async fn toggle(app: &Entity<GitTurtle>, cx: &mut VisualTestContext, position: usize) {
+pub(super) async fn toggle(app: &Entity<Diffbrew>, cx: &mut VisualTestContext, position: usize) {
     let selector: &'static str = format!("working-stage-{position}").leak();
     let control = cx.debug_bounds(selector).expect(selector);
     cx.simulate_click(control.center(), Modifiers::default());
@@ -126,7 +126,7 @@ pub(super) fn row(cx: &mut VisualTestContext, position: usize) -> Bounds<Pixels>
     cx.debug_bounds(selector).expect(selector)
 }
 
-pub(super) fn flying(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) -> Option<usize> {
+pub(super) fn flying(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) -> Option<usize> {
     app.read_with(cx, |app, _| match &app.working_travel {
         RowTravel::Flying { position, .. } => Some(*position),
         _ => None,
@@ -183,7 +183,7 @@ pub(super) fn counted_click(cx: &mut VisualTestContext, position: Point<Pixels>,
 
 /// Whether the file `name` has staged and unstaged changes.
 pub(super) fn staged_and_unstaged(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     name: &str,
 ) -> Option<(bool, bool)> {
@@ -205,7 +205,7 @@ pub(super) fn staged_and_unstaged(
 
 /// Finishes the write a press may have started, the rows it produces and
 /// the flight it may have started.
-pub(super) async fn press_lands(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+pub(super) async fn press_lands(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     if let Some(write) = app.update(cx, |app, _| app.operation_task.take()) {
         write.await;
     }
@@ -217,7 +217,7 @@ pub(super) async fn press_lands(app: &Entity<GitTurtle>, cx: &mut VisualTestCont
 /// write lands and puts a heading's `action` under the pointer, which
 /// has not moved since. Returns that pointer.
 pub(super) async fn heading_action_under_a_still_pointer(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     position: usize,
     action: &'static str,
@@ -287,7 +287,7 @@ pub(super) async fn arrived_under_a_still_pointer(
     scale: f32,
 ) -> (
     tempfile::TempDir,
-    Entity<GitTurtle>,
+    Entity<Diffbrew>,
     &mut VisualTestContext,
     Point<Pixels>,
     &'static str,
@@ -376,7 +376,7 @@ pub(super) fn control_under(
 /// every row; in a shorter list the row that showing the confirming
 /// heading brings there. Returns that file.
 pub(super) async fn unstage_under_a_still_pointer(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     pointer: Point<Pixels>,
 ) -> String {
@@ -415,7 +415,7 @@ pub(super) async fn long_list(
     cx: &mut TestAppContext,
     staged: usize,
     unstaged: usize,
-) -> (tempfile::TempDir, Entity<GitTurtle>, &mut VisualTestContext) {
+) -> (tempfile::TempDir, Entity<Diffbrew>, &mut VisualTestContext) {
     let files: Vec<(String, Vec<u8>)> = (0..staged + unstaged)
         .map(|file| {
             let name = format!("f{file:02}.txt");
@@ -450,7 +450,7 @@ pub(super) async fn long_list(
 
 /// Scrolls the Working list so that its top row is `top`, as the person
 /// scrolling it does, leaving the cursor where it is.
-pub(super) fn scroll_list(app: &Entity<GitTurtle>, cx: &mut VisualTestContext, top: usize) {
+pub(super) fn scroll_list(app: &Entity<Diffbrew>, cx: &mut VisualTestContext, top: usize) {
     app.update(cx, |app, _| {
         app.working_scroll
             .scroll_to_item_strict(top, ScrollStrategy::Top)
@@ -474,11 +474,7 @@ pub(super) struct Frame {
 
 /// The frames the window drew since the last call, as the probe recorded
 /// them, under `at`.
-pub(super) fn recorded(
-    app: &Entity<GitTurtle>,
-    cx: &mut VisualTestContext,
-    at: &str,
-) -> Vec<Frame> {
+pub(super) fn recorded(app: &Entity<Diffbrew>, cx: &mut VisualTestContext, at: &str) -> Vec<Frame> {
     let drawn = cx.read(|cx| std::mem::take(&mut *app.read(cx).working_probe.frames.borrow_mut()));
     drawn
         .into_iter()
@@ -506,7 +502,7 @@ pub(super) fn recorded(
 /// beta, Unstaged 4, delta, epsilon, gamma, zeta].
 pub(super) async fn six_files(
     cx: &mut TestAppContext,
-) -> (tempfile::TempDir, Entity<GitTurtle>, &mut VisualTestContext) {
+) -> (tempfile::TempDir, Entity<Diffbrew>, &mut VisualTestContext) {
     let (fixture, app, cx) = open_history_window_populated(
         cx,
         &[("alpha.txt", b"alpha\n"), ("beta.txt", b"beta\n")],
@@ -528,7 +524,7 @@ pub(super) async fn six_files(
 
 /// The row of `name` in `area`, in the list as drawn.
 pub(super) fn position_of(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     name: &str,
     area: ChangeArea,
@@ -550,7 +546,7 @@ pub(super) fn position_of(
 /// all, which stay available through the writes below, in the disabled
 /// colour, the branch picker or the Git profile picker dimmed, or the
 /// commit action reading "Working…".
-pub(super) fn looks_busy(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) -> Vec<&'static str> {
+pub(super) fn looks_busy(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) -> Vec<&'static str> {
     let disabled = cx.update(|_, cx| gpui_kit::component::Theme::global(cx).disabled_foreground());
     let mut drawn = Vec::new();
     if cx.debug_bounds("operation-progress").is_some() {
@@ -611,17 +607,17 @@ pub(super) fn next_frame(cx: &mut VisualTestContext) {
 
 /// Starts a Stage all and holds it, as a slow write.
 pub(super) fn held_write(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
 ) -> crate::operations::Held {
-    held(app, cx, gitturtle_core::WriteCommand::StageAll)
+    held(app, cx, diffbrew_core::WriteCommand::StageAll)
 }
 
 /// Starts `command` and holds it, as a slow write.
 pub(super) fn held(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
-    command: gitturtle_core::WriteCommand,
+    command: diffbrew_core::WriteCommand,
 ) -> crate::operations::Held {
     let held = app.update(cx, |app, _| app.operations.hold());
     cx.update(|window, cx| app.update(cx, |app, cx| app.write(command, "Working…", window, cx)));
@@ -631,7 +627,7 @@ pub(super) fn held(
 
 /// Lets the held write finish and its reads settle.
 pub(super) async fn release(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     held: crate::operations::Held,
     cx: &mut VisualTestContext,
 ) {
@@ -702,7 +698,7 @@ pub(super) fn offered(cx: &mut VisualTestContext, item: &str) -> Option<bool> {
 
 /// Refreshes the working state, as the local watcher would after a
 /// change outside the app, and draws the frame after it.
-pub(super) async fn refreshed(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+pub(super) async fn refreshed(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     cx.update(|window, cx| app.update(cx, |app, cx| app.refresh_worktree(window, cx)));
     crate::views::tests::settle(app, cx).await;
     next_frame(cx);
@@ -752,7 +748,7 @@ pub(super) const COMMIT_ITEMS: [&str; 4] = [
 /// Selects `row`, focuses its list or tree, and opens its menu with
 /// `key`.
 pub(super) async fn open_keyed_menu(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     row: KeyedRow,
     key: &str,
@@ -811,7 +807,7 @@ pub(super) async fn open_keyed_menu(
 }
 
 /// Whether the open keyboard's menu holds focus.
-pub(super) fn focus_in_keyed_menu(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) -> bool {
+pub(super) fn focus_in_keyed_menu(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) -> bool {
     cx.update(|window, cx| {
         let app = app.read(cx);
         [&app.commit_menu, &app.nav_menu, &app.file_menu]
@@ -824,7 +820,7 @@ pub(super) fn focus_in_keyed_menu(app: &Entity<GitTurtle>, cx: &mut VisualTestCo
 /// Asserts that the open menu draws each of `items` available, or
 /// disabled, with focus in the menu.
 pub(super) fn keyed_items(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     items: &[&str],
     available: bool,
@@ -845,7 +841,7 @@ pub(super) fn keyed_items(
 }
 
 /// Escape closes the open keyboard's menu.
-pub(super) fn close_keyed_menu(app: &Entity<GitTurtle>, cx: &mut VisualTestContext, when: &str) {
+pub(super) fn close_keyed_menu(app: &Entity<Diffbrew>, cx: &mut VisualTestContext, when: &str) {
     cx.simulate_keystrokes("escape");
     cx.executor().run_until_parked();
     next_frame(cx);
@@ -859,7 +855,7 @@ pub(super) fn close_keyed_menu(app: &Entity<GitTurtle>, cx: &mut VisualTestConte
 
 /// Lets every quiet read the window has asked for land: each runs on
 /// the window's reader, a thread `run_until_parked` cannot wait for.
-pub(super) fn quiet_reads_land(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+pub(super) fn quiet_reads_land(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     for _ in 0..8 {
         if !app.read_with(cx, |app, _| app.automatic.quiet_read_requested()) {
             return;
@@ -886,7 +882,7 @@ pub(super) const IGNORE_ITEM: &str = "menu-item: Ignore… · MenuItem";
 /// land. A Refresh reads it aloud, selecting the working file again,
 /// which moves focus to the list. The read runs on the window's reader,
 /// a thread `run_until_parked` cannot wait for.
-pub(super) fn quietly_refreshed(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+pub(super) fn quietly_refreshed(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     quietly_read(
         app,
         cx,
@@ -900,7 +896,7 @@ pub(super) fn quietly_refreshed(app: &Entity<GitTurtle>, cx: &mut VisualTestCont
 /// Runs the quiet read `change` asks for and draws the frame after its
 /// rows land.
 pub(super) fn quietly_read(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     change: crate::local_refresh::LocalChange,
 ) {
@@ -928,7 +924,7 @@ pub(super) fn quietly_read(
 /// list focused and, from the keyboard, its cursor on the row. Returns
 /// the row's bounds and its menu's Ignore…'s.
 pub(super) fn open_row_menu(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     name: &str,
     opening: Opening,
@@ -939,7 +935,7 @@ pub(super) fn open_row_menu(
 /// [`open_row_menu`] for a menu that draws `item`, whose bounds it
 /// returns with the row's.
 pub(super) fn open_row_menu_showing(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     name: &str,
     opening: Opening,
@@ -982,7 +978,7 @@ pub(super) fn open_row_menu_showing(
 /// delta, epsilon, gamma, zeta].
 pub(super) async fn six_files_for_menus(
     cx: &mut TestAppContext,
-) -> (tempfile::TempDir, Entity<GitTurtle>, &mut VisualTestContext) {
+) -> (tempfile::TempDir, Entity<Diffbrew>, &mut VisualTestContext) {
     let (fixture, app, cx) = six_files(cx).await;
     cx.simulate_resize(size(px(1480.), px(1300.)));
     draw(cx);
@@ -997,7 +993,7 @@ pub(super) async fn six_files_for_menus(
 }
 
 /// Whether `app` runs or holds a write.
-pub(super) fn writing(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) -> bool {
+pub(super) fn writing(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) -> bool {
     app.read_with(cx, |app, _| {
         app.operation_busy.is_some() || app.operation_task.is_some()
     })
@@ -1011,7 +1007,7 @@ pub(super) fn writing(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) -> bo
 /// through a held write in History, where a write stops no quiet read,
 /// and the slow reader of a macOS host answered it only after the test
 /// asserted that the write's reload waited.
-pub(super) fn hold_quiet_reads(app: &Entity<GitTurtle>, cx: &mut VisualTestContext, held: bool) {
+pub(super) fn hold_quiet_reads(app: &Entity<Diffbrew>, cx: &mut VisualTestContext, held: bool) {
     if held {
         crate::views::tests::hold_quiet_reads_for_test(app, cx);
     } else {
@@ -1038,7 +1034,7 @@ pub(super) fn hold_quiet_reads(app: &Entity<GitTurtle>, cx: &mut VisualTestConte
 /// directory until the test ends.
 pub(super) async fn clean_history_for_menus(
     cx: &mut TestAppContext,
-) -> (tempfile::TempDir, Entity<GitTurtle>, &mut VisualTestContext) {
+) -> (tempfile::TempDir, Entity<Diffbrew>, &mut VisualTestContext) {
     let (fixture, app, cx) =
         open_history_window_populated(cx, &[], &[], size(px(1480.), px(980.))).await;
     cx.update(|window, cx| {

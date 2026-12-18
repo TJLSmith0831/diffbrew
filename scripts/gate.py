@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tiered quality gate for GitTurtle.
+"""Tiered quality gate for diffbrew.
 
     python3 scripts/gate.py <fast|full> [--base REF] [--report PATH] [--strict]
         [--quiet] [--changed-only | --workspace]
@@ -26,7 +26,7 @@ compact report for the first failing stage is printed to stdout and written to
 ``--report`` (default ``.local/gate/report.md``; ``.local/`` is git-ignored)
 with a JSON twin beside it.
 
-Scope: the base ref is ``--base``, else ``GITTURTLE_GATE_BASE``, else the
+Scope: the base ref is ``--base``, else ``DIFFBREW_GATE_BASE``, else the
 merge-base with ``main`` (``origin/main`` fallback), else ``HEAD``. Changed
 paths are ``git diff --name-only <base>`` plus the working tree. Paths under a
 workspace crate select that crate; Rust-affecting paths outside a crate
@@ -44,7 +44,7 @@ known failures: a red test is fixed at its cause.
 
 Image privacy: ``full`` template-scans every image added or changed since the
 base (``scripts/native_qa/qa.py privacy scan --redacted``) when a templates
-directory is configured: ``GITTURTLE_PRIVACY_TEMPLATES``, else
+directory is configured: ``DIFFBREW_PRIVACY_TEMPLATES``, else
 ``.local/privacy/templates`` in this checkout or in the main checkout of a
 linked worktree. The stage prints image paths and verdicts only, never a
 template's name, score or position. Without templates it is skipped with a
@@ -79,25 +79,25 @@ GIT_ISOLATION_PREFIX = (
     "env " + " ".join(f"-u {name}" for name in GIT_ISOLATION_UNSET) + " GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=$(mktemp) "
 )
 FALLBACK_CRATES = {
-    "crates/app": "gitturtle",
-    "crates/diff-model": "gitturtle-diff-model",
-    "crates/diff-ui": "gitturtle-diff-ui",
-    "crates/git-core": "gitturtle-core",
-    "crates/github": "gitturtle-github",
-    "crates/github-ui": "gitturtle-github-ui",
-    "crates/helper": "gitturtle-helper",
-    "crates/history-ui": "gitturtle-history-ui",
-    "crates/prefs": "gitturtle-prefs",
-    "crates/preview": "gitturtle-preview",
-    "crates/preview-ui": "gitturtle-preview-ui",
-    "crates/projects-ui": "gitturtle-projects-ui",
-    "crates/recovery-ui": "gitturtle-recovery-ui",
-    "crates/settings-ui": "gitturtle-settings-ui",
-    "crates/theme": "gitturtle-theme",
-    "crates/ui": "gitturtle-ui",
-    "crates/updater": "gitturtle-updater",
-    "crates/updater-ui": "gitturtle-updater-ui",
-    "crates/worker": "gitturtle-worker",
+    "crates/app": "diffbrew",
+    "crates/diff-model": "diffbrew-diff-model",
+    "crates/diff-ui": "diffbrew-diff-ui",
+    "crates/git-core": "diffbrew-core",
+    "crates/github": "diffbrew-github",
+    "crates/github-ui": "diffbrew-github-ui",
+    "crates/helper": "diffbrew-helper",
+    "crates/history-ui": "diffbrew-history-ui",
+    "crates/prefs": "diffbrew-prefs",
+    "crates/preview": "diffbrew-preview",
+    "crates/preview-ui": "diffbrew-preview-ui",
+    "crates/projects-ui": "diffbrew-projects-ui",
+    "crates/recovery-ui": "diffbrew-recovery-ui",
+    "crates/settings-ui": "diffbrew-settings-ui",
+    "crates/theme": "diffbrew-theme",
+    "crates/ui": "diffbrew-ui",
+    "crates/updater": "diffbrew-updater",
+    "crates/updater-ui": "diffbrew-updater-ui",
+    "crates/worker": "diffbrew-worker",
 }
 WIDEN_PREFIXES = ("vendor/", ".cargo/", ".config/")
 WIDEN_FILES = {
@@ -118,7 +118,7 @@ OPTIONAL_TOOLS = {
     "mutants": "cargo-mutants",
     "llvm-cov": "cargo-llvm-cov",
 }
-COVERAGE_CRATES = ("gitturtle-core", "gitturtle-preview")
+COVERAGE_CRATES = ("diffbrew-core", "diffbrew-preview")
 MAX_REPORT_LINES = 200
 MAX_TAIL_LINES = 20
 MAX_DIAGNOSTICS = 5
@@ -126,11 +126,11 @@ MAX_STAGE_SECONDS = {"fast": 1800, "full": 5400}
 MAX_KEPT_LINES = 20000
 MAX_ITERATION_TESTS = 40
 GPUI_ITERATIONS = "20"
-PRIVACY_TEMPLATES_ENV = "GITTURTLE_PRIVACY_TEMPLATES"
+PRIVACY_TEMPLATES_ENV = "DIFFBREW_PRIVACY_TEMPLATES"
 PRIVACY_TEMPLATES_DIR = Path(".local/privacy/templates")
 PRIVACY_IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".gif", ".webp")
 MAX_PARALLEL_WORKERS = 8
-PARALLEL_WORKERS_ENV = "GITTURTLE_GATE_JOBS"
+PARALLEL_WORKERS_ENV = "DIFFBREW_GATE_JOBS"
 BUILD_SLOT_STAGES = frozenset(
     {
         "clippy",
@@ -170,7 +170,7 @@ PARALLEL_BUILD_FREE_STAGES = frozenset(
 RUST_SPAN = re.compile(r"--> ([^\s:]+):(\d+):(\d+)")
 PANIC_AT = re.compile(r"panicked at ([^\s:]+):(\d+):(\d+)")
 TYPOS_LINE = re.compile(r"^([^\s:]+):(\d+):(\d+): ")
-# nextest 0.9.145+ prints `FAIL [   0.014s] (  1/100) gitturtle-core path::to::test`
+# nextest 0.9.145+ prints `FAIL [   0.014s] (  1/100) diffbrew-core path::to::test`
 # with space-padded counters; older versions omit the `(n/m)` counter.
 NEXTEST_STATUS = re.compile(
     r"^\s*([A-Z][A-Z0-9 /]*?)\s+\[\s*[0-9.]+s\]\s+(?:\(\s*\d+/\s*\d+\)\s+)?(\S+)\s+(\S+)\s*$"
@@ -253,7 +253,7 @@ def find_root(start: Path | None = None) -> Path:
     here = Path(__file__).resolve().parent.parent
     if (here / "Cargo.toml").exists():
         return here
-    raise GateUsage("not inside a Git checkout of GitTurtle")
+    raise GateUsage("not inside a Git checkout of diffbrew")
 
 
 def git(root: Path, *args: str) -> tuple[int, str]:
@@ -287,7 +287,7 @@ def load_crates(root: Path) -> dict[str, str]:
 
 
 def resolve_base(root: Path, explicit: str | None) -> str | None:
-    candidates = [explicit, os.environ.get("GITTURTLE_GATE_BASE")]
+    candidates = [explicit, os.environ.get("DIFFBREW_GATE_BASE")]
     for candidate in candidates:
         if candidate:
             code, _ = git(root, "rev-parse", "--verify", "--quiet", candidate + "^{commit}")
@@ -877,7 +877,7 @@ def build_stages(
 ) -> list[Stage]:
     stages: list[Stage] = []
     targets = list(scope.crates)
-    app_crate = crates.get("crates/app", "gitturtle")
+    app_crate = crates.get("crates/app", "diffbrew")
 
     # Stages that need no Rust build come first in both tiers, so a formatting,
     # spelling, policy or controller failure is reported before any compile.
@@ -1116,7 +1116,7 @@ def build_stages(
     elif scope.rust_changed and not tools["mutants"]:
         stages.append(Stage("mutants", None, optional_tool="mutants", run=lambda: (0, "")))
     if strict and tools["llvm-cov"]:
-        minimum = os.environ.get("GITTURTLE_GATE_COVERAGE_MIN")
+        minimum = os.environ.get("DIFFBREW_GATE_COVERAGE_MIN")
         if minimum:
             argv = ["cargo", "llvm-cov", "nextest" if tools["nextest"] else "test", "--locked"]
             for crate in COVERAGE_CRATES:
@@ -1332,8 +1332,8 @@ def main(argv: list[str] | None = None) -> int:
         if (
             not stage_needs_build_slot(stage.name)
             or args.no_slot
-            or os.environ.get("GITTURTLE_NO_BUILD_SLOT") == "1"
-            or os.environ.get("GITTURTLE_BUILD_SLOT")
+            or os.environ.get("DIFFBREW_NO_BUILD_SLOT") == "1"
+            or os.environ.get("DIFFBREW_BUILD_SLOT")
         ):
             return _invoke_run_stage(stage, root, args.tier, cancel_event)
         dev_dir = root / "scripts"
@@ -1487,7 +1487,7 @@ def main(argv: list[str] | None = None) -> int:
             return None, 3
         return None, None
 
-    with tempfile.TemporaryDirectory(prefix="gitturtle-gate-") as scratch_name:
+    with tempfile.TemporaryDirectory(prefix="diffbrew-gate-") as scratch_name:
         scratch = Path(scratch_name)
         stages = build_stages(args.tier, scope, root, tools, base, args.strict, crates, scratch)
         for is_parallel, group in _stage_execution_groups(stages, args.tier):

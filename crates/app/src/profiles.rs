@@ -1,17 +1,17 @@
 //! Native named-profile picker. Definitions are app preferences; applying one is
 //! a separate, captured Git operation with a visible configuration-scope review.
 use crate::*;
-use gitturtle_core::{ProfilePlan, WriteCommand};
-pub use gitturtle_projects_ui::profiles::{
+use diffbrew_core::{ProfilePlan, WriteCommand};
+pub use diffbrew_projects_ui::profiles::{
     LOADING_PROFILES, Manager, MenuGroup, PROFILE_ICON, PROFILES_SAVED, ProfileForm, ProfileLabel,
     ProfilesHost, REPOSITORY_UNAVAILABLE, ROW_CONTROL, Refusal, SAVING_PROFILE,
     STORAGE_UNAVAILABLE, current_identity,
 };
 #[cfg(test)]
-pub(crate) use gitturtle_projects_ui::profiles::{
+pub(crate) use diffbrew_projects_ui::profiles::{
     PROFILE_LABELS_BUILT, PROFILE_PICKER_DRAWN, PROFILE_PICKER_TEXT_FORMATTED, forget_picker_text,
 };
-use gitturtle_projects_ui::profiles::{PROFILE_MATCHES, PROFILE_TITLES, PROFILE_TOOLTIPS};
+use diffbrew_projects_ui::profiles::{PROFILE_MATCHES, PROFILE_TITLES, PROFILE_TOOLTIPS};
 use gpui_kit::{
     component::{
         WindowExt,
@@ -25,10 +25,10 @@ mod manager_tests;
 mod menu_tests;
 use crate::focus_reveal::{FocusReveal, Trigger};
 use crate::native_accessibility::{MenuReasons, text as label};
-pub(crate) use gitturtle_prefs::profiles as store;
+pub(crate) use diffbrew_prefs::profiles as store;
 use store::{Definition, Mutation, Store};
 
-struct AppProfilesHost(WeakEntity<GitTurtle>);
+struct AppProfilesHost(WeakEntity<Diffbrew>);
 
 impl ProfilesHost for AppProfilesHost {
     fn open_profile_editor(&self, previous: Option<Definition>, window: &mut Window, cx: &mut App) {
@@ -80,7 +80,7 @@ impl ProfilesHost for AppProfilesHost {
 /// answers, for the regression of the reads a preparation's end runs in
 /// `page_navigation::tests`.
 #[cfg(test)]
-pub(crate) fn apply_profile(app: &mut GitTurtle, window: &mut Window, cx: &mut Context<GitTurtle>) {
+pub(crate) fn apply_profile(app: &mut Diffbrew, window: &mut Window, cx: &mut Context<Diffbrew>) {
     let definition = Definition {
         id: "reviewer".into(),
         label: "Reviewer".into(),
@@ -121,7 +121,7 @@ fn profile_menu_item(menu: PopupMenu, item: PopupMenuItem) -> PopupMenu {
     menu.item(item)
 }
 
-impl GitTurtle {
+impl Diffbrew {
     pub(super) fn profile_save_pending(&self) -> bool {
         self.profiles.saving
     }
@@ -270,7 +270,7 @@ impl GitTurtle {
     /// a repository the tab can no longer open, so the picker names no
     /// author and its tooltip no address from before, and an assigned
     /// profile no difference from it.
-    fn shown_profile(&self) -> Option<&gitturtle_core::GitProfile> {
+    fn shown_profile(&self) -> Option<&diffbrew_core::GitProfile> {
         self.profile
             .as_ref()
             .filter(|_| !self.shown_tab_unavailable())
@@ -425,8 +425,8 @@ impl GitTurtle {
                 // ends and its reload lands (`AppDropdown::follows_writes`)
                 // and as any group's reason to refuse its items for the
                 // window's own state changes (`AppDropdown::follows_refusal`,
-                // `GitTurtle::profile_menu_refusal`), each row stating its
-                // group's reason (`GitTurtle::profile_menu_reason`). Every
+                // `diffbrew::profile_menu_refusal`), each row stating its
+                // group's reason (`diffbrew::profile_menu_reason`). Every
                 // item it refuses says why, as the branch picker's do, so
                 // the menu keys rest on it and a screen reader hears why:
                 // what it waits for, a write, a profile save, the saved

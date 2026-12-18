@@ -9,7 +9,7 @@ use core::prelude::v1::test;
 
 /// Deletes `name` outside the app and lets the quiet refresh after it
 /// take its row away.
-fn delete_outside(app: &Entity<GitTurtle>, cx: &mut VisualTestContext, name: &str) {
+fn delete_outside(app: &Entity<Diffbrew>, cx: &mut VisualTestContext, name: &str) {
     let repository = app.read_with(cx, |app, _| app.path.clone().expect("a repository"));
     let rows = app.read_with(cx, |app, _| app.working_rows.len());
     std::fs::remove_file(repository.join(name)).unwrap();
@@ -674,7 +674,7 @@ async fn a_rebuilt_row_menu_follows_writes_with_its_new_items(
     let write = held(
         &app,
         cx,
-        gitturtle_core::WriteCommand::Stage {
+        diffbrew_core::WriteCommand::Stage {
             paths: vec![PathBuf::from("zeta.txt")],
         },
     );
@@ -755,7 +755,7 @@ async fn a_row_menu_keeps_its_cursor_across_a_write(cx: &mut TestAppContext, ope
     let write = held(
         &app,
         cx,
-        gitturtle_core::WriteCommand::Stage {
+        diffbrew_core::WriteCommand::Stage {
             paths: vec![PathBuf::from("delta.txt")],
         },
     );
@@ -879,7 +879,7 @@ async fn narrow_notes(
     cx: &mut TestAppContext,
 ) -> (
     tempfile::TempDir,
-    Entity<GitTurtle>,
+    Entity<Diffbrew>,
     &mut VisualTestContext,
     PathBuf,
 ) {
@@ -1076,7 +1076,7 @@ async fn a_keyboard_row_menu_rests_on_an_item_that_says_why_it_is_unavailable(
 
 /// Whether `app` shows a conflict view, and if so whether its
 /// resolution draft holds focus.
-fn conflict_shown(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) -> Option<bool> {
+fn conflict_shown(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) -> Option<bool> {
     cx.update(|window, cx| {
         let view = app.read(cx).conflict_view.clone()?;
         Some(view.read(cx).resolution_focused(window, cx))
@@ -1158,7 +1158,7 @@ async fn a_quiet_refresh_opens_a_conflict_without_moving_focus(cx: &mut TestAppC
 /// Lets the preview the selected working row's selection asked for land,
 /// and draws the frame after it: the worker answers on its own thread,
 /// which `run_until_parked` cannot wait for.
-fn preview_landed(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+fn preview_landed(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     for _ in 0..8 {
         if app.read_with(cx, |app, _| app.task.is_none()) {
             break;
@@ -1183,7 +1183,7 @@ fn preview_landed(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
 #[gpui::test]
 async fn a_refusal_for_conflicts_alone_goes_as_they_are_resolved(cx: &mut TestAppContext) {
     let (_fixture, app, cx, repository) = narrow_notes(cx).await;
-    let refusal = gitturtle_core::paused_recovery_refusal(None);
+    let refusal = diffbrew_core::paused_recovery_refusal(None);
     let error = |cx: &mut VisualTestContext| {
         (
             app.read_with(cx, |app, _| app.operation_error_text()),
@@ -1331,7 +1331,7 @@ async fn an_arrow_selects_a_conflicted_file_and_enter_chooses_it(cx: &mut TestAp
 /// conflicted and selected, its conflict view open, both files selected
 /// and focus on the list. Returns the list's focus handle.
 async fn conflicted_notes_selected(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     repository: &Path,
 ) -> FocusHandle {
@@ -1358,7 +1358,7 @@ async fn conflicted_notes_selected(
 
 /// The Working list's cursor row and its selected files' paths.
 fn working_choice(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
 ) -> (Option<(usize, ChangeArea)>, Option<String>) {
     app.read_with(cx, |app, _| {
@@ -2227,8 +2227,8 @@ async fn a_write_in_the_app_reopens_a_conflict_without_moving_focus(cx: &mut Tes
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             app.write(
-                gitturtle_core::WriteCommand::Integration(
-                    gitturtle_core::IntegrationCommand::Merge { plan },
+                diffbrew_core::WriteCommand::Integration(
+                    diffbrew_core::IntegrationCommand::Merge { plan },
                 ),
                 "Merging…",
                 window,
@@ -2275,7 +2275,7 @@ async fn a_write_in_the_app_reopens_a_conflict_without_moving_focus(cx: &mut Tes
     };
     let stage = write(
         cx,
-        gitturtle_core::WriteCommand::Stage {
+        diffbrew_core::WriteCommand::Stage {
             paths: vec![PathBuf::from("another.txt")],
         },
         "Staging file…",
@@ -2308,7 +2308,7 @@ async fn a_write_in_the_app_reopens_a_conflict_without_moving_focus(cx: &mut Tes
     assert!(menu_focused(cx), "notes.txt's keyboard menu holds focus");
     let unstage = write(
         cx,
-        gitturtle_core::WriteCommand::Unstage {
+        diffbrew_core::WriteCommand::Unstage {
             paths: vec![PathBuf::from("another.txt")],
         },
         "Unstaging file…",
@@ -2588,7 +2588,7 @@ async fn a_keyboard_menu_the_pointer_moved_onto_selects_nothing_once_built_again
 }
 
 /// notes.txt's row in [`narrow_notes`], drawn.
-fn notes_row(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) -> Bounds<Pixels> {
+fn notes_row(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) -> Bounds<Pixels> {
     let selector: &'static str = format!(
         "working-row-{}",
         position_of(app, cx, "notes.txt", ChangeArea::Unstaged)
@@ -2622,7 +2622,7 @@ async fn notes_menu_on_discard(
     cx: &mut TestAppContext,
 ) -> (
     tempfile::TempDir,
-    Entity<GitTurtle>,
+    Entity<Diffbrew>,
     &mut VisualTestContext,
     PathBuf,
     Bounds<Pixels>,
@@ -2680,7 +2680,7 @@ async fn notes_menu_on_discard(
 /// row arrives above notes.txt's and the menu moves down a row with
 /// notes.txt's row, and returns where Stage then lies.
 fn a1_arrives_above(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     repository: &Path,
     row: Bounds<Pixels>,

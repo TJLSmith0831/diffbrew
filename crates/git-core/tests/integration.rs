@@ -1,4 +1,4 @@
-use gitturtle_core::{
+use diffbrew_core::{
     ConflictResolution, GitRepository, IntegrationCommand, OperationKind, WriteCommand,
 };
 use std::{

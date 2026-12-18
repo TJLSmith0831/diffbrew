@@ -1,10 +1,10 @@
 //! Transient attribution with retained comparison state and replaceable reads.
 
 use crate::*;
-use gitturtle_core::BlameTarget;
-use gitturtle_history_ui::blame::Pending;
+use diffbrew_core::BlameTarget;
+use diffbrew_history_ui::blame::Pending;
 #[cfg(test)]
-pub(crate) use gitturtle_history_ui::blame::{
+pub(crate) use diffbrew_history_ui::blame::{
     heading_drawn, line_history_label_drawn, reload_tooltip_drawn, source_scope_name,
     source_scope_tooltip,
 };
@@ -12,10 +12,10 @@ use std::ops::{Deref, DerefMut};
 use std::rc::Rc;
 
 #[derive(Default)]
-pub(super) struct State(pub(super) gitturtle_history_ui::blame::State);
+pub(super) struct State(pub(super) diffbrew_history_ui::blame::State);
 
 impl Deref for State {
-    type Target = gitturtle_history_ui::blame::State;
+    type Target = diffbrew_history_ui::blame::State;
 
     fn deref(&self) -> &Self::Target {
         &self.0
@@ -34,9 +34,9 @@ impl State {
     }
 }
 
-struct AppBlameHost(WeakEntity<GitTurtle>);
+struct AppBlameHost(WeakEntity<Diffbrew>);
 
-impl gitturtle_history_ui::host::BlameHost for AppBlameHost {
+impl diffbrew_history_ui::host::BlameHost for AppBlameHost {
     fn close_blame(&self, window: &mut Window, cx: &mut App) {
         let _ = self.0.update(cx, |this, cx| {
             this.close_blame(window, cx);
@@ -85,7 +85,7 @@ impl gitturtle_history_ui::host::BlameHost for AppBlameHost {
     }
 }
 
-impl GitTurtle {
+impl Diffbrew {
     pub(super) fn open_blame(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) {
         if self.page != AppPage::Repository
             || self.operation_busy.is_some()
@@ -151,7 +151,7 @@ impl GitTurtle {
             .target
             .is_some()
             .then(|| Box::new(std::mem::take(&mut self.workspace.blame.0)));
-        self.blame = State(gitturtle_history_ui::blame::State {
+        self.blame = State(diffbrew_history_ui::blame::State {
             visible: true,
             // The lines are one Tab stop: GPUI ignores the `tab_stop` of the
             // div that tracks this handle, so the handle carries it.
@@ -467,7 +467,7 @@ impl GitTurtle {
         window: &Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let host: Rc<dyn gitturtle_history_ui::host::BlameHost> =
+        let host: Rc<dyn diffbrew_history_ui::host::BlameHost> =
             Rc::new(AppBlameHost(cx.entity().downgrade()));
         self.blame.render(
             pane,
@@ -487,7 +487,7 @@ impl GitTurtle {
         window: &Window,
         cx: &mut Context<Self>,
     ) -> Button {
-        let host: Rc<dyn gitturtle_history_ui::host::BlameHost> =
+        let host: Rc<dyn diffbrew_history_ui::host::BlameHost> =
             Rc::new(AppBlameHost(cx.entity().downgrade()));
         self.blame.blame_source_scope(source, lineage, host, window)
     }
@@ -498,7 +498,7 @@ impl GitTurtle {
 /// wait for, so the test waits for that thread, which holds the test clock,
 /// and then parks to handle the reply.
 #[cfg(test)]
-pub(crate) fn lands(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+pub(crate) fn lands(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     app.read_with(cx, |app, _| app.worker.wait_idle());
     crate::views::tests::draw(cx);
     assert!(
@@ -520,14 +520,14 @@ mod tests {
     async fn closing_attribution_over_a_source_shows_its_content(
         cx: &mut gpui_kit::TestAppContext,
     ) {
-        use crate::{Content, GitTurtle, WorkspaceMode};
-        use gitturtle_core::{HistoryCancellation, PathScope};
+        use crate::{Content, Diffbrew, WorkspaceMode};
+        use diffbrew_core::{HistoryCancellation, PathScope};
         let (_fixture, app, cx) = crate::views::tests::history_window(cx).await;
         let path = app.read_with(cx, |app, _| app.path.clone().unwrap());
         crate::tags::tests::git(&path, &["reset", "--quiet", "--hard"]);
         std::fs::write(path.join("notes.txt"), "working notes\n").unwrap();
         crate::views::tests::settle(&app, cx).await;
-        let reads = |app: &GitTurtle| (app.worker.previews(), app.worker.tracked_previews());
+        let reads = |app: &Diffbrew| (app.worker.previews(), app.worker.tracked_previews());
         let held = app.read_with(cx, |app, _| {
             app.worker.wait_idle();
             app.worker.hold()

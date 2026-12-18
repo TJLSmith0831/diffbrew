@@ -66,7 +66,7 @@ permissions:
 
 # Do not cancel a signing submission or remote publication with a newer request.
 concurrency:
-  group: gitturtle-release
+  group: diffbrew-release
   cancel-in-progress: false
 
 defaults:
@@ -152,7 +152,7 @@ jobs:
       GIT_CONFIG_NOSYSTEM: 1
     steps:
       - name: Isolate CI Git configuration
-        run: printf 'GIT_CONFIG_GLOBAL=%s/gitturtle-ci-gitconfig\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+        run: printf 'GIT_CONFIG_GLOBAL=%s/diffbrew-ci-gitconfig\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
@@ -170,7 +170,7 @@ jobs:
           umask 077
           rustup target add "$RELEASE_TARGET"
           python3 scripts/ci/metrics.py measure --name release --directory "$RUNNER_TEMP/release-metrics" -- \
-            cargo build --locked --release -p gitturtle --target "$RELEASE_TARGET" --timings
+            cargo build --locked --release -p diffbrew --target "$RELEASE_TARGET" --timings
       - name: Package tarballs/.deb, verify full notices and exercise extracted package
         env:
           RELEASE_TARGET: ${{ matrix.target }}
@@ -209,7 +209,7 @@ jobs:
       GIT_CONFIG_NOSYSTEM: 1
     steps:
       - name: Isolate CI Git configuration
-        run: printf 'GIT_CONFIG_GLOBAL=%s/gitturtle-ci-gitconfig\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+        run: printf 'GIT_CONFIG_GLOBAL=%s/diffbrew-ci-gitconfig\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
@@ -238,7 +238,7 @@ jobs:
           umask 077
           rustup target add "$RELEASE_TARGET"
           python3 scripts/ci/metrics.py measure --name release --directory "$RUNNER_TEMP/release-metrics" -- \
-            cargo build --locked --release -p gitturtle --target "$RELEASE_TARGET" --timings
+            cargo build --locked --release -p diffbrew --target "$RELEASE_TARGET" --timings
       - name: Download and SHA-256-verify pinned Sparkle 2.10.1 archive
         run: |
           umask 077
@@ -254,7 +254,7 @@ jobs:
             echo "::error::Sparkle-2.10.1.tar.xz SHA-256 is not the pinned one"
             exit 1
           }
-          printf 'GITTURTLE_SPARKLE_ARCHIVE=%s\n' "$sparkle_dir/Sparkle-2.10.1.tar.xz" >> "$GITHUB_ENV"
+          printf 'DIFFBREW_SPARKLE_ARCHIVE=%s\n' "$sparkle_dir/Sparkle-2.10.1.tar.xz" >> "$GITHUB_ENV"
       - name: Package macOS bundle, verify full notices and exercise extracted package
         env:
           RELEASE_TARGET: aarch64-apple-darwin
@@ -287,7 +287,7 @@ jobs:
     if: needs.context.outputs.macos == 'true' && inputs.macos_signing == 'notarized'
     runs-on: macos-26
     timeout-minutes: 105
-    environment: gitturtle-macos-signing
+    environment: diffbrew-macos-signing
     env:
       RELEASE_CONTEXT: ${{ needs.context.outputs.context }}
     steps:
@@ -301,7 +301,7 @@ jobs:
         run: python3 scripts/release/workflow.py select-xcode
       - name: Require this exact signing context to be activated
         env:
-          GITTURTLE_SIGNING_CONTEXT: ${{ vars.GITTURTLE_SIGNING_CONTEXT }}
+          DIFFBREW_SIGNING_CONTEXT: ${{ vars.DIFFBREW_SIGNING_CONTEXT }}
         run: python3 scripts/release/workflow.py activate-signing
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -341,11 +341,11 @@ jobs:
           }
       - name: Sign exact app and DMG and require accepted notarization and stapling
         env:
-          GITTURTLE_SIGNING_P12_BASE64: ${{ secrets.GITTURTLE_SIGNING_P12_BASE64 }}
-          GITTURTLE_SIGNING_P12_PASSWORD: ${{ secrets.GITTURTLE_SIGNING_P12_PASSWORD }}
-          GITTURTLE_NOTARY_KEY_BASE64: ${{ secrets.GITTURTLE_NOTARY_KEY_BASE64 }}
-          GITTURTLE_NOTARY_KEY_ID: ${{ secrets.GITTURTLE_NOTARY_KEY_ID }}
-          GITTURTLE_NOTARY_ISSUER_ID: ${{ secrets.GITTURTLE_NOTARY_ISSUER_ID }}
+          DIFFBREW_SIGNING_P12_BASE64: ${{ secrets.DIFFBREW_SIGNING_P12_BASE64 }}
+          DIFFBREW_SIGNING_P12_PASSWORD: ${{ secrets.DIFFBREW_SIGNING_P12_PASSWORD }}
+          DIFFBREW_NOTARY_KEY_BASE64: ${{ secrets.DIFFBREW_NOTARY_KEY_BASE64 }}
+          DIFFBREW_NOTARY_KEY_ID: ${{ secrets.DIFFBREW_NOTARY_KEY_ID }}
+          DIFFBREW_NOTARY_ISSUER_ID: ${{ secrets.DIFFBREW_NOTARY_ISSUER_ID }}
           SIGNING_APP: ${{ steps.input.outputs.app }}
           SIGNING_INPUT_SHA256: ${{ steps.input.outputs.binary_sha256 }}
           SIGNING_CERTIFICATE: ${{ inputs.certificate }}
@@ -393,8 +393,8 @@ jobs:
     if: inputs.sign_updates && needs.context.outputs.macos == 'true' && inputs.macos_signing == 'notarized'
     runs-on: macos-26
     timeout-minutes: 25
-    # Isolated from gitturtle-macos-signing (Apple Developer ID .p12) per ADR 0005.
-    environment: gitturtle-sparkle-signing
+    # Isolated from diffbrew-macos-signing (Apple Developer ID .p12) per ADR 0005.
+    environment: diffbrew-sparkle-signing
     env:
       RELEASE_CONTEXT: ${{ needs.context.outputs.context }}
     steps:
@@ -406,7 +406,7 @@ jobs:
           filter: blob:none
       - name: Require this exact Sparkle signing context to be activated
         env:
-          GITTURTLE_SPARKLE_SIGNING_CONTEXT: ${{ vars.GITTURTLE_SPARKLE_SIGNING_CONTEXT }}
+          DIFFBREW_SPARKLE_SIGNING_CONTEXT: ${{ vars.DIFFBREW_SPARKLE_SIGNING_CONTEXT }}
         run: python3 scripts/release/workflow.py activate-sparkle-signing
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -535,10 +535,10 @@ jobs:
         if: always()
         run: |
           rm -rf "$RUNNER_TEMP/sparkle-tools" "$RUNNER_TEMP/sparkle-feed-out" "$RUNNER_TEMP/macos-notes.html" "$RUNNER_TEMP/macos-deltas"
-          find /private/tmp -maxdepth 1 -name 'gitturtle-sparkle-sign-*' -user "$(id -u)" -exec rm -rf {} + 2>/dev/null || true
-          find /private/tmp -maxdepth 1 -name 'gitturtle-macos-deltas-*' -user "$(id -u)" -exec rm -rf {} + 2>/dev/null || true
+          find /private/tmp -maxdepth 1 -name 'diffbrew-sparkle-sign-*' -user "$(id -u)" -exec rm -rf {} + 2>/dev/null || true
+          find /private/tmp -maxdepth 1 -name 'diffbrew-macos-deltas-*' -user "$(id -u)" -exec rm -rf {} + 2>/dev/null || true
           if [ -n "${TMPDIR:-}" ] && [ -d "${TMPDIR}" ] && [ "${TMPDIR%/}" != "/private/tmp" ]; then
-            find "${TMPDIR}" -maxdepth 1 -name 'gitturtle-macos-deltas-*' -user "$(id -u)" -exec rm -rf {} + 2>/dev/null || true
+            find "${TMPDIR}" -maxdepth 1 -name 'diffbrew-macos-deltas-*' -user "$(id -u)" -exec rm -rf {} + 2>/dev/null || true
           fi
 
   sign-linux-updates:
@@ -548,7 +548,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     # Isolated from macOS Developer ID and Sparkle EdDSA environments per ADR 0005.
-    environment: gitturtle-linux-signing
+    environment: diffbrew-linux-signing
     env:
       RELEASE_CONTEXT: ${{ needs.context.outputs.context }}
     steps:
@@ -560,7 +560,7 @@ jobs:
           filter: blob:none
       - name: Require this exact Linux update signing context to be activated
         env:
-          GITTURTLE_LINUX_SIGNING_CONTEXT: ${{ vars.GITTURTLE_LINUX_SIGNING_CONTEXT }}
+          DIFFBREW_LINUX_SIGNING_CONTEXT: ${{ vars.DIFFBREW_LINUX_SIGNING_CONTEXT }}
         run: python3 scripts/release/workflow.py activate-linux-signing
       # Pin explicit artifact names & subdirectory paths: actions/download-artifact v8
       # flattens `pattern:` downloads directly into `path` when only one artifact matches.
@@ -654,9 +654,9 @@ jobs:
         if: always()
         run: |
           rm -rf "$RUNNER_TEMP/minisign-2.0.1" "$RUNNER_TEMP/linux-feed-out"
-          find /tmp -maxdepth 1 -name 'gitturtle-linux-sign-*' -user "$(id -u)" -exec rm -rf {} + 2>/dev/null || true
+          find /tmp -maxdepth 1 -name 'diffbrew-linux-sign-*' -user "$(id -u)" -exec rm -rf {} + 2>/dev/null || true
           if [ -n "${TMPDIR:-}" ] && [ -d "${TMPDIR}" ] && [ "${TMPDIR%/}" != "/tmp" ]; then
-            find "${TMPDIR}" -maxdepth 1 -name 'gitturtle-linux-sign-*' -user "$(id -u)" -exec rm -rf {} + 2>/dev/null || true
+            find "${TMPDIR}" -maxdepth 1 -name 'diffbrew-linux-sign-*' -user "$(id -u)" -exec rm -rf {} + 2>/dev/null || true
           fi
 
   sign-apt:
@@ -666,7 +666,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     # Dedicated 4th protected signing environment strictly isolated from macOS/Sparkle/Linux-minisign keys per ADR 0006.
-    environment: gitturtle-apt-signing
+    environment: diffbrew-apt-signing
     env:
       RELEASE_CONTEXT: ${{ needs.context.outputs.context }}
     steps:
@@ -678,7 +678,7 @@ jobs:
           filter: blob:none
       - name: Require this exact APT signing context to be activated
         env:
-          GITTURTLE_APT_SIGNING_CONTEXT: ${{ vars.GITTURTLE_APT_SIGNING_CONTEXT }}
+          DIFFBREW_APT_SIGNING_CONTEXT: ${{ vars.DIFFBREW_APT_SIGNING_CONTEXT }}
         run: python3 scripts/release/workflow.py activate-apt-signing
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -725,7 +725,7 @@ jobs:
             --expected-amd64-sha256 "$AMD64_SHA256" \
             --arm64-deb "$ARM64_DEB" \
             --expected-arm64-sha256 "$ARM64_SHA256" \
-            --keyring "$GITHUB_WORKSPACE/website/public/apt/gitturtle-archive-keyring.asc" \
+            --keyring "$GITHUB_WORKSPACE/website/public/apt/diffbrew-archive-keyring.asc" \
             --output-dir "$RUNNER_TEMP/apt-repo-out" \
             ${extra_args[@]+"${extra_args[@]}"}
       - name: Independently self-verify signed APT repository without secret access
@@ -748,9 +748,9 @@ jobs:
         if: always()
         run: |
           rm -rf "$RUNNER_TEMP/apt-repo-out"
-          find /tmp -maxdepth 1 -name 'gitturtle-apt-sign-*' -user "$(id -u)" -exec rm -rf {} + 2>/dev/null || true
+          find /tmp -maxdepth 1 -name 'diffbrew-apt-sign-*' -user "$(id -u)" -exec rm -rf {} + 2>/dev/null || true
           if [ -n "${TMPDIR:-}" ] && [ -d "${TMPDIR}" ] && [ "${TMPDIR%/}" != "/tmp" ]; then
-            find "${TMPDIR}" -maxdepth 1 -name 'gitturtle-apt-sign-*' -user "$(id -u)" -exec rm -rf {} + 2>/dev/null || true
+            find "${TMPDIR}" -maxdepth 1 -name 'diffbrew-apt-sign-*' -user "$(id -u)" -exec rm -rf {} + 2>/dev/null || true
           fi
 
   assemble:
@@ -853,7 +853,7 @@ jobs:
       needs.context.result == 'success' && needs.assemble.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
-    environment: gitturtle-release
+    environment: diffbrew-release
     permissions:
       contents: write # Create and publish the reviewed GitHub Release and its assets.
       actions: read # Verify prior Quality workflow evidence for this exact commit.
@@ -876,7 +876,7 @@ jobs:
       - name: Verify assembly digest and publish once with collision checks
         env:
           GH_TOKEN: ${{ github.token }}
-          GITTURTLE_RELEASE_CONTEXT: ${{ vars.GITTURTLE_RELEASE_CONTEXT }}
+          DIFFBREW_RELEASE_CONTEXT: ${{ vars.DIFFBREW_RELEASE_CONTEXT }}
           ASSEMBLY_SHA256: ${{ needs.assemble.outputs.digest }}
         run: |
           umask 077
@@ -965,8 +965,8 @@ jobs:
             website/public/llms.txt \
             website/public/llms-full.txt \
             website/guides/reference/ \
-            packaging/homebrew/gitturtle.rb \
-            packaging/aur/gitturtle-bin/ \
+            packaging/homebrew/diffbrew.rb \
+            packaging/aur/diffbrew-bin/ \
             README.md \
             docs/linux.md \
             docs/user-guide.md
@@ -984,11 +984,11 @@ jobs:
           git push --force origin "HEAD:refs/heads/${POST_BRANCH}"
           PR_BODY="$(cat <<EOF
           ## Summary
-          Automated post-release synchronization for **GitTurtle \`v${POST_VERSION}\`** (build \`${POST_BUILD}\`, commit \`${POST_COMMIT12}\`) from [release run](${RUN_URL}).
+          Automated post-release synchronization for **diffbrew \`v${POST_VERSION}\`** (build \`${POST_BUILD}\`, commit \`${POST_COMMIT12}\`) from [release run](${RUN_URL}).
 
           - Updated signed macOS Sparkle feed (\`website/public/updates/macos/appcast.xml\`, \`notes/${POST_VERSION}.html\`) and Linux minisign feed (\`website/public/updates/linux.json{,.minisig}\`).
           - Updated OpenPGP-signed APT repository metadata (\`website/public/apt/\`) and Cloudflare Pages redirects (\`website/public/_redirects\`).
-          - Synced \`packaging/homebrew/gitturtle.rb\` and \`packaging/aur/gitturtle-bin/{PKGBUILD,.SRCINFO}\`.
+          - Synced \`packaging/homebrew/diffbrew.rb\` and \`packaging/aur/diffbrew-bin/{PKGBUILD,.SRCINFO}\`.
           - Synced \`README.md\`, \`docs/linux.md\`, \`docs/user-guide.md\`, \`website/public/index.html\`, \`website/guides/reference/**\`, and regenerated \`website/public/\`.
 
           ## Verification
@@ -997,7 +997,7 @@ jobs:
 
           ## Remaining owner action
           - Review and squash-merge this PR (all doc-sync, guidance, APT, and website checks passed above; close & reopen if you want \`Quality\` to re-run on the PR). Cloudflare Pages deploys \`gitturtle.com\` automatically on merge.
-          - Copy \`packaging/homebrew/gitturtle.rb\` to \`FernandoX7/homebrew-tap\`.
+          - Copy \`packaging/homebrew/diffbrew.rb\` to \`FernandoX7/homebrew-tap\`.
           EOF
           )"
           EXISTING_URL="$(gh pr list --repo "$GITHUB_REPOSITORY" --base main --head "$POST_BRANCH" --state open --json url --jq '.[0].url // ""')"

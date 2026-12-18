@@ -1,14 +1,14 @@
 use crate::*;
-pub(crate) use gitturtle_ui::text_layout::{
+pub(crate) use diffbrew_ui::text_layout::{
     COMPARE_FOOTER_HEIGHT, CompareFooter, body_size, comparison_floor, laid_out_size, window_frame,
 };
 #[cfg(test)]
-pub(crate) use gitturtle_ui::text_layout::{TEST_FRAME, comparison_rows_floor};
+pub(crate) use diffbrew_ui::text_layout::{TEST_FRAME, comparison_rows_floor};
 #[cfg(test)]
-pub(crate) use gitturtle_ui::{
+pub(crate) use diffbrew_ui::{
     COMPACT_LABELS, COMPACT_NAMES, CONTROL_ICONS, CONTROL_TOOLTIPS, LINE_LAYOUTS, line_key_reads,
 };
-pub(crate) use gitturtle_ui::{
+pub(crate) use diffbrew_ui::{
     ELLIPSIS_SLACK, LineKey, Measured, TextWidth, cached_text_width, cached_text_width_for,
     cached_width, compact_control_label, compact_control_name, ellipsis_end, ellipsis_middle,
     laid_out_text_width, line_widths, location_tail, name_middle, note_compact_label,
@@ -18,7 +18,7 @@ use gpui_kit::base::Scrollbar;
 
 /// Window-level action host mounted as a `RootPlugin` so shortcuts that apply
 /// while a dialog or sheet holds focus (`Refresh`, window management) reach
-/// `GitTurtle` even though `Root` renders overlay plugins as siblings of the
+/// `diffbrew` even though `Root` renders overlay plugins as siblings of the
 /// application view.
 pub(crate) struct WindowActionHost;
 
@@ -36,14 +36,14 @@ impl gpui_kit::base::RootPlugin for WindowActionHost {
         _: &mut Window,
         _: &mut App,
     ) -> impl IntoElement {
-        let Ok(app) = root.view().clone().downcast::<GitTurtle>() else {
+        let Ok(app) = root.view().clone().downcast::<Diffbrew>() else {
             return surface;
         };
         let app_close = app.clone();
         let app_refresh = app;
         div()
             .size_full()
-            .key_context("GitTurtle")
+            .key_context("diffbrew")
             .on_action(|_: &MinimizeWindow, window, _| window.minimize_window())
             .on_action(|_: &ToggleFullScreen, window, _| window.toggle_fullscreen())
             .on_action(move |_: &CloseWindow, window, cx| {
@@ -128,7 +128,7 @@ pub(in crate::views) fn history_scroll_viewport(
     )
 }
 
-impl GitTurtle {
+impl Diffbrew {
     /// Watches a list's viewport and reveals its selected row when the
     /// viewport's size or the row height changes
     /// ([`reveal_resized_selection`]).
@@ -285,7 +285,7 @@ pub(crate) enum ListCopy {
     RevisionHash,
 }
 
-impl GitTurtle {
+impl Diffbrew {
     /// Copy Selected List Item. A non-empty text selection wins, so text
     /// selected in the message still copies after focus moves to a list: the
     /// message's own selection byte for byte, any other through the toolkit

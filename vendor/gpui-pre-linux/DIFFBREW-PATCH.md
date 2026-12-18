@@ -1,4 +1,4 @@
-# GitTurtle patch to gpui-pre-linux 0.3.12
+# diffbrew patch to gpui-pre-linux 0.3.12
 
 This directory contains the exact crates.io `gpui-pre-linux` 0.3.12 source under Apache-2.0, the version the matching GPUI Kit 0.10.0 stack locks. `LICENSE-APACHE` is byte-for-byte preserved. The registry archive (`gpui-pre-linux-0.3.12.crate`) has SHA-256 `54bab418d0b7c027af9495f278619b46887362b3bd6446e246c87c5b0fa167df`; the package metadata names Zed's `crates/gpui_linux` at `d2a4fb6ded7c470be25d1541281da3882495b65b` (`https://github.com/zed-industries/zed`). `Cargo.toml` is the published normalized manifest and `Cargo.toml.orig` the original one; dependency requirements are unchanged and the workspace lockfile pins their versions. The registry-only `.cargo-ok` and the package lockfile are omitted. Apart from this note, `src/gpui_linux.rs`, `src/linux.rs`, `src/linux/platform.rs`, `src/linux/xdg_desktop_portal.rs`, `src/linux/wayland/clipboard.rs`, `src/linux/wayland/client.rs`, `src/linux/wayland/window.rs`, `src/linux/x11/client.rs`, `src/linux/x11/window.rs`, and `src/linux/x11/xim_handler.rs` differ from the archive.
 
@@ -7,7 +7,7 @@ Cargo stops checking the archive checksum once the crate comes from a path, so c
 ```sh
 mkdir -p .local/gpui-pre-linux-archive
 tar xzf ~/.cargo/registry/cache/index.crates.io-*/gpui-pre-linux-0.3.12.crate -C .local/gpui-pre-linux-archive
-diff -r --exclude=Cargo.lock --exclude=GITTURTLE-PATCH.md .local/gpui-pre-linux-archive/gpui-pre-linux-0.3.12 vendor/gpui-pre-linux
+diff -r --exclude=Cargo.lock --exclude=DIFFBREW-PATCH.md .local/gpui-pre-linux-archive/gpui-pre-linux-0.3.12 vendor/gpui-pre-linux
 ```
 
 The crate is the Linux and FreeBSD platform backend; its dependencies are all under `cfg(any(target_os = "linux", target_os = "freebsd"))`, so the macOS build graph does not reach it.
@@ -18,7 +18,7 @@ The Wayland text-input focus fix (upstream [zed-industries/zed#63776](https://gi
 
 ## Change: the window's content reaches the drawable's last device pixel
 
-This is a GitTurtle runtime change to the Wayland backend, not an upstream backport. The decision is recorded in `docs/development/omarchy-full-support.md` (FU47-A, 2026-11-11): a window paints its last device pixel at every scale, and the fix belongs to the backend every surface shares, not to one page.
+This is a diffbrew runtime change to the Wayland backend, not an upstream backport. The decision is recorded in `docs/development/omarchy-full-support.md` (FU47-A, 2026-11-11): a window paints its last device pixel at every scale, and the fix belongs to the backend every surface shares, not to one page.
 
 0.3.12 still reports a window's content size, the size GPUI lays the root out at, as the surface's logical size, while it sizes the drawable (the wgpu surface) by rounding that size times the scale half away from zero (`Size::to_device_pixels`). GPUI's layout rounds every edge half toward zero (`round_to_device_pixel`, `gpui-pre` `util.rs`), so where a side falls on half a device pixel the drawable rounds up and the root down: at 461 × 490 and scale 1.5 the drawable is 692 device pixels wide and the root, and with it every full-width quad and the window's own background, ends at 691; at 1.25 the drawable is 613 tall and the root ends at 612. The last device pixel column or row is never painted, and the root's content mask clips it.
 

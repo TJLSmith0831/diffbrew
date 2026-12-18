@@ -1,22 +1,22 @@
-//! Host wrapper around [`gitturtle_settings_ui::shortcuts`].
+//! Host wrapper around [`diffbrew_settings_ui::shortcuts`].
 
 use crate::*;
 
 #[cfg(test)]
-pub(crate) use gitturtle_settings_ui::shortcuts::{
+pub(crate) use diffbrew_settings_ui::shortcuts::{
     COUNT_REST, DRAWN_COUNT, HelpRow, LEGEND_SEPARATOR, LIST_SPEAKS_SELECTION, OPENED_HELP,
     PAGE_KEYS, SHIFT_CLICK, counted_entries, dialog_help, dialog_help_by_phrase, entry_reading,
     help_keys, help_matches, host_os, list_height, listed_shortcuts, modifier_legend, resolve_key,
     resting_reading, shifted,
 };
-pub(crate) use gitturtle_settings_ui::shortcuts::{
+pub(crate) use diffbrew_settings_ui::shortcuts::{
     DialogHints, DialogKeys, ENTER, ESCAPE, KeyHints, ShortcutId, bind_keys, key_label, label,
     open_help_with_return, tab_label, tab_leaves,
 };
 #[cfg(target_os = "linux")]
-pub(crate) use gitturtle_settings_ui::shortcuts::{SHORTCUTS, action};
+pub(crate) use diffbrew_settings_ui::shortcuts::{SHORTCUTS, action};
 
-pub(super) fn open_help(hints: &mut DialogHints, window: &mut Window, cx: &mut Context<GitTurtle>) {
+pub(super) fn open_help(hints: &mut DialogHints, window: &mut Window, cx: &mut Context<Diffbrew>) {
     let return_focus =
         native_accessibility::pointer_menu_return(window, cx).unwrap_or_else(|| window.focused(cx));
     open_help_with_return(hints, return_focus, window, cx);
@@ -128,7 +128,7 @@ mod list_tests {
 
     /// Opens Keyboard Shortcuts at `text` pt in a `width` × `height` window.
     fn open(
-        app: &Entity<GitTurtle>,
+        app: &Entity<Diffbrew>,
         cx: &mut VisualTestContext,
         text: u8,
         (width, height): (f32, f32),

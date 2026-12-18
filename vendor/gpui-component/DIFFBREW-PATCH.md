@@ -1,6 +1,6 @@
-# GitTurtle patch to gpui-component 0.10.0
+# diffbrew patch to gpui-component 0.10.0
 
-This directory contains the crates.io `gpui-component` 0.10.0 source under Apache-2.0. `LICENSE-APACHE` is byte-for-byte preserved, `.cargo_vcs_info.json` identifies published source revision `f697c3133d55c64fa8a5b67926147fb3dadd276d` (`crates/component`), and the registry archive checksum is `607c90f6985ac2b96e54102338994eaea143aff521375c6f9e7fc7ecb3ba3646`. Dependency versions are unchanged. The registry-only `.cargo-ok`, `.cargo-checksum.json`, and package lockfile are omitted; GitTurtle uses the workspace lockfile. `upstream-files/` holds files of the upstream repository outside the package that the crate's unit tests include (`examples/fixtures/test.md`, `themes/aurora.json`, `crates/assets/assets/icons/arrow-up.svg`, `crates/assets/assets/icons/search.svg`).
+This directory contains the crates.io `gpui-component` 0.10.0 source under Apache-2.0. `LICENSE-APACHE` is byte-for-byte preserved, `.cargo_vcs_info.json` identifies published source revision `f697c3133d55c64fa8a5b67926147fb3dadd276d` (`crates/component`), and the registry archive checksum is `607c90f6985ac2b96e54102338994eaea143aff521375c6f9e7fc7ecb3ba3646`. Dependency versions are unchanged. The registry-only `.cargo-ok`, `.cargo-checksum.json`, and package lockfile are omitted; diffbrew uses the workspace lockfile. `upstream-files/` holds files of the upstream repository outside the package that the crate's unit tests include (`examples/fixtures/test.md`, `themes/aurora.json`, `crates/assets/assets/icons/arrow-up.svg`, `crates/assets/assets/icons/search.svg`).
 
 ## 0.10.0 rebase summary
 
@@ -34,7 +34,7 @@ The component now projects its resolved metadata to `gpui-base::input::InputBase
 
 The projection contains no text copy. Values remain lazily materialized only while an accessibility client is active; masked inputs and Password/NewPassword content types never expose values, including when their visible mask is switched off. Disabled and read-only fields do not advertise SetValue; the existing editing engine still enforces its mutation rules. Existing component regression probes now inspect the editing-state node, with the original action helper retained only for tests.
 
-`cargo test --locked -p gitturtle input_semantics_follow_the_editing_focus_owner` checks the actual component-to-state projection, editing focus, role, updated names, author identifier, placeholder, presentational frame, and editable/disabled/read-only/password/multiline action metadata in a synthetic GPUI window. The platform has no active assistive client, so this is rendered-node and keyboard-focus evidence, not native VoiceOver evidence. macOS AX focused-element and VoiceOver checks remain a separate package gate. Remove the component and base input patches together once a matching upstream version supplies equivalent semantics and those regressions pass.
+`cargo test --locked -p diffbrew input_semantics_follow_the_editing_focus_owner` checks the actual component-to-state projection, editing focus, role, updated names, author identifier, placeholder, presentational frame, and editable/disabled/read-only/password/multiline action metadata in a synthetic GPUI window. The platform has no active assistive client, so this is rendered-node and keyboard-focus evidence, not native VoiceOver evidence. macOS AX focused-element and VoiceOver checks remain a separate package gate. Remove the component and base input patches together once a matching upstream version supplies equivalent semantics and those regressions pass.
 
 The control-geometry patch modifies `src/button/button.rs` and `src/icon.rs`.
 Button's inner content previously replaced an explicitly supplied text size and
@@ -45,7 +45,7 @@ and styled icon dimensions take precedence over a component's default size.
 Controls without explicit overrides retain their original size-category behavior.
 No palette, focus, disabled, loading or action behavior changes.
 
-`cargo test --locked -p gitturtle button_content_preserves_explicit_type_and_icon_geometry`
+`cargo test --locked -p diffbrew button_content_preserves_explicit_type_and_icon_geometry`
 lays out real component Buttons and observes their inherited text size and
 centered icon geometry in a synthetic GPUI window. It covers unchanged defaults
 alongside distinct explicit font/icon sizes. Actual rendered controls across
@@ -63,10 +63,10 @@ including their refusal of focus on mouse down. Nothing else changes: tab
 order, the focus ring and click handling follow whichever handle is tracked.
 
 Two app paths opt in. The Settings picker cards track the app's per-card
-handles (`GitTurtle::theme_card_focus`), so the picker finds the card that
+handles (`diffbrew::theme_card_focus`), so the picker finds the card that
 holds keyboard focus and draws its ring; the Your themes row actions track
 app-owned handles, so focus can be placed on an action of a row that is not
-drawn yet. `cargo test --locked -p gitturtle keyboard_focus_rings_the_picker_card_outside_its_border`
+drawn yet. `cargo test --locked -p diffbrew keyboard_focus_rings_the_picker_card_outside_its_border`
 tabs through the picker cards on their app handles and checks where focus
 lands and the ring the focused card draws.
 
@@ -79,7 +79,7 @@ The Button focus-ring patch modifies `src/styled.rs`, `src/theme/mod.rs` and
 `focus_ring_style`, the ring every control shares: 3 px of the theme's `ring`
 at half opacity directly outside the border, which takes full `ring`. Primary,
 danger, ghost and custom Buttons draw no border, so for them the half-opacity
-ring is the whole focus indicator, and on the surfaces GitTurtle places Buttons
+ring is the whole focus indicator, and on the surfaces diffbrew places Buttons
 on it falls below 3:1 in most palettes. Upstream offers no way to change the
 ring for Buttons alone.
 
@@ -96,7 +96,7 @@ Checkbox draw the setting too, through the field and checkbox focus-ring patch
 below. `Theme::focus_ring = false` and `Button::focus_ring(false)` still
 draw no ring.
 
-`cargo test --locked -p gitturtle focused_buttons_draw_the_theme_button_focus_ring`
+`cargo test --locked -p diffbrew focused_buttons_draw_the_theme_button_focus_ring`
 focuses a borderless, a primary and a disabled Button in a synthetic GPUI
 window and reads the ring each paints from the rendered scene, at the default
 and at 2 px, 1 px outside and full opacity. It also requires the Buttons' and
@@ -124,7 +124,7 @@ disabled the hover stays registered but refines nothing, so the Button keeps its
 disabled look under the pointer and while pressed. Enabled Buttons are
 unchanged, and group hover styles are not affected.
 
-`cargo test --locked -p gitturtle caller_hover_styles_only_enabled_buttons`
+`cargo test --locked -p diffbrew caller_hover_styles_only_enabled_buttons`
 hovers and presses an enabled and a disabled selected Button, each with a
 caller hover fill, in a synthetic GPUI window and reads their fills from the
 rendered scene. Four app call sites resolve to the method: the shared `button`
@@ -139,20 +139,20 @@ upstream gives it `InteractiveElement` alone, and GPUI keeps the accessibility
 states (`aria_expanded` and the others) on the stateful trait, so an application
 could not write a disclosure state on a Button's node. The Button's inherent
 methods shadow the trait's where both exist, so no other call changes. Blame's
-compact source line (`GitTurtle::blame_source_scope`) is the consumer, and
-`cargo test --locked -p gitturtle
+compact source line (`diffbrew::blame_source_scope`) is the consumer, and
+`cargo test --locked -p diffbrew
 blame_s_compact_source_line_says_whether_its_note_is_open` reads the node the
 Button writes. Remove this part when upstream Button implements the trait.
 
 The accessibility-disabled patch also modifies `src/button/button.rs`.
 `Button::accessibility_disabled` passes its flag to the base Button's matching
-setter (see [the base patch](../gpui-base/GITTURTLE-PATCH.md)), which reports
+setter (see [the base patch](../gpui-base/DIFFBREW-PATCH.md)), which reports
 the node disabled while the Button keeps its enabled look, hover, focus and
-click handler. GitTurtle refuses a press of a control a write leaves
+click handler. diffbrew refuses a press of a control a write leaves
 unavailable in the control's own handler at once, but dims the control only
 once the write has run 200 ms (`workspace::refusing`); without the flag an
 assistive technology heard those controls enabled through the delay. Buttons
-that do not set it are unchanged. `cargo test --locked -p gitturtle
+that do not set it are unchanged. `cargo test --locked -p diffbrew
 a_refusing_control_is_announced_unavailable_before_it_dims` renders Buttons
 announced unavailable alone, dimmed, and neither, to the nodes they write.
 Remove this part with the base's when upstream Button separates its
@@ -160,7 +160,7 @@ accessibility state from its disabled styling.
 
 The accessibility-disabled patch also modifies `src/checkbox.rs`.
 `Checkbox::accessibility_disabled` passes its flag to the base Checkbox's
-matching setter (see [the base patch](../gpui-base/GITTURTLE-PATCH.md)), which
+matching setter (see [the base patch](../gpui-base/DIFFBREW-PATCH.md)), which
 reports the node disabled while the Checkbox keeps its enabled look, focus and
 click handler. The Diff view's line checkboxes refuse a press in their handler
 from the press of a partial Stage or Unstage and dim only once the window looks
@@ -169,7 +169,7 @@ assistive technology heard them enabled through the delay, and the base
 Checkbox reported no unavailable state even once they dimmed. Checkboxes that do
 not set it are unchanged in look and input; every consumer is listed in the
 base patch. `checkbox::tests::facade_accessibility_disabled_keeps_its_input`
-clicks one, and `cargo test --locked -p gitturtle
+clicks one, and `cargo test --locked -p diffbrew
 a_line_checkbox_is_announced_unavailable_before_it_dims` reads the node the Diff
 view's line checkbox writes during the delay, its look and, on Linux, its AT-SPI
 state. Remove this part with the base's when upstream Checkbox separates its
@@ -201,11 +201,11 @@ so a Button that is enabled again is a tab stop again. Once focus leaves, and
 for every enabled or unfocused Button, rendering is unchanged.
 
 gpui-base's Checkbox, Switch, Radio, Toggle, Link and ColorPicker swatch kept
-the same enabled-only focus guard; the [base patch](../gpui-base/GITTURTLE-PATCH.md)
+the same enabled-only focus guard; the [base patch](../gpui-base/DIFFBREW-PATCH.md)
 applies this rule in gpui-base, where they own it, so this crate's Checkbox and
 Switch wrappers are unchanged.
 
-`cargo test --locked -p gitturtle tab_and_shift_tab_leave_a_focused_switch_that_turns_disabled`
+`cargo test --locked -p diffbrew tab_and_shift_tab_leave_a_focused_switch_that_turns_disabled`
 renders the application's Targets, tabs onto Switch, clears the branch field,
 and sends Tab and Shift+Tab as keystrokes, requiring focus to reach the Remote
 field past the disabled Create and to return to the branch field. Native
@@ -254,14 +254,14 @@ its two margins differ. An element tooltip whose wrapper was within 8 px of the
 viewport's width (8 px plus twice the client inset under client-side
 decorations) fitted on one line before and now wraps.
 
-`cargo test --locked -p gitturtle tooltips_wider_than_the_window_wrap_inside_it`
+`cargo test --locked -p diffbrew tooltips_wider_than_the_window_wrap_inside_it`
 lays out real kit Tooltips in the real positioner in a synthetic window, at
 16 and 18 px rems. In a 461 px window the Options tooltip, clamped at either
 edge and with a key binding, lies inside the viewport inset by the positioner's
 margin and the popup's own on both sides, above its trigger, and wraps to more
 than one line; a short tooltip keeps its unwrapped size, and every tooltip
 keeps one line in a wide window.
-`cargo test --locked -p gitturtle narrow_tooltips_wrap_inside_the_window`
+`cargo test --locked -p diffbrew narrow_tooltips_wrap_inside_the_window`
 hovers the compact Columns, Latest and Older controls and the Options button
 in a 461 × 490 app window: Columns keeps one line of the popup's text style,
 and the others wrap above their controls with the same inset. Both allow a
@@ -295,7 +295,7 @@ it is shown. Buttons that set neither behave as before.
 The consumer is `copy_feedback::copy_button` (`crates/app/src/copy_feedback.rs`)
 for an icon-only copy button, such as the compact inspector's Hash and Copy
 message and the Compare header's copy-path icon.
-`cargo test --locked -p gitturtle an_icon_only_copy_says_copied_in_its_tooltip_while_hovered`
+`cargo test --locked -p diffbrew an_icon_only_copy_says_copied_in_its_tooltip_while_hovered`
 hovers the compact Hash at 18 pt in a 461 × 490 window until its tooltip shows,
 clicks it, and requires the tooltip to read Copied through the 1.5 s and its own
 words after, then clicks it within the tooltip's delay and requires Copied once
@@ -312,13 +312,13 @@ caller knows lies there. `Button::tooltip_view_at` sets the tooltip view as
 `Button::tooltip_view` does and a cell holding the side it prefers, which the
 managed tooltip (`managed_tooltip_with_placement`) hands to gpui-base's
 `TooltipRequest::placement_following`, whose positioner reads it as it places
-the tooltip in each frame ([base patch](../gpui-base/GITTURTLE-PATCH.md)), so a
+the tooltip in each frame ([base patch](../gpui-base/DIFFBREW-PATCH.md)), so a
 tooltip shown before its caller changed the side takes the new side in the
 frame that changes it; the positioner still flips it where it does not fit, and
 a cell holding none, like `tooltip_view` alone, keeps no side. The side was
 first passed by value, read as the hover began, so a tooltip shown kept that
 frame's side for as long as it stayed. The consumer is the header's Pull
-requests (`GitTurtle::refusing_pull_requests` in
+requests (`diffbrew::refusing_pull_requests` in
 `crates/app/src/github_view.rs`): while the panel is refused, its tooltip
 stands on the side of the button the answer to a refused key press takes,
 clear of the header's and the tab strip's other controls, chosen in the same
@@ -331,7 +331,7 @@ its tooltip below it for the bottom side and above it for the top side and for
 none, and fails with the placement not passed; the second changes the side of
 a shown tooltip, below, above, none and below again, and requires it on each in
 the next frame drawn, and fails with the side read as the hover began.
-`cargo test --locked -p gitturtle
+`cargo test --locked -p diffbrew
 a_refused_pull_requests_answer_covers_no_other_header_control
 a_pointer_tooltip_shown_before_the_refusal_takes_the_answers_side_at_once`
 requires the pointer's tooltip on Pull requests where the answer stood, and
@@ -343,7 +343,7 @@ The disabled-switch patch modifies `src/switch.rs`. Upstream Switch fades a
 disabled Switch's track to half opacity (`disabled_bg`) and paints its thumb in
 `switch_thumb` at full strength. Its comment reasoned that the thumb is
 `background`, so fading the track alone lands on the pixels a grouped fade
-would, but the thumb is `switch_thumb`, which GitTurtle's palettes set to their
+would, but the thumb is `switch_thumb`, which diffbrew's palettes set to their
 text color (`crates/app/src/appearance.rs`). A disabled Switch therefore drew a
 full-strength thumb on a faded track and read as available. The consuming path
 is Settings' Follow system appearance switch, which Settings disables while the
@@ -358,7 +358,7 @@ through the faded thumb; that is accepted. An enabled Switch paints exactly as
 before, on or off, and nothing else changes: geometry, the thumb's travel, the
 label, the disabled label color and cursor, activation and focus.
 
-`cargo test --locked -p gitturtle a_disabled_switch_fades_its_thumb_with_its_track`
+`cargo test --locked -p diffbrew a_disabled_switch_fades_its_thumb_with_its_track`
 selects the Omarchy theme from a fixture in the application's Settings, which
 disables Follow system, and reads the switch's track and thumb fills from the
 rendered scene: both are the palette's at half opacity. With Midnight selected,
@@ -370,7 +370,7 @@ regression passes without it.
 
 The checked-knob and disabled-label patch also modifies `src/switch.rs`.
 Upstream paints the thumb in `switch_thumb` whether the Switch is on or off,
-and a disabled Switch's label in `muted_foreground`. GitTurtle's palettes set
+and a disabled Switch's label in `muted_foreground`. diffbrew's palettes set
 `switch_thumb` to their text colour (`crates/app/src/appearance.rs`), so on the
 checked accent track the knob all but vanished: 1.37:1 in Midnight, and 1.0:1 in
 the Omarchy Kanagawa theme, whose accent is its text colour. And the Omarchy
@@ -386,7 +386,7 @@ disabled-foreground patch below). Both functions are public so the
 application's tests can read what the Switch paints with. Geometry, travel,
 activation, focus and the unchecked look are unchanged.
 
-`cargo test --locked -p gitturtle every_palette_paints_a_checked_switch_knob_that_reads_on_its_track`
+`cargo test --locked -p diffbrew every_palette_paints_a_checked_switch_knob_that_reads_on_its_track`
 applies every built-in palette and every embedded Omarchy fixture's palette,
 draws a checked, an unchecked and a disabled checked Switch, and reads their
 track and thumb fills from the scene; the checked thumb is the accent's label at
@@ -418,7 +418,7 @@ neither ring nor hover, keeping its faded look.
 The consumers are the Settings Switches (`crates/app/src/settings.rs`); the app
 sets `switch_hover` to `Palette::switch_hover` where it installs the button
 ring (`crates/app/src/appearance.rs`).
-`cargo test --locked -p gitturtle a_focused_switch_draws_the_button_ring_whole_and_moves_nothing`
+`cargo test --locked -p diffbrew a_focused_switch_draws_the_button_ring_whole_and_moves_nothing`
 tabs through the real Settings page at 13 and 18 pt and reads the scene: each
 enabled Switch draws the ring 3 px outside its track, whole inside its clips,
 while no other quad moves and no unfocused Switch draws one; it then hovers
@@ -433,7 +433,7 @@ The field and checkbox focus-ring patch modifies `src/input/input.rs`,
 `src/theme/mod.rs`. Upstream Input and Checkbox draw `focus_ring_style`'s
 ring, 3 px of the theme's `ring` at half opacity directly outside the border.
 Over the canvas, panel or `subtle` that half ring read under 3:1 in 16 of
-GitTurtle's 20 built-in palettes, More contrast off and on (Porcelain 2.27:1,
+diffbrew's 20 built-in palettes, More contrast off and on (Porcelain 2.27:1,
 Sandstone 2.06:1, Kanagawa Lotus 1.88:1, Braden 2.09:1), where the Switch,
 drawing `Theme::button_focus_ring` at full strength, held 3:1. A focused,
 bordered Input and a focused Checkbox now draw `Theme::button_focus_ring`
@@ -442,7 +442,7 @@ absolutely positioned child, which takes no layout space. Their own edges are
 unchanged: a focused Input's 1 px border still takes full `ring`, as a focused
 bordered Button's does, and a Checkbox's indicator, which the ring surrounds
 with its label, keeps its border. At the setting's default the ring is
-upstream's; GitTurtle's, 2 px with a 1 px gap, takes the same 3 px outside the
+upstream's; diffbrew's, 2 px with a 1 px gap, takes the same 3 px outside the
 edge, so the room containers keep for it is unchanged. `Theme::focus_ring =
 false` and `focus_ring(false)` still draw no ring, and key, focus, Enter and
 accessibility handling are unchanged.
@@ -452,12 +452,12 @@ branch…'s name, the Reflog's, the worktree manager's and Tags' filters and the
 rebase base field, and every kit Checkbox, such as those in Settings and the
 branch, ignore, recovery, profile, Compare and editor Find forms; the app
 installs the setting where it applies a palette (`crates/app/src/appearance.rs`).
-`cargo test --locked -p gitturtle every_palette_draws_kit_focus_rings_at_three_to_one`
+`cargo test --locked -p diffbrew every_palette_draws_kit_focus_rings_at_three_to_one`
 focuses a field, a checkbox and a Switch in every built-in palette, More
 contrast off and on, and composites each quad they paint in the ring colour
 over the canvas, panel and `subtle`, requiring 3:1 with `ring` the palette's
 accent. `focused_fields_and_checkboxes_draw_the_theme_button_focus_ring` reads
-the ring a focused field and checkbox paint at the default and at GitTurtle's
+the ring a focused field and checkbox paint at the default and at diffbrew's
 setting (width, gap, corners and colour), the field's edge in `ring`, nothing
 moved, and no ring with `Theme::focus_ring` off. `focus_ring::assert_input_ringed`
 requires the installed ring, whole inside every clip, around the app's own
@@ -499,7 +499,7 @@ The consumers are the four Settings switch rows, three outside Linux, where
 the desktop's monospace font row is not offered, and the disabled-dim probe
 (`settings::switch_row`, `crates/app/src/settings.rs` and
 `crates/app/src/appearance.rs`).
-`cargo test --locked -p gitturtle each_switch_row_says_its_setting_once`
+`cargo test --locked -p diffbrew each_switch_row_says_its_setting_once`
 walks Settings at 13 and 18 pt in a 461 and a 1,480 px window and requires
 each switch's own node, its base Switch rendered, named by its row's title and
 described by its description, no row text read apart from it, and the track
@@ -569,7 +569,7 @@ context lines, file headers, hunk locations and changed lines captured as
 theme that leaves them unset draws those lines in its editor foreground. No
 other grammar emits these names. The consumer is the application's syntax theme
 (`crates/app/src/appearance.rs`), which maps them to its patch colours, covered
-by `cargo test --locked -p gitturtle a_diff_fence_in_markdown_draws_the_patch_colours`.
+by `cargo test --locked -p diffbrew a_diff_fence_in_markdown_draws_the_patch_colours`.
 Remove it when upstream gives diff captures names a theme can colour apart from
 string, keyword and attribute, and that test passes without it.
 
@@ -582,7 +582,7 @@ take a caller-owned handle, exactly as `Button::track_focus` does, and the
 control uses it in place of its keyed state; without one nothing changes. The
 consumers are the Settings Switches and column Checkboxes
 (`crates/app/src/settings.rs`), covered by
-`cargo test --locked -p gitturtle tab_keeps_every_settings_control_in_view` and
+`cargo test --locked -p diffbrew tab_keeps_every_settings_control_in_view` and
 `tab_keeps_the_identity_form_in_view`, which tab through the page in a
 1,000 × 680 window and require every focused control in view. Remove it when
 upstream Switch and Checkbox accept a caller focus handle or expose their
@@ -593,7 +593,7 @@ The disabled-foreground patch modifies `src/theme/mod.rs`,
 `src/switch.rs`.
 Upstream dims a disabled Button's label to `muted_foreground` at half strength
 but draws a disabled menu item's label in plain `muted_foreground` and its
-shortcut in the same `muted_foreground` as an enabled item's. GitTurtle's
+shortcut in the same `muted_foreground` as an enabled item's. diffbrew's
 Omarchy mapping can set secondary text as strong as text (Catppuccin Latte), so
 a disabled item in the Linux Menu read like an available one. The consumers are
 the Linux Menu, every context menu with an unavailable action, and the
@@ -616,7 +616,7 @@ strength or at the first step toward three quarters that reads 3:1, with a
 little room for 1x rendering, on the page's surfaces and the menu's and on the
 translucent fill a disabled default Button paints on each of them.
 
-`cargo test --locked -p gitturtle every_palette_shares_one_disabled_dim_that_reads_three_to_one`
+`cargo test --locked -p diffbrew every_palette_shares_one_disabled_dim_that_reads_three_to_one`
 applies every built-in and embedded Omarchy palette, requires the kit's dim and
 the Switch's disabled label to be the palette's, draws disabled secondary,
 primary, helper, ghost and default Buttons and a disabled Switch on each page surface and the
@@ -630,7 +630,7 @@ colour distinct from secondary text and lets a theme set it.
 The disabled-primary patch modifies `src/button/button.rs`. Upstream draws a
 disabled primary Button on a 15% tint of `button_primary`, and a disabled
 custom variant on 15% of its own background, while a disabled secondary
-Button rests on its opaque `button_secondary`. In GitTurtle's toolbar the
+Button rests on its opaque `button_secondary`. In diffbrew's toolbar the
 primary Push sits beside the secondary Fetch and Pull, so an unavailable Push
 read as another kind of control: grey `#2A292F` in Omarchy Retro-82's navy
 toolbar beside navy Fetch and Pull. The app's selected helper, which a palette
@@ -649,7 +649,7 @@ toolbar's Push (`crates/app/src/workspace.rs`), the composer's Commit, the
 other primary Buttons the app builds and the kit's own, and the shared
 helper's selected look (`button(…, true)` in `crates/app/src/main.rs`).
 
-`cargo test --locked -p gitturtle every_palette_rests_disabled_primary_buttons_on_the_neutral_fill`
+`cargo test --locked -p diffbrew every_palette_rests_disabled_primary_buttons_on_the_neutral_fill`
 draws disabled primary, secondary and selected helper Buttons on each page
 surface and the menu's in every built-in and embedded Omarchy palette and reads
 their painted fills; `disabled_primary_actions_rest_on_the_neutral_fill` makes
@@ -664,12 +664,12 @@ The popover-edge patch modifies `src/theme/mod.rs`, `src/styled.rs` and
 Upstream edges every popup surface (menus, popovers, selects, the combobox,
 date picker and hover popovers) with a hairline ring of 10% of the foreground,
 which a theme cannot tune. On a popup the same colour as the surface it opens
-over, as GitTurtle's Linux Menu was over the header, the edge read 1.12:1 to
+over, as diffbrew's Linux Menu was over the header, the edge read 1.12:1 to
 1.15:1 in several Omarchy palettes. `Theme::popover_edge` lets an application
 set the ring's colour; unset, the ring is upstream's. `popover_ring` is now
 public so the application's tests can read the colour it resolves to. The
 consumers are the Linux Menu, context menus, selects and popovers, whose
-surface GitTurtle sets to the lightest page surface and whose edge it fits to
+surface diffbrew sets to the lightest page surface and whose edge it fits to
 1.4:1 against that surface and every page surface, room above the border rule's
 1.3:1 for antialiasing (`Palette::raised` and `Palette::raised_edge` in
 `crates/app/src/appearance.rs`). Menu separators
@@ -681,7 +681,7 @@ upstream lists first lay under the ink, which darkened a fitted edge to 1.15:1
 along a menu's bottom in Omarchy Everforest. Geometry, the shadow layers'
 values and their animation are unchanged.
 
-`cargo test --locked -p gitturtle every_palette_raises_menus_above_the_page_with_a_border_edge`
+`cargo test --locked -p diffbrew every_palette_raises_menus_above_the_page_with_a_border_edge`
 applies every built-in and embedded Omarchy palette and reads the popup surface
 and the resolved ring and separator. Native frames of the Menu record the rendered edge.
 Remove this part of the patch when upstream lets a theme set a popup's edge
@@ -690,16 +690,16 @@ colour.
 The dialog-edge patch modifies `src/theme/mod.rs` and
 `src/dialog/dialog.rs`. Upstream draws a dialog panel's 1 px border in the
 shared `border`, which an application fits against its page, not against a
-dialog over the backdrop that dims the page: GitTurtle's Braden `border` read
+dialog over the backdrop that dims the page: diffbrew's Braden `border` read
 1.28:1 against the dialog and 1.08:1 against the dimmed page.
 `Theme::dialog_edge`, `None` by default, set in code and skipped by theme
 files, is the panel's border where an application sets one; unset, the panel
 keeps `border`, as upstream. A caller's own `border_color` on a dialog still
-wins, as GitTurtle's raised pickers set theirs. The consumers are every app
+wins, as diffbrew's raised pickers set theirs. The consumers are every app
 dialog; the app sets the edge to `Palette::dialog_edge`
 (`crates/app/src/appearance.rs`), fitted to 3:1 against the dialog's surface
 and each page surface its backdrop dims.
-`cargo test --locked -p gitturtle a_dialog_draws_its_edge_in_the_themes_dialog_edge`
+`cargo test --locked -p diffbrew a_dialog_draws_its_edge_in_the_themes_dialog_edge`
 opens a bare kit dialog and reads its painted border, in `border` unset and in
 the edge once set, and
 `every_dialog_edge_holds_against_the_dialog_and_the_dimmed_page` applies every
@@ -710,7 +710,7 @@ apart from `border`, and those tests pass without it.
 The dialog-bounds patch (2026-11-05) modifies `src/theme/mod.rs` and
 `src/dialog/dialog.rs`. Upstream gives a dialog that sets no width of its
 own 448 px at every window width, centred, so in a 461 px half tile it stood
-6.5 px from either side, where GitTurtle's dialogs with a width of their own
+6.5 px from either side, where diffbrew's dialogs with a width of their own
 keep 24 px (`appearance::dialog_width`). `Theme::dialog_margin`, `None` by
 default, set in code and skipped by theme files, is the room such a dialog
 keeps from the window's sides inside a client-decorated frame's padding:
@@ -719,7 +719,7 @@ side, whichever is narrower; unset, it is 448 px, as upstream. A width the
 caller sets is its own, as before (the props now hold it as an `Option`).
 Upstream also opens each nested dialog 16 px lower than the one beneath it
 and keeps the caller's height cap, so a nested dialog under the same cap as
-the first ran 16 px further down, past the margin GitTurtle keeps above its
+the first ran 16 px further down, past the margin diffbrew keeps above its
 status bar (`appearance::dialog_max_height`). A nested dialog's absolute
 height cap now gives up its layer's offset, so its foot stays where the cap
 puts the first dialog's; the first dialog, a cap given as a fraction or
@@ -727,7 +727,7 @@ none, are unchanged. The app sets the margin to `appearance::DIALOG_MARGIN`
 beside the dialog edge. The consumers are the dialogs with no width of their
 own (a custom theme's delete confirmation, Delete saved profile, the Markdown
 link dialog and the repository picker's failure) and every dialog opened
-over another. `cargo test --locked -p gitturtle width_walk::` opens the
+over another. `cargo test --locked -p diffbrew width_walk::` opens the
 delete confirmation in a 461 × 490 window at 13 and 18 pt and fails it
 closer than 24 px to a side
 (`dialogs_keep_inside_a_narrow_window_at_13_pt` and `_18_pt`), and opens an
@@ -745,7 +745,7 @@ cap, and those tests pass without it.
 
 The dialog-sides patch (2026-11-05) modifies `src/dialog/dialog.rs` alone.
 Upstream pads every side of a dialog's panel 16 px. The ghost Buttons,
-transparent at rest, at the text edge of the ten GitTurtle dialogs named
+transparent at rest, at the text edge of the ten diffbrew dialogs named
 below as its consumers stand their content, a leading icon, else their
 label, on that edge (the Reflog's at a field's text inset past it, where its
 text starts), and their frames and hover
@@ -807,7 +807,7 @@ an application set a dialog's default side padding, and those tests pass
 without it.
 
 The dialog-enter patch modifies `src/root.rs`, with the base patch's held
-Enter guard (base `GITTURTLE-PATCH.md`, "dialog-button"). `Root::open_dialog`
+Enter guard (base `DIFFBREW-PATCH.md`, "dialog-button"). `Root::open_dialog`
 calls `gpui_base::dialog_opened`, so a dialog an Enter press opened waits for
 that press to come up before it takes Enter, and nothing in the window takes
 that press's repeats meanwhile, and the root's element passes every key-up
@@ -824,7 +824,7 @@ dispatches it) through `Root::defer_close_dialog`, which removes the dialog
 at once but gives focus back to the control captured as it opened only when
 a 250 ms timer ends, the length of its opening animation, and then whatever
 was focused meanwhile: a control the person clicked after the close, or the
-place the application had already returned focus to (GitTurtle's repair in
+place the application had already returned focus to (diffbrew's repair in
 the frame after a close, `update_modal_focus` in
 `crates/app/src/page_navigation.rs`, which rechecked 300 ms later to undo
 it). A pending restore handed the captured control to a dialog opened during
@@ -863,7 +863,7 @@ except where an effect queued later still changes what the window shows:
 then that frame draws again. The kit's `two_closes_in_one_handler_draw_once`
 (`scripts/vendor-crate-test.sh vendor/gpui-component root::`) counts the
 draws of two dialogs closed in one handler. The app's `dialog_close_tests`
-(`cargo test --locked -p gitturtle dialog_close_tests::`) click a History
+(`cargo test --locked -p diffbrew dialog_close_tests::`) click a History
 row before Return on the branch dialog's Done comes up, after it, in the
 frame after and two frames later, with motion reduced and not, and before
 and after the key-up with the dialog opened from a stash's row, as on the
@@ -920,7 +920,7 @@ menu sets its tree.
 `scripts/vendor-crate-test.sh vendor/gpui-component a_dialog_from_a_menu focus_a_menu_item_or`
 covers a handler, an action and a submenu's item from a dropdown opened by key
 and by pointer and from a context menu, on Escape and on close, and what stays
-as it was; `cargo test --locked -p gitturtle -- stashes_from_the_actions_menu a_dialog_from_a_right_click_menu`
+as it was; `cargo test --locked -p diffbrew -- stashes_from_the_actions_menu a_dialog_from_a_right_click_menu`
 covers the consumers. Remove it when upstream gives such a dialog the menu's
 opener.
 
@@ -941,7 +941,7 @@ active focus trap, walked on through the window stop by stop until focus came
 back inside it, and gave up after 100 stops: with more stops than that behind
 an open dialog, Shift-Tab from its first stop, or Tab from its last, left
 focus on the page behind it while the dialog stayed open, where keys could
-act on that page (31 saved themes behind GitTurtle's theme editor, where
+act on that page (31 saved themes behind diffbrew's theme editor, where
 Shift-Tab from Name focused a Settings Button). Patched, a step that would
 leave the trap moves straight to the trap's own first stop (Tab past its
 last) or last stop (Shift-Tab before its first), and a trap with no stop
@@ -973,7 +973,7 @@ The secondary-edge patch modifies `src/theme/mod.rs` and
 the shared `border` at rest and sets it from `border` again in its hovered,
 pressed and selected styles, over any `border_color` its caller gives it, so
 an application cannot fit that edge to the surface the Button lies on.
-GitTurtle's one bordered secondary is every dialog's Cancel
+diffbrew's one bordered secondary is every dialog's Cancel
 (`tags::dialog_cancel` in `crates/app/src/tags.rs`), whose `border` edge read
 1.28:1 against Braden's dialog. `Theme::secondary_edge`, `None` by default,
 set in code and skipped by theme files, is that edge in every one of those
@@ -987,7 +987,7 @@ dialog and the page its backdrop dims. The kit's own
 `a_secondary_buttons_edge_is_the_themes_secondary_edge`
 (`scripts/vendor-crate-test.sh vendor/gpui-component`) reads the variant's
 border in each state with the edge unset and set, and
-`cargo test --locked -p gitturtle a_dialogs_cancel_draws_the_dialog_edge_in_every_state`
+`cargo test --locked -p diffbrew a_dialogs_cancel_draws_the_dialog_edge_in_every_state`
 opens a dialog holding the app's Cancel in every built-in and embedded Omarchy
 palette and reads its painted edge at rest, hovered and pressed. Remove this
 part of the patch when upstream lets a theme set a secondary Button's border
@@ -997,7 +997,7 @@ The disabled-edge patch modifies `src/theme/mod.rs` and
 `src/button/button.rs`, with the disabled-primary patch above. A disabled
 primary or secondary Button, and a custom variant that sets its own disabled
 fill, rests on that fill with no edge, and where the fill nearly equals the
-surface beneath, the Button draws only its dim label: GitTurtle's neutral
+surface beneath, the Button draws only its dim label: diffbrew's neutral
 `subtle` stood 1.03 to 1.05:1 off its dialogs in five palettes, so a dialog's
 disabled default action read as stray text. `Theme::disabled_edge`, `None` by
 default, set in code and skipped by theme files, is a 1 px edge such a
@@ -1019,7 +1019,7 @@ four places only where the fill fell below 1.05:1. The kit's own
 `a_disabled_filled_button_draws_the_themes_disabled_edge` reads a disabled
 primary's painted edge with the theme's unset and set and that it keeps its
 bounds, and that an enabled primary and a disabled ghost draw none;
-`cargo test --locked -p gitturtle every_disabled_button_that_keeps_a_fill_keeps_its_shape_with_an_edge`
+`cargo test --locked -p diffbrew every_disabled_button_that_keeps_a_fill_keeps_its_shape_with_an_edge`
 reads the edge of each disabled kind on each page surface in every built-in
 and embedded Omarchy palette, and the toolbar, composer and palette tests read
 it on the real controls. Remove this part of the patch when upstream lets a
@@ -1032,7 +1032,7 @@ border, and a border takes room in its layout: a `border_1` widens an
 auto-width Button by 2 px, and an unchecked Switch track's 2 px border is
 the transparent inset that places its thumb. Where that fill nearly equals
 the surface beneath, a secondary Button or an unchecked Switch shows only its
-label or its thumb, which GitTurtle's More contrast appearance ("a 1 px edge
+label or its thumb, which diffbrew's More contrast appearance ("a 1 px edge
 on resting controls", `docs/development/omarchy-full-support.md`) must not
 allow. `Theme::resting_edge`, `None` by default, set in code and skipped by
 theme files, is a 1 px edge such a control draws where an application sets
@@ -1080,7 +1080,7 @@ paints unset, and `a_checked_or_disabled_switch_draws_no_resting_edge` reads
 none on checked and disabled Switches
 (`scripts/vendor-crate-test.sh vendor/gpui-component resting_edge`). The
 app's Button and Switch quad tests
-(`cargo test --locked -p gitturtle -- settings::picker_tests:: views::tests::narrow_review_arrows_lift_on_hover appearance::`)
+(`cargo test --locked -p diffbrew -- settings::picker_tests:: views::tests::narrow_review_arrows_lift_on_hover appearance::`)
 pass unchanged, since nothing sets the edge. Remove this part of the patch
 when upstream offers a resting-edge or high-contrast style for filled
 controls, and those tests pass without it.
@@ -1090,7 +1090,7 @@ Upstream derives a field's fills from `input`, the colour of the field's
 outline: a dark theme's field fill at 30% (`Theme::input_background`) and a
 disabled field's fill at 80%, light or dark (`input::input_style`), so an
 application cannot strengthen the outline without lifting the fills inside it
-and everything that rests on them. GitTurtle's More contrast appearance raises
+and everything that rests on them. diffbrew's More contrast appearance raises
 `input`, with the app's `border`, to a 3:1 edge: a dark field's fill rose with
 it (Midnight `#1a2330` to `#2a323d`), the placeholder on it read worse
 (Omarchy tokyo-night 5.99:1 to 5.32:1), and a disabled field's fill rose in
@@ -1111,7 +1111,7 @@ contrast) beside a disabled Button's fainter `Theme::disabled_edge` (1.66:1
 now takes its outline from `input::input_outline`: `input`, as upstream, unless
 it is disabled while the theme sets both `Theme::input_fill_base` and
 `Theme::disabled_edge`, and then that edge. Either unset, both outlines are
-`input`; GitTurtle sets the disabled edge for Buttons in every appearance and
+`input`; diffbrew sets the disabled edge for Buttons in every appearance and
 the base only under More contrast, so the outline it draws with More contrast
 off is unchanged.
 
@@ -1137,7 +1137,7 @@ colours a theme file leaves unset. A Radio paints no fill from `input`: the
 `input` at half it computes for an unchecked one is never drawn, since an
 unchecked Radio fills with `input_background` (above), enabled or disabled,
 and a checked one with `primary`, at half when disabled.
-Under GitTurtle's More contrast those fills derive from the 3:1 outline, not
+Under diffbrew's More contrast those fills derive from the 3:1 outline, not
 the field-fill base, and the warning, success and info Buttons rest, hover and
 press on translucent tints of their status colours (10%, 20% and 40%,
 `button/button.rs`) that stand barely off the surface; no app view draws an outline, warning, success or info Button, a NumberInput or a
@@ -1187,7 +1187,7 @@ Checkbox's keep the values they have with More contrast off while the outline
 is adjusted, and leaves it unset otherwise; a disabled field's outline then
 takes the 1.5:1 disabled edge it sets for Buttons in every appearance, the
 palette as chosen, so it reads below the enabled field's 3:1 outline.
-`cargo test --locked -p gitturtle more_contrast_keeps_the_field_and_save_fills_in_every_palette`
+`cargo test --locked -p diffbrew more_contrast_keeps_the_field_and_save_fills_in_every_palette`
 reads a field's and Settings' Save's painted fills, each enabled and
 disabled, on each page surface in every built-in and embedded Omarchy palette
 with More contrast on and off, the enabled field's outline adjusted, the
@@ -1211,12 +1211,12 @@ and those checks pass without it.
 The popup-inset patch modifies `src/menu/context_menu.rs`,
 `src/native_menu/fallback.rs`, `src/popover.rs` and `src/styled.rs`, with the
 base patch's `set_popup_bottom_inset`
-([base patch](../gpui-base/GITTURTLE-PATCH.md)). Upstream keeps a popup only
+([base patch](../gpui-base/DIFFBREW-PATCH.md)). Upstream keeps a popup only
 inside its window: the base popup host, which places dropdown menus and
 popovers, keeps 8 px from the window's edges, and a context menu's GPUI anchor
 moved it only once it ran past the window. A menu opened at a low row, or
 below a low button with less room than its items, could therefore end over
-GitTurtle's status bar, and nothing an application set kept it off: at 13 pt
+diffbrew's status bar, and nothing an application set kept it off: at 13 pt
 in a 461 × 490 window a right-click menu on History's lowest row ran 19.5 px
 over the bar. A context menu is now placed by the base `Positioner`, as the
 popup host places a dropdown: inside the window less the same 8 px and above
@@ -1266,7 +1266,7 @@ input's `NativeMenu` (by `Input::context_menu`), not through
 `src/menu/context_menu.rs`: OS-native on macOS and Windows, and on Linux a
 kit `PopupMenu` drawn by `Root`'s `FallbackMenuOverlay`, which this patch
 keeps above the inset.
-`cargo test --locked -p gitturtle kit_menus_stay_above_the_bottom_inset_an_application_sets`
+`cargo test --locked -p diffbrew kit_menus_stay_above_the_bottom_inset_an_application_sets`
 sets an inset of 120.5 px and opens a kit dropdown and a kit right-click menu
 at the foot of a 400 × 320 window: the host moves each up so that it ends
 above the inset, the right-click menu up from the pointer. Without the margin
@@ -1302,7 +1302,7 @@ it forward, with that test's right-click case.
 The popup-gap patch modifies `src/theme/mod.rs`, `src/styled.rs` and
 `src/popover.rs`. Upstream keeps a popover's fill a quarter rem from its
 trigger (`mt_1`, `mb_1`), whatever gap an application keeps elsewhere: at
-GitTurtle's 13 px root a dropdown's drawn edge, the ring outside its fill,
+diffbrew's 13 px root a dropdown's drawn edge, the ring outside its fill,
 stood 2 to 2.5 px from its button and 3.5 px at 18 pt, while the app's own
 row menus drew their edge on their row. `Theme::popup_gap`, set in code, is
 the page a popup leaves between its drawn edge and its trigger;
@@ -1317,7 +1317,7 @@ button (`DropdownRoom`), its Linux Main Menu (`PrimaryMenu`, on the base
 popup host) takes `popup_offset` as its top padding and for its room, and its
 row menus keep the same gap from their row (`menu_offset`), so every menu
 stands one gap from what it opened from.
-`cargo test --locked -p gitturtle menus_keep_one_gap_from_their_button_or_row`
+`cargo test --locked -p diffbrew menus_keep_one_gap_from_their_button_or_row`
 reads that gap below and above a button and above a right-click's row at 13
 and 18 pt, `a_keyboard_row_menu_keeps_the_menu_gap_below_its_row` below
 a keyboard's row, and, on Linux,
@@ -1372,7 +1372,7 @@ and no app popover is anchored so; and GPUI rounds every content mask out to
 whole device pixels (`cover_bounds`), so a mask whose end falls part way into
 one, as the 5.5 px gap at 18 pt can at scale 1, lets the shadow's tail reach
 one device pixel into the button or row.
-`cargo test --locked -p gitturtle menus_draw_nothing_over_their_button_or_row`
+`cargo test --locked -p diffbrew menus_draw_nothing_over_their_button_or_row`
 reads the content mask of a dropdown's surface below and above its button
 and of a right-click menu above its row, and
 `an_inputs_menu_draws_nothing_on_the_pointers_row` that of a code editor's
@@ -1385,7 +1385,7 @@ from, and those tests pass without it.
 
 The input-menu patch also modifies `src/native_menu/fallback.rs`. The
 fallback menu gives the base `Positioner::point` a gap of
-`POPOVER_EDGE_WIDTH` ([base patch](../gpui-base/GITTURTLE-PATCH.md)), so its
+`POPOVER_EDGE_WIDTH` ([base patch](../gpui-base/DIFFBREW-PATCH.md)), so its
 drawn edge, the ring painted in the band outside its fill, lies on the pixel
 row next to the pointer's, below it or above it, never on it, as the app's
 row menus keep their edge clear of their row. With its fill at the pointer,
@@ -1425,7 +1425,7 @@ them, as an unchecked check box. A `NativeMenu` item says only whether it is
 ticked, as a macOS or Windows menu item's state does, so the fallback now
 builds a check item only for a ticked one, as the kit's `with_menu_items`
 makes only a ticked platform action checkable, and a plain item otherwise.
-`cargo test --locked -p gitturtle an_inputs_menu_announces_its_items_as_plain_items`
+`cargo test --locked -p diffbrew an_inputs_menu_announces_its_items_as_plain_items`
 right-clicks the Working Changes filter and reads each item's role in its
 debug selector as a plain menu item, and
 `scripts/vendor-crate-test.sh vendor/gpui-component native_menu` runs
@@ -1443,7 +1443,7 @@ right-click that is the input itself: GPUI focuses a focusable element under
 any mouse-down, the right button's included, and the input opens its menu
 on the release, so Cut, Copy and Paste act on the field clicked, whatever
 held focus before, as on macOS.
-`cargo test --locked -p gitturtle an_inputs_menu_acts_on_the_field_right_clicked`
+`cargo test --locked -p diffbrew an_inputs_menu_acts_on_the_field_right_clicked`
 guards it: with focus in the Working Changes list, a right-click in the
 filter and its Paste put the clipboard's text in the filter, with the list's
 selected row kept, and Escape and a resize return focus to the filter. The
@@ -1463,7 +1463,7 @@ act (`is_clickable`, the test the menu keys already use); on any other it does
 nothing and the menu stays open. The consumers are every kit menu with a
 disabled item, among them the Linux Menu, the Working row menus and the
 History commit menu during a write.
-`cargo test --locked -p gitturtle enter_under_the_pointer_acts_only_on_an_item_that_can_act`
+`cargo test --locked -p diffbrew enter_under_the_pointer_acts_only_on_an_item_that_can_act`
 rests the pointer on a disabled item, a label and a closing caption in turn
 and presses Enter: nothing runs and the menu stays open; on an available item
 Enter acts. Remove this part of the patch when upstream's `confirm` passes over
@@ -1475,7 +1475,7 @@ and `usize::MAX` in `HighlightSummary`'s `Summary::zero` and in
 `unique_styles`'s boundary sentinel named that module's constants. Rust 1.99,
 which `rust-toolchain.toml` pins, deprecates the module, and because this crate
 is a path dependency its eight deprecation warnings, the import and seven uses,
-appeared in every GitTurtle build. The import is removed, so the same paths now
+appeared in every diffbrew build. The import is removed, so the same paths now
 name the primitive's associated constants, which have the same values. Nothing
 else changes, and no behavior changes.
 
@@ -1486,7 +1486,7 @@ descriptions, which use `markdown`), which reach `SyntaxHighlighter::styles`
 and its `unique_styles` through `src/highlighter/input_adapter.rs`, and the
 kit's code-block highlighter in `src/text/mod.rs`.
 
-`cargo test --locked -p gitturtle -- text::tests:: split_diff::tests:: markdown_view::tests::`
+`cargo test --locked -p diffbrew -- text::tests:: split_diff::tests:: markdown_view::tests::`
 runs those app paths, including
 `patch_headers_and_changes_draw_palette_colors_in_every_built_in`, which
 composes `SyntaxHighlighter::styles` with the patch decorations, and the
@@ -1513,7 +1513,7 @@ injected layer keeps the 20 ms bound, as does the editor's background reparse
 consumers are the kit's code-block highlighter in `src/text/mod.rs`, which
 highlights without a timeout, and the application's syntax-theme tests in
 `crates/app/src/appearance.rs`:
-`cargo test --locked -p gitturtle a_complete_markdown_highlight_keeps_inline_styles_however_long_they_parse`
+`cargo test --locked -p diffbrew a_complete_markdown_highlight_keeps_inline_styles_however_long_they_parse`
 fails without the patch, and `a_diff_fence_in_markdown_draws_the_patch_colours`
 failed in 6 of 30 runs on a loaded host without it. Remove this part of the
 patch when upstream bounds injected parses only under a timeout and those tests
@@ -1523,7 +1523,7 @@ The ghost-hover patch modifies `src/button/button.rs` and adds
 `Theme::ghost_hover` to `src/theme/mod.rs`. Upstream fills a hovered ghost
 Button with `secondary` lightened by 10% in a dark theme, or darkened by 10% in
 a light one, at 80% opacity. `Colorize::lighten` scales the lightness, so on a
-dark `secondary` (GitTurtle's `subtle` surface) the fill moves by a step or two
+dark `secondary` (diffbrew's `subtle` surface) the fill moves by a step or two
 and a hovered ghost Button, such as Compare's narrow review arrows, shows no
 lift. A hovered, enabled ghost Button now takes `Theme::ghost_hover` when it is
 set; `ghost_hover` is `None` by default, set in code and skipped by theme files,
@@ -1539,7 +1539,7 @@ dialog and sheet close buttons, input clear and search buttons, pagination,
 tab-bar, dock, sidebar, notification and date-picker controls. The app sets
 `ghost_hover` to `Palette::control_fill(hover)`, the hover its shared `button`
 helper takes, where it installs the button ring (`crates/app/src/appearance.rs`).
-`cargo test --locked -p gitturtle narrow_review_arrows_lift_on_hover` hovers the
+`cargo test --locked -p diffbrew narrow_review_arrows_lift_on_hover` hovers the
 narrow review arrows in Midnight and Daylight and reads the scene: no fill at
 rest, the shared hover fill when hovered, and none when an operation disables
 them. A pressed ghost Button, and a selected one, which keeps the pressed fill,
@@ -1575,7 +1575,7 @@ view and animation clip menus (`model_view.rs`, `model_view/playback.rs`), the
 project pane's Move to menu (`project_pane.rs`), the profile menu
 (`profiles.rs`), the repository tab list (`repository_tabs.rs`) and the theme
 editor's base theme menu (`theme_editor.rs`).
-`cargo test --locked -p gitturtle review_options_menu_announces_its_toggle_checked`
+`cargo test --locked -p diffbrew review_options_menu_announces_its_toggle_checked`
 opens the narrow review Options menu and reads Hide whitespace as a check menu
 item, unticked and then ticked, and Context and Reset review as plain items;
 `text_review::tests::collapsed_options_menu_keeps_each_buttons_state` pins which
@@ -1600,7 +1600,7 @@ menu's Reset review, and More context at its last step
 to destinations (`project_pane.rs`), the profile menu's profiles where none can
 apply (`profiles.rs`), the Linux Menu's unavailable actions
 (`with_menu_items`) and the context menus.
-`cargo test --locked -p gitturtle review_options_menu_announces_its_toggle_checked`
+`cargo test --locked -p diffbrew review_options_menu_announces_its_toggle_checked`
 opens the narrow review Options menu and reads Reset review announced disabled
 while nothing differs from the original diff, and available once whitespace is
 hidden. How AT-SPI reports the flag is the `accesskit_atspi_common` backport's,
@@ -1628,7 +1628,7 @@ Midnight and 1.93:1 in Braden, and One Dark's and Solarized Dark's secondary
 text is nearly their text, so a heading read as one more command. A label's
 row now draws at medium weight (`MENU_LABEL_WEIGHT`) and at
 `menu_label_size`: `Theme::menu_label_size`, `None` by default and set in code,
-not read from theme files, or the items' own `text_sm`. GitTurtle sets it to
+not read from theme files, or the items' own `text_sm`. diffbrew sets it to
 its 11 px section-label size, scaled with the interface text
 (`appearance::SECTION_LABEL_TEXT`, through `set_theme_text_sizes` on every
 palette and text-size change), beside items at 11.375 px, so weight sets a
@@ -1645,7 +1645,7 @@ profiles heading and notes (`profiles.rs`), the branch chooser's heading and not
 (`model_view.rs`, `model_view/playback.rs`), the repository tab list's heading
 (`repository_tabs.rs`) and the navigator's branch and worktree context menus'
 headings (`views.rs`).
-`cargo test --locked -p gitturtle menu_labels_read_as_secondary_text_and_disabled_items_as_disabled`
+`cargo test --locked -p diffbrew menu_labels_read_as_secondary_text_and_disabled_items_as_disabled`
 opens a menu that starts with a label and ends with a caption below a
 separator, reads both labels announced as labels and neither disabled, the
 disabled item announced disabled, and, in every built-in and embedded Omarchy
@@ -1706,7 +1706,7 @@ model view and animation clip menus (`model_view.rs`,
 `model_view/playback.rs`), the repository tab list (`repository_tabs.rs`) and
 the navigator's context menus (`views.rs`); the review Options menu no longer
 needs its caption last to keep the first Down (`text_review.rs`).
-`cargo test --locked -p gitturtle menu_keys_pass_over_labels_and_disabled_items`
+`cargo test --locked -p diffbrew menu_keys_pass_over_labels_and_disabled_items`
 drives a menu that opens with a label and a disabled item and closes with a
 caption, reads the highlight from the scene after each Down and Up, and chooses
 the item Down reached with Enter;
@@ -1725,13 +1725,13 @@ nothing run and the menu open, and never reads it on Three;
 same items unmarked and reads Down, Up, Home and End passing over Two and
 Five. With the walk back on `is_clickable` the first fails at Two, and with the
 cursor drawn only on an item that can act it fails at Two's fill.
-`cargo test --locked -p gitturtle the_main_menu_keys_rest_on_browse_stashes_while_it_waits`
+`cargo test --locked -p diffbrew the_main_menu_keys_rest_on_browse_stashes_while_it_waits`
 opens the Linux Main Menu with F10 during a fetch, walks Down onto Browse
 stashes…, reads the cursor drawn there and the row named "Browse stashes…,
 available when fetching finishes", presses Enter with no Stashes opened and the
 menu open, and moves on and back with Down, Up, Home and End; with the walk on
 `is_clickable` Down passes it by and the test fails.
-`cargo test --locked -p gitturtle a_keyboard_row_menu_rests_on_an_item_that_says_why_it_is_unavailable`
+`cargo test --locked -p diffbrew a_keyboard_row_menu_rests_on_an_item_that_says_why_it_is_unavailable`
 opens a tracked file's Working row menu with Shift-F10, walks Down from Stage
 onto "Ignore…, untracked files only", presses Enter with no ignore prepared and
 the menu open, and moves on and back with Down, Up, Home and End;
@@ -1766,7 +1766,7 @@ pane's row button and its `flex_shrink_0` (`project_pane.rs`), and the profile,
 Workspaces, recovery Actions, model view, animation clip and theme editor Base
 buttons. None of them moves: their margins already applied, and their flex
 values equal the box's default or cannot change its size.
-`cargo test --locked -p gitturtle a_dropdown_trigger_keeps_its_place_among_its_siblings`
+`cargo test --locked -p diffbrew a_dropdown_trigger_keeps_its_place_among_its_siblings`
 lays out a `flex_1` trigger with `mr_2` beside a 50 px sibling in a 300 px row
 and reads the trigger filling the row with one margin before the sibling;
 `narrow_review_caption_shows_whole_or_leaves_the_row` reads the review
@@ -1783,7 +1783,7 @@ submenu; the drawn label is unchanged, and an item without one keeps
 upstream's name. The consumer is the narrow review Options menu, whose "More
 context (3 lines)" is announced "More context, 3 lines shown", the full row's
 button's name (`crates/app/src/text_review.rs`).
-`cargo test --locked -p gitturtle context_control_says_what_it_does_and_how_much`
+`cargo test --locked -p diffbrew context_control_says_what_it_does_and_how_much`
 opens the narrow Options menu and reads the item's node named as the button,
 not by its label, and
 `text_review::tests::collapsed_options_menu_keeps_each_buttons_state` pins
@@ -1794,7 +1794,7 @@ without it.
 The menu-cursor patch modifies `src/menu/popup_menu.rs` and
 `src/menu/menu_item.rs`. Upstream draws a menu's selected item, whether the
 keyboard or the pointer put it there, in the theme's `accent` fill, which is
-the keyboard's only cursor in a menu. GitTurtle sets that fill to its quiet
+the keyboard's only cursor in a menu. diffbrew sets that fill to its quiet
 hover surface, 1.19:1 off the menu in Midnight and 1.23:1 in Braden, below the
 3:1 a state indicator needs. `PopupMenu` now remembers whether the keyboard
 placed the selection (Up, Down, or Right into a submenu, through
@@ -1809,11 +1809,11 @@ that sets neither list token draws the kit's defaults.
 
 The consumers are every kit menu the keyboard drives: the Linux Menu, context
 menus and dropdown menus such as the review Options, profile and project row
-menus. GitTurtle sets `list_active` to its `selected` row surface and
+menus. diffbrew sets `list_active` to its `selected` row surface and
 `list_active_border` to `accent` (`crates/app/src/appearance.rs`), which holds
 3:1 on `selected` and every page surface; its pickers draw the same marker
 (`appearance::cursor_marker`).
-`cargo test --locked -p gitturtle the_keyboard_cursor_in_a_menu_reads_three_to_one_in_every_palette`
+`cargo test --locked -p diffbrew the_keyboard_cursor_in_a_menu_reads_three_to_one_in_every_palette`
 moves the cursor with Down and reads the item's painted fill and marker, at
 3:1 or more against the fill and the menu, in every built-in and embedded
 Omarchy palette, then hovers another item and reads the hover fill without a
@@ -1845,7 +1845,7 @@ saved profiles (`crates/app/src/profiles.rs`), and any menu whose row is
 longer than its cap, such as a worktree's path heading in the navigator's
 worktree menu (`crates/app/src/views.rs`). The profile picker's tooltip keeps
 the whole current identity.
-`cargo test --locked -p gitturtle the_profile_menu_keeps_a_long_identity_inside_a_narrow_window`
+`cargo test --locked -p diffbrew the_profile_menu_keeps_a_long_identity_inside_a_narrow_window`
 opens the profile menu in a 461 × 490 window with a long name and email and
 reads each row inside the menu's fill, 9 px inside either side, named by its
 whole text, and the current identity and the saved profile on one line as tall as a
@@ -1856,13 +1856,13 @@ The window-margin patch modifies `src/styled.rs`, `src/popover.rs`,
 `src/menu/context_menu.rs`, `src/menu/popup_menu.rs`,
 `src/menu/app_menu_bar.rs` and `src/native_menu/fallback.rs`, with the base patch's `Popup::margin`,
 `Popover::margin` and its whole-pixel rounding at a popup's side margins
-([base patch](../gpui-base/GITTURTLE-PATCH.md)). Upstream's popup hosts keep a
+([base patch](../gpui-base/DIFFBREW-PATCH.md)). Upstream's popup hosts keep a
 popup's box 8 px inside the window, the base `Popup` host and the kit's
 context menu by the positioner's margin and a submenu by GPUI's anchor, 4 px
 in; a kit popup draws its edge, the ring, in the band outside that box
 (`POPOVER_EDGE_WIDTH`), so a menu moved in from a window's side drew its edge
 7 px from it, a submenu 3 px, while the input's drawn menu (the input-menu
-patch above) kept its edge 8 px in. GitTurtle's decision (2026-11-01) is that
+patch above) kept its edge 8 px in. diffbrew's decision (2026-11-01) is that
 every menu's drawn edge, not its fill, stands 8 px from the window's sides,
 since the edge is what the eye reads as a menu's side. `POPUP_WINDOW_MARGIN`
 names those 8 px and `popup_fill_margin` the 9 px a host keeps the fill in.
@@ -1890,7 +1890,7 @@ Menu (`PrimaryMenu` in `crates/app/src/platform_polish.rs`, on the base popup
 host with `Popup::margin(popup_fill_margin())`), and the drawn menu of every
 input on Linux; no app menu has a submenu or opens through the kit's context
 menu or `dropdown_popup`.
-`cargo test --locked -p gitturtle menus_keep_their_drawn_edge_8_px_from_the_window_sides`
+`cargo test --locked -p diffbrew menus_keep_their_drawn_edge_8_px_from_the_window_sides`
 opens, at 13 and 18 pt in a 461 × 490 window, an app dropdown on a button at
 either side of the window, a row's right-click menu 3 px from either side, and
 a kit dropdown's submenu that runs past either side, and reads each drawn
@@ -1909,7 +1909,7 @@ margin, and those tests pass without it.
 
 The edge-pixel patch modifies `src/menu/popup_menu.rs` and `src/popover.rs`
 (a test), with the base patch's side-pixel rule
-([base patch](../gpui-base/GITTURTLE-PATCH.md)). A popup's ring is a
+([base patch](../gpui-base/DIFFBREW-PATCH.md)). A popup's ring is a
 shadow with no blur and a spread of `POPOVER_EDGE_WIDTH`, painted under the
 fill over every device pixel the band outside the fill touches (GPUI's
 `paint_drop_shadows`, `cover_bounds`), so its outer side stands 8 px from
@@ -1988,7 +1988,7 @@ The consumers are every menu the app opens through
 which caps each at the room above the status bar: the Working Actions menu,
 the profile menu, the theme editor's Base menu and the Linux Main Menu among
 them.
-`cargo test --locked -p gitturtle a_capped_working_actions_menu_keeps_its_rows_and_scrolls`
+`cargo test --locked -p diffbrew a_capped_working_actions_menu_keeps_its_rows_and_scrolls`
 opens the Working Actions menu at 13 and 18 pt in 1280 × 800, where it fits and
 a wheel moves none of its rows, and in 461 × 490, where each row keeps its
 height and its spacing from the row before it, the menu ends 8 px or more
@@ -2105,12 +2105,12 @@ state its items read changes (`MenuInputs`: a row's menu, and a Button's
 commit… and Undo last local commit… when its commit becomes HEAD; and the
 app's own rule for rows that move under a still pointer
 (`motion::StillPointer`, `DESIGN.md`).
-`cargo test --locked -p gitturtle a_wheel_over_a_capped_menu_lights_no_row_under_the_still_pointer`
+`cargo test --locked -p diffbrew a_wheel_over_a_capped_menu_lights_no_row_under_the_still_pointer`
 rests the pointer on the Working Actions menu's last whole row at 13 and 18
 pt in 461 × 490, scrolls one notch and reads no row with a fill of its own,
 then none after a move to the same place, and only the row under the pointer
 after a 1 px move.
-`cargo test --locked -p gitturtle a_menu_that_moves_under_the_resting_pointer_selects_nothing`
+`cargo test --locked -p diffbrew a_menu_that_moves_under_the_resting_pointer_selects_nothing`
 opens that narrow Working row's keyboard menu, moves its cursor to Discard
 changes… and rests the pointer there, then has a file above notes.txt change
 outside the app: the menu moves down a row with its row, Stage under the
@@ -2175,7 +2175,7 @@ a rebuild and those tests pass without it.
 The menu-rebuild patch modifies `src/menu/popup_menu.rs`. Upstream's
 `PopupMenu::rebuild`, which builds an open menu's items again in place,
 cleared its selection, and a caller could put a cursor back only on the first
-item that can act (`select_first_item`). GitTurtle builds an open menu again
+item that can act (`select_first_item`). diffbrew builds an open menu again
 whenever what its items read changes: a write starts or ends, an integration
 pauses, a waiting Working row menu's reason changes, its row's file changes or
 its rows land. A keyboard's cursor the keys had moved down a menu therefore
@@ -2331,7 +2331,7 @@ only too, as decided after the review (2026-11-03): the popover's own
 Enter and Space bindings toggled it on every repeat, so a key still held
 after a fresh press had chosen an item reopened the menu once focus
 returned to the button, a flicker in which no item ran; the base crate's
-popover-trigger patch ([base patch](../gpui-base/GITTURTLE-PATCH.md))
+popover-trigger patch ([base patch](../gpui-base/DIFFBREW-PATCH.md))
 gives the trigger the same `NoAction` and fresh-press listener and lists
 every path that opens a popover. After this change an item runs only
 from `confirm`, which runs the selected item that can act, and `confirm`
@@ -2361,7 +2361,7 @@ Space reached the app as a release and a press at the seat's repeat rate
 GPUI cannot tell from a new one (native probe QA-90, 2026-11-03, fcitx5
 5.1.22 on Hyprland, `WAYLAND_DEBUG=1`; that the input method forwards its
 own repeat is inferred). The
-[Linux backend patch](../gpui-pre-linux/GITTURTLE-PATCH.md), a backport of
+[Linux backend patch](../gpui-pre-linux/DIFFBREW-PATCH.md), a backport of
 upstream zed-industries/zed#63776, enables text input only while a focused
 text field accepts it, so a focused menu or button gets GPUI's own
 repeats, marked held, and from the first frame drawn after focus or
@@ -2419,7 +2419,7 @@ first item then selects nothing; without the kept cursor the first reads no
 cursor once the menu is built again, with the nearest item that can act the
 second reads the cursor on Rename, and with the builder's selection standing
 where the pointer owns it the last two read the first item selected.
-`cargo test --locked -p gitturtle a_right_click_row_menu_keeps_its_cursor_across_a_write`
+`cargo test --locked -p diffbrew a_right_click_row_menu_keeps_its_cursor_across_a_write`
 and `a_keyboard_row_menu_keeps_its_cursor_across_a_write` move a Working row
 menu's cursor down to Delete untracked file…, start and end a Stage of another
 file, and read the cursor on no item while the write runs and back on Delete
@@ -2455,10 +2455,10 @@ epsilon's row a second after the press. `Root::hide_tooltip` is public and
 hides the window's tooltip, shown or waiting, through the overlay's existing
 `hide`; the overlay itself is unchanged.
 
-The consumer is `GitTurtle::rows_moved_under_pointer`
+The consumer is `diffbrew::rows_moved_under_pointer`
 (`crates/app/src/motion.rs`), which hides it when the rows a row's own Stage or
 Unstage produced put another row under the still pointer (`DESIGN.md`).
-`cargo test --locked -p gitturtle a_still_pointer_lights_nothing_the_rows_moved_under_it`
+`cargo test --locked -p diffbrew a_still_pointer_lights_nothing_the_rows_moved_under_it`
 presses gamma's Stage at once, after 300 ms on it (its tooltip waiting) and
 after 600 ms (shown), and finds no tooltip painted for 1.6 s once epsilon's
 row is under the pointer, then epsilon's own after a 1 px move; without the
@@ -2469,7 +2469,7 @@ test passes without the call.
 The dialog-kind patch modifies `src/dialog/dialog.rs` and
 `src/dialog/alert_dialog.rs`, with the base patch's `DialogKind`. Upstream
 AlertDialog always hosts the base `AlertDialog`, so every modal opened through
-`open_alert_dialog`, the no-close-button surface GitTurtle opens each of its
+`open_alert_dialog`, the no-close-button surface diffbrew opens each of its
 dialogs with, was an alert dialog: AT-SPI's `alert`, which Orca announces as an
 alert, for the Reflog, a picker or a sheet as for a discard review. The
 component Dialog's props now carry a kind, `DialogKind::Dialog` by default,
@@ -2486,7 +2486,7 @@ every Git write (`confirm_git_write` in `crates/app/src/integration.rs`), the
 discard and forced worktree-removal reviews, Delete saved profile, the custom
 theme's delete confirmation, Verify SSH host and the repository picker's
 failure. Every other dialog is a plain dialog.
-`cargo test --locked -p gitturtle every_repository_dialog_is_named_by_its_title`
+`cargo test --locked -p diffbrew every_repository_dialog_is_named_by_its_title`
 opens fifteen of the repository window's dialogs and reads each as a modal
 dialog named by its title, then a reviewed write as a modal alert dialog; the
 discard review's test reads its own alert. Remove this part of the patch when
@@ -2508,7 +2508,7 @@ top in the first frame (`a_dialog_at_rest_draws_its_end_in_its_first_frame`)
 and counts the frames the window is asked for after the dialog's first two,
 against the same dialog under reduce motion, which an entrance exceeds
 (`a_dialog_at_rest_asks_for_no_frame`, which fails with the animations held
-at their end), and `cargo test --locked -p gitturtle a_cancelled_drop_reopens_stashes_at_rest`
+at their end), and `cargo test --locked -p diffbrew a_cancelled_drop_reopens_stashes_at_rest`
 the reopened Stashes', against a first open's first frame, which draws the
 title higher; with `at_rest(false)` there the reopen's title is drawn 3 px
 higher and the test fails.
@@ -2535,7 +2535,7 @@ the History and Working Changes rows' among them, are built by
 `AppContextMenu::app_context_menu` as a `PointerMenu`
 (`crates/app/src/native_accessibility.rs`), which keeps its own shared state
 and holds it weakly from its dismissal the same way (`PointerMenuState`);
-`cargo test --locked -p gitturtle native_accessibility::menu_tests::a_context_menu_goes_with_its_row`
+`cargo test --locked -p diffbrew native_accessibility::menu_tests::a_context_menu_goes_with_its_row`
 covers that path, not this one. This part reaches the kit's own
 `ContextMenuExt` callers (`Tree`, `Table` and the sidebar menu), none of which
 the app uses; in the app it reaches only the probe of
@@ -2621,7 +2621,7 @@ chosen and a second press on the trigger each still close the popover and
 clear the menu, and the next press builds it again.
 
 This part relies on gpui-base's popover-lifetime patch
-([base patch](../gpui-base/GITTURTLE-PATCH.md)). The popover state is the
+([base patch](../gpui-base/DIFFBREW-PATCH.md)). The popover state is the
 base `PopoverState`, whose own dismiss subscription held it strongly while it
 was open, and with it the deferred-popup registration that, left behind,
 refuses every input's right-click menu. With both patches, a dropdown taken
@@ -2720,16 +2720,16 @@ package, drop the probe change with the input patch or when upstream's
 probes compile, and drop the overlay tests' draw when upstream's tests sync
 inside a frame.
 
-The placeholder-fit patch, paired with the [base patch](../gpui-base/GITTURTLE-PATCH.md)
+The placeholder-fit patch, paired with the [base patch](../gpui-base/DIFFBREW-PATCH.md)
 of the same name, modifies `src/input/input.rs`: the styled `Input` reports
 its field's accessible placeholder (`InputPresentation::accessible_placeholder`)
 rather than the placeholder it draws, and falls back to it for a missing
 `aria_label`. Where the field fits its placeholder to its width that is the
 whole form at every width; otherwise the two are the same, as upstream.
-GitTurtle's width-step regressions compare it with a window opened at each
-width (`cargo test --locked -p gitturtle draws_one_frame_where_it_settles`).
+diffbrew's width-step regressions compare it with a window opened at each
+width (`cargo test --locked -p diffbrew draws_one_frame_where_it_settles`).
 
-The field-description patch, paired with the [base patch](../gpui-base/GITTURTLE-PATCH.md)'s
+The field-description patch, paired with the [base patch](../gpui-base/DIFFBREW-PATCH.md)'s
 `InputAccessibility::description`, modifies `src/input/input.rs`,
 `src/input/textarea.rs` and `src/input/editor.rs`: the styled `Input`,
 `Textarea` and `Editor` take an accessible description (`aria_description`),
@@ -2817,7 +2817,7 @@ only while the picker is open, so a closed picker builds no swatches and no
 focus handles; `ColorPickerState::sync_pending_value` moved to `render` with
 it. `scripts/vendor-crate-test.sh vendor/gpui-component color_picker::` covers
 the arrows' geometry, the names and the cursor, and `cargo test --locked -p
-gitturtle theme_editor::` drives the theme editor's real picker
+diffbrew theme_editor::` drives the theme editor's real picker
 (`tab_and_shift_tab_cycle_inside_the_open_colour_picker`,
 `the_colour_pickers_arrow_keys_walk_its_one_stop_of_swatches`,
 `enter_and_space_choose_the_focused_swatch_once`,
@@ -2844,7 +2844,7 @@ commit the Input's `PressEnter` then makes finds the picker closed and
 focus on the trigger, and the watch only clears the preview and has the
 window draw before its next input (`root::draw_after_popup_close`), as for
 every close. `cargo test
---locked -p gitturtle
+--locked -p diffbrew
 theme_editor::tests::choosing_a_swatch_by_key_rings_the_trigger_in_the_next_frame`
 checks the theme editor's trigger ring in the one frame the key-up draws,
 after Enter, Space and Enter in the hex field. Remove it when upstream's
@@ -2859,7 +2859,7 @@ returned there, another row's trigger in the theme editor (QA-110, found
 outside the checks, 1). Patched, a left press on the trigger focuses it in
 the capture phase, before the popover opens and records it, so every close
 gives focus back to the trigger the picker was opened from. `cargo test
---locked -p gitturtle
+--locked -p diffbrew
 theme_editor::tests::a_picker_opened_by_the_pointer_gives_focus_back_to_its_trigger`
 covers Escape and a pointer choice after a click opened the picker. Remove it
 when upstream's popover focuses its trigger on a press.
@@ -2878,7 +2878,7 @@ same depth, and its key-down listener dispatches the `Confirm` only for a
 fresh press, as a dialog's Button presses: not marked held and begun on the
 trigger (gpui-base's `enter_press_began_on`). Focus inside the popover is
 unchanged, since the popover's own contexts bind the key there. `cargo test
---locked -p gitturtle
+--locked -p diffbrew
 theme_editor::tests::a_held_enter_never_reopens_the_picker_it_closed` holds
 Enter after the hex field's commit and after a swatch's choice. The same
 patch filters the popover's own Enter (`fresh_popover_confirm`, decided by
@@ -2893,7 +2893,7 @@ Enter that opened the picker does nothing more until its key-up, and a fresh
 press inside it closes it as before. Space, which records no Enter press,
 is unchanged, and needs no such filter: a held Space closes the popover
 once onto the trigger, which binds no Space (FU41-B3's security re-check).
-`cargo test --locked -p gitturtle
+`cargo test --locked -p diffbrew
 theme_editor::tests::a_held_enter_that_opened_the_picker_does_nothing_more`
 holds Enter on the trigger through GPUI's held repeats, X11's fresh presses
 and a release with its press. Residuals, none of which writes anything
@@ -2935,7 +2935,7 @@ hue's step said an increment moved it a degree), and a caller names the popover
 with `popover_label`, as the theme editor names a row's popover by the
 colour it sets ("Removed color"). `src/popover.rs` gives the forwarded
 `aria_label` a doc comment of its own, so upstream's `anchor` keeps its own.
-`cargo test --locked -p gitturtle
+`cargo test --locked -p diffbrew
 theme_editor::tests::the_open_pickers_controls_are_named_by_what_they_set`
 opens the theme editor's picker with Enter and reads the popover's, the hex
 field's and the sliders' nodes, and `scripts/vendor-crate-test.sh

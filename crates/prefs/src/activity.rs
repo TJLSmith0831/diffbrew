@@ -41,7 +41,7 @@ pub struct Entry {
 }
 
 pub fn safe(value: &str, limit: usize) -> String {
-    gitturtle_core::redact_diagnostic(value)
+    diffbrew_core::redact_diagnostic(value)
         .chars()
         .take(limit)
         .collect()
@@ -68,7 +68,7 @@ pub fn retained_explanation(
     {
         "Authentication failed or was unavailable. Check the configured credential helper or SSH agent before another attempt."
     } else if diagnostic.contains("signing") || diagnostic.contains("gpg") {
-        "Configured signing did not complete. Check the signing tool and key; GitTurtle did not fall back to an unsigned operation."
+        "Configured signing did not complete. Check the signing tool and key; diffbrew did not fall back to an unsigned operation."
     } else if diagnostic.contains("conflict") {
         "Git reported conflicts or unresolved paths. Inspect Working Changes and the current operation before continuing."
     } else if diagnostic.contains("changed after")
@@ -86,7 +86,7 @@ pub fn retained_explanation(
     } else if diagnostic.contains("permission denied") || diagnostic.contains("read-only file") {
         "Filesystem permissions prevented the operation. Inspect the destination and current repository state."
     } else {
-        "Git reported a failure. Inspect current state and the repository's error details before retrying; GitTurtle does not retry writes automatically."
+        "Git reported a failure. Inspect current state and the repository's error details before retrying; diffbrew does not retry writes automatically."
     }
 }
 pub fn now() -> u64 {
@@ -141,7 +141,7 @@ pub fn begin_entry(
         operation: safe(operation.trim_end_matches('…'), 160),
         target: safe(target, 2048),
         outcome: Outcome::Running,
-        explanation: "Submitted once to GitTurtle's serialized operation executor.".into(),
+        explanation: "Submitted once to diffbrew's serialized operation executor.".into(),
     });
     if entries.len() > LIMIT {
         entries.remove(0);

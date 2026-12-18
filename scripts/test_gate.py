@@ -27,20 +27,20 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gate  # noqa: E402
 
 
-CRATES = {"crates/app": "gitturtle", "crates/git-core": "gitturtle-core", "crates/preview": "gitturtle-preview"}
+CRATES = {"crates/app": "diffbrew", "crates/git-core": "diffbrew-core", "crates/preview": "diffbrew-preview"}
 
 
 class ScopeTests(unittest.TestCase):
     def test_paths_map_to_crates(self):
         scope = gate.classify({"crates/git-core/src/work.rs", "crates/preview/tests/x.rs"}, CRATES)
-        self.assertEqual(scope.crates, ("gitturtle-core", "gitturtle-preview"))
+        self.assertEqual(scope.crates, ("diffbrew-core", "diffbrew-preview"))
         self.assertFalse(scope.widened)
         self.assertTrue(scope.rust_changed)
         self.assertEqual(scope.app_sources, ())
 
     def test_app_sources_are_tracked(self):
         scope = gate.classify({"crates/app/src/views.rs", "crates/app/docs/x.md"}, CRATES)
-        self.assertEqual(scope.crates, ("gitturtle",))
+        self.assertEqual(scope.crates, ("diffbrew",))
         self.assertEqual(scope.app_sources, ("crates/app/src/views.rs",))
 
     def test_vendor_and_manifests_widen(self):
@@ -139,34 +139,34 @@ class FilterTests(unittest.TestCase):
                 )
             )
         messages.append(json.dumps({"reason": "build-finished", "success": False}))
-        messages.append("error: could not compile `gitturtle` (lib) due to 8 previous errors")
+        messages.append("error: could not compile `diffbrew` (lib) due to 8 previous errors")
         filtered, first = gate.filter_cargo_json(messages)
         self.assertEqual(first, "crates/app/src/a.rs:1:5")
         self.assertIn("... 3 more diagnostics", filtered)
         self.assertEqual(sum(1 for line in filtered if line.startswith("error: problem")), 5)
-        self.assertIn("error: could not compile `gitturtle` (lib) due to 8 previous errors", filtered)
+        self.assertIn("error: could not compile `diffbrew` (lib) due to 8 previous errors", filtered)
 
     def test_nextest_keeps_failures_and_blocks(self):
         output = [
             "    Starting 3 tests across 2 binaries",
-            "        PASS [   0.010s] gitturtle-core tests::ok",
-            "        FAIL [   0.030s] gitturtle-core work::authentication::tests::askpass",
-            "--- STDOUT:              gitturtle-core work::authentication::tests::askpass ---",
+            "        PASS [   0.010s] diffbrew-core tests::ok",
+            "        FAIL [   0.030s] diffbrew-core work::authentication::tests::askpass",
+            "--- STDOUT:              diffbrew-core work::authentication::tests::askpass ---",
             "thread 'x' panicked at crates/git-core/src/work/authentication.rs:812:9:",
             "assertion failed",
-            "--- STDERR:              gitturtle-core work::authentication::tests::askpass ---",
+            "--- STDERR:              diffbrew-core work::authentication::tests::askpass ---",
             "could not read Username",
-            "        PASS [   0.010s] gitturtle-core::workflow commit_round_trip",
-            "     TIMEOUT [  60.000s] gitturtle-core::history paging_stalls",
+            "        PASS [   0.010s] diffbrew-core::workflow commit_round_trip",
+            "     TIMEOUT [  60.000s] diffbrew-core::history paging_stalls",
             "------------",
             "     Summary [   5.123s] 3 tests run: 1 passed, 2 failed, 0 skipped",
-            "        FAIL [   0.030s] gitturtle-core work::authentication::tests::askpass",
+            "        FAIL [   0.030s] diffbrew-core work::authentication::tests::askpass",
             "error: test run failed",
         ]
         kept, failed, first = gate.filter_nextest(output)
         self.assertEqual(failed, ("work::authentication::tests::askpass", "paging_stalls"))
         self.assertEqual(first, "crates/git-core/src/work/authentication.rs:812:9")
-        self.assertNotIn("        PASS [   0.010s] gitturtle-core tests::ok", kept)
+        self.assertNotIn("        PASS [   0.010s] diffbrew-core tests::ok", kept)
         self.assertIn("could not read Username", kept)
 
     def test_nextest_0_9_145_format_with_progress_counter(self):
@@ -175,7 +175,7 @@ class FilterTests(unittest.TestCase):
             rule,
             " Nextest run ID b0bb9fd2 with nextest profile: ci",
             "    Starting 1 test across 22 binaries (290 tests skipped)",
-            "        FAIL [   0.014s] (1/1) gitturtle-core work::authentication::tests::askpass",
+            "        FAIL [   0.014s] (1/1) diffbrew-core work::authentication::tests::askpass",
             "  stdout " + "─" * 3,
             "",
             "    running 1 test",
@@ -186,7 +186,7 @@ class FilterTests(unittest.TestCase):
             "    called `Result::unwrap()` on an `Err` value: fatal: could not read Username",
             rule,
             "     Summary [   0.015s] 1 test run: 0 passed, 1 failed, 290 skipped",
-            "        FAIL [   0.014s] (1/1) gitturtle-core work::authentication::tests::askpass",
+            "        FAIL [   0.014s] (1/1) diffbrew-core work::authentication::tests::askpass",
             "error: test run failed",
         ]
         kept, failed, first = gate.filter_nextest(output)
@@ -197,8 +197,8 @@ class FilterTests(unittest.TestCase):
 
     def test_nextest_0_9_152_space_padded_progress_counter(self):
         output = [
-            "        PASS [   0.004s] (  1/100) gitturtle-core tests::passing_one",
-            "        FAIL [   0.014s] ( 12/100) gitturtle-core work::tests::padded_counter_failure",
+            "        PASS [   0.004s] (  1/100) diffbrew-core tests::passing_one",
+            "        FAIL [   0.014s] ( 12/100) diffbrew-core work::tests::padded_counter_failure",
             "     Summary [   0.250s] 100 tests run: 99 passed, 1 failed, 0 skipped",
         ]
         kept, failed, _ = gate.filter_nextest(output)
@@ -254,7 +254,7 @@ class FilterTests(unittest.TestCase):
         self.assertIn("cargo-deny diagnostics: error=1, summary=1, warning=1", kept)
 
     def test_dev_tooling_and_gate_stages_are_scheduled_in_full_tier(self):
-        scope = gate.Scope(("gitturtle-core",), True, True, ())
+        scope = gate.Scope(("diffbrew-core",), True, True, ())
         with tempfile.TemporaryDirectory() as tmp:
             stages = gate.build_stages("full", scope, Path(tmp), {name: False for name in gate.OPTIONAL_TOOLS}, None, False, CRATES, Path(tmp))
         by_name = {stage.name: stage for stage in stages}
@@ -288,8 +288,8 @@ class GitIsolationTests(unittest.TestCase):
         (root / "crates/app/src").mkdir(parents=True)
         (root / "crates/app/src/views.rs").write_text("#[gpui::test]\nfn draws() {}\n")
         subprocess.run(["git", "-C", str(root), "add", "."], check=True)
-        scope = gate.Scope(("gitturtle",), True, True, ("crates/app/src/views.rs",))
-        with patch.dict(os.environ, {"GITTURTLE_GATE_COVERAGE_MIN": "50"}):
+        scope = gate.Scope(("diffbrew",), True, True, ("crates/app/src/views.rs",))
+        with patch.dict(os.environ, {"DIFFBREW_GATE_COVERAGE_MIN": "50"}):
             return gate.build_stages("full", scope, root, self.ALL_TOOLS, base, True, CRATES, root)
 
     def test_every_test_stage_is_isolated_and_nothing_else(self):
@@ -309,7 +309,7 @@ class GitIsolationTests(unittest.TestCase):
                 self.assertTrue(stage.reproduce.startswith("env -u GIT_ASKPASS -u SSH_ASKPASS "), stage.reproduce)
 
     def test_fast_crate_test_stages_are_isolated(self):
-        scope = gate.Scope(("gitturtle-core", "gitturtle-preview"), False, True, ())
+        scope = gate.Scope(("diffbrew-core", "diffbrew-preview"), False, True, ())
         with tempfile.TemporaryDirectory() as tmp:
             stages = gate.build_stages("fast", scope, Path(tmp), {"nextest": True}, None, False, CRATES, Path(tmp))
         tests = [stage for stage in stages if stage.name.startswith("tests:")]
@@ -342,13 +342,13 @@ class GitIsolationTests(unittest.TestCase):
         self.assertEqual(env["GIT_CONFIG_GLOBAL"], str(root / "gitconfig"))
 
     def test_next_command_for_an_isolated_test_keeps_the_isolation(self):
-        stage = gate.Stage("tests:gitturtle-core", ["cargo", "nextest", "run", "--locked", "-p", "gitturtle-core"], kind="nextest")
+        stage = gate.Stage("tests:diffbrew-core", ["cargo", "nextest", "run", "--locked", "-p", "diffbrew-core"], kind="nextest")
         with tempfile.TemporaryDirectory() as tmp:
             [stage] = gate.isolate_test_stages([stage], Path(tmp))
         outcome = gate.Outcome(stage, 100, 1.0, [], [], None, ("a::b",), "failed")
         command = gate.narrow_command(outcome)
         self.assertTrue(command.startswith(gate.GIT_ISOLATION_PREFIX), command)
-        self.assertTrue(command.endswith("cargo nextest run --locked -p gitturtle-core -E 'test(=a::b)'"), command)
+        self.assertTrue(command.endswith("cargo nextest run --locked -p diffbrew-core -E 'test(=a::b)'"), command)
 
 
 class StageTests(unittest.TestCase):
@@ -356,17 +356,17 @@ class StageTests(unittest.TestCase):
         return {name: present.get(name, False) for name in gate.OPTIONAL_TOOLS}
 
     def test_fast_type_checks_once_and_scopes_tests_to_changed_crates(self):
-        scope = gate.Scope(("gitturtle-core",), False, True, ())
+        scope = gate.Scope(("diffbrew-core",), False, True, ())
         with tempfile.TemporaryDirectory() as tmp:
             stages = gate.build_stages("fast", scope, Path(tmp), self.tools(nextest=True), None, False, CRATES, Path(tmp))
         names = [stage.name for stage in stages]
         # Workspace clippy covers every target the old workspace check built.
-        self.assertEqual(names, ["format", "typos", "machete", "docs-sync", "invariants", "vendor-audit", "clippy", "tests:gitturtle-core"])
+        self.assertEqual(names, ["format", "typos", "machete", "docs-sync", "invariants", "vendor-audit", "clippy", "tests:diffbrew-core"])
         self.assertEqual(stages[6].reproduce, "cargo clippy --locked --workspace --all-targets -- -D warnings")
         self.assertIn("--message-format=json", stages[6].argv)
         tests = stages[-1]
         self.assertEqual(tests.kind, "nextest")
-        self.assertEqual(tests.argv, ["cargo", "nextest", "run", "--locked", "-p", "gitturtle-core", "-P", "ci", "--no-fail-fast"])
+        self.assertEqual(tests.argv, ["cargo", "nextest", "run", "--locked", "-p", "diffbrew-core", "-P", "ci", "--no-fail-fast"])
 
     def test_fast_without_rust_changes_keeps_the_workspace_check(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -381,7 +381,7 @@ class StageTests(unittest.TestCase):
             "website-guides", "website-check", "website-visual-qa",
         }
         scopes = (
-            (gate.Scope(("gitturtle-core",), False, True, ()), "clippy"),
+            (gate.Scope(("diffbrew-core",), False, True, ()), "clippy"),
             (gate.Scope(tuple(sorted(CRATES.values())), True, True, ()), "clippy"),
             (gate.Scope((), False, False, ()), "check"),
         )
@@ -403,21 +403,21 @@ class StageTests(unittest.TestCase):
         self.assertEqual(deny.argv[:3], ["cargo", "deny", "--locked"])
 
     def test_fast_without_nextest_uses_cargo_test(self):
-        scope = gate.Scope(("gitturtle-preview",), False, True, ())
+        scope = gate.Scope(("diffbrew-preview",), False, True, ())
         with tempfile.TemporaryDirectory() as tmp:
             stages = gate.build_stages("fast", scope, Path(tmp), self.tools(), None, False, CRATES, Path(tmp))
         tests = stages[-1]
         self.assertEqual(tests.kind, "cargo-test")
-        self.assertEqual(tests.argv, ["cargo", "test", "--locked", "-p", "gitturtle-preview"])
+        self.assertEqual(tests.argv, ["cargo", "test", "--locked", "-p", "diffbrew-preview"])
 
     def test_widened_scope_runs_workspace(self):
-        scope = gate.Scope(("gitturtle",), True, True, ())
+        scope = gate.Scope(("diffbrew",), True, True, ())
         with tempfile.TemporaryDirectory() as tmp:
             stages = gate.build_stages("fast", scope, Path(tmp), self.tools(nextest=True), None, False, CRATES, Path(tmp))
         names = [stage.name for stage in stages]
         self.assertIn("clippy", names)
         self.assertIn("tests", names)
-        self.assertNotIn("tests:gitturtle", names)
+        self.assertNotIn("tests:diffbrew", names)
 
     def test_gpui_iterations_stage_added_for_app_sources(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -425,7 +425,7 @@ class StageTests(unittest.TestCase):
             src = root / "crates/app/src"
             src.mkdir(parents=True)
             (src / "views.rs").write_text("#[gpui::test]\nfn renders(cx: &mut TestAppContext) {}\n")
-            scope = gate.Scope(("gitturtle",), False, True, ("crates/app/src/views.rs",))
+            scope = gate.Scope(("diffbrew",), False, True, ("crates/app/src/views.rs",))
             stages = gate.build_stages("fast", scope, root, self.tools(nextest=True), None, False, CRATES, root)
         stage = stages[-1]
         self.assertEqual(stage.name, "gpui-iterations")
@@ -444,7 +444,7 @@ class StageTests(unittest.TestCase):
             subprocess.run(["git", "commit", "-q", "-m", "base"], cwd=root, check=True)
             base = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True, check=True).stdout.strip()
             (root / "crates/git-core/src/lib.rs").write_text("fn a() { let _ = 1; }\n")
-            scope = gate.Scope(("gitturtle-core",), True, True, ())
+            scope = gate.Scope(("diffbrew-core",), True, True, ())
             stages = gate.build_stages("full", scope, root, self.tools(nextest=True, mutants=True, deny=True, audit=True), base, False, CRATES, root)
         names = [stage.name for stage in stages]
         for expected in ("doctests", "doc", "insta", "deny", "audit", "mutants", "release", "guidance", "dev-tooling-tests", "gate-tests"):
@@ -456,13 +456,13 @@ class StageTests(unittest.TestCase):
         self.assertNotIn("coverage", names)
 
     def test_coverage_only_with_strict_and_threshold(self):
-        scope = gate.Scope(("gitturtle-core",), True, True, ())
+        scope = gate.Scope(("diffbrew-core",), True, True, ())
         with tempfile.TemporaryDirectory() as tmp:
-            os.environ["GITTURTLE_GATE_COVERAGE_MIN"] = "60"
+            os.environ["DIFFBREW_GATE_COVERAGE_MIN"] = "60"
             try:
                 stages = gate.build_stages("full", scope, Path(tmp), self.tools(nextest=True, **{"llvm-cov": True}), None, True, CRATES, Path(tmp))
             finally:
-                del os.environ["GITTURTLE_GATE_COVERAGE_MIN"]
+                del os.environ["DIFFBREW_GATE_COVERAGE_MIN"]
         coverage = next(stage for stage in stages if stage.name == "coverage")
         self.assertEqual(coverage.argv[-2:], ["--fail-under-lines", "60"])
         self.assertIn("-p", coverage.argv)
@@ -502,7 +502,7 @@ class PrivacyStageTests(unittest.TestCase):
         self.assertIsNone(stage.argv)
         self.assertIsNone(stage.run)
         self.assertIn("NOT scanned", stage.note)
-        scope = gate.Scope(("gitturtle-core",), True, True, ())
+        scope = gate.Scope(("diffbrew-core",), True, True, ())
         stages = gate.build_stages("full", scope, self.root, {name: False for name in gate.OPTIONAL_TOOLS}, self.base, False, CRATES, Path(self.tmp.name))
         self.assertIn("privacy", [stage.name for stage in stages])
         fast = gate.build_stages("fast", scope, self.root, {name: False for name in gate.OPTIONAL_TOOLS}, self.base, False, CRATES, Path(self.tmp.name))
@@ -586,13 +586,13 @@ class PrivacyStageTests(unittest.TestCase):
 
 class ReportTests(unittest.TestCase):
     def test_render_report_fields_in_order(self):
-        stage = gate.Stage("tests:gitturtle-core", ["cargo", "nextest", "run", "-p", "gitturtle-core"], kind="nextest")
+        stage = gate.Stage("tests:diffbrew-core", ["cargo", "nextest", "run", "-p", "diffbrew-core"], kind="nextest")
         outcome = gate.Outcome(stage, 100, 3.2, ["a", "b"], ["FAIL x", "panicked at crates/git-core/src/a.rs:1:2"], "crates/git-core/src/a.rs:1:2", ("mod::t",), "failed")
         text = gate.render_report("fast", outcome, [outcome], 2, {"nextest": True, "typos": False}, Path("/repo"))
         lines = text.splitlines()
         order = [line.split(":")[0] for line in lines if line.split(":")[0] in ("Stage", "Command", "Exit", "First error", "Next command")]
         self.assertEqual(order, ["Stage", "Command", "Exit", "First error", "Next command"])
-        self.assertIn("Next command: cargo nextest run --locked -p gitturtle-core -E 'test(=mod::t)'", lines)
+        self.assertIn("Next command: cargo nextest run --locked -p diffbrew-core -E 'test(=mod::t)'", lines)
         self.assertIn("Tests removed: 2", lines)
         self.assertIn("Tooling: nextest=yes typos=no", lines)
         self.assertLessEqual(len(lines), gate.MAX_REPORT_LINES)
@@ -678,7 +678,7 @@ class BuildSlotTests(unittest.TestCase):
         root = Path(tmp.name) / "repo"
         root.mkdir()
         report = Path(tmp.name) / "report.md"
-        env = {k: v for k, v in os.environ.items() if k not in ("GITTURTLE_NO_BUILD_SLOT", "GITTURTLE_BUILD_SLOT")}
+        env = {k: v for k, v in os.environ.items() if k not in ("DIFFBREW_NO_BUILD_SLOT", "DIFFBREW_BUILD_SLOT")}
         if env_overrides:
             env.update(env_overrides)
         out_buf = io.StringIO()
@@ -707,7 +707,7 @@ class BuildSlotTests(unittest.TestCase):
         self.assertIn("coverage", gate.BUILD_SLOT_STAGES)
         self.assertTrue(gate.stage_needs_build_slot("doc"))
         self.assertTrue(gate.stage_needs_build_slot("coverage"))
-        self.assertTrue(gate.stage_needs_build_slot("tests:gitturtle-core"))
+        self.assertTrue(gate.stage_needs_build_slot("tests:diffbrew-core"))
         self.assertFalse(gate.stage_needs_build_slot("docs-sync"))
         self.assertFalse(gate.stage_needs_build_slot("format"))
 
@@ -720,11 +720,11 @@ class BuildSlotTests(unittest.TestCase):
             (root / "crates/app/src/views.rs").write_text("#[gpui::test]\nfn draws() {}\n")
             subprocess.run(["git", "-C", str(root), "add", "."], check=True)
             cases = (
-                ("fast", gate.Scope(("gitturtle-core",), False, True, ())),
+                ("fast", gate.Scope(("diffbrew-core",), False, True, ())),
                 ("fast", gate.Scope((), False, False, ())),
-                ("full", gate.Scope(("gitturtle",), True, True, ("crates/app/src/views.rs",))),
+                ("full", gate.Scope(("diffbrew",), True, True, ("crates/app/src/views.rs",))),
             )
-            with patch.dict(os.environ, {"GITTURTLE_GATE_COVERAGE_MIN": "50"}):
+            with patch.dict(os.environ, {"DIFFBREW_GATE_COVERAGE_MIN": "50"}):
                 for tier, scope in cases:
                     stages = gate.build_stages(tier, scope, root, self.ALL_TOOLS, base, True, CRATES, root)
                     for stage in stages:
@@ -751,17 +751,17 @@ class BuildSlotTests(unittest.TestCase):
         stages = [
             gate.Stage("format", ["true"]),
             gate.Stage("clippy", ["true"]),
-            gate.Stage("tests:gitturtle-core", ["true"]),
+            gate.Stage("tests:diffbrew-core", ["true"]),
         ]
         code, _report, slot_stages, unslotted_stages, _out, _err = self._run_main_with_stages(["fast", "--quiet"], stages)
         self.assertEqual(code, 0)
-        self.assertEqual(slot_stages, ["clippy", "tests:gitturtle-core"])
+        self.assertEqual(slot_stages, ["clippy", "tests:diffbrew-core"])
         self.assertEqual(unslotted_stages, ["format"])
 
         code, _report, slot_stages, unslotted_stages, _out, _err = self._run_main_with_stages(["fast", "--quiet", "--no-slot"], stages)
         self.assertEqual(code, 0)
         self.assertEqual(slot_stages, [])
-        self.assertEqual(unslotted_stages, ["format", "clippy", "tests:gitturtle-core"])
+        self.assertEqual(unslotted_stages, ["format", "clippy", "tests:diffbrew-core"])
 
 
 class ParallelFullGateTests(unittest.TestCase):
@@ -782,8 +782,8 @@ class ParallelFullGateTests(unittest.TestCase):
         root.mkdir()
         report = Path(tmp.name) / "report.md"
         tool_map = dict(self.ALL_TOOLS if tools is None else tools)
-        env = {k: v for k, v in os.environ.items() if k not in ("GITTURTLE_GATE_JOBS", "GITTURTLE_NO_BUILD_SLOT", "GITTURTLE_BUILD_SLOT")}
-        env["GITTURTLE_NO_BUILD_SLOT"] = "1"
+        env = {k: v for k, v in os.environ.items() if k not in ("DIFFBREW_GATE_JOBS", "DIFFBREW_NO_BUILD_SLOT", "DIFFBREW_BUILD_SLOT")}
+        env["DIFFBREW_NO_BUILD_SLOT"] = "1"
         if env_overrides:
             env.update(env_overrides)
         out_buf = io.StringIO()
@@ -1031,7 +1031,7 @@ class ParallelFullGateTests(unittest.TestCase):
             started = time.monotonic()
             code, report, _out, _err = self._run_full(
                 stages,
-                env_overrides={"GITTURTLE_GATE_JOBS": "2"},
+                env_overrides={"DIFFBREW_GATE_JOBS": "2"},
             )
             elapsed = time.monotonic() - started
             self.assertEqual(code, 1)

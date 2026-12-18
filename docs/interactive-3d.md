@@ -69,7 +69,7 @@ fallback is disclosed. Assets without scenes are refused. Other scenes are not
 merged into an invented assembly.
 
 glTF uses right-handed Y-up coordinates and meters. After composing node world
-transforms, GitTurtle converts `[x, y, z]` to `[1000*x, -1000*z, 1000*y]` in its
+transforms, diffbrew converts `[x, y, z]` to `[1000*x, -1000*z, 1000*y]` in its
 right-handed Z-up/mm convention. This rotation preserves handedness and maps
 glTF's front to the existing Front view. Each revision keeps its placement and
 scale; only the shared camera fits the union of both bounds.
@@ -350,7 +350,7 @@ and [package license declaration](https://github.com/ricosjp/truck/blob/master/t
 
 Truck's public tessellation operation takes a tolerance and returns allocated
 geometry; it exposes no cancellation callback or output allocation budget. Its
-generic shape tessellation collects surfaces before GitTurtle can enforce its
+generic shape tessellation collects surfaces before diffbrew can enforce its
 triangle cap. This is an integration constraint found in the
 [upstream tessellation API](https://github.com/ricosjp/truck/blob/master/truck-meshalgo/src/tessellation/mod.rs),
 not evidence that Truck is unsuitable for every application. A full integration
@@ -366,7 +366,7 @@ and [additional exception](https://github.com/Open-Cascade-SAS/OCCT/blob/master/
 require a deliberate native linking, notices/source/relinking and packaging path.
 No OCCT binary or binding is bundled here. Neither candidate is labelled integrated.
 
-The implemented analytic subset is maintained in GitTurtle and adds no dependency.
+The implemented analytic subset is maintained in diffbrew and adds no dependency.
 Its entity interpretation was checked against STEP Tools' schema documentation for
 [sphere](https://www.steptools.com/stds/stp_aim/html/t_sphere.html),
 [cylinder](https://www.steptools.com/stds/stp_aim/html/t_right_circular_cylinder.html),

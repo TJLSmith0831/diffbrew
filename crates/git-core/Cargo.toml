@@ -1,10 +1,10 @@
 [package]
-name = "gitturtle-core"
+name = "diffbrew-core"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-description = "Git inspection and explicit everyday repository operations for GitTurtle"
+description = "Git inspection and explicit everyday repository operations for diffbrew"
 
 [lints]
 workspace = true

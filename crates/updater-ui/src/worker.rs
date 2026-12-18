@@ -11,13 +11,13 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use futures::channel::mpsc;
-use gitturtle_updater::{
+use diffbrew_updater::{
     AvailableUpdate, CheckOutcome, HttpTransport, InstallOrigin, InstallPaths, InstalledIdentity,
     KeyNum, KeyRing, LinuxManifest, StagedUpdate, StateMachine, TargetAsset, UpdaterError,
     UpdaterState as EngineState, check_for_linux_update, resolve_xdg_data_home, spawn_relaunch,
     stage_linux_update,
 };
+use futures::channel::mpsc;
 
 /// Minimum downloaded-byte delta between emitted progress events (128 KiB) so
 /// streaming downloads do not flood the GPUI main thread with redraw wakeups.
@@ -210,7 +210,7 @@ impl WorkerBackend {
     }
 
     /// Cancels any earlier in-flight check/download, advances the generation
-    /// token, and spawns a background feed check on `"gitturtle-updater"`.
+    /// token, and spawns a background feed check on `"diffbrew-updater"`.
     pub(super) fn check_now(
         &mut self,
         manual: bool,
@@ -242,7 +242,7 @@ impl WorkerBackend {
         let events_tx = self.events_tx.clone();
 
         let spawn_result = std::thread::Builder::new()
-            .name("gitturtle-updater".to_owned())
+            .name("diffbrew-updater".to_owned())
             .spawn(move || {
                 let outcome = check_for_linux_update(
                     &*transport,
@@ -401,7 +401,7 @@ impl WorkerBackend {
         let events_tx = self.events_tx.clone();
 
         let spawn_result = std::thread::Builder::new()
-            .name("gitturtle-updater-dl".to_owned())
+            .name("diffbrew-updater-dl".to_owned())
             .spawn(move || {
                 run_stage_job(StageJob {
                     generation,
@@ -732,7 +732,7 @@ fn run_stage_job(job: StageJob) {
 
 fn spawn_staged_cleanup(staged: StagedUpdate) {
     let spawned = std::thread::Builder::new()
-        .name("gitturtle-updater-clean".to_owned())
+        .name("diffbrew-updater-clean".to_owned())
         .spawn(move || staged.cleanup());
     if let Err(_err) = spawned {
         // `staged` was moved into the closure and dropped safely on spawn error.

@@ -1,17 +1,17 @@
 //! Native GPUI presentation choices shared by history, previews, and settings.
 //! Pure theme tokens, contrast/OKLab fitting, custom themes, and Omarchy palette
-//! parsing live in [`gitturtle_theme`].
+//! parsing live in [`diffbrew_theme`].
 
 #[cfg(any(target_os = "linux", test, feature = "test-support"))]
-pub use gitturtle_theme::desktop_text_scale_value;
-pub use gitturtle_theme::{
+pub use diffbrew_theme::desktop_text_scale_value;
+pub use diffbrew_theme::{
     CODE_TEXT_RANGE, DEFAULT_CODE_TEXT_SIZE, DEFAULT_INTERFACE_TEXT_SIZE, Density,
     EditorHighlights, INTERFACE_TEXT_RANGE, Labels, Palette, REF_TINT_ALPHA, RgbaColor,
     SyntaxRoles, ThemeChoice, code_text_size, custom, desktop_text_scale, store_text_sizes,
     ui_scale,
 };
 #[cfg(any(test, feature = "test-support"))]
-pub use gitturtle_theme::{
+pub use diffbrew_theme::{
     DIALOG_BACKDROP_MAX_PERCENT, DIALOG_EDGE, DIALOG_LIFT, DISABLED_EDGE, DISABLED_LABEL,
     DISABLED_LABEL_MARGIN, DISABLED_SHARE, HIGHLIGHT_DISTANCE, HIGHLIGHT_LIGHTNESS_GAP,
     LABEL_MARGIN, LABEL_RULE, MORE_CONTRAST_DISABLED, MORE_CONTRAST_DISABLED_SHARE,
@@ -25,9 +25,9 @@ pub use gitturtle_theme::{
     oklab, oklab_distance,
 };
 #[cfg(target_os = "linux")]
-use gitturtle_theme::{interface_text_size, store_desktop_text_scale};
+use diffbrew_theme::{interface_text_size, store_desktop_text_scale};
 #[cfg(any(test, feature = "test-support"))]
-pub use gitturtle_theme::{sources, test_palettes};
+pub use diffbrew_theme::{sources, test_palettes};
 
 // Linux only: the desktop's current Omarchy theme global and filesystem watcher.
 #[cfg(target_os = "linux")]
@@ -40,7 +40,7 @@ use gpui_kit::{App, FontFeatures, Global, Pixels, Rgba, StyleRefinement, Styled,
 use std::cell::Cell;
 use std::sync::{Arc, LazyLock};
 
-/// Convert a pure [`RgbaColor`] from [`gitturtle_theme`] into a GPUI [`Rgba`].
+/// Convert a pure [`RgbaColor`] from [`diffbrew_theme`] into a GPUI [`Rgba`].
 pub fn gpui_rgba(color: RgbaColor) -> Rgba {
     Rgba {
         r: color.r,
@@ -205,7 +205,7 @@ impl<T: Styled> CodeFont for T {}
 /// Store the text sizes and project them onto the toolkit theme and the
 /// window's rem geometry, leaving invalidation to the caller.
 ///
-/// The one appearance application path ([`crate::GitTurtle::apply_appearance`]) calls
+/// The one appearance application path ([`crate::diffbrew::apply_appearance`]) calls
 /// this and invalidates with the root's `cx.notify()` instead of
 /// [`Window::refresh`]. Both mark the window dirty, but `refresh` also bars
 /// GPUI's view reuse for that frame, which would rebuild the twenty
@@ -975,7 +975,7 @@ impl ResolvedThemeExt for custom::ResolvedTheme {
 
     fn with_system_accent(mut self, enabled: bool, cx: &App) -> Self {
         if enabled && let Some(raw_accent) = cx.try_global::<MacSystemAccent>().and_then(|g| g.0) {
-            self.palette = gitturtle_theme::with_fitted_accent(self.palette, raw_accent);
+            self.palette = diffbrew_theme::with_fitted_accent(self.palette, raw_accent);
         }
         self
     }
@@ -1372,9 +1372,9 @@ pub fn editor_highlights(cx: &App) -> EditorHighlights {
         .unwrap_or_else(|| palette(cx).fitted(more_contrast(cx)).2)
 }
 
-/// GPUI-aware theme resolution extension for [`gitturtle_prefs::AppSettings`].
+/// GPUI-aware theme resolution extension for [`diffbrew_prefs::AppSettings`].
 pub trait AppSettingsExt {
-    /// The theme to apply on this desktop: the rule of [`gitturtle_prefs::AppSettings::resolve_selection`]
+    /// The theme to apply on this desktop: the rule of [`diffbrew_prefs::AppSettings::resolve_selection`]
     /// for the selection the desktop honours (`ThemeSelectionExt::on_desktop`), with the
     /// desktop's Omarchy palette on Linux.
     fn effective_theme(
@@ -1384,7 +1384,7 @@ pub trait AppSettingsExt {
     ) -> custom::ResolvedTheme;
 }
 
-impl AppSettingsExt for gitturtle_prefs::AppSettings {
+impl AppSettingsExt for diffbrew_prefs::AppSettings {
     fn effective_theme(
         &self,
         cx: &gpui_kit::App,

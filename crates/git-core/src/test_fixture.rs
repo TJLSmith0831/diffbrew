@@ -1,5 +1,5 @@
 //! Pure-Rust disposable Git repository, `fast-import`, worktree, and DIRC v2
-//! index emitter for GitTurtle tests.
+//! index emitter for diffbrew tests.
 //!
 //! Eliminates `git init`, `git config`, `git fast-import`, `git reset --hard`,
 //! `git add`, and tight-loop `git diff --cached` subprocess spawns while

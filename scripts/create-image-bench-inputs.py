@@ -20,8 +20,8 @@ The script prints each tool's version, then each input's name, size and
 SHA-256. A run writes about 200 MB and needs about 1 GB beside the output for
 intermediates. Measure with (release, the host idle):
 
-    GITTURTLE_IMAGE_BENCH_DIR=<this directory> GITTURTLE_IMAGE_BENCH_OUT=<record.json> \\
-      cargo test --locked --release -p gitturtle --test image_decode_bench -- --ignored --nocapture
+    DIFFBREW_IMAGE_BENCH_DIR=<this directory> DIFFBREW_IMAGE_BENCH_OUT=<record.json> \\
+      cargo test --locked --release -p diffbrew --test image_decode_bench -- --ignored --nocapture
 
 The set: AVIF at 4032 x 3024 8-bit 4:2:0, and 10-bit 4:2:0 with alpha; the
 largest accepted AVIF at 6720 x 4480 (30.1 MP, under the 32-million-pixel
@@ -69,7 +69,7 @@ try:
 except ImportError:
     sys.exit("Pillow is required: python3 -m pip install Pillow")
 
-# The decoders' input limit (gitturtle_preview::MAX_INPUT_BYTES): a larger
+# The decoders' input limit (diffbrew_preview::MAX_INPUT_BYTES): a larger
 # input would be refused unread by the measurement.
 MAX_INPUT_BYTES = 32 * 1024 * 1024
 # The most a Markdown side can send to a helper for each of its 32 images (its
@@ -159,7 +159,7 @@ def master(width: int, height: int) -> Image.Image:
     for line in range(0, width + height, max(8, (width + height) // 400)):
         draw.line((line, 0, line - height, height), fill=(250, 250, 250), width=1)
     half = (width // 2, height // 2)
-    noise = hashlib.shake_256(b"gitturtle image bench grain").digest(half[0] * half[1])
+    noise = hashlib.shake_256(b"diffbrew image bench grain").digest(half[0] * half[1])
     grain = Image.frombytes("L", half, noise).resize((width, height), Image.Resampling.BICUBIC)
     image = Image.merge("RGB", [Image.blend(plane, grain, 0.04) for plane in image.split()])
     alpha = Image.eval(radial, lambda value: 255 - value * 3 // 4)
@@ -271,7 +271,7 @@ def padded_icc(profile: bytes, size: int) -> bytes:
 
 # ------------------------------------------------- the helper's JP2 budget
 
-# gitturtle_preview::MAX_DECODER_BYTES and the helper's image edges: History's
+# diffbrew_preview::MAX_DECODER_BYTES and the helper's image edges: History's
 # (MAX_HELPER_IMAGE_EDGE) and a Markdown document's.
 MAX_DECODER_BYTES = 256 * 1024 * 1024
 HISTORY_EDGE = 1600
@@ -279,7 +279,7 @@ MARKDOWN_EDGE = 1000
 
 
 def scaled_dimensions(width: int, height: int, edge: int) -> tuple[int, int]:
-    """gitturtle_preview's `scaled_dimensions`: the output at `edge`."""
+    """diffbrew_preview's `scaled_dimensions`: the output at `edge`."""
     longest = max(width, height)
     if longest <= edge:
         return width, height

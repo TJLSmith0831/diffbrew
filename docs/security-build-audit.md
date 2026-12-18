@@ -66,7 +66,7 @@ oo7 releases still use zbus 5, so they are retained and listed by ID in
 `.cargo/audit.toml` under the October 2 decision.
 
 Upstream advisories and release notes that the catalog had not yet indexed
-added three fixes for content GitTurtle parses from repositories: ufbx 0.11.3 →
+added three fixes for content diffbrew parses from repositories: ufbx 0.11.3 →
 0.11.5 ([GHSA-6j9m-9g7j-w7vg](https://github.com/ufbx/ufbx/security/advisories/GHSA-6j9m-9g7j-w7vg),
 a heap out-of-bounds write in the bundled C library that any FBX preview can
 reach), roxmltree 0.21.1 → 0.21.2 (a stack overflow that aborted the process on
@@ -130,7 +130,7 @@ locked toolkit stack (`gpui-kit`, `gpui-base`, `gpui-component` 0.6.0 → 0.10.0
 and `gpui-pre` / `gpui-pre-linux` / `gpui-pre-macos` / `gpui-pre-macros`
 0.3.4 → 0.3.12). Upstream `gpui-pre-macos` migrated to `objc2`, removing
 `block`, `cocoa`, `cocoa-foundation`, `objc_exception`, `leak`, `leaky-cow`,
-and `bincode` from `gitturtle`'s packaged binary dependency graphs on Linux and
+and `bincode` from `diffbrew`'s packaged binary dependency graphs on Linux and
 macOS (`block`, `cocoa`, `cocoa-foundation`, `objc_exception`, and
 `rustls-pemfile` remain in `Cargo.lock` only on uncompiled optional/dev edges). `scripts/collect-third-party-licenses.py
 --require-complete` now passes on all four packaged targets (`x86_64` and
@@ -157,7 +157,7 @@ limit. These reviewed call patterns are not exhaustive FFI verification or a
 sandbox for native codecs. Supplied-byte decoding, cooperative cancellation and
 resource limits are covered by the focused preview audit and existing contracts.
 
-The macOS package script accepts a GitTurtle bundle destination, rebuilds the
+The macOS package script accepts a diffbrew bundle destination, rebuilds the
 original Icon Composer source, installs the executable/resources, writes its
 plist and verifies an ad-hoc signature. It ships no credentials, fixture data or
 source repository. Embedded control artwork requires recompilation; all original
@@ -185,7 +185,7 @@ verification durations, not application performance comparisons.
 | Formatting | `cargo fmt --all -- --check` | 1.496 s | 6.258 s |
 | Workspace tests | `cargo test --locked --workspace` | 97.883 s | 34.882 s |
 | Strict lint | `cargo clippy --locked --workspace --all-targets -- -D warnings` | 22.653 s | 6.624 s |
-| Release build | `cargo build --release --locked -p gitturtle` | 39.777 s | 81.389 s |
+| Release build | `cargo build --release --locked -p diffbrew` | 39.777 s | 81.389 s |
 
 The macOS gate sequence began at `08:48:18.960 UTC`; its release build ended
 at approximately `08:51:00.958 UTC`. Linux formatting began at
@@ -205,7 +205,7 @@ optional OpenPGP/loopback-SSH fixtures and bounded SVG mutation probe ignored.
 Separately executed targeted evidence remains in the focused audit records; an
 ignored test is not claimed to have run in these final default gates.
 
-Linux ran in the existing `gitturtle-linux-qa-20260909:043f562` local image:
+Linux ran in the existing `diffbrew-linux-qa-20260909:043f562` local image:
 Linux `7.0.12-linuxkit aarch64`, Rust/Cargo 1.98.0 and Git 2.43.0. Commands used
 read-only source/root filesystem, dropped capabilities, no new privileges,
 six CPUs, 12 GiB memory, 4 GiB temporary storage and `--network none`.
@@ -218,7 +218,7 @@ not establish native Linux desktop interaction, x86-64 support or hosted CI.
 ## Packaged and installed artifact verified
 
 The packaged macOS application is currently the private
-`package/GitTurtle.app` artifact. Its identity record was written under its earlier
+`package/diffbrew.app` artifact. Its identity record was written under its earlier
 temporary build name; the relocated executable's SHA-256 was checked against
 that record and matches. The record confirms unchanged compiled inputs, a plist
 equal to the backed-up baseline, byte-identical original `AppIcon.icns`, and a
@@ -246,7 +246,7 @@ Those records retain per-command log hashes without publishing private paths.
 The [mixed native session](benchmarks/security-native-20260910.md) ran for
 20 minutes 15.279 seconds with 244 samples. Normal Quit left no application
 process and none of the 26 previously observed descendant PIDs. The verified
-bundle was installed at `/Applications/GitTurtle.app` at `09:17:35 UTC`.
+bundle was installed at `/Applications/diffbrew.app` at `09:17:35 UTC`.
 All five packaged files above match the installed copies; strict signature and
 UUID checks passed again. PID 61133 launched that exact executable path, and
 its mapped executable inode matched the hashed file. Installed smoke restored

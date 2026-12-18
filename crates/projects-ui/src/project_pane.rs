@@ -1,5 +1,5 @@
-use gitturtle_prefs::project_library::{LibraryRow, MAX_DEPTH, ProjectLibrary};
-use gitturtle_ui::{
+use diffbrew_prefs::project_library::{LibraryRow, MAX_DEPTH, ProjectLibrary};
+use diffbrew_ui::{
     a11y::LiveRegion as _,
     appearance,
     menu::{MenuWait, waiting_item},

@@ -150,7 +150,7 @@ def main():
         "other_load": "Uncontrolled; close competing work before comparing runs.",
         "cases": [],
     }
-    with tempfile.TemporaryDirectory(prefix="gitturtle-graph-bench-") as temporary:
+    with tempfile.TemporaryDirectory(prefix="diffbrew-graph-bench-") as temporary:
         directory = Path(temporary)
         if baseline_revision is not None:
             baseline = command("git", "show", f"{result['baseline_revision']}:{GRAPH_PATH}")

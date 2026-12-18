@@ -15,16 +15,16 @@
 //! The fixture is one commit of one file on `main`, built in a temporary
 //! directory. After 20 untimed rounds, 500 rounds take one sample of each
 //! kind in turn, so a drift of the host falls on both. The samples go to the
-//! file `GITTURTLE_READ_COST_BENCH_OUT` names, one line a sample in the order
+//! file `DIFFBREW_READ_COST_BENCH_OUT` names, one line a sample in the order
 //! taken, `kind,nanoseconds`; with the variable unset the test does nothing.
 //! It asserts what each read returned and never a time.
 //!
-//! Build with `cargo test --locked --release -p gitturtle-core --test
+//! Build with `cargo test --locked --release -p diffbrew-core --test
 //! read_cost_bench --no-run`, then run the executable Cargo names:
 //!
 //! ```text
 //! GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null \
-//!   GITTURTLE_READ_COST_BENCH_OUT=/absolute/path/read-cost.csv \
+//!   DIFFBREW_READ_COST_BENCH_OUT=/absolute/path/read-cost.csv \
 //!   target/release/deps/read_cost_bench-<hash> \
 //!   --ignored --exact one_read_of_each_policy_release_benchmark --nocapture
 //! ```
@@ -38,7 +38,7 @@
 //! after the fixture's own commands and the three of the open, the log is
 //! 520 times one `for-each-ref` followed by one `remote`.
 
-use gitturtle_core::{Branch, GitRepository};
+use diffbrew_core::{Branch, GitRepository};
 use std::{
     fmt::Write as _,
     path::{Path, PathBuf},
@@ -46,7 +46,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-const OUTPUT: &str = "GITTURTLE_READ_COST_BENCH_OUT";
+const OUTPUT: &str = "DIFFBREW_READ_COST_BENCH_OUT";
 const WARM_UPS: usize = 20;
 const SAMPLES: usize = 500;
 const PASSIVE: &str = "passive";
@@ -108,7 +108,7 @@ fn median(samples: &[(&str, Duration)], kind: &str) -> (usize, u128) {
 }
 
 #[test]
-#[ignore = "Opt-in release benchmark: set GITTURTLE_READ_COST_BENCH_OUT and run with --release --ignored"]
+#[ignore = "Opt-in release benchmark: set DIFFBREW_READ_COST_BENCH_OUT and run with --release --ignored"]
 fn one_read_of_each_policy_release_benchmark() {
     let Some(output) = std::env::var_os(OUTPUT).filter(|path| !path.is_empty()) else {
         eprintln!("{OUTPUT} names no output file: nothing is measured");

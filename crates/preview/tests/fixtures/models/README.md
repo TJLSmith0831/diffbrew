@@ -1,6 +1,6 @@
 # Self-contained model fixtures
 
-These tiny tetrahedra were authored for GitTurtle in September 2026. Their four
+These tiny tetrahedra were authored for diffbrew in September 2026. Their four
 points are `(0,0,0)`, `(2,0,0)`, `(0,3,0)`, `(0,0,4)`; no third-party artwork or
 external model files are included. They follow the repository's license.
 
@@ -21,7 +21,7 @@ binary/ASCII STL, transformed 3MF and refusal fixtures in memory.
 For a reproducible pixel artifact from any supported file:
 
 ```sh
-cargo run --locked -p gitturtle-preview --example render_model -- crates/preview/tests/fixtures/models/tetra.3mf /tmp/gitturtle-model-views
+cargo run --locked -p diffbrew-preview --example render_model -- crates/preview/tests/fixtures/models/tetra.3mf /tmp/diffbrew-model-views
 ```
 
 This writes four 720-pixel PNGs and prints geometry details. It is a decoder tool,

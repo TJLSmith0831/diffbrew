@@ -1,6 +1,6 @@
 # Public GLB workflow fixtures
 
-These 18 small GLBs were authored for GitTurtle and use the repository license.
+These 18 small GLBs were authored for diffbrew and use the repository license.
 They contain no third-party model geometry. The deterministic source is
 [`create-glb-workflow-fixtures.py`](../../../../../../../scripts/create-glb-workflow-fixtures.py).
 [`manifest.json`](manifest.json) records each exact file hash. The generator uses
@@ -26,7 +26,7 @@ generator so reproduction needs no JPEG encoder.
 | `external-texture.glb` | Deliberately forbidden image URL: retain geometry without opening the URL. |
 
 All panels are XY planes in glTF meters with counterclockwise front faces toward
-+Z. GitTurtle's Front view looks at that side after conversion to Z-up
++Z. diffbrew's Front view looks at that side after conversion to Z-up
 millimeters. Only `KHR_materials_unlit` fixtures claim exact appearance; the
 production decoder separately discloses its simplified core-PBR inspection.
 

@@ -1,7 +1,7 @@
 //! Desktop text preferences and bundled font registration re-exported from
-//! `gitturtle_ui`.
+//! `diffbrew_ui`.
 
-pub use gitturtle_ui::desktop_text::*;
+pub use diffbrew_ui::desktop_text::*;
 
 #[cfg(all(test, target_os = "linux"))]
 pub(crate) fn interface_text() -> std::sync::Arc<gpui_kit::TextSystem> {

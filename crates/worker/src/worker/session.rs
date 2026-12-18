@@ -5,7 +5,7 @@ use super::types::HistoryPageResult;
 use super::{Cancellation, GRAPH_EDGE_LIMIT, GRAPH_LANE_LIMIT};
 use crate::graph;
 use anyhow::Result;
-use gitturtle_core::GitRepository;
+use diffbrew_core::GitRepository;
 use std::{
     path::{Path, PathBuf},
     sync::Arc,
@@ -16,7 +16,7 @@ use std::{
 /// finds another repository there, the work tree enclosing it once its
 /// `.git` is gone (deleted, moved, a failed clone cleaned up), or none.
 /// The tab stays on the repository the person opened, marked unavailable
-/// with this reason (`GitTurtle::tab_repository_gone`), and never shows
+/// with this reason (`diffbrew::tab_repository_gone`), and never shows
 /// the other one.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RepositoryGone {
@@ -52,7 +52,7 @@ impl std::error::Error for RepositoryGone {}
 /// be no `.git` to restore and "is gone" leaves nothing to do. It says what
 /// the person can do: Open Repository on the folder takes the tab to the
 /// repository found there, by the fresh capture a marked tab's own folder
-/// gets (`GitTurtle::recapture_marked_tab`). The read itself opens nothing.
+/// gets (`diffbrew::recapture_marked_tab`). The read itself opens nothing.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct NoRepositoryOfItsOwn {
     /// The tab's folder.
@@ -227,9 +227,9 @@ impl FoldersAbove {
 /// finds, or for a repository whose commands cannot be confined.
 pub(super) fn ensure_found_at_path(repo: &GitRepository) -> Result<()> {
     let found = match repo.verify_at_path()? {
-        gitturtle_core::FoundAtPath::Same => return Ok(()),
-        gitturtle_core::FoundAtPath::Other(found) => Some(found),
-        gitturtle_core::FoundAtPath::None => None,
+        diffbrew_core::FoundAtPath::Same => return Ok(()),
+        diffbrew_core::FoundAtPath::Other(found) => Some(found),
+        diffbrew_core::FoundAtPath::None => None,
     };
     Err(RepositoryGone {
         path: repo.path().to_owned(),
@@ -243,12 +243,12 @@ pub(super) fn ensure_found_at_path(repo: &GitRepository) -> Result<()> {
 /// is a tab's root whose work tree now lies outside its folder, where an
 /// explicit open of such a layout says so in its own words. One that Git
 /// still reports at its path, only the capture having failed, stays
-/// [`gitturtle_core::ChangedWhileOpening`]: it once read "is gone. Git now
+/// [`diffbrew_core::ChangedWhileOpening`]: it once read "is gone. Git now
 /// finds the repository at P there", the one path twice, of a healthy
 /// repository.
 pub(super) fn refused_open(requested: &Path, passive: bool, error: anyhow::Error) -> anyhow::Error {
-    match gitturtle_core::CoreError::from_anyhow(&error) {
-        Some(gitturtle_core::CoreError::ChangedWhileOpening { path, found })
+    match diffbrew_core::CoreError::from_anyhow(&error) {
+        Some(diffbrew_core::CoreError::ChangedWhileOpening { path, found })
             if found.as_ref() != Some(path) =>
         {
             RepositoryGone {
@@ -257,7 +257,7 @@ pub(super) fn refused_open(requested: &Path, passive: bool, error: anyhow::Error
             }
             .into()
         }
-        Some(gitturtle_core::CoreError::WorkTreeOutside { work_tree, .. }) if passive => {
+        Some(diffbrew_core::CoreError::WorkTreeOutside { work_tree, .. }) if passive => {
             RepositoryGone {
                 path: requested.to_owned(),
                 found: Some(work_tree.clone()),
@@ -274,10 +274,10 @@ pub(super) fn worded_open_failure(path: &Path, error: anyhow::Error) -> anyhow::
     if error.is::<RepositoryGone>()
         || error.is::<NoRepositoryOfItsOwn>()
         || matches!(
-            gitturtle_core::CoreError::from_anyhow(&error),
+            diffbrew_core::CoreError::from_anyhow(&error),
             Some(
-                gitturtle_core::CoreError::WorkTreeOutside { .. }
-                    | gitturtle_core::CoreError::ChangedWhileOpening { .. }
+                diffbrew_core::CoreError::WorkTreeOutside { .. }
+                    | diffbrew_core::CoreError::ChangedWhileOpening { .. }
             )
         )
     {
@@ -314,13 +314,13 @@ pub(super) fn no_repository_of_its_own(uncaptured: bool, error: anyhow::Error) -
 /// read fails once its `.git` went away, and the diagnosis names what Git
 /// finds there now. Any other failure stays its own, with no process.
 pub(crate) fn confined_failure(repo: &GitRepository, error: anyhow::Error) -> anyhow::Error {
-    if error.is::<RepositoryGone>() || !gitturtle_core::finds_no_repository(&error) {
+    if error.is::<RepositoryGone>() || !diffbrew_core::finds_no_repository(&error) {
         return error;
     }
     let found = match repo.found_at_path() {
-        Ok(gitturtle_core::FoundAtPath::Other(found)) => Some(found),
-        Ok(gitturtle_core::FoundAtPath::None) => None,
-        Ok(gitturtle_core::FoundAtPath::Same) | Err(_) => return error,
+        Ok(diffbrew_core::FoundAtPath::Other(found)) => Some(found),
+        Ok(diffbrew_core::FoundAtPath::None) => None,
+        Ok(diffbrew_core::FoundAtPath::Same) | Err(_) => return error,
     };
     RepositoryGone {
         path: repo.path().to_owned(),
@@ -344,13 +344,13 @@ pub fn gone_unless_found(repo: &GitRepository, error: anyhow::Error) -> anyhow::
     if error.is::<RepositoryGone>() {
         return error;
     }
-    if gitturtle_core::finds_no_repository(&error) {
+    if diffbrew_core::finds_no_repository(&error) {
         return confined_failure(repo, error);
     }
     let found = match repo.verify_at_path() {
-        Ok(gitturtle_core::FoundAtPath::Other(found)) => Some(found),
-        Ok(gitturtle_core::FoundAtPath::None) => None,
-        Ok(gitturtle_core::FoundAtPath::Same) | Err(_) => return error,
+        Ok(diffbrew_core::FoundAtPath::Other(found)) => Some(found),
+        Ok(diffbrew_core::FoundAtPath::None) => None,
+        Ok(diffbrew_core::FoundAtPath::Same) | Err(_) => return error,
     };
     RepositoryGone {
         path: repo.path().to_owned(),
@@ -370,7 +370,7 @@ pub(super) fn nothing_found_is_gone(repo: &GitRepository, error: anyhow::Error) 
         return error;
     }
     match repo.found_at_path() {
-        Ok(gitturtle_core::FoundAtPath::None) => RepositoryGone {
+        Ok(diffbrew_core::FoundAtPath::None) => RepositoryGone {
             path: repo.path().to_owned(),
             found: None,
         }
@@ -409,11 +409,11 @@ pub fn with_current_mark_reason(
     root: &Path,
     git_dir: Option<&GitDirectories>,
 ) -> anyhow::Error {
-    if gitturtle_core::could_not_check(&error) {
+    if diffbrew_core::could_not_check(&error) {
         return error;
     }
     match RepositorySession::default().open(path, Some(root), git_dir) {
-        Err(reopen) if !gitturtle_core::could_not_check(&reopen) => MarkedReadFailed {
+        Err(reopen) if !diffbrew_core::could_not_check(&reopen) => MarkedReadFailed {
             reason: format!("{:#}", worded_open_failure(path, reopen)),
             read: error,
         }
@@ -464,16 +464,16 @@ const MAX_PREFER_CHRONOLOGICAL: usize = 16;
 
 pub(super) struct OrdinaryHistory {
     path: PathBuf,
-    pub(super) traversal: gitturtle_core::HistoryTraversal,
+    pub(super) traversal: diffbrew_core::HistoryTraversal,
     graph: graph::GraphCursor,
 }
 
 pub(super) struct ActiveSearch {
     path: PathBuf,
-    scope: gitturtle_core::HistoryScope,
+    scope: diffbrew_core::HistoryScope,
     query: String,
-    filter: gitturtle_core::HistorySearchFilter,
-    cursor: gitturtle_core::HistorySearch,
+    filter: diffbrew_core::HistorySearchFilter,
+    cursor: diffbrew_core::HistorySearch,
 }
 
 fn chronological_graph_notice() -> String {
@@ -514,7 +514,7 @@ impl RepositorySession {
         git_dir: Option<&GitDirectories>,
     ) -> Result<GitRepository> {
         let canonical = requested.canonicalize().map_err(|error| {
-            gitturtle_core::CoreError::could_not_check_unless_absent(requested, error)
+            diffbrew_core::CoreError::could_not_check_unless_absent(requested, error)
         })?;
         let folders = captured.and_then(|root| FoldersAbove::of(root, &canonical));
         let through = |path: &Path| match &folders {
@@ -600,7 +600,7 @@ impl RepositorySession {
         self.prefer_chronological.push(path.to_owned());
     }
 
-    fn preferred_order(&mut self, repo: &GitRepository) -> gitturtle_core::HistoryOrder {
+    fn preferred_order(&mut self, repo: &GitRepository) -> diffbrew_core::HistoryOrder {
         if self
             .prefer_chronological
             .iter()
@@ -608,19 +608,19 @@ impl RepositorySession {
         {
             if repo.has_commit_graph() {
                 self.prefer_chronological.retain(|path| path != repo.path());
-                gitturtle_core::HistoryOrder::Topological
+                diffbrew_core::HistoryOrder::Topological
             } else {
-                gitturtle_core::HistoryOrder::Chronological
+                diffbrew_core::HistoryOrder::Chronological
             }
         } else {
-            gitturtle_core::HistoryOrder::Topological
+            diffbrew_core::HistoryOrder::Topological
         }
     }
 
     pub(super) fn history_page(
         &mut self,
         repo: &GitRepository,
-        scope: &gitturtle_core::HistoryScope,
+        scope: &diffbrew_core::HistoryScope,
         offset: usize,
         limit: usize,
         cancellation: &Cancellation,
@@ -665,9 +665,9 @@ impl RepositorySession {
             while history.traversal.offset() < offset {
                 cancellation.check()?;
                 let count =
-                    (offset - history.traversal.offset()).min(gitturtle_core::MAX_HISTORY_PAGE);
+                    (offset - history.traversal.offset()).min(diffbrew_core::MAX_HISTORY_PAGE);
                 let page = history.traversal.next_page(count, &cancellation.history)?;
-                if page.order == gitturtle_core::HistoryOrder::Topological {
+                if page.order == diffbrew_core::HistoryOrder::Topological {
                     history.graph.append(
                         &page.commits,
                         GRAPH_LANE_LIMIT,
@@ -684,10 +684,10 @@ impl RepositorySession {
                 }
             }
             let page = history.traversal.next_page(
-                limit.clamp(1, gitturtle_core::MAX_HISTORY_PAGE),
+                limit.clamp(1, diffbrew_core::MAX_HISTORY_PAGE),
                 &cancellation.history,
             )?;
-            let (graph, graph_notice) = if page.order == gitturtle_core::HistoryOrder::Chronological
+            let (graph, graph_notice) = if page.order == diffbrew_core::HistoryOrder::Chronological
             {
                 let node = graph::GraphRow {
                     width: 1,
@@ -715,7 +715,7 @@ impl RepositorySession {
             })
         })();
         match &result {
-            Ok(ok) if ok.page.order == gitturtle_core::HistoryOrder::Chronological => {
+            Ok(ok) if ok.page.order == diffbrew_core::HistoryOrder::Chronological => {
                 self.remember_chronological(repo.path());
             }
             Err(_) => {
@@ -729,11 +729,11 @@ impl RepositorySession {
     pub(super) fn search_history_page(
         &mut self,
         repo: &GitRepository,
-        pinned: &gitturtle_core::HistoryScope,
-        (query, filter): (&str, &gitturtle_core::HistorySearchFilter),
+        pinned: &diffbrew_core::HistoryScope,
+        (query, filter): (&str, &diffbrew_core::HistorySearchFilter),
         (offset, limit): (usize, usize),
         cancellation: &Cancellation,
-    ) -> Result<gitturtle_core::HistorySearchPage> {
+    ) -> Result<diffbrew_core::HistorySearchPage> {
         let initial_order = self.preferred_order(repo);
         let matches = self.search.as_ref().is_some_and(|active| {
             active.path == repo.path()
@@ -764,13 +764,13 @@ impl RepositorySession {
         let active = self.search.as_mut().expect("Search cursor initialized");
         let result = active.cursor.next_page(limit, &cancellation.history);
         let switched_chronological =
-            active.cursor.order() == gitturtle_core::HistoryOrder::Chronological;
+            active.cursor.order() == diffbrew_core::HistoryOrder::Chronological;
         match &result {
             Ok(page) => {
                 if switched_chronological {
                     self.remember_chronological(repo.path());
                 }
-                if page.stop == gitturtle_core::HistorySearchStop::Exhausted {
+                if page.stop == diffbrew_core::HistorySearchStop::Exhausted {
                     self.search = None;
                 }
             }

@@ -201,9 +201,9 @@ class ArchiveTests(unittest.TestCase):
                 packages.verify_macos_zip(oversized)
 
         base = [
-            ("GitTurtle.app/", stat.S_IFDIR | 0o755, b""),
-            ("GitTurtle.app/Contents/MacOS/gitturtle", stat.S_IFREG | 0o755, b"bin"),
-            ("GitTurtle.app/Contents/Info.plist", stat.S_IFREG | 0o644, b"plist"),
+            ("diffbrew.app/", stat.S_IFDIR | 0o755, b""),
+            ("diffbrew.app/Contents/MacOS/diffbrew", stat.S_IFREG | 0o755, b"bin"),
+            ("diffbrew.app/Contents/Info.plist", stat.S_IFREG | 0o644, b"plist"),
             ("build-info.json", stat.S_IFREG | 0o644, b"{}"),
         ]
 
@@ -219,12 +219,12 @@ class ArchiveTests(unittest.TestCase):
 
         packages.verify_macos_zip(make(base))
         for label, items in (
-            ("macosx", [*base, ("__MACOSX/._GitTurtle.app", stat.S_IFREG | 0o644, b"ad")]),
-            ("appledouble", [*base, ("GitTurtle.app/Contents/._Info.plist", stat.S_IFREG | 0o644, b"ad")]),
+            ("macosx", [*base, ("__MACOSX/._diffbrew.app", stat.S_IFREG | 0o644, b"ad")]),
+            ("appledouble", [*base, ("diffbrew.app/Contents/._Info.plist", stat.S_IFREG | 0o644, b"ad")]),
             ("dir-0700", [(n, (stat.S_IFDIR | 0o700) if n.endswith("/") else m, d) for n, m, d in base]),
             ("file-0600", [(n, (stat.S_IFREG | 0o600) if n == "build-info.json" else m, d) for n, m, d in base]),
             ("resource-0755", [(n, (stat.S_IFREG | 0o755) if n.endswith("Info.plist") else m, d) for n, m, d in base]),
-            ("setuid-bin", [(n, (stat.S_IFREG | 0o4755) if n.endswith("gitturtle") else m, d) for n, m, d in base]),
+            ("setuid-bin", [(n, (stat.S_IFREG | 0o4755) if n.endswith("diffbrew") else m, d) for n, m, d in base]),
         ):
             with self.subTest(case=label), self.assertRaises(packages.Error):
                 packages.verify_macos_zip(make(items))
@@ -286,7 +286,7 @@ class PayloadFixture:
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
         self.root = Path(self.temporary.name)
-        self.stem = f"GitTurtle-0.1.0-aaaaaaaaaaaa-{self.LABEL}-release"
+        self.stem = f"diffbrew-0.1.0-aaaaaaaaaaaa-{self.LABEL}-release"
         self.payload = self.root / "source" / self.stem
         (self.payload / "licenses").mkdir(parents=True)
         header = bytearray(32)
@@ -294,8 +294,8 @@ class PayloadFixture:
         header[18:20] = self.ELF_MACHINE.to_bytes(2, "little")
         self.binary = bytes(header) + b"unit-test fixture, not an executable"
         (self.payload / "bin").mkdir()
-        (self.payload / "bin/gitturtle").write_bytes(self.binary)
-        self.compiled = dict(application="GitTurtle", source_revision="a" * 40, version="0.1.0",
+        (self.payload / "bin/diffbrew").write_bytes(self.binary)
+        self.compiled = dict(application="diffbrew", source_revision="a" * 40, version="0.1.0",
                              build=1, target=self.TARGET, profile="release", source_tree="clean",
                              rustc="rustc fixture", build_unix_seconds="1")
         self.inventory = dict(target=self.compiled["target"], cargo_lock_sha256="b" * 64, review_required=[],
@@ -303,7 +303,7 @@ class PayloadFixture:
         for name, data in {"LICENSE": b"project notice", "THIRD_PARTY_NOTICES.md": b"index", "fixture-LICENSE": b"full notice"}.items():
             (self.payload / "licenses" / name).write_bytes(data)
         (self.payload / "licenses/dependencies.json").write_text(json.dumps(self.inventory))
-        self.package = dict(format=2, application="GitTurtle", bundle_id="com.gitturtle.GitTurtle",
+        self.package = dict(format=2, application="diffbrew", bundle_id="com.diffbrew.diffbrew",
                             target=self.compiled["target"], compiled_identity=self.compiled,
                             packaged_from_revision="a" * 40, packaging_tree_status="clean", release_built_by_packager=False,
                             binary_sha256=sha(self.binary), input_binary_sha256=sha(self.binary), cargo_lock_sha256="b" * 64,
@@ -335,7 +335,7 @@ class PayloadTests(PayloadFixture, unittest.TestCase):
             payload, binary, package = packages.verify_payload(self.root, self.expected, complete=True)
             # A Linux bundle: one root directory named as the archive, the executable under bin/.
             self.assertEqual(payload, self.root / "extracted" / self.stem)
-            self.assertEqual(binary, payload / "bin/gitturtle")
+            self.assertEqual(binary, payload / "bin/diffbrew")
             self.assertEqual(binary.read_bytes(), self.binary)
             self.assertEqual(package, self.package)
             self.assertEqual(package["target"], self.TARGET)
@@ -421,15 +421,15 @@ class PlatformCheckTests(unittest.TestCase):
                     names = [Path(str(argument)).name for argument in command]
                     tools.append(names[1] if names[0] == Path(os.sys.executable).name else names[0])
                     if kwargs.get("allowed") == (1,):
-                        return 1, "GitTurtle needs a Wayland or X11 desktop session"
+                        return 1, "diffbrew needs a Wayland or X11 desktop session"
                     return 0, ""
                 with patch.object(packages, "run", side_effect=command), \
                         patch.object(packages.identity, "digest", return_value="d" * 64), \
                         patch.object(packages.identity, "probe", return_value=package["compiled_identity"]):
-                    packages.platform_checks(payload, payload / "bin/gitturtle", package, directory)
+                    packages.platform_checks(payload, payload / "bin/diffbrew", package, directory)
                 # The installer fixtures, an installation, its desktop entry and libraries, and a no-display start.
                 self.assertEqual(tools, ["test-install-linux.py", "install.py", "desktop-file-validate", "ldd",
-                                         "gitturtle"])
+                                         "diffbrew"])
 
 
 class PrepareTests(unittest.TestCase):
@@ -467,7 +467,7 @@ class PrepareTests(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         root = Path(temporary.name)
-        binary = root / "target" / target / "release/gitturtle"
+        binary = root / "target" / target / "release/diffbrew"
         binary.parent.mkdir(parents=True)
         binary.write_bytes(b"fixture input")
         args = argparse.Namespace(target=target, revision="a" * 40, directory=root / "work",
@@ -483,7 +483,7 @@ class PrepareTests(unittest.TestCase):
                 (notices / "dependencies.json").write_text(json.dumps(dict(
                     target=target, cargo_lock_sha256="b" * 64, dependencies=[{}], review_required=missing)))
                 return (2 if missing else 0), ""
-            stem = f"GitTurtle-0.1.0-aaaaaaaaaaaa-{packages.TARGETS[target]}-release"
+            stem = f"diffbrew-0.1.0-aaaaaaaaaaaa-{packages.TARGETS[target]}-release"
             archive = root / "work/prepared" / (stem + (".tar.gz" if target.endswith("linux-gnu") else ".zip"))
             for suffix in ("", ".sha256", ".manifest.json"):
                 Path(str(archive) + suffix).write_bytes(b"unit fixture" + suffix.encode())
@@ -581,7 +581,7 @@ class PrepareTests(unittest.TestCase):
                 self.assertEqual(report["local_archive_checks"], "passed")
                 self.assertEqual(report["hosted_transfer"], "not-performed")
                 # A pull request's artifact, a fork's included, says so in its name.
-                stem = f"GitTurtle-0.1.0-aaaaaaaaaaaa-{self.LINUX_LABELS[target]}-release"
+                stem = f"diffbrew-0.1.0-aaaaaaaaaaaa-{self.LINUX_LABELS[target]}-release"
                 self.assertEqual(report["archive"], stem + ".tar.gz")
                 self.assertEqual(report["artifact_name"], f"{stem}-{trust}-123-2")
                 names.add(report["artifact_name"])
@@ -988,7 +988,7 @@ class TransferVerifyTests(TransferFixture, unittest.TestCase):
         installed = self.verify(checks=lambda *_: seen.append((self.report.exists(), self.output.exists())))
         # The same payload and install checks as `prepare` ran, on the downloaded bytes.
         payload = self.download / "extracted" / self.stem
-        installed.assert_called_once_with(payload, payload / "bin/gitturtle", self.package, self.download)
+        installed.assert_called_once_with(payload, payload / "bin/diffbrew", self.package, self.download)
         self.assertEqual(seen, [(False, False)])
         # The report is the uploaded record with the transfer's own fields: which bytes, which ID, which attempts.
         self.assertEqual(json.loads(self.report.read_text()),
@@ -1162,7 +1162,7 @@ class TransferRouteTests(PayloadFixture, unittest.TestCase):
     def release_leg(self, work, output, uploads=packages.HOSTED_UPLOAD_PLATFORMS):
         """`prepare` over the fixture's real archive and, as the workflow does on its answer alone, the
         hand-off of the ID the upload returned. Returns everything the leg's steps wrote as outputs."""
-        binary = self.root / "target" / self.TARGET / "release/gitturtle"
+        binary = self.root / "target" / self.TARGET / "release/diffbrew"
         binary.parent.mkdir(parents=True)
         binary.write_bytes(self.binary)
 
@@ -1604,19 +1604,19 @@ class CommandTests(unittest.TestCase):
 class SparkleZipExtractTests(unittest.TestCase):
     def _build_sparkle_zip(self, path: Path, *, bad_symlink_target: str | None = None,
                            symlink_first: bool = True) -> None:
-        fw = "GitTurtle.app/Contents/Frameworks/Sparkle.framework"
+        fw = "diffbrew.app/Contents/Frameworks/Sparkle.framework"
         vb = f"{fw}/Versions/B"
         arm64 = packages.macos_bundle.ARM64_MACHO_PREFIX + b"\x00" * 24
         dirs = [
-            "GitTurtle.app/", "GitTurtle.app/Contents/", "GitTurtle.app/Contents/MacOS/",
-            "GitTurtle.app/Contents/Resources/", "GitTurtle.app/Contents/Frameworks/",
+            "diffbrew.app/", "diffbrew.app/Contents/", "diffbrew.app/Contents/MacOS/",
+            "diffbrew.app/Contents/Resources/", "diffbrew.app/Contents/Frameworks/",
             f"{fw}/", f"{fw}/Versions/", f"{vb}/", f"{vb}/Resources/",
             f"{vb}/Updater.app/", f"{vb}/Updater.app/Contents/",
             f"{vb}/Updater.app/Contents/MacOS/",
         ]
         files = [
-            ("GitTurtle.app/Contents/MacOS/gitturtle", 0o755, arm64),
-            ("GitTurtle.app/Contents/Info.plist", 0o644, b"<plist/>"),
+            ("diffbrew.app/Contents/MacOS/diffbrew", 0o755, arm64),
+            ("diffbrew.app/Contents/Info.plist", 0o644, b"<plist/>"),
             (f"{vb}/Sparkle", 0o755, arm64),
             (f"{vb}/Autoupdate", 0o755, arm64),
             (f"{vb}/Updater.app/Contents/MacOS/Updater", 0o755, arm64),
@@ -1625,7 +1625,7 @@ class SparkleZipExtractTests(unittest.TestCase):
             ("build-info.json", 0o644, b"{}"),
         ]
         links = [
-            (f"GitTurtle.app/{rel}", bad_symlink_target if (bad_symlink_target and rel.endswith("Current")) else target)
+            (f"diffbrew.app/{rel}", bad_symlink_target if (bad_symlink_target and rel.endswith("Current")) else target)
             for rel, target in sorted(packages.macos_bundle.ALLOWED_SYMLINKS.items())
         ]
         with zipfile.ZipFile(path, "w") as zf:
@@ -1660,7 +1660,7 @@ class SparkleZipExtractTests(unittest.TestCase):
             dest = root / "out"
             packages.extract(good, dest)
             for rel, target in packages.macos_bundle.ALLOWED_SYMLINKS.items():
-                link = dest / "GitTurtle.app" / rel
+                link = dest / "diffbrew.app" / rel
                 self.assertTrue(link.is_symlink(), rel)
                 self.assertEqual(os.readlink(link), target)
             for bad_target in ("/etc/passwd", "../../escape", "A"):

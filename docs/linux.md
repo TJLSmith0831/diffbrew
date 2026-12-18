@@ -1,6 +1,6 @@
 # Linux installation
 
-Official **GitTurtle `v0.1.5`** Linux releases (`x86_64` and `aarch64`, built on
+Official **diffbrew `v0.1.5`** Linux releases (`x86_64` and `aarch64`, built on
 **Ubuntu 24.04 LTS**, `glibc 2.39+`) are published across three signed channels:
 
 - **Ubuntu 24.04+ / Pop!_OS / Debian — OpenPGP-signed APT repository (`https://gitturtle.com/apt/`):**
@@ -12,14 +12,14 @@ Official **GitTurtle `v0.1.5`** Linux releases (`x86_64` and `aarch64`, built on
 - **Direct `.deb` packages (`amd64` & `arm64`):** Available on
   [GitHub Releases (`v0.1.5`)](https://github.com/FernandoX7/GitTurtle/releases/tag/v0.1.5)
   with `SHA256SUMS`, CycloneDX 1.5 SBOM, and Sigstore SLSA v1 build provenance;
-  install with `sudo apt install ./GitTurtle-0.1.5-3e5c0be49198-linux-amd64.deb` (or `arm64`).
+  install with `sudo apt install ./diffbrew-0.1.5-3e5c0be49198-linux-amd64.deb` (or `arm64`).
 - **Arch / Omarchy / user-local Linux — minisign-signed `.tar.gz` bundles (`x86_64` & `aarch64`):**
   Published on [GitHub Releases (`v0.1.5`)](https://github.com/FernandoX7/GitTurtle/releases/tag/v0.1.5)
   with prehashed Ed25519 `.minisig` signatures, SLSA provenance, and built-in opt-in signed
   in-app auto-updates ([updater.md](updater.md)). Extract and run `install.py` without `sudo`.
 
-Dedicated Arch AUR (`gitturtle-bin`) and Flathub store listings are prepared in-repo and follow
-separately. GitTurtle uses native GPUI in a Wayland or X11 desktop session and needs a working
+Dedicated Arch AUR (`diffbrew-bin`) and Flathub store listings are prepared in-repo and follow
+separately. diffbrew uses native GPUI in a Wayland or X11 desktop session and needs a working
 graphics driver and system fonts. The [validation record](validation.md) separates clean Ubuntu
 userspace checks, Pop!_OS 26.04 COSMIC Wayland and Omarchy 4.5/4.6.1 desktop verification,
 virtual-display checks, and remaining physical Ubuntu 24.04 GNOME desktop acceptance.
@@ -27,7 +27,7 @@ virtual-display checks, and remaining physical Ubuntu 24.04 GNOME desktop accept
 <a id="install-a-local-preview-bundle"></a>
 ## Install a `.tar.gz` release or local bundle
 
-Published `.tar.gz` releases (`GitTurtle-0.1.5-3e5c0be49198-linux-{x86_64,aarch64}-release.tar.gz`)
+Published `.tar.gz` releases (`diffbrew-0.1.5-3e5c0be49198-linux-{x86_64,aarch64}-release.tar.gz`)
 and locally built bundles contain the release executable, installer, icon resources, license
 notices, and checksums; neither Cargo nor this checkout is needed on the receiving machine.
 Published release bundles carry minisign Ed25519 signatures and SLSA build provenance and
@@ -47,8 +47,8 @@ sudo apt-get install -y --no-install-recommends \
 ```
 
 Ubuntu GNOME normally supplies much of this. `libdav1d7` (from universe) is
-optional at startup: GitTurtle loads `libdav1d.so.7` dynamically inside its
-confined Linux preview helper when decoding AVIF images, so GitTurtle starts
+optional at startup: diffbrew loads `libdav1d.so.7` dynamically inside its
+confined Linux preview helper when decoding AVIF images, so diffbrew starts
 cleanly without it and reports AVIF unavailable only if an AVIF preview is
 opened (see [Platform limits](#platform-limits)). Keep the appropriate vendor GPU
 driver installed, especially on NVIDIA systems; `libvulkan1` is only the loader.
@@ -63,38 +63,38 @@ its source/version/target and both the archive and package-manifest hashes.
 With the default archive name, run from their receiving directory:
 
 ```sh
-sha256sum -c gitturtle-linux-x86_64.tar.gz.sha256
-tar -xzf gitturtle-linux-x86_64.tar.gz
-python3 gitturtle-linux-x86_64/install.py
+sha256sum -c diffbrew-linux-x86_64.tar.gz.sha256
+tar -xzf diffbrew-linux-x86_64.tar.gz
+python3 diffbrew-linux-x86_64/install.py
 ```
 
-A bundle packaged on an AArch64 machine is named `gitturtle-linux-aarch64`
+A bundle packaged on an AArch64 machine is named `diffbrew-linux-aarch64`
 instead. The installer refuses a bundle built for another architecture.
 
 An archive built by CI (a Quality run's artifact or a published GitHub release)
 is named
-`GitTurtle-<version>-<source commit, 12 characters>-linux-x86_64-release.tar.gz`,
+`diffbrew-<version>-<source commit, 12 characters>-linux-x86_64-release.tar.gz`,
 or the same with `linux-aarch64`, and unpacks to a folder of that name without
 `.tar.gz`: use those names in the three commands above.
 
 Run the installer **without sudo**. It checks the required payload hashes,
 package/compiled identity, license inventory, linked libraries and desktop-entry
 syntax before installation, then atomically replaces the
-executable at `~/.local/bin/gitturtle`. Icons and the application entry go under
+executable at `~/.local/bin/diffbrew`. Icons and the application entry go under
 `$XDG_DATA_HOME`, or `~/.local/share` when unset. The installer supports spaces
 in these paths; desktop `Exec` restrictions require the executable path to
 exclude newlines, tabs, `=` and `%`. `XDG_DATA_HOME` must be absolute. A user-selected home/data root may itself be
 a symlink, but managed descendants, payload paths, backups and the installation
 lock must not redirect through symlinks. Managed directories (`~/.local`,
-`~/.local/bin`, `$XDG_DATA_HOME/gitturtle`, and `$XDG_DATA_HOME/gitturtle/install-backups`)
+`~/.local/bin`, `$XDG_DATA_HOME/diffbrew`, and `$XDG_DATA_HOME/diffbrew/install-backups`)
 are verified via `dir_fd` `O_NOFOLLOW` and tightened against group/world write
 bits (for example `0775 -> 0755` under `umask 0002`, and `0700` for backups)
 without widening restrictive user umasks such as `0077`.
 
-Open **GitTurtle** in the application menu. Its desktop file is
-`applications/com.gitturtle.GitTurtle.desktop`, named after the application ID,
-so `gtk-launch com.gitturtle.GitTurtle` also opens it. Installing over a bundle
-from before 2026-10-26 removes that bundle's `com.gitturtle.desktop` entry and
+Open **diffbrew** in the application menu. Its desktop file is
+`applications/com.diffbrew.diffbrew.desktop`, named after the application ID,
+so `gtk-launch com.diffbrew.diffbrew` also opens it. Installing over a bundle
+from before 2026-10-26 removes that bundle's `com.diffbrew.desktop` entry and
 icons, and `--rollback` restores them.
 The entry uses an absolute executable and icon path, with `Terminal=false`;
 no shell initialization, checkout working directory, `LIBRARY_PATH`,
@@ -103,7 +103,7 @@ PNG is used by the entry, with derived 16, 24, 32, 48, 64, 128, 256 and 512-pixe
 hicolor icons for desktop lookup by application ID. It does not rely on an
 unregistered `hicolor/1024x1024` directory.
 
-Let active Git operations finish and quit GitTurtle before upgrading, then
+Let active Git operations finish and quit diffbrew before upgrading, then
 extract the new archive and rerun its installer. The installer checks the
 installed executable against accessible processes in `/proc` and refuses an
 upgrade while a matching process is running; it never stops a process. Existing
@@ -112,18 +112,18 @@ and source directory may be moved or removed after successful installation.
 Checksums detect corruption; they do not authenticate an untrusted sender.
 
 The bundle includes the project license and resolved dependency/font notices in
-`licenses/`. Installation retains them under `$XDG_DATA_HOME/gitturtle/licenses`
-(or `~/.local/share/gitturtle/licenses`) after you remove the extracted bundle.
+`licenses/`. Installation retains them under `$XDG_DATA_HOME/diffbrew/licenses`
+(or `~/.local/share/diffbrew/licenses`) after you remove the extracted bundle.
 The same directory's parent retains `build-info.json` and `install.py` for
 build identification and recovery.
 
 Before replacing an existing installation, the installer saves its executable,
 launcher, icons, build metadata and license files under
-`$XDG_DATA_HOME/gitturtle/install-backups/`. It verifies backup checksums before
+`$XDG_DATA_HOME/diffbrew/install-backups/`. It verifies backup checksums before
 restoring anything. To return to the previous installation after quitting the app:
 
 ```sh
-python3 "${XDG_DATA_HOME:-$HOME/.local/share}/gitturtle/install.py" --rollback
+python3 "${XDG_DATA_HOME:-$HOME/.local/share}/diffbrew/install.py" --rollback
 ```
 
 Rollback preserves settings and drafts. Running it again returns to the build
@@ -162,8 +162,8 @@ From the repository root:
 ```sh
 rustup toolchain install
 cargo fmt --all -- --check
-cargo build --release --locked -p gitturtle --target x86_64-unknown-linux-gnu --target-dir target
-./target/x86_64-unknown-linux-gnu/release/gitturtle /absolute/path/to/repository
+cargo build --release --locked -p diffbrew --target x86_64-unknown-linux-gnu --target-dir target
+./target/x86_64-unknown-linux-gnu/release/diffbrew /absolute/path/to/repository
 ./scripts/package-linux.sh --no-build
 ```
 
@@ -171,7 +171,7 @@ On an AArch64 machine, use `aarch64-unknown-linux-gnu` in these target paths.
 
 Alternatively, `./scripts/package-linux.sh` checks native development packages
 and builds the locked release itself. Both forms produce four outputs:
-`dist/gitturtle-linux-x86_64/` (`dist/gitturtle-linux-aarch64/` on AArch64),
+`dist/diffbrew-linux-x86_64/` (`dist/diffbrew-linux-aarch64/` on AArch64),
 its `.tar.gz`, `.tar.gz.sha256` and `.tar.gz.manifest.json`. The tarball uses neutral numeric owner/group IDs.
 Choose another output directory on subsequent runs, for example
 `./scripts/package-linux.sh --no-build dist/ubuntu-test-2`; the packager refuses
@@ -183,7 +183,7 @@ Both modes use the packaging machine's explicit target path
 (`x86_64-unknown-linux-gnu` or `aarch64-unknown-linux-gnu`), regardless of
 other Cargo target settings. `--no-build` requires a release from the packaging checkout's current
 commit and workspace version. To reuse a separately built artifact, pass its path
-explicitly, for example `--no-build --binary target/release/gitturtle`.
+explicitly, for example `--no-build --binary target/release/diffbrew`.
 The packager checks the ELF architecture and embedded source revision, version,
 profile and target, then records the executable digest. It rejects unavailable or
 mismatched compiled identity. `--expected-revision`, `--expected-version` and
@@ -193,7 +193,7 @@ mismatched compiled identity. `--expected-revision`, `--expected-version` and
 ./scripts/package-linux.sh --no-build \
   --expected-revision "$(git rev-parse HEAD)" \
   --expected-version 0.1.0 \
-  --expected-sha256 "$(sha256sum target/x86_64-unknown-linux-gnu/release/gitturtle | cut -d ' ' -f 1)" \
+  --expected-sha256 "$(sha256sum target/x86_64-unknown-linux-gnu/release/diffbrew | cut -d ' ' -f 1)" \
   dist/verified-local-preview
 ```
 
@@ -248,7 +248,7 @@ verify the produced archive checksum, extract into a new directory, and pass
 the extracted bundle to:
 
 ```sh
-python3 scripts/test-install-linux.py --bundle /absolute/path/to/extracted/gitturtle-linux-x86_64
+python3 scripts/test-install-linux.py --bundle /absolute/path/to/extracted/diffbrew-linux-x86_64
 ```
 
 This uses disposable homes to check actual payload installation, corruption,
@@ -272,12 +272,12 @@ display at scale 1). Other Arch-based desktops share the build requirements but
 have no recorded check. On Omarchy itself, Git writes and network actions were
 checked on 2026-09-30, on a headless 1480 × 800 output: staging a file and a single hunk, unstaging, committing,
 creating, switching and deleting a branch, and fetch, pull and push over
-`file://` and over HTTP with GitTurtle's authentication prompt; see the
+`file://` and over HTTP with diffbrew's authentication prompt; see the
 [Git writes record](validation/2026-09.md#september-30-git-writes-and-network-actions-on-omarchy).
 More than one monitor and a physical HiDPI panel have no recorded check yet; see
 the [validation record](validation/2026-09.md#september-27-omarchy-and-hyprland).
 Omarchy 4.5 on x86-64 was checked on 2026-11-17 with the CI-built archive, on
-an AMD laptop at 1,366 × 768: installation, the `gitturtle-bin` package build,
+an AMD laptop at 1,366 × 768: installation, the `diffbrew-bin` package build,
 a first launch, 23 stock themes live, the desktop font, tiled, floating and
 half-width windows, scale 2, and by hand Super+C, Super+V and the folder
 picker; see the
@@ -294,7 +294,7 @@ Settings with the Omarchy theme, the command palette, shortcuts and typing
 behave as on native Wayland, and Copy source pastes unchanged, though the
 clipboard offers different type names. Pointer hover was not checked there. The
 difference to expect is size. With Omarchy's `xwayland:force_zero_scaling` on,
-Hyprland does not scale an X11 window, and GitTurtle takes its scale from
+Hyprland does not scale an X11 window, and diffbrew takes its scale from
 `GPUI_X11_SCALE_FACTOR`, then `Xft.dpi`, then the monitor's physical size. On a
 1366 × 768 panel that measures 310 × 170 mm, it drew about 17% larger than
 native at scale 1, and about 7% smaller than native on an output at scale 1.25.
@@ -308,7 +308,7 @@ packaging script and installer as Ubuntu:
 ```sh
 sudo pacman -S --needed rustup python-pillow cmake
 ./scripts/package-linux.sh
-python3 dist/gitturtle-linux-$(uname -m)/install.py
+python3 dist/diffbrew-linux-$(uname -m)/install.py
 ```
 
 `rustup` needs no default toolchain: the checkout's `rust-toolchain.toml`
@@ -317,7 +317,7 @@ installs Rust 1.100.1 on the first build. On another Arch system also install
 libx11 libxcb openssl zstd vulkan-icd-loader`, the Vulkan driver for your GPU,
 `xdg-desktop-portal` and a FileChooser backend, plus optional `dav1d` if you
 want AVIF image previews (`libdav1d.so.7` is loaded dynamically inside the
-confined preview helper, so GitTurtle starts cleanly without it). No font
+confined preview helper, so diffbrew starts cleanly without it). No font
 package is needed for interface text, which uses the embedded IBM Plex Sans, or
 for code text, which uses the embedded DejaVu Sans Mono unless **Use the
 desktop's monospace font** is turned on in Settings, which follows Omarchy's
@@ -333,20 +333,20 @@ Launch tool lookup also includes `$XDG_DATA_HOME/omarchy/bin`.
 
 ### Hyprland, single-instance handoff & optional Linux packages
 
-- **Minimum window size & Hyprland tiling:** GitTurtle supports narrow tiled
+- **Minimum window size & Hyprland tiling:** diffbrew supports narrow tiled
   splits down to `460 × 480` px. If you want an optional floating/tiling
   Hyprland window rule, match on the Wayland `app_id`:
 
   ```ini
-  windowrule = match:class ^com\.gitturtle\.GitTurtle$, float on
+  windowrule = match:class ^com\.diffbrew\.diffbrew$, float on
   ```
 
-- **Single-instance handoff (`SingleMainWindow=true`):** Launching `gitturtle
-  /path/to/repo` from a terminal or app launcher while GitTurtle is already
+- **Single-instance handoff (`SingleMainWindow=true`):** Launching `diffbrew
+  /path/to/repo` from a terminal or app launcher while diffbrew is already
   running forwards the repository path and `XDG_ACTIVATION_TOKEN` over a
-  `0600` user-only Unix socket (`$XDG_RUNTIME_DIR/gitturtle.sock`, validated
+  `0600` user-only Unix socket (`$XDG_RUNTIME_DIR/diffbrew.sock`, validated
   with `SO_PEERCRED` and config-directory tag) and opens it in a new tab in the
-  existing window. Set `GITTURTLE_NO_SINGLE_INSTANCE=1` to force an independent
+  existing window. Set `DIFFBREW_NO_SINGLE_INSTANCE=1` to force an independent
   instance.
 - **Linux clipboard, selection & IME:** Selecting non-masked text in inputs,
   editors, or split diffs populates Wayland/X11 `PRIMARY` selection on left
@@ -371,14 +371,14 @@ Launch tool lookup also includes `$XDG_DATA_HOME/omarchy/bin`.
   binary's higher `GLIBC_*` symbol requirement when packaged on newer userspace
   — `Recommends` including `curl`, `mesa-vulkan-drivers`, `libwayland-cursor0`,
   and `gnome-keyring | kwallet6 | keepassxc`, and installing AppStream metainfo
-  to `/usr/share/metainfo/com.gitturtle.GitTurtle.metainfo.xml`), the repository
+  to `/usr/share/metainfo/com.diffbrew.diffbrew.metainfo.xml`), the repository
   maintains `v0.1.5`-pinned Arch AUR packaging
-  (`packaging/aur/gitturtle-bin/`, listing `curl` in `optdepends` for in-app
+  (`packaging/aur/diffbrew-bin/`, listing `curl` in `optdepends` for in-app
   update checks, live-verified via `makepkg`, `test-local.sh`, `namcap`, and
   `pacman -U` on Omarchy `4.6.1-1` `aarch64`, with upstream `aur.archlinux.org`
   push waiting on AUR's temporary new-account registration pause) and Flathub
   offline source-build Flatpak packaging
-  (`packaging/flatpak/com.gitturtle.GitTurtle.yml` on
+  (`packaging/flatpak/com.diffbrew.diffbrew.yml` on
   `org.freedesktop.Platform//26.08` with
   `org.freedesktop.Sdk.Extension.rust-stable`, pinned `git-2.56.1` module,
   runtime `libdav1d.so.7`/`curl`/`ssh`, deterministic `cargo-sources.json`
@@ -386,7 +386,7 @@ Launch tool lookup also includes `$XDG_DATA_HOME/omarchy/bin`.
   Flathub-compliant AppStream MetaInfo, awaiting Flathub `rust-stable//26.08`
   `1.100.x` publication).
   Linux `.desktop` entries intentionally omit
-  `MimeType=x-scheme-handler/gitturtle;` (`Exec=gitturtle %f`) until Linux CLI
+  `MimeType=x-scheme-handler/diffbrew;` (`Exec=diffbrew %f`) until Linux CLI
   and `single_instance` URL routing are implemented and tested.
 
 **Menu → Open repository in editor** opens the repository in your Omarchy editor
@@ -397,7 +397,7 @@ does) in the repository.
 
 **Settings** offers an **Omarchy** theme in a **Desktop** group above the other
 themes, and a first launch on Omarchy (no saved preferences yet) selects it. It follows your current Omarchy theme, including each switch while it
-is selected, and turns **Follow system appearance** off while in use. GitTurtle
+is selected, and turns **Follow system appearance** off while in use. diffbrew
 reads `$XDG_STATE_HOME/omarchy/current/theme/colors.toml` (defaulting to
 `~/.local/state/omarchy/current/…` and falling back to
 `$XDG_CONFIG_HOME/omarchy/current/…` on Omarchy 3.x), the `theme.name` file
@@ -422,20 +422,20 @@ so it does not replace the desktop check above.
 On Hyprland:
 
 - The compositor supplies server-side decorations and draws no title bar, so
-  GitTurtle shows no window buttons. Quit with **Ctrl+Q** or close the window
+  diffbrew shows no window buttons. Quit with **Ctrl+Q** or close the window
   with the compositor's binding.
-- GitTurtle sets a `460 × 480` window minimum so half-width and tiled splits
+- diffbrew sets a `460 × 480` window minimum so half-width and tiled splits
   stay usable. Below 800 px History collapses its navigation to the rail and the
   header keeps only icons for Projects and the profile; the inspector stays
   whole down to about 600 px. Float the window (Omarchy: **Super+T**) or widen
   its split for the full layout.
-- The window class and Wayland app ID are `com.gitturtle.GitTurtle`, for window
+- The window class and Wayland app ID are `com.diffbrew.diffbrew`, for window
   rules and the launcher entry's `StartupWMClass`; bundles before 2026-10-26 used
-  `com.gitturtle.desktop`. GitTurtle keeps Omarchy's default window opacity
+  `com.diffbrew.desktop`. diffbrew keeps Omarchy's default window opacity
   (0.985 focused, 0.96 unfocused), as terminals and editors do. For a fully
   opaque window, add this line below the personal configuration comment in
   `~/.config/hypr/hyprland.lua`:
-  `o.window("^com\\.gitturtle\\.GitTurtle$", { tag = "-default-opacity", opacity = "1 1" })`.
+  `o.window("^com\\.diffbrew\\.diffbrew$", { tag = "-default-opacity", opacity = "1 1" })`.
 - `xdg-desktop-portal-hyprland` has no file chooser; the repository picker is
   `xdg-desktop-portal-gtk`'s dialog, which Omarchy's portal configuration
   selects. The first open after login took about four seconds while that
@@ -455,14 +455,14 @@ folder with its `.sha256`, and with its `.manifest.json` and
 `ci-provenance.json` when you have them. The checksum beside an archive shows
 that the download is whole, not who built it: the trusted value is that
 commit's SHA, taken from the run's page and given to `--expect-revision`. Then
-run the script from a directory outside your home: GitTurtle's header shows
+run the script from a directory outside your home: diffbrew's header shows
 the path of the demo repository the run makes, and the pictures should not
 carry your name.
 
 ```sh
 cd /var/tmp
-/path/to/GitTurtle/scripts/omarchy-verify.sh \
-  ~/Downloads/GitTurtle-<version>-<commit>-linux-$(uname -m)-release.tar.gz \
+/path/to/diffbrew/scripts/omarchy-verify.sh \
+  ~/Downloads/diffbrew-<version>-<commit>-linux-$(uname -m)-release.tar.gz \
   --expect-revision <the commit's SHA>
 ```
 
@@ -470,7 +470,7 @@ It prints what it is about to do and waits for Enter. First it changes
 nothing: it records the host, verifies the archive (its `.sha256`, the
 `SHA256SUMS` inside, its source revision, `--build-info`, `ldd`, the
 manifest), installs it with the archive's own `install.py` into a disposable
-home, and builds the [`gitturtle-bin`](../packaging/aur/README.md) package
+home, and builds the [`diffbrew-bin`](../packaging/aur/README.md) package
 from it. The source revision is read from `build-info.json` in the archive
 before anything from the archive runs; when `--expect-revision`, the manifest
 or `ci-provenance.json` names another one, the executable, the installer, the
@@ -482,7 +482,7 @@ about five seconds a theme, of which the switch itself took 0.3 to 1.8
 seconds, and under a minute and a half for everything else. The plan gives the
 sum for the machine's own themes, and the run times every switch and writes it
 in the report. The script moves to a workspace that holds no window, opens the
-installed build there on a demo repository and takes a picture of GitTurtle's
+installed build there on a demo repository and takes a picture of diffbrew's
 own window, never of the screen, at each step: the first launch, every theme
 `omarchy-theme-list` names, one other font, the window floating, its monitor
 at the scales 1, 1.25, 1.5 and 2 that its mode allows, the window inactive
@@ -498,13 +498,13 @@ does not confirm that notifications are silenced. Where Omarchy's rules make
 the window translucent, the wallpaper shows through it faintly; the report
 gives the opacity Hyprland reports beside each picture.
 
-Only code text follows `omarchy-font-set`, and GitTurtle opens on History,
-which shows none. So the font check first sends three keys to GitTurtle's own
+Only code text follows `omarchy-font-set`, and diffbrew opens on History,
+which shows none. So the font check first sends three keys to diffbrew's own
 window, named by its address and only while it also has the focus: Down, Down
 and Return. Down twice selects the third commit from the top, whose one
 changed file is a text file, and Return opens that file's comparison. They are
 the app's own list keys and they only read: the report says that the demo
-repository and the settings GitTurtle saved are as they were before the keys.
+repository and the settings diffbrew saved are as they were before the keys.
 The check then is honest about what it saw. It takes a picture before the
 keys and one after them, and where the two files are the same it says that
 the comparison was not reached. The picture after the keys is the one before
@@ -591,7 +591,7 @@ compositor, when the session is locked or Omarchy cannot tell whether it is,
 on battery below 30 %, when the desktop is on a named workspace or shows a
 special one (the run starts from a numbered workspace and returns to it), or
 when the monitor has no workspace without a window. The desktop part also
-ends at its start, before GitTurtle opens, when Omarchy's shell does not
+ends at its start, before diffbrew opens, when Omarchy's shell does not
 confirm that notifications are silenced once the script has asked for that:
 no picture could be taken, so silencing and the workspace are put back as they
 were, nothing else on the desktop is changed, and every check of the desktop
@@ -603,12 +603,12 @@ request. Its one use of sudo is the question Omarchy's own command asks,
 learn whether that sudo rule exists; the plan says when it was asked. Besides
 the changes above and, with `--hands`, the clipboard, it writes only under its
 results directory, and it leaves an
-installed GitTurtle and its settings alone: the installer gets a disposable
+installed diffbrew and its settings alone: the installer gets a disposable
 home and the app a new `XDG_CONFIG_HOME`. It ends only processes it started:
 the app it started is ended before another is started, and all of them are
 ended on every exit.
 
-What comes back is `gitturtle-omarchy-check-<UTC date and time>.tar.gz`, which
+What comes back is `diffbrew-omarchy-check-<UTC date and time>.tar.gz`, which
 the last line names after "send this file back": `report.txt`, with one
 section per check, the records it quotes, and the pictures. A section ends in
 `RESULT <check> ok`, `partial: <what was not covered and why>` when the check
@@ -647,11 +647,11 @@ the rest. The first x86-64 run is the
 Since version 4.5, Omarchy supports Apple Silicon MacBooks natively;
 [omarchy.org](https://omarchy.org/) lists the models and covers the
 installation. The Omarchy steps above apply unchanged: the packager builds
-`aarch64-unknown-linux-gnu` there and writes `dist/gitturtle-linux-aarch64/`.
+`aarch64-unknown-linux-gnu` there and writes `dist/diffbrew-linux-aarch64/`.
 
-GitTurtle's Linux work is done and checked on one: an Apple MacBook Pro
+diffbrew's Linux work is done and checked on one: an Apple MacBook Pro
 (16-inch, M2 Pro, 2023) that has run Omarchy 4.5 since 2026-11-08. It reports
-Arch Linux ARM in `/etc/os-release`, and GitTurtle runs there as a native
+Arch Linux ARM in `/etc/os-release`, and diffbrew runs there as a native
 Wayland client under Hyprland 0.56.2, with Mesa's Asahi Vulkan driver
 (`vulkan-asahi`), on a 3456 × 2234 panel at scale 2.
 
@@ -695,14 +695,14 @@ a bundle built on AArch64 installs only on AArch64.
 ## Launch, state and troubleshooting
 
 ```sh
-"$HOME/.local/bin/gitturtle" /absolute/path/to/repository
-"$HOME/.local/bin/gitturtle" --version
-"$HOME/.local/bin/gitturtle" --build-info
+"$HOME/.local/bin/diffbrew" /absolute/path/to/repository
+"$HOME/.local/bin/diffbrew" --version
+"$HOME/.local/bin/diffbrew" --build-info
 ```
 
 The information flags work without a graphical session and do not open a
-repository or load saved app state. In the app, **Main Menu → About GitTurtle**
-(or **Command Palette → About GitTurtle**) shows the version, source revision,
+repository or load saved app state. In the app, **Main Menu → About diffbrew**
+(or **Command Palette → About diffbrew**) shows the version, source revision,
 target and build profile. **Copy bug diagnostics** copies build information,
 display backend/scale, theme and whether it follows the system appearance,
 density, text sizes and code font choice, and Reduce motion and Increase
@@ -713,8 +713,8 @@ Paste this with reproduction steps and the observed/expected behavior in a
 
 With no repository argument, the startup setting opens Projects or restores
 the saved session. Application preferences, repository sessions and local
-drafts live under `$XDG_CONFIG_HOME/gitturtle`, falling back to
-`~/.config/gitturtle`; repository data stays in the repository. Back up that
+drafts live under `$XDG_CONFIG_HOME/diffbrew`, falling back to
+`~/.config/diffbrew`; repository data stays in the repository. Back up that
 configuration directory before destructive cleanup. Avoid concurrent app
 instances sharing one configuration directory during testing.
 
@@ -729,17 +729,17 @@ portal packages, log out and back in if the session has stale service state.
 | --- | --- |
 | Build reports missing `-lxkbcommon-x11` | Install `libxkbcommon-x11-dev`, then rebuild without custom `LIBRARY_PATH`. `pkg-config --libs xkbcommon-x11` must succeed. |
 | Installer says a shared library is missing | Install the runtime list; inspect `ldd` on the trusted bundled executable. A clean `ldd` alone does not check dynamically loaded graphics drivers. |
-| AVIF preview says `libdav1d` is unavailable | Install `libdav1d7` (Ubuntu) or `dav1d` (Arch). GitTurtle starts cleanly without `libdav1d` and loads `libdav1d.so.7` dynamically inside the confined preview helper only for AVIF images. |
-| Installer says GitTurtle is still running | Let its Git operation finish, quit the app normally, then rerun the installer. The message lists matching process IDs; the installer never terminates them. |
+| AVIF preview says `libdav1d` is unavailable | Install `libdav1d7` (Ubuntu) or `dav1d` (Arch). diffbrew starts cleanly without `libdav1d` and loads `libdav1d.so.7` dynamically inside the confined preview helper only for AVIF images. |
+| Installer says diffbrew is still running | Let its Git operation finish, quit the app normally, then rerun the installer. The message lists matching process IDs; the installer never terminates them. |
 | Upgrade causes a regression | Quit the app, run the retained installer's `--rollback` command above, then include build diagnostics for both versions in your report. |
-| No window when launched over SSH, from a console, or in CI | A normal launch needs a graphical session. GitTurtle exits with a specific no-display message; do not invent display variables or set `ZED_HEADLESS` to claim a desktop test. |
-| Window/graphics initialization fails | Launch from a desktop terminal to capture stderr; check `vulkaninfo --summary` (`vulkan-tools`) and your GPU driver. Try `WGPU_BACKEND=gl` on Mesa/OpenGL or check Vulkan ICDs; if a Wayland connection fails with `DISPLAY` set, GitTurtle falls back to X11 automatically, and hardware GPU loss retries up to 3 times before falling back to software rendering. |
+| No window when launched over SSH, from a console, or in CI | A normal launch needs a graphical session. diffbrew exits with a specific no-display message; do not invent display variables or set `ZED_HEADLESS` to claim a desktop test. |
+| Window/graphics initialization fails | Launch from a desktop terminal to capture stderr; check `vulkaninfo --summary` (`vulkan-tools`) and your GPU driver. Try `WGPU_BACKEND=gl` on Mesa/OpenGL or check Vulkan ICDs; if a Wayland connection fails with `DISPLAY` set, diffbrew falls back to X11 automatically, and hardware GPU loss retries up to 3 times before falling back to software rendering. |
 | Picker does nothing / reports a portal failure | Check `systemctl --user status xdg-desktop-portal xdg-desktop-portal-gnome`; inspect `journalctl --user -b -u xdg-desktop-portal`. Check the matching backend, then reopen the app. |
 | Blank launcher icon / menu entry absent | Rerun the installer and `desktop-file-validate` on the installed entry; confirm the entry's absolute `Icon` path exists. Refresh the app menu or log out/in if its cache remains stale. |
 | Missing or cramped text | Interface text uses the IBM Plex Sans embedded in the executable, in its own regular, medium, semibold and bold faces. Characters it lacks, such as CJK and emoji, come from installed fonts: check `fc-match sans-serif` and install `fonts-dejavu-core` above (or a CJK family) if no sans family resolves. Code text uses the DejaVu Sans Mono embedded in the executable, so it needs no font package. With **Use the desktop's monospace font** on, code uses `fc-match monospace`'s family (loading newly installed faces live, up to 8 faces / 16 MiB) when it is monospace; otherwise the setting shows why and keeps the embedded font. Settings has separate interface/code text sizes. |
-| Text smaller than in other apps | On Wayland, GitTurtle multiplies its text sizes by the desktop text scaling factor (GNOME Settings › Accessibility › Large Text, `org.gnome.desktop.interface text-scaling-factor`, falling back to KDE `kcmfonts` `forceFontDPI`). On X11 the toolkit scales the whole window through `Xft.dpi`, KDE `kcmfonts`, or RandR scaling instead. The app's own interface/code sizes apply on top. |
-| Colored fringes or soft text, typically on an OLED or rotated panel | GitTurtle follows the desktop antialiasing preference. GNOME's default `font-rendering` "automatic" renders grayscale like GTK 4; "manual" follows `font-antialiasing` (Tweaks › Fonts), where `rgba` selects subpixel rendering. When no portal answers, or its GNOME keys are missing or invalid, GitTurtle uses fontconfig's resolved defaults, distribution defaults included: `fc-match --format '%{antialias}\|%{rgba}\n' sans-serif`. Grayscale is the safe choice; changes apply without a restart. |
-| Need an X11 comparison in a session that provides XWayland | Launch once with `env -u WAYLAND_DISPLAY "$HOME/.local/bin/gitturtle" /path/to/fixture`. This tests XWayland, not a full Xorg session. |
+| Text smaller than in other apps | On Wayland, diffbrew multiplies its text sizes by the desktop text scaling factor (GNOME Settings › Accessibility › Large Text, `org.gnome.desktop.interface text-scaling-factor`, falling back to KDE `kcmfonts` `forceFontDPI`). On X11 the toolkit scales the whole window through `Xft.dpi`, KDE `kcmfonts`, or RandR scaling instead. The app's own interface/code sizes apply on top. |
+| Colored fringes or soft text, typically on an OLED or rotated panel | diffbrew follows the desktop antialiasing preference. GNOME's default `font-rendering` "automatic" renders grayscale like GTK 4; "manual" follows `font-antialiasing` (Tweaks › Fonts), where `rgba` selects subpixel rendering. When no portal answers, or its GNOME keys are missing or invalid, diffbrew uses fontconfig's resolved defaults, distribution defaults included: `fc-match --format '%{antialias}\|%{rgba}\n' sans-serif`. Grayscale is the safe choice; changes apply without a restart. |
+| Need an X11 comparison in a session that provides XWayland | Launch once with `env -u WAYLAND_DISPLAY "$HOME/.local/bin/diffbrew" /path/to/fixture`. This tests XWayland, not a full Xorg session. |
 
 No `DISPLAY`, `WAYLAND_DISPLAY`, GPU-selection or library variable belongs in
 the installed desktop entry. It inherits the normal desktop session.
@@ -758,14 +758,14 @@ menu item. Linux keyboard shortcuts use Control instead of Command.
 ## Platform limits
 
 - **The GitHub account lives in your desktop keyring.** **Connect GitHub CLI
-  account** stores GitTurtle's GitHub authorization in your default desktop
+  account** stores diffbrew's GitHub authorization in your default desktop
   keyring (gnome-keyring on Omarchy) through the Secret Service, and nowhere
-  else: GitTurtle writes no credential file and has no fallback, so with no
+  else: diffbrew writes no credential file and has no fallback, so with no
   keyring installed or able to start (D-Bus starts an installed gnome-keyring
   when it is asked for), Connect fails and says so. Refresh PRs and opening a
   pull request read it without any prompt; a locked keyring is never unlocked
-  by them, and GitTurtle says it is locked. Only Connect and **Disconnect
-  GitTurtle** may show the keyring's own prompt. Disconnect removes it from
+  by them, and diffbrew says it is locked. Only Connect and **Disconnect
+  diffbrew** may show the keyring's own prompt. Disconnect removes it from
   your default keyring; if you changed which keyring is the default since you
   connected, the item stays in the old one, where Seahorse shows it.
   [GitHub collaboration](github-collaboration.md#linux-desktop-keyring) has
@@ -777,11 +777,11 @@ menu item. Linux keyboard shortcuts use Control instead of Command.
   **Passwords and Keys**, choose **Change Password** on the Default keyring and
   set one. A keyring with a password that your login does not unlock stays
   locked until you unlock it.
-- **GitHub CLI discovery.** GitTurtle runs GitHub CLI from `/usr/local/bin/gh`,
+- **GitHub CLI discovery.** diffbrew runs GitHub CLI from `/usr/local/bin/gh`,
   `/usr/bin/gh`, `/run/current-system/sw/bin/gh` (NixOS), or `$HOME/.local/bin/gh`
   (`sudo pacman -S github-cli` on Arch and Omarchy); the first verified path wins.
   Connect/Disconnect passes the active Wayland/X11 parent `WindowIdentifier` to
-  the Secret Service portal so unlock prompts attach to GitTurtle's window, and
+  the Secret Service portal so unlock prompts attach to diffbrew's window, and
   shows a calm one-time dismissible notice if a passwordless
   `Default_keyring.keyring` file is detected.
 - Live GitHub sign-in, disconnect/reconnect via the desktop keyring with zero
@@ -793,7 +793,7 @@ menu item. Linux keyboard shortcuts use Control instead of Command.
 - PDF pages and their text, AVIF images, JPEG 2000 images (JP2 files and
   raw J2K codestreams), and native C/C++ 3D model decoders (`.obj`/`.fbx` via
   `ufbx` and GLB `EXT_meshopt_compression` views via `meshopt`) run on x86-64
-  and AArch64 in GitTurtle's own helper process: the app starts its own
+  and AArch64 in diffbrew's own helper process: the app starts its own
   executable per request, the helper preloads optional `libdav1d.so.7` before
   confining itself (closing inherited descriptors via `close_range` with
   `/proc/self/fd` fallback on `ENOSYS` or `EPERM`, resource limits, one thread,
@@ -811,7 +811,7 @@ menu item. Linux keyboard shortcuts use Control instead of Command.
   renderer could not start.”, every AVIF or JPEG 2000 image says “The image
   decoder could not start.”, and `.obj`/`.fbx`/meshopt-GLB previews fail closed
   without running native decoders in-process. A running helper is named
-  `gitturtle-pdf` across pages, images, and 3D jobs. Other architectures keep
+  `diffbrew-pdf` across pages, images, and 3D jobs. Other architectures keep
   PDF metadata and an unavailable result, and decode neither AVIF nor JPEG
   2000. The confinement's tests ran on AArch64 (the Apple Silicon MacBook
   above) and on x86-64 in hosted runs: for PDF pages in
@@ -823,7 +823,7 @@ menu item. Linux keyboard shortcuts use Control instead of Command.
   `tests/image_helper.rs` at `36d977aa`; see the
   [record](validation/2026-11.md#november-3-night-the-linux-avif-and-jpeg-2000-view-passes-its-x86-64-run-and-a-slow-macos-runner-reaches-the-jobs-time-limit)).
 - **libdav1d is an optional runtime dependency.** The executable does not
-  hard-link `libdav1d.so.7`, so GitTurtle starts cleanly even when `dav1d` /
+  hard-link `libdav1d.so.7`, so diffbrew starts cleanly even when `dav1d` /
   `libdav1d7` is not installed. When decoding an AVIF image, the confined
   helper loads the distribution's `libdav1d.so.7` via `dlopen` before enabling
   seccomp and checks **libdav1d 1.4.1 or later** (API major 7): when absent or
@@ -867,7 +867,7 @@ menu item. Linux keyboard shortcuts use Control instead of Command.
   including shared and global excludes. Refresh or returning focus retries
   degraded coverage. See [docs/architecture.md](architecture.md).
 - Dark-desktop launch, accent color, reduced motion, and COSMIC/KDE/non-GNOME
-  parity: on startup GitTurtle waits concurrently (bounded 250 ms) for the
+  parity: on startup diffbrew waits concurrently (bounded 250 ms) for the
   initial XDG portal appearance before opening the main window so dark desktops
   do not flash light; when no portal answers, it falls back to `GTK_THEME`,
   GTK 4/3 `settings.ini`, and KDE `kdeglobals` for dark mode, plus `kwinrc` for
@@ -884,7 +884,7 @@ menu item. Linux keyboard shortcuts use Control instead of Command.
   via `wp_fractional_scale_v1`) and falls back to KDE `kcmfonts` `forceFontDPI`
   when portal/X11 DPI is absent. **Open in default app** attaches the active
   Wayland/X11 `WindowIdentifier` to `OpenURI.OpenFile` requests so portal
-  application choosers associate cleanly with GitTurtle's window. On Pop!_OS
+  application choosers associate cleanly with diffbrew's window. On Pop!_OS
   26.04 LTS COSMIC 1.12.0 Wayland (`glibc 2.43`, `libdav1d7 1.5.3-1`, hybrid
   Intel + NVIDIA 595, `wl_compositor` v5 + `wp_fractional_scale_manager_v1`),
   forward-compat Ubuntu 24.04 (`glibc 2.39`) bundles, fractional scaling
@@ -920,7 +920,7 @@ menu item. Linux keyboard shortcuts use Control instead of Command.
   Wayland, within 0.5–3.0; nonpositive or nonfinite values use 1.0, falling
   back to KDE `kcmfonts` `forceFontDPI` (`dpi / 96.0`) when the portal does not
   report a scale. The toolkit's X11 backend reads `Xft.dpi`, KDE `kcmfonts`
-  `forceFontDPI`, or RandR scaling, so GitTurtle does not apply the factor a
+  `forceFontDPI`, or RandR scaling, so diffbrew does not apply the factor a
   second time on X11. Fractional scaling and live monitor changes still need
   checks on the target desktop.
 - Locally built unsigned development bundles do not provide distribution signing
@@ -934,7 +934,7 @@ menu item. Linux keyboard shortcuts use Control instead of Command.
 
 Run these on an actual teammate Ubuntu 24.04 GNOME desktop; virtual X servers
 and nested compositors do not verify GNOME shell, drivers or portal integration.
-Use `python3 scripts/create-demo-repo.py --output /tmp/gitturtle-demo-NEW`
+Use `python3 scripts/create-demo-repo.py --output /tmp/diffbrew-demo-NEW`
 from a source copy to create a disposable fixture; it refuses a nonempty
 output and also creates a sibling linked worktree. Do not use a work repository
 for staging or mutation tests. Keep the executable hash, Ubuntu/GNOME version,
@@ -958,10 +958,10 @@ GPU/driver, session type and scale setting with the result.
   `git diff` and `git diff --cached`; ensure unrelated fixture edits survive.
   Enter a draft, navigate away, quit and reopen, then verify exact draft text.
 
-To uninstall the user-local app, remove `~/.local/bin/gitturtle`, the installed
-`applications/com.gitturtle.GitTurtle.desktop`, `icons/com.gitturtle.GitTurtle.png`
-and the eight `icons/hicolor/SIZExSIZE/apps/com.gitturtle.GitTurtle.png` files
-and `gitturtle/licenses/`, `gitturtle/build-info.json`, `gitturtle/install.py`,
-`gitturtle/install.lock`, `gitturtle/previous-installation.json` and any unwanted
-`gitturtle/install-backups/` under the data directory used at installation. Leave other icons and the
+To uninstall the user-local app, remove `~/.local/bin/diffbrew`, the installed
+`applications/com.diffbrew.diffbrew.desktop`, `icons/com.diffbrew.diffbrew.png`
+and the eight `icons/hicolor/SIZExSIZE/apps/com.diffbrew.diffbrew.png` files
+and `diffbrew/licenses/`, `diffbrew/build-info.json`, `diffbrew/install.py`,
+`diffbrew/install.lock`, `diffbrew/previous-installation.json` and any unwanted
+`diffbrew/install-backups/` under the data directory used at installation. Leave other icons and the
 configuration directory intact unless you explicitly want to discard state.

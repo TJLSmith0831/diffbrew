@@ -337,7 +337,7 @@ fn lock<T>(reply: &Mutex<Reply<T>>) -> std::sync::MutexGuard<'_, Reply<T>> {
 }
 
 /// The name of the one thread that drops what [`drop_aside`] is handed.
-const DROPPER: &str = "gitturtle-dropper";
+const DROPPER: &str = "diffbrew-dropper";
 
 /// What [`drop_aside`] drops.
 type Unwanted = Box<dyn Send>;
@@ -374,11 +374,11 @@ fn drop_aside(unwanted: Unwanted) {
 /// ([`SerialExecutor::drain`]) or the repository reader going idle
 /// (`Worker::wait_idle`), before it fails rather than hangs: a job that never
 /// answers, or one the test itself holds, once stopped the test for good.
-/// [`TEST_WAIT_FLOOR`], or longer where `GITTURTLE_TEST_WAIT_SECS` asks for
+/// [`TEST_WAIT_FLOOR`], or longer where `DIFFBREW_TEST_WAIT_SECS` asks for
 /// more, as a slow or heavily loaded host may; never shorter.
 #[cfg(any(test, feature = "test-support"))]
 pub fn test_wait() -> Duration {
-    test_wait_from(std::env::var("GITTURTLE_TEST_WAIT_SECS").ok().as_deref())
+    test_wait_from(std::env::var("DIFFBREW_TEST_WAIT_SECS").ok().as_deref())
 }
 
 /// The shortest [`test_wait`]: the variable can only raise it, so a run
@@ -442,7 +442,7 @@ impl SerialExecutor {
         let activity = ExecutorActivity::new(false);
         let worker_activity = Arc::clone(&activity);
         #[cfg(any(test, feature = "test-support"))]
-        let test_settings = gitturtle_prefs::preferences::test_settings_directory();
+        let test_settings = diffbrew_prefs::preferences::test_settings_directory();
         #[cfg(any(test, feature = "test-support"))]
         let space = Arc::new((Mutex::new((0u64, false)), Condvar::new()));
         #[cfg(any(test, feature = "test-support"))]
@@ -453,7 +453,7 @@ impl SerialExecutor {
                 // The worker retains this test's storage until accepted jobs
                 // drain, even if the owner test thread has already exited.
                 #[cfg(any(test, feature = "test-support"))]
-                gitturtle_prefs::preferences::inherit_test_settings_directory(test_settings);
+                diffbrew_prefs::preferences::inherit_test_settings_directory(test_settings);
                 for operation in receiver {
                     #[cfg(any(test, feature = "test-support"))]
                     {
@@ -525,10 +525,10 @@ impl SerialExecutor {
     /// Attach explicit cancellation and in-memory askpass to one accepted write.
     pub fn submit_controlled<T: Send + 'static>(
         &self,
-        control: gitturtle_core::OperationControl,
+        control: diffbrew_core::OperationControl,
         operation: impl FnOnce() -> Result<T> + Send + 'static,
     ) -> oneshot::Receiver<Result<T>> {
-        self.submit(move || gitturtle_core::run_controlled(control, operation))
+        self.submit(move || diffbrew_core::run_controlled(control, operation))
     }
 
     /// Superseded passive status reads may be skipped before they start. Explicit
@@ -825,9 +825,8 @@ mod tests {
     #[test]
     fn test_settings_outlive_owner_until_accepted_jobs_drain() {
         let (settings, directory, release, held, queued) = std::thread::spawn(|| {
-            let settings = gitturtle_prefs::preferences::settings_path().unwrap();
-            let directory =
-                Arc::downgrade(&gitturtle_prefs::preferences::test_settings_directory());
+            let settings = diffbrew_prefs::preferences::settings_path().unwrap();
+            let directory = Arc::downgrade(&diffbrew_prefs::preferences::test_settings_directory());
             let executor = SerialExecutor::new("test-settings-owner-exit");
             let (release, gate) = mpsc::channel();
             let (started, running) = mpsc::channel();
@@ -839,9 +838,9 @@ mod tests {
             running.recv_timeout(Duration::from_secs(5)).unwrap();
             let expected = settings.clone();
             let queued = executor.submit(move || {
-                let settings = gitturtle_prefs::preferences::settings_path()?;
+                let settings = diffbrew_prefs::preferences::settings_path()?;
                 assert_eq!(settings, expected);
-                gitturtle_prefs::preferences::atomic_write(&settings, b"queued after owner exit")?;
+                diffbrew_prefs::preferences::atomic_write(&settings, b"queued after owner exit")?;
                 Ok(std::fs::read(settings)?)
             });
             (settings, directory, release, held, queued)
@@ -1208,7 +1207,7 @@ mod tests {
         let _hold = executor.hold_within(Duration::from_millis(50));
     }
 
-    /// `GITTURTLE_TEST_WAIT_SECS` raises the waits' bound on a slow host
+    /// `DIFFBREW_TEST_WAIT_SECS` raises the waits' bound on a slow host
     /// and never lowers it; a value that is not whole seconds leaves it.
     #[test]
     fn the_test_wait_variable_only_raises_the_bound() {

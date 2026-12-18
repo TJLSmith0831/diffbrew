@@ -1,4 +1,4 @@
-# GitTurtle macOS platform patches
+# diffbrew macOS platform patches
 
 This is the Apache-2.0 `gpui-pre-macos` 0.3.12 package, kept at the matching GPUI Kit 0.10.0 dependency version. The original license is in [LICENSE-APACHE](LICENSE-APACHE). No editor code or framework migration is included.
 

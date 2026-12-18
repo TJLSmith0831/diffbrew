@@ -1,8 +1,8 @@
-pub(crate) use gitturtle_preview_ui::rich_preview::*;
+pub(crate) use diffbrew_preview_ui::rich_preview::*;
 
 use crate::*;
 
-impl GitTurtle {
+impl Diffbrew {
     /// The comparison in Compare's preview column, `width` wide in the frame
     /// it is drawn.
     pub(super) fn render_rich_preview(
@@ -30,7 +30,7 @@ mod tests {
             "version https://git-lfs.github.com/spec/v1\noid sha256:{}\nsize 42\n",
             "b".repeat(64)
         );
-        let oversize = gitturtle_preview::MAX_INPUT_BYTES + 1;
+        let oversize = diffbrew_preview::MAX_INPUT_BYTES + 1;
         let mut input = format!("blob\nmark :1\ndata {oversize}\n").into_bytes();
         input.resize(input.len() + oversize, b'\n');
         input.push(b'\n');

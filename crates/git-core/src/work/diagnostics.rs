@@ -29,9 +29,9 @@ const SSH_KEY_GUIDANCE: &str = if cfg!(target_os = "macos") {
     "SSH did not accept an available key. Check the remote URL, configured SSH identity and agent, and your repository access. Respond to the configured agent or passphrase prompt, or load the intended key with ssh-add. Then explicitly retry."
 };
 const CREDENTIAL_GUIDANCE: &str = if cfg!(target_os = "macos") {
-    "Credentials may be expired or lack repository access. Check the remote URL and account permissions, then sign in with your configured Git credential helper (for example Git Credential Manager or macOS osxkeychain). GitTurtle can prompt when Git requests a username, token, or passphrase during an explicit operation. Refresh or remove only the expired credential through your helper, then explicitly retry."
+    "Credentials may be expired or lack repository access. Check the remote URL and account permissions, then sign in with your configured Git credential helper (for example Git Credential Manager or macOS osxkeychain). diffbrew can prompt when Git requests a username, token, or passphrase during an explicit operation. Refresh or remove only the expired credential through your helper, then explicitly retry."
 } else {
-    "Credentials may be expired or lack repository access. Check the remote URL and account permissions, then sign in with your configured Git credential helper (for example Git Credential Manager or a Secret Service helper). GitTurtle can prompt when Git requests a username, token, or passphrase during an explicit operation. Refresh or remove only the expired credential through your helper, then explicitly retry."
+    "Credentials may be expired or lack repository access. Check the remote URL and account permissions, then sign in with your configured Git credential helper (for example Git Credential Manager or a Secret Service helper). diffbrew can prompt when Git requests a username, token, or passphrase during an explicit operation. Refresh or remove only the expired credential through your helper, then explicitly retry."
 };
 
 pub(super) fn guidance(stderr: &[u8], stdout: &[u8], creates_commit: bool) -> Option<&'static str> {
@@ -45,7 +45,7 @@ pub(super) fn guidance(stderr: &[u8], stdout: &[u8], creates_commit: bool) -> Op
         || output.contains("remote host identification has changed")
     {
         Some(
-            "Verify this SSH host and its fingerprint through your trusted administrator or host settings. Repair the known-host entry only after verification, then explicitly retry. GitTurtle respects your SSH configuration.",
+            "Verify this SSH host and its fingerprint through your trusted administrator or host settings. Repair the known-host entry only after verification, then explicitly retry. diffbrew respects your SSH configuration.",
         )
     } else if output.contains("permission denied (publickey")
         || output.contains("no supported authentication methods")
@@ -58,7 +58,7 @@ pub(super) fn guidance(stderr: &[u8], stdout: &[u8], creates_commit: bool) -> Op
             || output.contains("no such file"))
     {
         Some(
-            "The configured credential helper could not run. Check credential.helper and the helper's installation or executable path in your existing Git configuration. Complete any sign-in outside GitTurtle, then explicitly retry.",
+            "The configured credential helper could not run. Check credential.helper and the helper's installation or executable path in your existing Git configuration. Complete any sign-in outside diffbrew, then explicitly retry.",
         )
     } else if output.contains("authentication failed")
         || output.contains("terminal prompts disabled")
@@ -74,7 +74,7 @@ pub(super) fn guidance(stderr: &[u8], stdout: &[u8], creates_commit: bool) -> Op
         || output.contains("could not open a connection to your authentication agent")
     {
         Some(
-            "Git could not use the configured signing identity. Check user.signingkey, gpg.format and the configured signing program; unlock the intended key or agent outside GitTurtle. Signing remains enabled. Complete the configured signing program or pinentry prompt, then review the current staged work or tag before explicitly retrying.",
+            "Git could not use the configured signing identity. Check user.signingkey, gpg.format and the configured signing program; unlock the intended key or agent outside diffbrew. Signing remains enabled. Complete the configured signing program or pinentry prompt, then review the current staged work or tag before explicitly retrying.",
         )
     } else if output.contains("conflict") || output.contains("fix conflicts") {
         Some(
@@ -87,7 +87,7 @@ pub(super) fn guidance(stderr: &[u8], stdout: &[u8], creates_commit: bool) -> Op
         )
     } else if creates_commit {
         Some(
-            "Review Git's output and the current repository state. For a commit, check the configured hooks, identity and signing program. GitTurtle preserves that configuration and does not bypass failures or retry automatically.",
+            "Review Git's output and the current repository state. For a commit, check the configured hooks, identity and signing program. diffbrew preserves that configuration and does not bypass failures or retry automatically.",
         )
     } else {
         None
@@ -100,10 +100,10 @@ mod tests {
 
     /// The macOS wording, unchanged since these diagnostics first named macOS stores.
     const MACOS_SSH_KEY_GUIDANCE: &str = "SSH did not accept an available key. Check the remote URL, configured SSH identity and agent, and your repository access. Respond to the configured agent or passphrase prompt, or load the intended key with ssh-add; macOS SSH can use Keychain when configured with UseKeychain and AddKeysToAgent. Then explicitly retry.";
-    const MACOS_CREDENTIAL_GUIDANCE: &str = "Credentials may be expired or lack repository access. Check the remote URL and account permissions, then sign in with your configured Git credential helper (for example Git Credential Manager or macOS osxkeychain). GitTurtle can prompt when Git requests a username, token, or passphrase during an explicit operation. Refresh or remove only the expired credential through your helper, then explicitly retry.";
+    const MACOS_CREDENTIAL_GUIDANCE: &str = "Credentials may be expired or lack repository access. Check the remote URL and account permissions, then sign in with your configured Git credential helper (for example Git Credential Manager or macOS osxkeychain). diffbrew can prompt when Git requests a username, token, or passphrase during an explicit operation. Refresh or remove only the expired credential through your helper, then explicitly retry.";
     /// The owner's wording for every other platform.
     const OTHER_SSH_KEY_GUIDANCE: &str = "SSH did not accept an available key. Check the remote URL, configured SSH identity and agent, and your repository access. Respond to the configured agent or passphrase prompt, or load the intended key with ssh-add. Then explicitly retry.";
-    const OTHER_CREDENTIAL_GUIDANCE: &str = "Credentials may be expired or lack repository access. Check the remote URL and account permissions, then sign in with your configured Git credential helper (for example Git Credential Manager or a Secret Service helper). GitTurtle can prompt when Git requests a username, token, or passphrase during an explicit operation. Refresh or remove only the expired credential through your helper, then explicitly retry.";
+    const OTHER_CREDENTIAL_GUIDANCE: &str = "Credentials may be expired or lack repository access. Check the remote URL and account permissions, then sign in with your configured Git credential helper (for example Git Credential Manager or a Secret Service helper). diffbrew can prompt when Git requests a username, token, or passphrase during an explicit operation. Refresh or remove only the expired credential through your helper, then explicitly retry.";
 
     #[test]
     fn authentication_guidance_names_macos_stores_only_on_macos() {

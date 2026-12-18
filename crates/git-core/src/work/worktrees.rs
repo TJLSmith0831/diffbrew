@@ -98,7 +98,7 @@ pub struct CreateWorktreePlan {
 pub enum WorktreeCommand {
     Create(CreateWorktreePlan),
     Remove(WorktreeDetails),
-    /// One explicit `--force`: Git deletes dirty content. GitTurtle never
+    /// One explicit `--force`: Git deletes dirty content. diffbrew never
     /// passes the second force that overrides a worktree lock.
     ForceRemove(WorktreeDetails),
 }
@@ -141,7 +141,7 @@ impl GitRepository {
             content_digest: None,
         };
         if missing {
-            let reason = "The folder is missing or unavailable. Restore or reconnect it before managing it; GitTurtle does not delete directories or prune metadata to repair missing worktrees.";
+            let reason = "The folder is missing or unavailable. Restore or reconnect it before managing it; diffbrew does not delete directories or prune metadata to repair missing worktrees.";
             details.removal_blocked = Some(reason.into());
             details.force_removal_blocked = Some(reason.into());
         } else {
@@ -284,7 +284,7 @@ impl GitRepository {
                 None
             } else if status.untracked_directories_collapsed {
                 Some(
-                    "Removal is unavailable because this worktree contains large collapsed untracked folders whose individual files were not expanded for review. Move or remove them outside GitTurtle, or remove the worktree with Git, then refresh."
+                    "Removal is unavailable because this worktree contains large collapsed untracked folders whose individual files were not expanded for review. Move or remove them outside diffbrew, or remove the worktree with Git, then refresh."
                         .into(),
                 )
             } else {
@@ -335,11 +335,11 @@ impl GitRepository {
             details.operation_state = operation_state;
             details.directories = Some(directories);
             if lock_files {
-                let reason = "This worktree holds a Git lock file (index.lock, HEAD.lock or config.worktree.lock). Another Git process may be active. Inspect and clear the lock with Git before removal; GitTurtle never removes locks, even with force removal.";
+                let reason = "This worktree holds a Git lock file (index.lock, HEAD.lock or config.worktree.lock). Another Git process may be active. Inspect and clear the lock with Git before removal; diffbrew never removes locks, even with force removal.";
                 details.removal_blocked = Some(reason.into());
                 details.force_removal_blocked = Some(reason.into());
             } else if unchecked_index {
-                let reason = "This worktree has assume-unchanged or skip-worktree entries, which can hide local changes. GitTurtle cannot list all content that would be deleted. Review those files and sparse-checkout settings with Git, clear the flags, then refresh before removal.";
+                let reason = "This worktree has assume-unchanged or skip-worktree entries, which can hide local changes. diffbrew cannot list all content that would be deleted. Review those files and sparse-checkout settings with Git, clear the flags, then refresh before removal.";
                 details.removal_blocked = Some(reason.into());
                 details.force_removal_blocked = Some(reason.into());
             } else if let Some(path) = submodule {
@@ -369,11 +369,11 @@ impl GitRepository {
             Some("The main worktree cannot be removed. Only linked worktrees can be removed here.")
         } else if current {
             Some(
-                "This is the worktree currently open in GitTurtle. Open another worktree before removing it.",
+                "This is the worktree currently open in diffbrew. Open another worktree before removing it.",
             )
         } else if tree.locked {
             Some(
-                "This worktree is locked. Unlock it with Git after reviewing why it was locked; GitTurtle never overrides a worktree lock, even with force removal.",
+                "This worktree is locked. Unlock it with Git after reviewing why it was locked; diffbrew never overrides a worktree lock, even with force removal.",
             )
         } else {
             None
@@ -551,24 +551,24 @@ impl GitRepository {
                     });
                     let summary = if let Some(branch) = retained_branch {
                         format!(
-                            "Worktree creation did not report success. Branch '{}' remains at {}. Inspect the destination and refresh worktrees before another attempt; GitTurtle did not retry or delete the branch.",
+                            "Worktree creation did not report success. Branch '{}' remains at {}. Inspect the destination and refresh worktrees before another attempt; diffbrew did not retry or delete the branch.",
                             branch.name, branch.oid
                         )
                     } else {
-                        "Worktree creation did not report success. Git may have created a branch or part of the destination. Refresh and inspect before another attempt; GitTurtle did not retry or clean up user content.".into()
+                        "Worktree creation did not report success. Git may have created a branch or part of the destination. Refresh and inspect before another attempt; diffbrew did not retry or clean up user content.".into()
                     };
                     return Err(error.context(summary));
                 }
                 let context = if matches!(operation, WorktreeCommand::ForceRemove(_)) {
-                    "Worktree force removal did not report success. Git may already have deleted some files or registration metadata. Refresh and inspect the worktree before another attempt; GitTurtle did not retry or delete remaining content."
+                    "Worktree force removal did not report success. Git may already have deleted some files or registration metadata. Refresh and inspect the worktree before another attempt; diffbrew did not retry or delete remaining content."
                 } else {
-                    "Worktree removal did not report success. Git may already have removed some files or registration metadata. Refresh and inspect the worktree before another attempt; GitTurtle did not retry, force removal, or delete remaining content."
+                    "Worktree removal did not report success. Git may already have removed some files or registration metadata. Refresh and inspect the worktree before another attempt; diffbrew did not retry, force removal, or delete remaining content."
                 };
                 return Err(error.context(context));
             }
         };
         if let WorktreeCommand::Remove(plan) | WorktreeCommand::ForceRemove(plan) = operation {
-            self.verify_worktree_removal(plan).context("Git reported worktree removal success, but cleanup could not be verified. Refresh and inspect the worktree and its registration before another attempt; GitTurtle did not retry or delete remaining content.")?;
+            self.verify_worktree_removal(plan).context("Git reported worktree removal success, but cleanup could not be verified. Refresh and inspect the worktree and its registration before another attempt; diffbrew did not retry or delete remaining content.")?;
         }
         let diagnostic = format!("{}{}", text(&output.stdout), text(&output.stderr));
         Ok(WriteOutcome {

@@ -1,9 +1,9 @@
-//! Native GitHub collaboration bridge (`gitturtle-github-ui` + `GitTurtle` host).
+//! Native GitHub collaboration bridge (`diffbrew-github-ui` + `diffbrew` host).
 
 use crate::native_accessibility::AppMenu as _;
 use crate::native_accessibility::LiveRegion as _;
 use crate::*;
-use gitturtle_core::{HistoryCancellation, OperationControl, RevisionComparison};
+use diffbrew_core::{HistoryCancellation, OperationControl, RevisionComparison};
 use gpui_kit::component::button::Button;
 use gpui_kit::component::menu::PopupMenu;
 use gpui_kit::prelude::FluentBuilder as _;
@@ -11,13 +11,13 @@ use std::path::Path;
 use std::rc::Rc;
 use std::sync::Arc;
 
-pub use gitturtle_github_ui::{
+pub use diffbrew_github_ui::{
     BoxedOperation, BoxedReply, GithubHost, INTERRUPTED, MarkdownPreparer, PreparedMarkdown,
     RequestKind, flush_all_github_drafts_non_destructive, open_panel_dialog, running_request,
 };
 
 #[cfg(test)]
-pub use gitturtle_github_ui::{
+pub use diffbrew_github_ui::{
     Confirmation, DraftIssue, Panel, WarmPanel, WarmPanels, conversations, phrases, request_labels,
     text_inset,
 };
@@ -34,7 +34,7 @@ use crate::github::{
     review::{PullFile, UiTransport},
 };
 #[cfg(test)]
-use gitturtle_github_ui::review::Section;
+use diffbrew_github_ui::review::Section;
 #[cfg(test)]
 use std::time::Duration;
 #[cfg(test)]
@@ -57,9 +57,9 @@ fn prepare_inline_markdown(
     check: &(dyn Fn() -> anyhow::Result<()> + Sync),
 ) -> Option<Box<dyn PreparedMarkdown>> {
     let theme = if dark {
-        gitturtle_preview::mermaid::MermaidTheme::Dark
+        diffbrew_preview::mermaid::MermaidTheme::Dark
     } else {
-        gitturtle_preview::mermaid::MermaidTheme::Light
+        diffbrew_preview::mermaid::MermaidTheme::Light
     };
     crate::markdown_view::prepare_inline(source, theme, check)
         .map(|comparison| Box::new(AppPreparedMarkdown(comparison)) as Box<dyn PreparedMarkdown>)
@@ -67,14 +67,14 @@ fn prepare_inline_markdown(
 
 #[derive(Clone)]
 pub(crate) struct AppGithubHost {
-    app: WeakEntity<GitTurtle>,
-    operations: gitturtle_ui::operations::SerialExecutor,
+    app: WeakEntity<Diffbrew>,
+    operations: diffbrew_ui::operations::SerialExecutor,
     focus_ring: focus_ring::FocusRing,
     remote_name: Entity<gpui_kit::component::input::InputState>,
 }
 
 impl AppGithubHost {
-    pub(crate) fn from_owner(owner: &GitTurtle, cx: &Context<GitTurtle>) -> Self {
+    pub(crate) fn from_owner(owner: &Diffbrew, cx: &Context<Diffbrew>) -> Self {
         Self {
             app: cx.entity().downgrade(),
             operations: owner.operations.clone(),
@@ -84,7 +84,7 @@ impl AppGithubHost {
     }
 
     #[cfg(test)]
-    pub(crate) fn new(app: &Entity<GitTurtle>, cx: &App) -> Self {
+    pub(crate) fn new(app: &Entity<Diffbrew>, cx: &App) -> Self {
         let owner = app.read(cx);
         Self {
             app: app.downgrade(),
@@ -100,17 +100,17 @@ impl GithubHost for AppGithubHost {
         Some(self.app.entity_id())
     }
 
-    fn operations(&self, _cx: &App) -> Option<gitturtle_ui::operations::SerialExecutor> {
+    fn operations(&self, _cx: &App) -> Option<diffbrew_ui::operations::SerialExecutor> {
         self.app.upgrade().map(|_| self.operations.clone())
     }
 
-    fn preferences_writer(&self, cx: &App) -> Option<gitturtle_ui::operations::SerialExecutor> {
+    fn preferences_writer(&self, cx: &App) -> Option<diffbrew_ui::operations::SerialExecutor> {
         self.app
             .upgrade()
             .map(|app| app.read(cx).preferences_writer.clone())
     }
 
-    fn shared_preferences_writer(&self, cx: &mut App) -> gitturtle_ui::operations::SerialExecutor {
+    fn shared_preferences_writer(&self, cx: &mut App) -> diffbrew_ui::operations::SerialExecutor {
         crate::shared_preferences_writer(cx)
     }
 
@@ -190,7 +190,7 @@ impl GithubHost for AppGithubHost {
                 return;
             }
             this.write(
-                gitturtle_core::WriteCommand::CheckoutPullRequest {
+                diffbrew_core::WriteCommand::CheckoutPullRequest {
                     remote,
                     number,
                     local_branch,
@@ -247,7 +247,7 @@ pub(crate) struct OpenRefusal {
     turns: usize,
     note: Option<OpenRefusalNote>,
     /// Where Pull requests was last laid out, full or compact, which a keyboard press's answer
-    /// stands beside as its tooltip does ([`GitTurtle::github_refusal_announcement`]), read as
+    /// stands beside as its tooltip does ([`diffbrew::github_refusal_announcement`]), read as
     /// the answer is prepainted, after the button in the same frame.
     button: std::rc::Rc<std::cell::Cell<Bounds<Pixels>>>,
     /// Where the header's and the tab strip's other controls were prepainted in the frame being
@@ -255,8 +255,8 @@ pub(crate) struct OpenRefusal {
     /// stands clear of ([`pull_requests_answer_side`]): the return action, the repository
     /// identity, History and Changes, a running write's status and Cancel, Projects, the
     /// profile and Settings, each repository tab with its close button, Menu, Open repository
-    /// tab and Workspaces ([`GitTurtle::header_control`]). Forgotten as each frame's tab strip,
-    /// the first of those rows, is built ([`GitTurtle::begin_header_controls`]).
+    /// tab and Workspaces ([`diffbrew::header_control`]). Forgotten as each frame's tab strip,
+    /// the first of those rows, is built ([`diffbrew::begin_header_controls`]).
     controls: std::rc::Rc<std::cell::RefCell<Vec<Bounds<Pixels>>>>,
     /// [`Self::controls`] as the frame before recorded them, which decides ahead of their
     /// recording whether a frame lays out the reason's popup to choose its side
@@ -284,7 +284,7 @@ pub(crate) struct OpenRefusal {
     /// drawn as the empty view it builds for a request the button made while a keyboard press's
     /// answer stood: the overlay then held the button's own request, and no other control's,
     /// which the button's prepaint later in that frame hides unless the pointer rests on the
-    /// button ([`GitTurtle::refusing_pull_requests`]). Cleared as the header is built in each
+    /// button ([`diffbrew::refusing_pull_requests`]). Cleared as the header is built in each
     /// frame, before the overlay builds, so it reflects the last frame drawn alone, and only
     /// that frame's prepaint reads it: the answer's end, between frames, reads none of it, so a
     /// neighbour's hover that took the overlay since is never hidden for a request it no
@@ -295,7 +295,7 @@ pub(crate) struct OpenRefusal {
     built_suppressed: std::rc::Rc<std::cell::Cell<bool>>,
     /// The key of a keyboard press of Pull requests the panel refused as it went down, until
     /// it comes up: its repeats answer nothing more and its key-up presses nothing, also once
-    /// the write has ended ([`GitTurtle::pull_requests_key_down`]). This latch is the
+    /// the write has ended ([`diffbrew::pull_requests_key_down`]). This latch is the
     /// button's own, not the kit's: a key-up lost while focus and the window's activation
     /// stay as they were, as X11 drops one within 20 ms of the next press, leaves it set, and
     /// that key's next press then opens nothing, which a second press does; it never makes a
@@ -303,7 +303,7 @@ pub(crate) struct OpenRefusal {
     held: Option<&'static str>,
     /// For a press by Return or Space, the tooltip that answers it at the button, as the
     /// pointer's tooltip answers a click there, for as long as the button keeps focus and the
-    /// panel stays refused ([`GitTurtle::answer_pull_requests_at_button`]).
+    /// panel stays refused ([`diffbrew::answer_pull_requests_at_button`]).
     at_button: Option<KeptAnswer>,
     /// Takes the answer at the button, and the held press, away as focus leaves the button.
     _blur: Option<Subscription>,
@@ -319,7 +319,7 @@ struct KeptAnswer {
 struct OpenRefusalNote {
     turn: usize,
     /// The reason the press was refused for, which another reason refusing the panel, or none,
-    /// drops the note for ([`GitTurtle::say_github_open_refused`]).
+    /// drops the note for ([`diffbrew::say_github_open_refused`]).
     cause: &'static str,
     /// What it says, in the words the button's tooltip gives ([`open_refused_sentence`]).
     reason: SharedString,
@@ -652,7 +652,7 @@ pub(super) fn open_refused_sentence(reason: &str) -> SharedString {
     )
     .into()
 }
-impl GitTurtle {
+impl Diffbrew {
     /// Why the panel cannot open now, or none where it can. A read of the panel's own that
     /// closing cancelled holds the window's busy spell until the executor has stopped it, so
     /// it does not refuse the panel, which opens at once with its own reads waiting behind
@@ -792,7 +792,7 @@ impl GitTurtle {
                 // are the last Repository frame's, and a request still held, under a
                 // pointer in the button's old place, drew the reason over Settings and the
                 // idle sentence once the write ended. A page change hides the overlay too
-                // (`GitTurtle::hide_tooltip_on_page_change`).
+                // (`diffbrew::hide_tooltip_on_page_change`).
                 if !drawn {
                     return cx.new(|_| gpui::EmptyView).into();
                 }
@@ -1271,10 +1271,10 @@ impl GitTurtle {
 /// first to keep it running.
 #[cfg(test)]
 pub(crate) fn submit_test_request(
-    app: &mut GitTurtle,
+    app: &mut Diffbrew,
     kind: RequestKind,
     window: &mut Window,
-    cx: &mut Context<GitTurtle>,
+    cx: &mut Context<Diffbrew>,
 ) {
     let repository = app.path.clone().expect("a repository");
     let submitted = app.submit_github_request(kind, repository, |_| anyhow::Ok(()), window, cx);
@@ -1285,14 +1285,14 @@ pub(crate) fn submit_test_request(
 /// listing its two PRs with the first one open, as the native review shows
 /// it (`width_walk`). The caller settles the window.
 #[cfg(test)]
-pub(crate) fn open_offline_fixture(app: &Entity<GitTurtle>, window: &mut Window, cx: &mut App) {
+pub(crate) fn open_offline_fixture(app: &Entity<Diffbrew>, window: &mut Window, cx: &mut App) {
     open_offline_fixture_with(app, window, cx, |_| {});
 }
 
 /// [`open_offline_fixture`], `prepare` changing the panel before it opens; the panel.
 #[cfg(test)]
 fn open_offline_fixture_with(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     window: &mut Window,
     cx: &mut App,
     prepare: impl FnOnce(&mut Panel),
@@ -1321,12 +1321,12 @@ fn open_offline_fixture_with(
 /// reviewed, so its confirmation shows. For the layout grid; the body's scroll.
 #[cfg(test)]
 pub(crate) fn open_offline_fixture_panes(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     window: &mut Window,
     cx: &mut App,
 ) -> ScrollHandle {
     let identity = github::review::fixture_pull(false)
-        .capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+        .capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let page = Client(UiTransport::Fixture { moved: false })
         .review_threads(&identity, None, &OperationControl::default())
         .unwrap();

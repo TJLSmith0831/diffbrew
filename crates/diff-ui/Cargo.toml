@@ -1,5 +1,5 @@
 [package]
-name = "gitturtle-diff-ui"
+name = "diffbrew-diff-ui"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -10,19 +10,19 @@ workspace = true
 
 [features]
 # Enables diff/find view test probes for crates/app test suites; off in production builds.
-test-support = ["gpui-kit/test-support", "gitturtle-ui/test-support"]
+test-support = ["gpui-kit/test-support", "diffbrew-ui/test-support"]
 
 [dependencies]
 gpui-kit = "=0.10.0"
-gitturtle-core = { path = "../git-core" }
-gitturtle-diff-model = { path = "../diff-model" }
-gitturtle-prefs = { path = "../prefs" }
-gitturtle-ui = { path = "../ui" }
+diffbrew-core = { path = "../git-core" }
+diffbrew-diff-model = { path = "../diff-model" }
+diffbrew-prefs = { path = "../prefs" }
+diffbrew-ui = { path = "../ui" }
 
 [dev-dependencies]
 gpui-kit = { version = "=0.10.0", features = ["tree-sitter-diff", "test-support"] }
-gitturtle-core = { path = "../git-core", features = ["test-support"] }
-gitturtle-theme = { path = "../theme", features = ["test-support"] }
-gitturtle-ui = { path = "../ui", features = ["test-support"] }
+diffbrew-core = { path = "../git-core", features = ["test-support"] }
+diffbrew-theme = { path = "../theme", features = ["test-support"] }
+diffbrew-ui = { path = "../ui", features = ["test-support"] }
 serde_json = "1"
 tempfile = "3"

@@ -20,7 +20,7 @@ from pathlib import Path
 # `STORE_VERSION` in crates/prefs/src/preferences.rs; test_runenv's StoreTest checks it.
 STORE_VERSION = 6
 # The preference store, relative to a launch's run directory (`runenv.RunDirs.preferences`).
-PREFERENCES = "config/gitturtle/preferences.json"
+PREFERENCES = "config/diffbrew/preferences.json"
 SNAPSHOT_QUIET = 1.0    # seconds a store must stay unchanged before a snapshot reads it
 SNAPSHOT_WITHIN = 10.0  # seconds a snapshot waits for that
 SNAPSHOT_POLL = 0.05

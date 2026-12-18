@@ -267,7 +267,7 @@ fn bounded_error(error: impl std::fmt::Display) -> String {
     let mut message = error.to_string();
     if message.len() > MAX_ERROR_BYTES {
         // Cut between whole grapheme clusters.
-        message.truncate(gitturtle_theme::text_cut::floor_cluster(
+        message.truncate(diffbrew_theme::text_cut::floor_cluster(
             &message,
             MAX_ERROR_BYTES,
         ));
@@ -372,7 +372,7 @@ pub fn require_native_watch() {
     }
     static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let directory = std::env::temp_dir().join(format!(
-        "gitturtle-native-watch-{}-{}",
+        "diffbrew-native-watch-{}-{}",
         std::process::id(),
         NEXT.fetch_add(1, Ordering::Relaxed)
     ));
@@ -469,7 +469,7 @@ pub fn watch(roots: WatchRoots) -> Result<(LocalWatcher, LocalChanges)> {
     let stop = Arc::new(AtomicBool::new(false));
     let actor_stop = Arc::clone(&stop);
     std::thread::Builder::new()
-        .name("gitturtle-local-changes".into())
+        .name("diffbrew-local-changes".into())
         .spawn(move || {
             run_actor(
                 watcher,
@@ -783,7 +783,7 @@ const MAX_DEFERRED_ROOTS: usize = 256;
 struct Registrations {
     directories: std::collections::HashSet<PathBuf>,
     deferred: HashMap<PathBuf, String>,
-    policy: Option<gitturtle_core::LocalWatchPolicy>,
+    policy: Option<diffbrew_core::LocalWatchPolicy>,
     policy_error: Option<String>,
     policy_notice: Option<String>,
     worktree: PathBuf,
@@ -792,13 +792,13 @@ struct Registrations {
     directory_limit: usize,
 }
 
-fn metadata_only_diagnostic(reason: gitturtle_core::GitMetadataOnlyReason) -> String {
+fn metadata_only_diagnostic(reason: diffbrew_core::GitMetadataOnlyReason) -> String {
     match reason {
-        gitturtle_core::GitMetadataOnlyReason::TrackedPathLimit => {
+        diffbrew_core::GitMetadataOnlyReason::TrackedPathLimit => {
             "Large working copy (more than 100,000 tracked paths): watching .git metadata only. Working-tree edits refresh on focus or Refresh."
                 .into()
         }
-        gitturtle_core::GitMetadataOnlyReason::TrackedByteLimit => {
+        diffbrew_core::GitMetadataOnlyReason::TrackedByteLimit => {
             "Large working copy (more than 16 MiB of tracked paths): watching .git metadata only. Working-tree edits refresh on focus or Refresh."
                 .into()
         }
@@ -807,13 +807,13 @@ fn metadata_only_diagnostic(reason: gitturtle_core::GitMetadataOnlyReason) -> St
 
 impl Registrations {
     fn new(roots: &WatchRoots) -> Self {
-        let policy = gitturtle_core::GitRepository::open(&roots.worktree)
+        let policy = diffbrew_core::GitRepository::open(&roots.worktree)
             .and_then(|repository| repository.local_watch_policy());
         let (policy, policy_error, policy_notice) = match policy {
             Ok(policy) => {
                 let notice = match policy.coverage() {
-                    gitturtle_core::LocalWatchCoverage::Full => None,
-                    gitturtle_core::LocalWatchCoverage::GitMetadataOnly { reason } => {
+                    diffbrew_core::LocalWatchCoverage::Full => None,
+                    diffbrew_core::LocalWatchCoverage::GitMetadataOnly { reason } => {
                         Some(metadata_only_diagnostic(reason))
                     }
                 };
@@ -1240,11 +1240,11 @@ impl Registrations {
                 .flat_map(|policy| policy.tracked_directories())
                 .filter(|path| self.directories.contains(path))
                 .collect();
-            match gitturtle_core::GitRepository::open(&self.worktree)
+            match diffbrew_core::GitRepository::open(&self.worktree)
                 .and_then(|repository| repository.local_watch_policy())
             {
                 Ok(policy) => {
-                    if let gitturtle_core::LocalWatchCoverage::GitMetadataOnly { reason } =
+                    if let diffbrew_core::LocalWatchCoverage::GitMetadataOnly { reason } =
                         policy.coverage()
                     {
                         let keep_linux_parent = |dir: &Path| -> bool {
@@ -1398,7 +1398,7 @@ mod tests {
     /// sequence or a flag, still within its byte bound.
     #[test]
     fn a_long_error_is_cut_between_whole_grapheme_clusters() {
-        use gitturtle_theme::text_cut::test_support::{CLUSTERS, assert_whole_prefix};
+        use diffbrew_theme::text_cut::test_support::{CLUSTERS, assert_whole_prefix};
         for (case, cluster) in CLUSTERS {
             for inside in 1..cluster.len() {
                 let error = format!(
@@ -1422,7 +1422,7 @@ mod tests {
     impl Fixture {
         fn new() -> Self {
             let mut builder = tempfile::Builder::new();
-            builder.prefix("gitturtle-watch-");
+            builder.prefix("diffbrew-watch-");
             #[cfg(unix)]
             {
                 use std::os::unix::fs::PermissionsExt;
@@ -1516,8 +1516,8 @@ mod tests {
             .args(args);
         isolate_fixture_git(&mut command);
         command.env(
-            gitturtle_core::test_fixture::FSYNC_NONE_ENV.0,
-            gitturtle_core::test_fixture::FSYNC_NONE_ENV.1,
+            diffbrew_core::test_fixture::FSYNC_NONE_ENV.0,
+            diffbrew_core::test_fixture::FSYNC_NONE_ENV.1,
         );
         command
     }
@@ -2298,10 +2298,10 @@ mod tests {
     #[test]
     fn metadata_only_diagnostic_covers_both_limits() {
         let paths =
-            metadata_only_diagnostic(gitturtle_core::GitMetadataOnlyReason::TrackedPathLimit);
+            metadata_only_diagnostic(diffbrew_core::GitMetadataOnlyReason::TrackedPathLimit);
         assert!(paths.contains("100,000") && paths.contains(".git metadata only"));
         let bytes =
-            metadata_only_diagnostic(gitturtle_core::GitMetadataOnlyReason::TrackedByteLimit);
+            metadata_only_diagnostic(diffbrew_core::GitMetadataOnlyReason::TrackedByteLimit);
         assert!(bytes.contains("16 MiB") && bytes.contains(".git metadata only"));
     }
 }

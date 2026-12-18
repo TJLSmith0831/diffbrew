@@ -7,13 +7,13 @@ body:
     attributes:
       value: |
         Thanks for the report. Please search existing issues first.
-        For a suspected vulnerability, read the [security reporting policy](https://github.com/FernandoX7/GitTurtle/blob/main/SECURITY.md).
+        For a suspected vulnerability, read the [security reporting policy](https://github.com/TJLSmith0831/diffbrew/blob/main/SECURITY.md).
         Remove secrets, private repository content, personal paths and identities from text and screenshots.
   - type: input
     id: build
     attributes:
       label: App version and build
-      description: Paste output from About GitTurtle → Copy bug diagnostics or `gitturtle --build-info` (plus how you built or installed it; Linux bundles also include build-info.json).
+      description: Paste output from About diffbrew → Copy bug diagnostics or `diffbrew --build-info` (plus how you built or installed it; Linux bundles also include build-info.json).
       placeholder: "0.1.0, commit abc1234, local release build; or unknown"
     validations:
       required: true

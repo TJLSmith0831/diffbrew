@@ -50,7 +50,7 @@ DEB_ARCHS = {
     LINUX_X86: "amd64",
     LINUX_ARM: "arm64",
 }
-DEB_NAME_PATTERN = r"GitTurtle-[A-Za-z0-9._-]{1,180}\.deb"
+DEB_NAME_PATTERN = r"diffbrew-[A-Za-z0-9._-]{1,180}\.deb"
 # Each target builds natively on its own runner; nothing is cross-compiled.
 RUNNERS = {MAC: "macos-26", LINUX_X86: "ubuntu-24.04", LINUX_ARM: "ubuntu-24.04-arm"}
 # One Linux promise: `linux` is always both Linux targets, never one of them.
@@ -308,7 +308,7 @@ def local_identity(context):
 
 def archive_stem(context, target):
     """The one name a fresh package of this target carries, before its archive suffix."""
-    return (f"GitTurtle-{context['identity']['version']}-{context['identity']['commit'][:12]}-"
+    return (f"diffbrew-{context['identity']['version']}-{context['identity']['commit'][:12]}-"
             f"{packages.TARGETS[target]}-release")
 
 
@@ -320,7 +320,7 @@ def deb_name(context, target):
     if target not in DEB_ARCHS:
         raise Error("Unsupported Linux target for .deb package")
     name = (
-        f"GitTurtle-{context['identity']['version']}-"
+        f"diffbrew-{context['identity']['version']}-"
         f"{context['identity']['commit'][:12]}-linux-{DEB_ARCHS[target]}.deb"
     )
     if not re.fullmatch(DEB_NAME_PATTERN, name):
@@ -329,11 +329,11 @@ def deb_name(context, target):
 
 
 def notarized_dmg_name(context):
-    return f"GitTurtle-{context['identity']['version']}-{MAC}-{context['identity']['commit'][:12]}-notarized.dmg"
+    return f"diffbrew-{context['identity']['version']}-{MAC}-{context['identity']['commit'][:12]}-notarized.dmg"
 
 
 def macos_notes_asset_name(context):
-    return f"GitTurtle-{context['identity']['version']}-macos-notes.html"
+    return f"diffbrew-{context['identity']['version']}-macos-notes.html"
 
 
 def context_build_number(context):
@@ -349,7 +349,7 @@ def prepare(args, context):
     args.directory.mkdir(mode=0o700)
     output = args.directory / "upload"
     output.mkdir(mode=0o700)
-    binary = ROOT / "target" / args.target / "release/gitturtle"
+    binary = ROOT / "target" / args.target / "release/diffbrew"
     original = package_id.digest(binary)
     stem = archive_stem(context, args.target)
     command = [ROOT / f"scripts/package-{'linux' if args.target in LINUX_TARGETS else 'macos'}.sh",
@@ -359,10 +359,10 @@ def prepare(args, context):
     if args.target == MAC:
         if "build_number" in context:
             command.extend(("--build-number", str(context_build_number(context))))
-        sparkle_archive = os.environ.get("GITTURTLE_SPARKLE_ARCHIVE")
+        sparkle_archive = os.environ.get("DIFFBREW_SPARKLE_ARCHIVE")
         if sparkle_archive:
             command.extend(("--sparkle-archive", sparkle_archive))
-        command.extend(("--archive-dir", output, args.directory / "GitTurtle.app"))
+        command.extend(("--archive-dir", output, args.directory / "diffbrew.app"))
     else:
         command.append(args.directory / stem)
     packages.run(command, timeout=900)
@@ -450,7 +450,7 @@ def receipt(directory, context, target, *, signed=False):
             raise Error("Signed macOS receipt is missing DMG record")
         dmg_name = dmg.get("archive")
         if (not isinstance(dmg_name, str)
-                or not re.fullmatch(r"GitTurtle-[A-Za-z0-9._+-]{1,180}\.dmg", dmg_name)
+                or not re.fullmatch(r"diffbrew-[A-Za-z0-9._+-]{1,180}\.dmg", dmg_name)
                 or dmg_name == archive):
             raise Error("Invalid signed macOS DMG filename")
         for key in ("archive_sha256", "manifest_sha256"):
@@ -520,7 +520,7 @@ def signing_report(report, context, package=None):
     final_dmg = report.get("final_dmg")
     if (not isinstance(final_dmg, dict)
             or not isinstance(final_dmg.get("name"), str)
-            or not re.fullmatch(r"GitTurtle-[A-Za-z0-9._+-]{1,180}\.dmg", final_dmg["name"])
+            or not re.fullmatch(r"diffbrew-[A-Za-z0-9._+-]{1,180}\.dmg", final_dmg["name"])
             or not isinstance(final_dmg.get("sha256"), str)
             or not re.fullmatch(r"[0-9a-f]{64}", final_dmg["sha256"])
             or type(final_dmg.get("bytes")) is not int
@@ -529,7 +529,7 @@ def signing_report(report, context, package=None):
     expected_build = context_build_number(context)
     if type(report.get("build_number")) is not int or report.get("build_number") != expected_build:
         raise Error("Signing report build_number does not match the approved release context")
-    expected_identity = dict(application="GitTurtle", source_revision=context["identity"]["commit"],
+    expected_identity = dict(application="diffbrew", source_revision=context["identity"]["commit"],
                              version=context["identity"]["version"], build=expected_build,
                              target=MAC, source_tree="clean", profile="release")
     signature = report.get("signature")
@@ -575,13 +575,13 @@ def app_snapshot(app):
 
 def verify_restored_modes(restored):
     """Require 0755/0644 modes and exact allowlisted Sparkle symlinks on restored archive."""
-    if set(p.name for p in restored.iterdir()) != {"GitTurtle.app", "build-info.json"}:
+    if set(p.name for p in restored.iterdir()) != {"diffbrew.app", "build-info.json"}:
         raise Error("Unexpected restored macOS archive root")
     info_mode = (restored / "build-info.json").lstat().st_mode
     if not stat.S_ISREG(info_mode) or stat.S_IMODE(info_mode) != 0o644:
         raise Error("Restored build-info.json does not have mode 0644")
     macos_bundle.verify_app_modes(
-        restored / "GitTurtle.app", Error, max_entries=packages.MAX_ENTRIES, require_sparkle=False,
+        restored / "diffbrew.app", Error, max_entries=packages.MAX_ENTRIES, require_sparkle=False,
     )
 
 
@@ -612,9 +612,9 @@ def verify_signed_dmg_native(final_dmg, mountpoint, expected_app_snapshot, *, ex
             )
         except (dmg_builder.DmgError, OSError) as error:
             raise Error(f"Signed DMG layout verification failed: {error}") from None
-        mounted_app = mountpoint / "GitTurtle.app"
+        mounted_app = mountpoint / "diffbrew.app"
         if app_snapshot(mounted_app) != expected_app_snapshot:
-            raise Error("Mounted DMG GitTurtle.app differs from verified notarized ZIP app bytes")
+            raise Error("Mounted DMG diffbrew.app differs from verified notarized ZIP app bytes")
         packages.run(["codesign", "--verify", "--deep", "--strict", mounted_app])
         packages.run(["xcrun", "stapler", "validate", mounted_app])
     finally:
@@ -677,8 +677,8 @@ def verify_deb_archive(
             control_fields[last_key] = control_fields[last_key] + " " + line[2:]
         else:
             last_key = None
-    if control_fields.get("Package") != "gitturtle":
-        raise Error("Debian package control field Package must be gitturtle")
+    if control_fields.get("Package") != "diffbrew":
+        raise Error("Debian package control field Package must be diffbrew")
     if control_fields.get("Version") != version:
         raise Error("Debian package control Version does not match release version")
     if control_fields.get("Architecture") != DEB_ARCHS[target]:
@@ -737,7 +737,7 @@ def verify_deb_archive(
             parts = rel.split("/")
             if any(part in ("", ".", "..") for part in parts):
                 raise Error("Unsafe Debian package file path")
-            if entry_path == "./usr/bin/gitturtle":
+            if entry_path == "./usr/bin/diffbrew":
                 if perms != "-rwxr-xr-x":
                     raise Error("Debian package executable must have mode 0755")
             elif perms != "-rw-r--r--":
@@ -758,16 +758,16 @@ def verify_deb_archive(
             raise Error("Debian package entry count exceeds bound")
 
     required_files = {
-        "./usr/bin/gitturtle",
-        "./usr/share/applications/com.gitturtle.GitTurtle.desktop",
-        "./usr/share/metainfo/com.gitturtle.GitTurtle.metainfo.xml",
-        "./usr/share/doc/gitturtle/README.md",
-        "./usr/share/doc/gitturtle/copyright",
-        "./usr/share/doc/gitturtle/licenses/LICENSE",
-        "./usr/share/doc/gitturtle/licenses/THIRD_PARTY_NOTICES.md",
-        "./usr/share/doc/gitturtle/licenses/dependencies.json",
+        "./usr/bin/diffbrew",
+        "./usr/share/applications/com.diffbrew.diffbrew.desktop",
+        "./usr/share/metainfo/com.diffbrew.diffbrew.metainfo.xml",
+        "./usr/share/doc/diffbrew/README.md",
+        "./usr/share/doc/diffbrew/copyright",
+        "./usr/share/doc/diffbrew/licenses/LICENSE",
+        "./usr/share/doc/diffbrew/licenses/THIRD_PARTY_NOTICES.md",
+        "./usr/share/doc/diffbrew/licenses/dependencies.json",
         *(
-            f"./usr/share/icons/hicolor/{size}x{size}/apps/com.gitturtle.GitTurtle.png"
+            f"./usr/share/icons/hicolor/{size}x{size}/apps/com.diffbrew.diffbrew.png"
             for size in (16, 24, 32, 48, 64, 128, 256, 512)
         ),
     }
@@ -778,10 +778,10 @@ def verify_deb_archive(
         deb_extract = Path(extract_dir)
         packages.run(["dpkg-deb", "-x", deb_path, deb_extract], timeout=120)
         if validate_desktop:
-            desktop_file = deb_extract / "usr/share/applications/com.gitturtle.GitTurtle.desktop"
+            desktop_file = deb_extract / "usr/share/applications/com.diffbrew.diffbrew.desktop"
             package_id.regular(desktop_file, package_id.MAX_JSON)
             packages.run(["desktop-file-validate", desktop_file], timeout=30)
-        deb_binary = deb_extract / "usr/bin/gitturtle"
+        deb_binary = deb_extract / "usr/bin/diffbrew"
         if package_id.digest(deb_binary) != expected_binary_sha256:
             raise Error("Debian package executable differs from verified tarball binary")
     return deb_record
@@ -855,7 +855,7 @@ def finish_signing(args, context):
     if report["pre_sign_executable_sha256"] != package["binary_sha256"]:
         raise Error("Signing input does not match the verified ad-hoc package")
     name = report.get("final_archive", {}).get("name")
-    if not isinstance(name, str) or not re.fullmatch(r"GitTurtle-[A-Za-z0-9._+-]+\.zip", name):
+    if not isinstance(name, str) or not re.fullmatch(r"diffbrew-[A-Za-z0-9._+-]+\.zip", name):
         raise Error("Invalid signed archive filename")
     archive = args.signing / name
     if github.file_record(archive) != {"name": name, "sha256": report["final_archive"].get("sha256"),
@@ -868,12 +868,12 @@ def finish_signing(args, context):
     if github.file_record(helper_dmg) != report["final_dmg"]:
         raise Error("Signing helper DMG bytes are missing or have changed")
     stage = args.signing / "verified"
-    packages.verify_macos_zip(archive, roots=("GitTurtle.app",))
+    packages.verify_macos_zip(archive, roots=("diffbrew.app",))
     packages.extract(archive, stage)
-    if set(p.name for p in stage.iterdir()) != {"GitTurtle.app"} or not (stage / "GitTurtle.app").is_dir():
+    if set(p.name for p in stage.iterdir()) != {"diffbrew.app"} or not (stage / "diffbrew.app").is_dir():
         raise Error("Unexpected signed archive root")
-    app = stage / "GitTurtle.app"
-    binary = app / "Contents/MacOS/gitturtle"
+    app = stage / "diffbrew.app"
+    binary = app / "Contents/MacOS/diffbrew"
     final_package = {**package, "signing": "developer-id-notarized",
                      "binary_sha256": report["post_staple_executable_sha256"]}
     signed_validator(report, context)(final_package, binary, app / "Contents/Resources/licenses")
@@ -918,12 +918,12 @@ def finish_signing(args, context):
     restored = args.signing / "restored-final"
     restored.mkdir(mode=0o700)
     packages.run(["/usr/bin/ditto", "-x", "-k", final, restored])
-    restored_snapshot = app_snapshot(restored / "GitTurtle.app")
+    restored_snapshot = app_snapshot(restored / "diffbrew.app")
     if restored_snapshot != app_snapshot(payload):
         raise Error("Native archive extraction differs from the verified app bytes")
     verify_restored_modes(restored)
-    packages.run(["codesign", "--verify", "--deep", "--strict", restored / "GitTurtle.app"])
-    packages.run(["xcrun", "stapler", "validate", restored / "GitTurtle.app"])
+    packages.run(["codesign", "--verify", "--deep", "--strict", restored / "diffbrew.app"])
+    packages.run(["xcrun", "stapler", "validate", restored / "diffbrew.app"])
     committed_bg = ROOT / "assets/dmg/background.tiff"
     expected_bg_sha = package_id.digest(committed_bg)
     if report["dmg_background_sha256"] != expected_bg_sha:
@@ -1116,7 +1116,7 @@ def sign_apt_input(args, context):
     github.remote_identity(api(), context["identity"])
     github.verify_checks(api(), context)
     outputs = {}
-    with tempfile.TemporaryDirectory(prefix="gitturtle-apt-deb-verify-") as tmp_dir:
+    with tempfile.TemporaryDirectory(prefix="diffbrew-apt-deb-verify-") as tmp_dir:
         verify_dir = Path(tmp_dir)
         for target in LINUX_TARGETS:
             directory = args.directory / f"release-package-{target}-{context['run_id']}-{context['run_attempt']}"
@@ -1256,7 +1256,7 @@ def assemble(args, context):
     args.output.mkdir(mode=0o700)
     actual = []
     platform_records = []
-    with tempfile.TemporaryDirectory(prefix="gitturtle-deb-verify-") as deb_verify_tmp:
+    with tempfile.TemporaryDirectory(prefix="diffbrew-deb-verify-") as deb_verify_tmp:
         deb_verify_dir = Path(deb_verify_tmp)
         for target in context["identity"]["platforms"]:
             signed = target == MAC and context["macos_signing"] == "notarized"
@@ -1424,7 +1424,7 @@ def assemble(args, context):
     if not set(p.name for p in args.directory.iterdir()) <= allowed:
         raise Error("Unexpected platform artifacts were downloaded")
     source = context["identity"]
-    notes = [f"# GitTurtle {source['version']}", "", f"Source: `{source['commit']}`",
+    notes = [f"# diffbrew {source['version']}", "", f"Source: `{source['commit']}`",
              f"Tag object: `{source['tag_object']}`", f"Release context: `{context['approval_sha256']}`", "",
              "## Downloads", ""]
     for item in platform_records:
@@ -1461,7 +1461,7 @@ def assemble(args, context):
         sbom_spec = _importlib_util.spec_from_file_location("generate_sbom", sbom_script)
         sbom_mod = _importlib_util.module_from_spec(sbom_spec)
         sbom_spec.loader.exec_module(sbom_mod)
-        sbom_name = f"GitTurtle-{source['version']}-{source['commit'][:12]}-sbom.cdx.json"
+        sbom_name = f"diffbrew-{source['version']}-{source['commit'][:12]}-sbom.cdx.json"
         sbom_mod.write_sbom(
             args.output / sbom_name,
             ROOT,
@@ -1530,17 +1530,17 @@ def main():
         else:
             context = context_from_env()
             if args.command == "activate-signing":
-                github.require_activation(context, os.environ, "GITTURTLE_SIGNING_CONTEXT")
+                github.require_activation(context, os.environ, "DIFFBREW_SIGNING_CONTEXT")
             elif args.command == "activate-sparkle-signing":
-                github.require_activation(context, os.environ, "GITTURTLE_SPARKLE_SIGNING_CONTEXT")
+                github.require_activation(context, os.environ, "DIFFBREW_SPARKLE_SIGNING_CONTEXT")
             elif args.command == "activate-linux-signing":
-                github.require_activation(context, os.environ, "GITTURTLE_LINUX_SIGNING_CONTEXT")
+                github.require_activation(context, os.environ, "DIFFBREW_LINUX_SIGNING_CONTEXT")
             elif args.command == "activate-apt-signing":
-                github.require_activation(context, os.environ, "GITTURTLE_APT_SIGNING_CONTEXT")
+                github.require_activation(context, os.environ, "DIFFBREW_APT_SIGNING_CONTEXT")
             elif args.command == "publish":
                 if os.environ.get("RELEASE_PUBLISH") != "true":
                     raise Error("Publication was not explicitly requested")
-                github.require_activation(context, os.environ, "GITTURTLE_RELEASE_CONTEXT")
+                github.require_activation(context, os.environ, "DIFFBREW_RELEASE_CONTEXT")
                 local_identity(context)
                 result = github.publish(api(), context, args.directory, args.report)
                 print("Release publication status: " + result["status"])

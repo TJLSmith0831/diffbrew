@@ -70,9 +70,9 @@ def collect(args):
     metadata = json.loads(result.stdout)
     packages = {package["id"]: package for package in metadata["packages"]}
     nodes = {node["id"]: node for node in metadata["resolve"]["nodes"]}
-    pending = [package["id"] for package in packages.values() if package["name"] == "gitturtle"]
+    pending = [package["id"] for package in packages.values() if package["name"] == "diffbrew"]
     if len(pending) != 1:
-        raise ValueError("Expected exactly one gitturtle application package")
+        raise ValueError("Expected exactly one diffbrew application package")
     selected = set()
     while pending:
         identity = pending.pop()
@@ -100,7 +100,7 @@ def collect(args):
     index_path = destination / "THIRD_PARTY_NOTICES.md"
     index_path.write_text(re.sub(
         r"\]\((?!https?://|LICENSE\))([^\n)]+)\)",
-        r"](https://github.com/FernandoX7/GitTurtle/blob/main/\1)",
+        r"](https://github.com/TJLSmith0831/diffbrew/blob/main/\1)",
         index_path.read_text(),
     ))
     for notice in json.loads((supplements_root / "assets/sources.json").read_text()):
@@ -124,7 +124,7 @@ def collect(args):
         entry = {
             "name": package["name"], "version": package["version"],
             "declared_license": package["license"], "authors": package["authors"],
-            "repository": package["repository"], "source": package["source"] or "vendored source in GitTurtle",
+            "repository": package["repository"], "source": package["source"] or "vendored source in diffbrew",
             "notices": [],
         }
         paths = {
@@ -175,7 +175,7 @@ def collect(args):
             if provenance:
                 entry["notice_provenance"] = " ".join(provenance)
         if crate.is_relative_to(root / "vendor"):
-            for patch_name in ("GITTURTLE-PATCH.md", "README.gitturtle.md"):
+            for patch_name in ("DIFFBREW-PATCH.md", "README.diffbrew.md"):
                 if (crate / patch_name).is_file():
                     copy_notice(crate / patch_name, directory / patch_name)
         if not entry["notices"] or not package["license"]:

@@ -188,14 +188,14 @@ fn change(case: &str, fixture: &Fixture, field: &Field, sample: usize, cx: &mut 
 /// `us`, for each fixture and case, with a screen reader (`on`) and without
 /// (`off`). Fixture texts, field states, the change before each sample and
 /// every warm-up are untimed; no frame is drawn. Samples per series come
-/// from `GITTURTLE_A11Y_TEXT_BENCH_SAMPLES` (200 unless set); a debug build
+/// from `DIFFBREW_A11Y_TEXT_BENCH_SAMPLES` (200 unless set); a debug build
 /// runs only as a check of the driver, at ten or fewer.
 #[gpui::test]
-#[ignore = "Opt-in release benchmark: set GITTURTLE_A11Y_TEXT_BENCH_OUTPUT and run with --release --ignored"]
+#[ignore = "Opt-in release benchmark: set DIFFBREW_A11Y_TEXT_BENCH_OUTPUT and run with --release --ignored"]
 fn text_runs_release_benchmark(cx: &mut TestAppContext) {
-    let output = std::env::var_os("GITTURTLE_A11Y_TEXT_BENCH_OUTPUT")
+    let output = std::env::var_os("DIFFBREW_A11Y_TEXT_BENCH_OUTPUT")
         .expect("the runner supplies the result destination");
-    let samples: usize = std::env::var("GITTURTLE_A11Y_TEXT_BENCH_SAMPLES")
+    let samples: usize = std::env::var("DIFFBREW_A11Y_TEXT_BENCH_SAMPLES")
         .map(|count| count.parse().expect("a whole number of samples"))
         .unwrap_or(200);
     let release = !std::hint::black_box(cfg!(debug_assertions));

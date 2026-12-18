@@ -56,7 +56,7 @@ class SupplementTests(unittest.TestCase):
 
     def collect(self, supplements, dependencies):
         (self.licenses / "dependencies.json").write_text(json.dumps(supplements))
-        packages = [dict(id="gitturtle 0.1.0", name="gitturtle", version="0.1.0",
+        packages = [dict(id="diffbrew 0.1.0", name="diffbrew", version="0.1.0",
                          manifest_path=str(self.root / "crates/app/Cargo.toml"))]
         for name in dependencies:
             crate = self.root / "registry" / f"{name}-1.0.0"
@@ -65,9 +65,9 @@ class SupplementTests(unittest.TestCase):
                                  license_file=None, authors=["Fixture Author"], repository=None,
                                  source="registry+fixture", manifest_path=str(crate / "Cargo.toml")))
         edges = [dict(pkg=f"{name} 1.0.0", dep_kinds=[dict(kind=None, target=None)]) for name in dependencies]
-        nodes = [dict(id="gitturtle 0.1.0", deps=edges)] + [dict(id=f"{name} 1.0.0", deps=[]) for name in dependencies]
+        nodes = [dict(id="diffbrew 0.1.0", deps=edges)] + [dict(id=f"{name} 1.0.0", deps=[]) for name in dependencies]
         (self.root / "metadata.json").write_text(json.dumps(dict(
-            packages=packages, resolve=dict(nodes=nodes), workspace_members=["gitturtle 0.1.0"])))
+            packages=packages, resolve=dict(nodes=nodes), workspace_members=["diffbrew 0.1.0"])))
         return subprocess.run([sys.executable, "-B", str(self.root / "scripts" / COLLECTOR.name), "--target", TARGET,
                                "--require-complete", str(self.output)],
                               env=self.environment, text=True, capture_output=True, timeout=60)

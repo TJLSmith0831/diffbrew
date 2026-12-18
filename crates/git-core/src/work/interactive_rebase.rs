@@ -4,7 +4,7 @@ use std::collections::HashSet;
 
 pub const MAX_INTERACTIVE_REBASE_COMMITS: usize = 100;
 const MAX_REBASE_MESSAGE: usize = 1024 * 1024;
-const MESSAGE_MARKER: &str = "rebase-merge/gitturtle-message-edit";
+const MESSAGE_MARKER: &str = "rebase-merge/diffbrew-message-edit";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RebaseAction {
@@ -441,7 +441,7 @@ impl GitRepository {
                 .open(private.join(MESSAGE_MARKER))?;
             marker.write_all(head.as_bytes())?;
             drop(editor);
-            return Ok(WriteOutcome { message: "Rebase paused for commit-message review. Choose Continue to edit the message in GitTurtle. The operation can also be aborted or resumed after restarting.".into(), commit_oid: self.status()?.head, up_to_date: false });
+            return Ok(WriteOutcome { message: "Rebase paused for commit-message review. Choose Continue to edit the message in diffbrew. The operation can also be aborted or resumed after restarting.".into(), commit_oid: self.status()?.head, up_to_date: false });
         }
         if !result.status.success() {
             return Err(git_failure_summarized(
@@ -473,7 +473,7 @@ impl MessageEditor {
             .duration_since(std::time::UNIX_EPOCH)?
             .as_nanos();
         let directory = std::env::temp_dir().join(format!(
-            "gitturtle-rebase-message-{}-{timestamp}-{}",
+            "diffbrew-rebase-message-{}-{timestamp}-{}",
             std::process::id(),
             SERIAL.fetch_add(1, Ordering::Relaxed)
         ));

@@ -5,17 +5,17 @@ use crate::test_support::{
     hold_quiet_reads_for_test, init_test_app, interface_size, prepare_window, styled_test_window,
     styled_test_window_from, text_mark,
 };
-use gitturtle_core::OperationControl;
-use gitturtle_github::{
+use diffbrew_core::OperationControl;
+use diffbrew_github::{
     self as github, Action, Client, NewPull, PullRequest, Repository, drafts::Draft,
     review::UiTransport,
 };
-use gitturtle_prefs::preferences;
-use gitturtle_ui::a11y::written;
-use gitturtle_ui::appearance::{self, palette};
-use gitturtle_ui::copy_feedback::{self};
-use gitturtle_ui::focus_ring::{self};
-use gitturtle_ui::shortcuts::{self};
+use diffbrew_prefs::preferences;
+use diffbrew_ui::a11y::written;
+use diffbrew_ui::appearance::{self, palette};
+use diffbrew_ui::copy_feedback::{self};
+use diffbrew_ui::focus_ring::{self};
+use diffbrew_ui::shortcuts::{self};
 use gpui_kit::component::{Root, WindowExt, input::TextareaState};
 use gpui_kit::*;
 use std::cell::RefCell;
@@ -27,7 +27,7 @@ pub(super) fn draw(cx: &mut VisualTestContext) {
 }
 /// A review comment confirmed for sending.
 pub(super) fn confirmed_comment() -> Confirmation {
-    let repository = Repository::parse("gitturtle-fixture/native-review").unwrap();
+    let repository = Repository::parse("diffbrew-fixture/native-review").unwrap();
     Confirmation {
         action: Action::Comment {
             pull: github::review::fixture_pull(false).capture(repository),
@@ -417,7 +417,7 @@ pub(super) fn notice_panel(
             panel.account = Some("offline-reviewer".into());
             panel.notice = Some(OFFLINE.into());
             panel.destination.update(cx, |input, cx| {
-                input.set_value("gitturtle-fixture/native-review", window, cx)
+                input.set_value("diffbrew-fixture/native-review", window, cx)
             });
             panel.close(window, cx);
         });
@@ -483,14 +483,14 @@ pub(super) async fn fixture_panel(
         .unwrap();
     cx.executor().run_until_parked();
     let pull = github::review::fixture_pull(false);
-    let captured = pull.capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+    let captured = pull.capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let threads = Client(UiTransport::Fixture { moved: false })
         .review_threads(&captured, None, &OperationControl::default())
         .unwrap();
     cx.update(|window, cx| {
         panel.update(cx, |panel, cx| {
             panel.destination.update(cx, |input, cx| {
-                input.set_value("gitturtle-fixture/native-review", window, cx)
+                input.set_value("diffbrew-fixture/native-review", window, cx)
             });
             panel.rows = vec![pull.clone()];
             panel.review.fixture = true;
@@ -684,8 +684,7 @@ pub(super) async fn conversation_reveals_leave_no_line_cut_at_the_lists_edges_at
                 let actions = cx.debug_bounds(name)?;
                 let focused = cx.update(|window, _| {
                     window.context_stack().iter().any(|context| {
-                        context.get("GitTurtleGithubConversation")
-                            == Some(&index.to_string().into())
+                        context.get("diffbrewGithubConversation") == Some(&index.to_string().into())
                     })
                 });
                 focused.then_some(actions)
@@ -860,7 +859,7 @@ pub(crate) fn dialog_frame(cx: &mut VisualTestContext) -> (Bounds<Pixels>, Pixel
     let body = cx.debug_bounds("github-panel").expect("the body");
     let close = cx.debug_bounds("github-close").expect("Back to repository");
     let foot = cx.update(|window, _| {
-        gitturtle_ui::text_layout::status_bar_top(window) - appearance::DIALOG_MARGIN
+        diffbrew_ui::text_layout::status_bar_top(window) - appearance::DIALOG_MARGIN
     });
     let dialog = quads(cx)
         .into_iter()
@@ -1563,7 +1562,7 @@ pub(super) async fn handing_panel(
     let scripted = script.clone();
     cx.update(|_, cx| cx.set_reduce_motion(true));
     let pull = github::review::fixture_pull(false);
-    let repository = Repository::parse("gitturtle-fixture/native-review").unwrap();
+    let repository = Repository::parse("diffbrew-fixture/native-review").unwrap();
     let mut threads = Client(UiTransport::Fixture { moved: false })
         .review_threads(
             &pull.capture(repository),
@@ -1592,7 +1591,7 @@ pub(super) async fn handing_panel(
             panel.account = Some(github::Scripted::LOGIN.into());
             panel.notice = None;
             panel.destination.update(cx, |input, cx| {
-                input.set_value("gitturtle-fixture/native-review", window, cx)
+                input.set_value("diffbrew-fixture/native-review", window, cx)
             });
             panel.pull = Some(pull);
             panel.review.show_list = false;
@@ -1849,7 +1848,7 @@ pub(super) fn repository_window(
 
 /// A [`repository_window`] on a repository whose path is about 120 characters long, made
 /// in a directory of its own under /tmp, outside any work tree, its last component
-/// "compact": `/tmp/.tmp…/gitturtle-github-connection-pane/a-local-worktree-…/compact`,
+/// "compact": `/tmp/.tmp…/diffbrew-github-connection-pane/a-local-worktree-…/compact`,
 /// 118 characters on Linux, whatever TMPDIR's length.
 pub(super) fn long_path_window(
     cx: &mut TestAppContext,
@@ -1863,7 +1862,7 @@ pub(super) fn long_path_window(
     let fixture = tempfile::tempdir_in("/tmp").unwrap();
     let repo_dir = fixture
         .path()
-        .join("gitturtle-github-connection-pane")
+        .join("diffbrew-github-connection-pane")
         .join("a-local-worktree-path-long-enough-to-wrap-at-every-text-size")
         .join("compact");
     std::fs::create_dir_all(&repo_dir).unwrap();
@@ -1890,7 +1889,7 @@ pub(super) async fn click_open_panel(app: &Entity<TestHostView>, cx: &mut Visual
     settle_panel(app, cx).await;
 }
 
-/// [`creation_panel`] whose host window renders a `"repository-columns"` [`gitturtle_ui::in_frame::in_frame`]
+/// [`creation_panel`] whose host window renders a `"repository-columns"` [`diffbrew_ui::in_frame::in_frame`]
 /// beneath the modal dialog so frame probes see each window layout pass.
 pub(super) fn probed_creation_panel<'a>(
     cx: &'a mut TestAppContext,
@@ -1907,7 +1906,7 @@ pub(super) fn probed_creation_panel<'a>(
     impl Render for ProbedHost {
         fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
             div().size_full().child(self.0.clone()).child(
-                gitturtle_ui::in_frame::in_frame(move |_, _, _| div().into_any_element())
+                diffbrew_ui::in_frame::in_frame(move |_, _, _| div().into_any_element())
                     .named("repository-columns"),
             )
         }
@@ -1995,7 +1994,7 @@ pub(super) async fn busy_fixture_panel(
             panel.review.fixture = true;
             panel.account = Some("offline-reviewer".into());
             panel.destination.update(cx, |input, cx| {
-                input.set_value("gitturtle-fixture/native-review", window, cx)
+                input.set_value("diffbrew-fixture/native-review", window, cx)
             });
             panel.close(window, cx);
         });
@@ -2018,7 +2017,7 @@ pub(super) fn local_pull(app: &Entity<TestHostView>, cx: &mut VisualTestContext)
         "number": 7, "title": "Local", "body": null, "state": "open", "draft": false,
         "user": {"login": "river-chen"},
         "head": {"sha": head, "ref": "feature", "label": "river-chen:feature"},
-        "base": {"sha": base, "ref": "main", "label": "gitturtle-fixture:main"}
+        "base": {"sha": base, "ref": "main", "label": "diffbrew-fixture:main"}
     }))
     .unwrap()
 }
@@ -2033,7 +2032,7 @@ pub(super) fn walk_each(
     each: &mut dyn FnMut(&mut VisualTestContext, &str, &[focus_ring::PaintedOutline]),
 ) -> Vec<Bounds<Pixels>> {
     let root = app.read_with(cx, |app, _| app.focus.clone());
-    gitturtle_ui::test_support::sweep::walk_root_each(
+    diffbrew_ui::test_support::sweep::walk_root_each(
         &root, cx, key, surface, interface, failures, each,
     )
 }
@@ -2516,7 +2515,7 @@ pub(super) async fn sweep_reveals(
 ) -> Swept {
     let (_fixture, app, panel, pull, cx) = fixture_panel(cx).await;
     hold_quiet_reads_for_test();
-    let captured = pull.capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+    let captured = pull.capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let files = Client(UiTransport::Fixture { moved: false })
         .files(&captured, 1, &OperationControl::default())
         .unwrap()

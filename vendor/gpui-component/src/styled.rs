@@ -57,13 +57,13 @@ const SURFACE_SHADOW_INK: f32 = 0.1;
 /// over the element's own background, not over the shadow.
 const POPOVER_RING_INK: f32 = 0.1;
 
-/// GitTurtle patch: the band outside a popup surface's fill in which its
+/// diffbrew patch: the band outside a popup surface's fill in which its
 /// edge, the ring in [`popover_shadow`], is drawn: a popup's visible extent is
 /// its bounds grown by this on every side, so an application that keeps a
 /// popup clear of something keeps it this much further.
 pub const POPOVER_EDGE_WIDTH: Pixels = px(1.);
 
-/// GitTurtle patch: how far every popup's drawn edge, the ring in the band
+/// diffbrew patch: how far every popup's drawn edge, the ring in the band
 /// outside its fill ([`POPOVER_EDGE_WIDTH`]), stays inside its window's
 /// sides, top and foot: 8 px of page, for every menu and popover alike,
 /// since the edge, not the fill, is what the eye reads as a menu's side.
@@ -72,7 +72,7 @@ pub const POPOVER_EDGE_WIDTH: Pixels = px(1.);
 /// 7 px from it, where the input's drawn menu kept its ring 8 px in.
 pub const POPUP_WINDOW_MARGIN: Pixels = px(8.);
 
-/// GitTurtle patch: how far a popup host keeps a popup's fill inside its
+/// diffbrew patch: how far a popup host keeps a popup's fill inside its
 /// window, so that its drawn edge stands [`POPUP_WINDOW_MARGIN`] in: that
 /// margin and the edge's band, 9 px.
 pub fn popup_fill_margin() -> Pixels {
@@ -104,7 +104,7 @@ pub fn menu_separator(cx: &App) -> Hsla {
     cx.theme().popover_edge.unwrap_or(cx.theme().border)
 }
 
-/// GitTurtle patch: the colour of a menu label, the text that titles or
+/// diffbrew patch: the colour of a menu label, the text that titles or
 /// explains the items around it: secondary text. Upstream drew a label as a
 /// disabled item, in the colour that says a command is unavailable, although
 /// a label acts on nothing.
@@ -112,13 +112,13 @@ pub fn menu_label_color(cx: &App) -> Hsla {
     cx.theme().muted_foreground
 }
 
-/// GitTurtle patch: the weight of a menu label. Upstream drew a label with an
+/// diffbrew patch: the weight of a menu label. Upstream drew a label with an
 /// item's size and weight, so only its colour set it apart, and a theme's
 /// secondary text can be nearly as strong as its text: a heading then read as
 /// one more command. A label is a section heading, at medium weight.
 pub const MENU_LABEL_WEIGHT: FontWeight = FontWeight::MEDIUM;
 
-/// GitTurtle patch: the text size of a menu label:
+/// diffbrew patch: the text size of a menu label:
 /// [`crate::Theme::menu_label_size`] where the application sets it, otherwise
 /// the items' own `text_sm`.
 pub fn menu_label_size(window: &Window, cx: &App) -> Pixels {
@@ -166,12 +166,12 @@ pub(crate) fn popover_shadow(ring: Hsla, strength: f32) -> Vec<BoxShadow> {
     ]
 }
 
-/// GitTurtle patch: how far a popup's fill stands from the trigger it opened
+/// diffbrew patch: how far a popup's fill stands from the trigger it opened
 /// from: [`crate::Theme::popup_gap`] of page between the trigger and the
 /// popup's drawn edge, plus that edge's band ([`POPOVER_EDGE_WIDTH`]), or,
 /// where the theme sets no gap, upstream's quarter rem between the trigger
 /// and the fill (`mt_1`), which left the drawn edge 2.25 px from a button at
-/// GitTurtle's 13 px root, 3.5 px at 18 pt.
+/// diffbrew's 13 px root, 3.5 px at 18 pt.
 pub fn popup_offset(window: &Window, cx: &App) -> Pixels {
     cx.theme().popup_gap.map_or_else(
         || rems(0.25).to_pixels(window.rem_size()),
@@ -179,7 +179,7 @@ pub fn popup_offset(window: &Window, cx: &App) -> Pixels {
     )
 }
 
-/// GitTurtle patch: where what a popup opened from lies beside it, for
+/// diffbrew patch: where what a popup opened from lies beside it, for
 /// [`ClearOfOpener`].
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Opener {
@@ -212,7 +212,7 @@ pub enum Opener {
     },
 }
 
-/// GitTurtle patch: a popup drawn only on its own side of what it opened
+/// diffbrew patch: a popup drawn only on its own side of what it opened
 /// from, a trigger, a row or the pixel row a pointer lies in, so that its
 /// shadow never darkens it.
 ///
@@ -663,7 +663,7 @@ mod tests {
         Bounds::from_corners(point(px(100.), px(top)), point(px(300.), px(bottom)))
     }
 
-    /// GitTurtle patch: an opener's mask crosses its window whole, however
+    /// diffbrew patch: an opener's mask crosses its window whole, however
     /// wide or tall: in a 12,000 × 800 window, as an X11 window across three
     /// 4K monitors is, and a 600 × 12,000 one, every kind of opener's band
     /// reaches past both sides. A band 10,000 px out clipped a popup past
@@ -718,7 +718,7 @@ mod tests {
         }
     }
 
-    /// GitTurtle patch: the line a mask ends at keeps its place to a
+    /// diffbrew patch: the line a mask ends at keeps its place to a
     /// thousandth of a pixel, so GPUI's outward rounding of it, from its
     /// product with the scale, lands on the device pixel the line lies on:
     /// a pointer's device row at 200.67 to 201.33 px at scale 1.5, below a

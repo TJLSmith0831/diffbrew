@@ -5,13 +5,10 @@ use serde_json::{Value, json};
 
 const fn parse_build_number(raw: &str) -> u64 {
     let bytes = raw.as_bytes();
-    assert!(
-        !bytes.is_empty(),
-        "GITTURTLE_BUILD_NUMBER must not be empty"
-    );
+    assert!(!bytes.is_empty(), "DIFFBREW_BUILD_NUMBER must not be empty");
     assert!(
         bytes[0] != b'0',
-        "GITTURTLE_BUILD_NUMBER must not have a leading zero"
+        "DIFFBREW_BUILD_NUMBER must not have a leading zero"
     );
     let mut acc: u64 = 0;
     let mut i = 0;
@@ -19,29 +16,29 @@ const fn parse_build_number(raw: &str) -> u64 {
         let digit = bytes[i];
         assert!(
             digit.is_ascii_digit(),
-            "GITTURTLE_BUILD_NUMBER must be ASCII digits"
+            "DIFFBREW_BUILD_NUMBER must be ASCII digits"
         );
         acc = acc
             .checked_mul(10)
-            .expect("GITTURTLE_BUILD_NUMBER overflow")
+            .expect("DIFFBREW_BUILD_NUMBER overflow")
             .checked_add((digit - b'0') as u64)
-            .expect("GITTURTLE_BUILD_NUMBER overflow");
+            .expect("DIFFBREW_BUILD_NUMBER overflow");
         i += 1;
     }
-    assert!(acc >= 1, "GITTURTLE_BUILD_NUMBER must be >= 1");
+    assert!(acc >= 1, "DIFFBREW_BUILD_NUMBER must be >= 1");
     acc
 }
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
-pub const BUILD_NUMBER: u64 = parse_build_number(env!("GITTURTLE_BUILD_NUMBER"));
-pub const REVISION: &str = env!("GITTURTLE_BUILD_REVISION");
-pub const TREE: &str = env!("GITTURTLE_BUILD_TREE");
-pub const TARGET: &str = env!("GITTURTLE_BUILD_TARGET");
-pub const PROFILE: &str = env!("GITTURTLE_BUILD_PROFILE");
-pub const BUILD_TIME: &str = env!("GITTURTLE_BUILD_TIME");
+pub const BUILD_NUMBER: u64 = parse_build_number(env!("DIFFBREW_BUILD_NUMBER"));
+pub const REVISION: &str = env!("DIFFBREW_BUILD_REVISION");
+pub const TREE: &str = env!("DIFFBREW_BUILD_TREE");
+pub const TARGET: &str = env!("DIFFBREW_BUILD_TARGET");
+pub const PROFILE: &str = env!("DIFFBREW_BUILD_PROFILE");
+pub const BUILD_TIME: &str = env!("DIFFBREW_BUILD_TIME");
 
-pub fn installed_identity() -> gitturtle_updater::version::InstalledIdentity {
-    gitturtle_updater::version::InstalledIdentity {
+pub fn installed_identity() -> diffbrew_updater::version::InstalledIdentity {
+    diffbrew_updater::version::InstalledIdentity {
         version: VERSION.to_owned(),
         build: BUILD_NUMBER,
         source_revision: REVISION.to_owned(),
@@ -52,21 +49,21 @@ pub fn installed_identity() -> gitturtle_updater::version::InstalledIdentity {
 
 pub fn summary() -> String {
     format!(
-        "GitTurtle {VERSION} ({}; {TREE}; {TARGET}; {PROFILE})",
+        "diffbrew {VERSION} ({}; {TREE}; {TARGET}; {PROFILE})",
         &REVISION[..REVISION.len().min(12)],
     )
 }
 
 pub fn identity() -> Value {
     json!({
-        "application": "GitTurtle",
+        "application": "diffbrew",
         "version": VERSION,
         "build": BUILD_NUMBER,
         "source_revision": REVISION,
         "source_tree": TREE,
         "target": TARGET,
         "profile": PROFILE,
-        "rustc": env!("GITTURTLE_BUILD_RUSTC"),
+        "rustc": env!("DIFFBREW_BUILD_RUSTC"),
         "build_unix_seconds": BUILD_TIME,
     })
 }

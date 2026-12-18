@@ -50,24 +50,24 @@ V16_DIGESTS = {
 def _sha256sums_text(version: str, commit: str, digests: dict[str, str]) -> str:
     c12 = commit[:12]
     lines = [
-        f"{digests['dmg']}  GitTurtle-{version}-aarch64-apple-darwin-{c12}-notarized.dmg",
-        f"{digests['zip']}  GitTurtle-{version}-aarch64-apple-darwin-{c12}-notarized.zip",
-        f"{digests['deb_amd64']}  GitTurtle-{version}-{c12}-linux-amd64.deb",
-        f"{digests['deb_arm64']}  GitTurtle-{version}-{c12}-linux-arm64.deb",
-        f"{digests['tar_x86_64']}  GitTurtle-{version}-{c12}-linux-x86_64-release.tar.gz",
-        f"{digests['tar_aarch64']}  GitTurtle-{version}-{c12}-linux-aarch64-release.tar.gz",
+        f"{digests['dmg']}  diffbrew-{version}-aarch64-apple-darwin-{c12}-notarized.dmg",
+        f"{digests['zip']}  diffbrew-{version}-aarch64-apple-darwin-{c12}-notarized.zip",
+        f"{digests['deb_amd64']}  diffbrew-{version}-{c12}-linux-amd64.deb",
+        f"{digests['deb_arm64']}  diffbrew-{version}-{c12}-linux-arm64.deb",
+        f"{digests['tar_x86_64']}  diffbrew-{version}-{c12}-linux-x86_64-release.tar.gz",
+        f"{digests['tar_aarch64']}  diffbrew-{version}-{c12}-linux-aarch64-release.tar.gz",
     ]
     return "\n".join(lines) + "\n"
 
 
 def _manifest_dict(version: str, commit: str, build: int, digests: dict[str, str]) -> dict:
     c12 = commit[:12]
-    dmg = f"GitTurtle-{version}-aarch64-apple-darwin-{c12}-notarized.dmg"
-    zip_name = f"GitTurtle-{version}-aarch64-apple-darwin-{c12}-notarized.zip"
-    deb_amd64 = f"GitTurtle-{version}-{c12}-linux-amd64.deb"
-    deb_arm64 = f"GitTurtle-{version}-{c12}-linux-arm64.deb"
-    tar_x64 = f"GitTurtle-{version}-{c12}-linux-x86_64-release.tar.gz"
-    tar_arm = f"GitTurtle-{version}-{c12}-linux-aarch64-release.tar.gz"
+    dmg = f"diffbrew-{version}-aarch64-apple-darwin-{c12}-notarized.dmg"
+    zip_name = f"diffbrew-{version}-aarch64-apple-darwin-{c12}-notarized.zip"
+    deb_amd64 = f"diffbrew-{version}-{c12}-linux-amd64.deb"
+    deb_arm64 = f"diffbrew-{version}-{c12}-linux-arm64.deb"
+    tar_x64 = f"diffbrew-{version}-{c12}-linux-x86_64-release.tar.gz"
+    tar_arm = f"diffbrew-{version}-{c12}-linux-aarch64-release.tar.gz"
     return {
         "format": 1,
         "context": {
@@ -214,21 +214,21 @@ class ReleaseSyncDocsTests(unittest.TestCase):
         self.assertIn("Opt-in signed auto-updates (`v0.1.5+`):", readme_after)
         self.assertIn("december-10-unified-macos--linux-v015-release", readme_after)
         self.assertIn(f"Install **`v{V16_VERSION}`**", readme_after)
-        self.assertIn(f"GitTurtle-{V16_VERSION}-{V16_COMMIT12}-linux-amd64.deb", readme_after)
+        self.assertIn(f"diffbrew-{V16_VERSION}-{V16_COMMIT12}-linux-amd64.deb", readme_after)
 
         releases_after = (repo / "website/guides/reference/releases.html").read_text(encoding="utf-8")
         self.assertIn("December 9 on <code>v0.1.4</code>", releases_after)
-        self.assertIn(f"<strong>GitTurtle {V16_VERSION}</strong> (build {V16_BUILD}, commit <code>{V16_COMMIT12}</code>)", releases_after)
+        self.assertIn(f"<strong>diffbrew {V16_VERSION}</strong> (build {V16_BUILD}, commit <code>{V16_COMMIT12}</code>)", releases_after)
 
         linux_after = (repo / "docs/linux.md").read_text(encoding="utf-8")
         self.assertIn("maintains `v0.1.5`-pinned Arch AUR packaging", linux_after)
-        self.assertIn(f"Official **GitTurtle `v{V16_VERSION}`** Linux releases", linux_after)
+        self.assertIn(f"Official **diffbrew `v{V16_VERSION}`** Linux releases", linux_after)
 
         # Verify website/build_guides.py regenerated public install & releases pages cleanly.
         built_macos = (repo / "website/public/install/macos/index.html").read_text(encoding="utf-8")
         self.assertIn(V16_DIGESTS["dmg"], built_macos)
         self.assertIn(V16_DIGESTS["zip"], built_macos)
-        self.assertIn(f"GitTurtle-{V16_VERSION}-aarch64-apple-darwin-{V16_COMMIT12}-notarized.dmg", built_macos)
+        self.assertIn(f"diffbrew-{V16_VERSION}-aarch64-apple-darwin-{V16_COMMIT12}-notarized.dmg", built_macos)
 
         built_ubuntu = (repo / "website/public/install/ubuntu/index.html").read_text(encoding="utf-8")
         self.assertIn(V16_DIGESTS["deb_amd64"], built_ubuntu)
@@ -297,7 +297,7 @@ class ReleaseSyncDocsTests(unittest.TestCase):
 
         # Deleting an expected slot must fail closed instead of silently skipping.
         (repo / "README.md").unlink()
-        broken_readme = re.sub(r"Install \*\*`v[^`]+`\*\*", "Install GitTurtle", real_readme.read_text(encoding="utf-8"))
+        broken_readme = re.sub(r"Install \*\*`v[^`]+`\*\*", "Install diffbrew", real_readme.read_text(encoding="utf-8"))
         (repo / "README.md").write_text(broken_readme, encoding="utf-8")
         with self.assertRaisesRegex(sync_docs.SyncDocsError, "quick-install-version"):
             sync_docs.sync_repository(repo, data, check_only=True, rebuild_website=False)

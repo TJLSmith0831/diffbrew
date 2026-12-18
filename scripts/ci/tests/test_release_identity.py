@@ -36,7 +36,7 @@ MACOS = "aarch64-apple-darwin"
 
 class Repository(unittest.TestCase):
     def setUp(self):
-        self.temporary = tempfile.TemporaryDirectory(prefix="gitturtle-release-identity-")
+        self.temporary = tempfile.TemporaryDirectory(prefix="diffbrew-release-identity-")
         self.addCleanup(self.temporary.cleanup)
         self.repo = Path(self.temporary.name)
         self.env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
@@ -225,13 +225,13 @@ class Repository(unittest.TestCase):
     def test_hardcoded_core_version_mismatch_is_refused(self):
         self.replace("crates/git-core/Cargo.toml", "version.workspace = true", 'version = "0.2.0"')
         self.retag()
-        with self.assertRaisesRegex(identity.IdentityError, "gitturtle-core version"):
+        with self.assertRaisesRegex(identity.IdentityError, "diffbrew-core version"):
             self.verify()
 
     def test_app_literal_version_is_resolved_and_not_assumed_inherited(self):
         self.replace("crates/app/Cargo.toml", "version.workspace = true", 'version = "0.2.0"')
         self.retag()
-        with self.assertRaisesRegex(identity.IdentityError, "gitturtle version"):
+        with self.assertRaisesRegex(identity.IdentityError, "diffbrew version"):
             self.verify()
 
     def test_matching_literal_app_and_inherited_core_versions_are_supported(self):
@@ -246,16 +246,16 @@ class Repository(unittest.TestCase):
                 text = (PROJECT / "crates/preview/Cargo.toml").read_text()
                 path.write_text(text.replace("version.workspace = true", f"version.workspace = {value}"))
                 self.retag()
-                with self.assertRaisesRegex(identity.IdentityError, "gitturtle-preview version"):
+                with self.assertRaisesRegex(identity.IdentityError, "diffbrew-preview version"):
                     self.verify()
 
     def test_missing_and_stale_workspace_lock_versions_are_refused(self):
-        self.replace("Cargo.lock", f'name = "gitturtle-core"\nversion = "{VERSION}"',
-                     f'name = "gitturtle-core"\nversion = "{OTHER_VERSION}"')
+        self.replace("Cargo.lock", f'name = "diffbrew-core"\nversion = "{VERSION}"',
+                     f'name = "diffbrew-core"\nversion = "{OTHER_VERSION}"')
         self.retag()
         with self.assertRaisesRegex(identity.IdentityError, "Cargo.lock"):
             self.verify()
-        self.replace("Cargo.lock", 'name = "gitturtle-core"', 'name = "other"')
+        self.replace("Cargo.lock", 'name = "diffbrew-core"', 'name = "other"')
         self.retag()
         with self.assertRaisesRegex(identity.IdentityError, "Cargo.lock"):
             self.verify()

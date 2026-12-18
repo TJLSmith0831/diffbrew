@@ -1,6 +1,6 @@
 //! Bounded, read-only timing harness. Pass a repository path as the first arg.
 use anyhow::{Context, Result};
-use gitturtle_core::GitRepository;
+use diffbrew_core::GitRepository;
 use std::{
     env,
     time::{Duration, Instant},
@@ -8,7 +8,7 @@ use std::{
 
 fn main() -> Result<()> {
     let path = env::args_os().nth(1).context(
-        "Usage: cargo run --release -p gitturtle-core --example inspect -- /path/to/repository",
+        "Usage: cargo run --release -p diffbrew-core --example inspect -- /path/to/repository",
     )?;
     let start = Instant::now();
     let repo = GitRepository::open(path)?;

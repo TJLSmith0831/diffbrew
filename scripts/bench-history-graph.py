@@ -44,7 +44,7 @@ fn main() {
 }
 '''
     graph=subprocess.check_output(['git','-C',str(args.fixture),'log','--topo-order','--all','--max-count=100000','--format=%H %P'],text=True)
-    with tempfile.TemporaryDirectory(prefix='gitturtle-history-graph-') as temp:
+    with tempfile.TemporaryDirectory(prefix='diffbrew-history-graph-') as temp:
         path=Path(temp); rust=path/'graph.rs'; executable=path/'graph';rust.write_text(harness)
         subprocess.run(['rustc','-O','--edition','2024',str(rust),'-o',str(executable)],check=True)
         raw=subprocess.check_output([str(executable)],input=graph,text=True)

@@ -390,7 +390,7 @@ pub fn action(
 /// Working Changes' line with nothing to list: a clean working tree, or, on
 /// a branch with no commits yet, no files yet.
 pub fn working_clean_line(
-    status: Option<&gitturtle_core::RepositoryStatus>,
+    status: Option<&diffbrew_core::RepositoryStatus>,
     caption: bool,
 ) -> &'static str {
     match (status.is_some_and(|status| status.head.is_none()), caption) {
@@ -476,8 +476,8 @@ pub const ADD_REMOTE: EdgeAction = EdgeAction {
 impl RepositoryEdge {
     /// The edge `status` shows with `remotes` configured, if any.
     pub fn of(
-        status: &gitturtle_core::RepositoryStatus,
-        remotes: &[gitturtle_core::Remote],
+        status: &diffbrew_core::RepositoryStatus,
+        remotes: &[diffbrew_core::Remote],
     ) -> Option<Self> {
         match (&status.branch, &status.head) {
             (None, Some(oid)) => Some(Self::Detached { oid: oid.clone() }),

@@ -1,7 +1,7 @@
 //! Real signing fixtures use generated keys and isolated agents only. They never
 //! access the user's SSH socket, keyring, credentials, or global Git settings.
 #![cfg(unix)]
-use gitturtle_core::{GitRepository, TagCommand, WriteCommand};
+use diffbrew_core::{GitRepository, TagCommand, WriteCommand};
 use std::{
     fs,
     os::unix::fs::PermissionsExt,

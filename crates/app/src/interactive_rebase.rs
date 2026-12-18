@@ -1,20 +1,20 @@
 //! Native linear rebase review and interrupted-operation message editing.
 use crate::*;
-use gitturtle_core::WriteCommand;
+use diffbrew_core::WriteCommand;
 #[cfg(test)]
-use gitturtle_core::{RebaseAction, RebaseStep};
-use gitturtle_recovery_ui::interactive_rebase::{
+use diffbrew_core::{RebaseAction, RebaseStep};
+use diffbrew_recovery_ui::interactive_rebase::{
     InteractiveRebaseHost, MessageForm, RebaseForm, RebasePlanCallback, build_message_dialog,
     build_rebase_dialog,
 };
 #[cfg(test)]
-use gitturtle_recovery_ui::interactive_rebase::{
+use diffbrew_recovery_ui::interactive_rebase::{
     keyboard_help, keyboard_help_text, reordered_steps,
 };
 use gpui_kit::component::WindowExt;
 use std::rc::Rc;
 
-pub(crate) use gitturtle_recovery_ui::interactive_rebase::{PREPARING, init};
+pub(crate) use diffbrew_recovery_ui::interactive_rebase::{PREPARING, init};
 
 #[derive(Default)]
 pub(super) struct State {
@@ -26,7 +26,7 @@ pub(super) struct State {
     message: Option<Entity<MessageForm>>,
 }
 
-struct AppInteractiveRebaseHost(WeakEntity<GitTurtle>);
+struct AppInteractiveRebaseHost(WeakEntity<Diffbrew>);
 
 impl InteractiveRebaseHost for AppInteractiveRebaseHost {
     fn dialog_refusal(&self, path: Option<&std::path::Path>, cx: &App) -> (bool, bool) {
@@ -168,7 +168,7 @@ impl InteractiveRebaseHost for AppInteractiveRebaseHost {
     }
 }
 
-impl GitTurtle {
+impl Diffbrew {
     pub(super) fn refresh_rebase_message(&self, cx: &mut Context<Self>) {
         if let Some(message) = &self.interactive_rebase.message {
             let message = message.downgrade();
@@ -362,13 +362,13 @@ impl GitTurtle {
 }
 
 #[cfg(test)]
-pub(crate) fn rebase_message(app: &GitTurtle, cx: &App) -> Option<Entity<TextareaState>> {
+pub(crate) fn rebase_message(app: &Diffbrew, cx: &App) -> Option<Entity<TextareaState>> {
     let form = app.interactive_rebase.message.as_ref()?;
     form.read(cx).editor.clone()
 }
 
 #[cfg(test)]
-pub(crate) async fn open_loaded(app: &Entity<GitTurtle>, cx: &mut gpui::VisualTestContext) {
+pub(crate) async fn open_loaded(app: &Entity<Diffbrew>, cx: &mut gpui::VisualTestContext) {
     cx.update(|window, cx| app.update(cx, |app, cx| app.open_interactive_rebase(None, window, cx)));
     let form = app.read_with(cx, |app, _| {
         app.interactive_rebase.draft.clone().expect("the form")
@@ -383,7 +383,7 @@ pub(crate) async fn open_loaded(app: &Entity<GitTurtle>, cx: &mut gpui::VisualTe
 }
 
 #[cfg(test)]
-pub(crate) fn form_changed(app: &GitTurtle, cx: &App) -> bool {
+pub(crate) fn form_changed(app: &Diffbrew, cx: &App) -> bool {
     app.interactive_rebase.draft.as_ref().is_some_and(|form| {
         let form = form.read(cx);
         form.error.is_some() || form.pending || form.closed
@@ -502,20 +502,20 @@ mod tests {
         for (keys, open, verb, help) in [
             (
                 shortcuts::DialogKeys::Palette,
-                GitTurtle::open_command_palette
-                    as fn(&mut GitTurtle, &mut Window, &mut Context<GitTurtle>),
+                Diffbrew::open_command_palette
+                    as fn(&mut Diffbrew, &mut Window, &mut Context<Diffbrew>),
                 "Cancel",
                 "Escape cancels",
             ),
             (
                 shortcuts::DialogKeys::QuickOpen,
-                GitTurtle::open_quick_file,
+                Diffbrew::open_quick_file,
                 "Cancel",
                 "Escape cancels",
             ),
             (
                 shortcuts::DialogKeys::Shortcuts,
-                GitTurtle::shortcut_help,
+                Diffbrew::shortcut_help,
                 "Close",
                 "Escape closes",
             ),

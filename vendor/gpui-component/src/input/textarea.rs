@@ -27,7 +27,7 @@ pub struct Textarea {
     role: RoleOverride,
     accessibility_id: Option<SharedString>,
     aria_label: Option<SharedString>,
-    /// GitTurtle patch: the accessible description ([`Self::aria_description`]).
+    /// diffbrew patch: the accessible description ([`Self::aria_description`]).
     aria_description: Option<SharedString>,
 
     /// An optional context menu builder to allow a custom context menu.
@@ -143,7 +143,7 @@ impl Textarea {
         self
     }
 
-    /// GitTurtle patch: set the field's accessible description, as
+    /// diffbrew patch: set the field's accessible description, as
     /// [`Input::aria_description`] does.
     pub fn aria_description(mut self, description: impl Into<SharedString>) -> Self {
         self.aria_description = Some(description.into());

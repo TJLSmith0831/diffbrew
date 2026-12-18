@@ -1,15 +1,15 @@
-//! Host integration for [`gitturtle_diff_ui::conflicts`].
+//! Host integration for [`diffbrew_diff_ui::conflicts`].
 
 use crate::*;
-use gitturtle_core::{ConflictResolution, IntegrationCommand, MAX_DIFF_BYTES, WriteCommand};
-pub use gitturtle_diff_ui::conflicts::*;
+use diffbrew_core::{ConflictResolution, IntegrationCommand, MAX_DIFF_BYTES, WriteCommand};
+pub use diffbrew_diff_ui::conflicts::*;
 use std::sync::Arc;
 
-impl GitTurtle {
+impl Diffbrew {
     /// Builds the conflict view for `presentation` unless one is open.
     /// `activated` says the preview answers the person's explicit choice of
     /// the file, a click on its row or Enter on it
-    /// ([`GitTurtle::activate_working_preview`]): the view's result draft,
+    /// ([`diffbrew::activate_working_preview`]): the view's result draft,
     /// where it opens, takes focus. Any other preview shows the view and
     /// leaves focus where it is: one a passive read lands, as a quiet
     /// refresh or a write's status read does finding the selected file
@@ -158,7 +158,7 @@ mod tests {
     use super::*;
     use crate::tags::tests::rendered;
     use core::prelude::v1::test;
-    use gitturtle_ui::test_support::draw as settle;
+    use diffbrew_ui::test_support::draw as settle;
     /// The review's controls, by the debug selector each is drawn under,
     /// which is also the id its Button tracks focus under.
     const REVIEW_CONTROLS: [&str; 19] = [
@@ -300,7 +300,7 @@ mod tests {
     /// test ends.
     async fn merge_window(
         cx: &mut TestAppContext,
-    ) -> (tempfile::TempDir, Entity<GitTurtle>, &mut VisualTestContext) {
+    ) -> (tempfile::TempDir, Entity<Diffbrew>, &mut VisualTestContext) {
         use crate::views::tests::{
             fixture_git, fixture_git_output, history_script, styled_history_window,
         };
@@ -372,7 +372,7 @@ mod tests {
     /// Clicks notes.txt's row in [`merge_window`], choosing the file, and
     /// waits for its conflict view, which the preview's read builds on the
     /// worker's thread, or focuses again once it is open.
-    fn choose_notes(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) -> Entity<ConflictView> {
+    fn choose_notes(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) -> Entity<ConflictView> {
         let position = app.read_with(cx, |app, _| {
             let status = app.work_status.as_ref().expect("a status");
             app.actionable_working_rows()

@@ -24,7 +24,7 @@ import zipfile
 
 
 SCRIPT = Path(__file__).resolve().parents[2] / "release/sign-macos.py"
-SPEC = importlib.util.spec_from_file_location("gitturtle_sign_macos", SCRIPT)
+SPEC = importlib.util.spec_from_file_location("diffbrew_sign_macos", SCRIPT)
 signing = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(signing)
 SUBMISSION = "cc93306b-7c8c-4908-ba79-529969c77355"
@@ -71,16 +71,16 @@ def _add_fake_sparkle(app: Path) -> None:
 
 def _zip_app_with_symlinks(app: Path, output: Path, overrides: dict, extra_entries) -> None:
     with zipfile.ZipFile(output, "x") as archive:
-        root_info = zipfile.ZipInfo("GitTurtle.app/")
+        root_info = zipfile.ZipInfo("diffbrew.app/")
         root_info.create_system = 3
-        root_mode = overrides.get("GitTurtle.app/", stat.S_IFDIR | stat.S_IMODE(app.lstat().st_mode))
+        root_mode = overrides.get("diffbrew.app/", stat.S_IFDIR | stat.S_IMODE(app.lstat().st_mode))
         root_info.external_attr = root_mode << 16
         archive.writestr(root_info, b"")
         for directory, folders, files in os.walk(app, followlinks=False):
             folders.sort()
             for name in sorted(folders + files):
                 path = Path(directory) / name
-                rel = (Path("GitTurtle.app") / path.relative_to(app)).as_posix()
+                rel = (Path("diffbrew.app") / path.relative_to(app)).as_posix()
                 st = path.lstat()
                 if stat.S_ISLNK(st.st_mode):
                     info = zipfile.ZipInfo(rel)
@@ -112,7 +112,7 @@ def _component_id_for(target: Path) -> str:
         return "org.sparkle-project.Sparkle.Updater"
     if target.name == "Sparkle.framework":
         return "org.sparkle-project.Sparkle"
-    return "com.gitturtle.GitTurtle"
+    return "com.diffbrew.diffbrew"
 
 
 class SimulatedAppleCommands:
@@ -186,7 +186,7 @@ class SimulatedAppleCommands:
                 (target / "Contents/Resources/Assets.car").write_bytes(b"unexpected-replacement")
         elif label == "verify-compiled-identity":
             return json.dumps(self.identity or {
-                "application": "GitTurtle", "source_revision": "b" * 40,
+                "application": "diffbrew", "source_revision": "b" * 40,
                 "version": "0.1.0", "build": 1, "source_tree": "clean",
                 "target": "aarch64-apple-darwin", "profile": "release",
             }).encode(), b""
@@ -218,7 +218,7 @@ class SimulatedAppleCommands:
             return f'1) {IDENTITY} "Developer ID Application: Fixture ({TEAM})"\n1 valid identities found\n'.encode(), b""
         elif label == "sign-app":
             app = Path(argv[-1])
-            executable = app / "Contents/MacOS/gitturtle"
+            executable = app / "Contents/MacOS/diffbrew"
             executable.write_bytes(executable.read_bytes() + b"SIMULATED-SIGNATURE")
             sig_dir = app / "Contents/_CodeSignature"
             sig_dir.mkdir(mode=0o700, exist_ok=True)
@@ -230,7 +230,7 @@ class SimulatedAppleCommands:
                 stray.write_bytes(b"not-an-executable")
                 stray.chmod(0o755)
         elif label == "inspect-signature":
-            fields = {"Identifier": "com.gitturtle.GitTurtle", "TeamIdentifier": TEAM,
+            fields = {"Identifier": "com.diffbrew.diffbrew", "TeamIdentifier": TEAM,
                       "Authority": f"Developer ID Application: Fixture ({TEAM})",
                       "Timestamp": "Sep 15, 2026 at 12:00:00 PM",
                       "CodeDirectory": "v=20500 size=500 flags=0x10000(runtime) hashes=10+2 location=embedded"}
@@ -304,7 +304,7 @@ class SimulatedAppleCommands:
             dmg_path = Path(argv[-1])
             if dmg_path.suffix != ".dmg":
                 raise AssertionError(f"expected .dmg suffix for {label}: {dmg_path}")
-            fields = {"Identifier": "com.gitturtle.GitTurtle.dmg", "Format": "disk image",
+            fields = {"Identifier": "com.diffbrew.diffbrew.dmg", "Format": "disk image",
                       "TeamIdentifier": TEAM,
                       "Authority": f"Developer ID Application: Fixture ({TEAM})",
                       "Timestamp": "Sep 15, 2026 at 12:00:30 PM"}
@@ -341,8 +341,8 @@ class SimulatedAppleCommands:
             if dmg_path.suffix != ".dmg":
                 raise AssertionError(f"expected .dmg suffix for {label}: {dmg_path}")
             mnt = Path(argv[argv.index("-mountpoint") + 1])
-            shutil.copytree(self.dmg_app_source, mnt / "GitTurtle.app", symlinks=True)
-            signing.normalize_bundle_modes(mnt / "GitTurtle.app")
+            shutil.copytree(self.dmg_app_source, mnt / "diffbrew.app", symlinks=True)
+            signing.normalize_bundle_modes(mnt / "diffbrew.app")
             os.symlink("/Applications", mnt / "Applications")
             bg_dir = mnt / ".background"
             bg_dir.mkdir(mode=0o755)
@@ -370,7 +370,7 @@ class SigningSimulationTests(unittest.TestCase):
         self.app = self.root / "Input.app"
         resources = self.app / "Contents/Resources"
         resources.mkdir(parents=True)
-        executable = self.app / "Contents/MacOS/gitturtle"
+        executable = self.app / "Contents/MacOS/diffbrew"
         executable.parent.mkdir()
         executable.write_bytes(ARM64_MACHO + b"SIMULATED-MACHO")
         executable.chmod(0o755)
@@ -378,8 +378,8 @@ class SigningSimulationTests(unittest.TestCase):
             (resources / resource).write_bytes(b"SIMULATED-RESOURCE")
         _add_fake_sparkle(self.app)
         plist = {
-            "CFBundleIdentifier": "com.gitturtle.GitTurtle",
-            "CFBundleExecutable": "gitturtle",
+            "CFBundleIdentifier": "com.diffbrew.diffbrew",
+            "CFBundleExecutable": "diffbrew",
             "CFBundlePackageType": "APPL",
             "CFBundleShortVersionString": "0.1.0",
             "CFBundleVersion": "1",
@@ -445,8 +445,8 @@ class SigningSimulationTests(unittest.TestCase):
         self.assertNotEqual(report["submitted_archive_sha256"], report["final_archive"]["sha256"])
         self.assertNotEqual(report["submitted_dmg_sha256"], report["final_dmg"]["sha256"])
         with zipfile.ZipFile(archive) as shipped:
-            self.assertIn("GitTurtle.app/Contents/CodeResources", shipped.namelist())
-            binary = shipped.read("GitTurtle.app/Contents/MacOS/gitturtle")
+            self.assertIn("diffbrew.app/Contents/CodeResources", shipped.namelist())
+            binary = shipped.read("diffbrew.app/Contents/MacOS/diffbrew")
             self.assertEqual(hashlib.sha256(binary).hexdigest(), report["post_staple_executable_sha256"])
         self.assertEqual(original, signing.content_snapshot(self.app))
         self.assertNotEqual(report["pre_sign_executable_sha256"], report["signed_executable_sha256"])
@@ -477,7 +477,7 @@ class SigningSimulationTests(unittest.TestCase):
         dmg_cmd = next(argv for label, argv, _ in self.commands.calls if label == "sign-dmg")
         self.assertNotIn("--deep", dmg_cmd)
         self.assertIn("--timestamp", dmg_cmd)
-        self.assertEqual(dmg_cmd[dmg_cmd.index("--identifier") + 1], "com.gitturtle.GitTurtle.dmg")
+        self.assertEqual(dmg_cmd[dmg_cmd.index("--identifier") + 1], "com.diffbrew.diffbrew.dmg")
         self.assertEqual(dmg_cmd[dmg_cmd.index("--sign") + 1], IDENTITY)
 
     def test_missing_credentials_fail_before_commands_and_output(self):
@@ -514,7 +514,7 @@ class SigningSimulationTests(unittest.TestCase):
 
     def test_input_replaced_after_initial_digest_refuses_before_executable_invocation(self):
         snapshot = signing.content_snapshot
-        executable = self.app / "Contents/MacOS/gitturtle"
+        executable = self.app / "Contents/MacOS/diffbrew"
         original_digest = self.args.executable_sha256
         replaced = False
 
@@ -550,11 +550,11 @@ class SigningSimulationTests(unittest.TestCase):
                     self.run_sign()
             self.assertIsNone(self.commands)
             self.assertFalse((self.root / "signed").exists())
-            self.assertEqual(signing.digest(self.app / "Contents/MacOS/gitturtle"),
+            self.assertEqual(signing.digest(self.app / "Contents/MacOS/diffbrew"),
                              self.args.executable_sha256)
 
     def test_compiled_identity_and_architecture_must_match(self):
-        base = {"application": "GitTurtle", "source_revision": "b" * 40,
+        base = {"application": "diffbrew", "source_revision": "b" * 40,
                 "version": "0.1.0", "build": 1, "source_tree": "clean", "profile": "release",
                 "target": "aarch64-apple-darwin"}
         for key, value in (("source_revision", "c" * 40), ("source_tree", "modified"),
@@ -968,20 +968,20 @@ class SigningSimulationTests(unittest.TestCase):
             self.assertEqual(stat.S_IMODE(item.lstat().st_mode), 0o600, item.name)
 
         # Every entry inside the shipped ZIP has normalized 0755/0644 modes and zero ._* sidecars.
-        allowed_zip_execs = {f"GitTurtle.app/{rel}" for rel in allowed_execs}
+        allowed_zip_execs = {f"diffbrew.app/{rel}" for rel in allowed_execs}
         with zipfile.ZipFile(archive) as shipped:
             names = shipped.namelist()
-            self.assertIn("GitTurtle.app/Contents/_CodeSignature/CodeResources", names)
-            self.assertIn("GitTurtle.app/Contents/CodeResources", names)
+            self.assertIn("diffbrew.app/Contents/_CodeSignature/CodeResources", names)
+            self.assertIn("diffbrew.app/Contents/CodeResources", names)
             for entry in shipped.infolist():
                 parts = entry.filename.rstrip("/").split("/")
-                self.assertEqual(parts[0], "GitTurtle.app")
+                self.assertEqual(parts[0], "diffbrew.app")
                 self.assertFalse(any(part.startswith("._") for part in parts), entry.filename)
                 full_mode = entry.external_attr >> 16
                 mode = stat.S_IMODE(full_mode)
                 if stat.S_ISLNK(full_mode):
                     self.assertIn(mode, signing.macos_bundle.ALLOWED_ZIP_SYMLINK_MODES, entry.filename)
-                    rel = entry.filename.removeprefix("GitTurtle.app/")
+                    rel = entry.filename.removeprefix("diffbrew.app/")
                     self.assertEqual(shipped.read(entry).decode("utf-8"), allowed_links[rel], entry.filename)
                 elif entry.is_dir() or entry.filename in allowed_zip_execs:
                     self.assertEqual(mode, 0o755, entry.filename)
@@ -992,12 +992,12 @@ class SigningSimulationTests(unittest.TestCase):
     def test_archive_hygiene_rejects_appledouble_macosx_and_bad_modes(self):
         for stage in ("archive-notarization-input", "archive-stapled-app"):
             cases = (
-                ("macosx", {"extra_zip_entries": {stage: [("__MACOSX/._GitTurtle.app", stat.S_IFREG | 0o644, b"ad")]}}),
-                ("inline-appledouble", {"extra_zip_entries": {stage: [("GitTurtle.app/Contents/._Info.plist", stat.S_IFREG | 0o644, b"ad")]}}),
-                ("private-dir", {"override_zip_modes": {stage: {"GitTurtle.app/Contents/": stat.S_IFDIR | 0o700}}}),
-                ("private-file", {"override_zip_modes": {stage: {"GitTurtle.app/Contents/Info.plist": stat.S_IFREG | 0o600}}}),
-                ("private-symlink", {"override_zip_modes": {stage: {"GitTurtle.app/Contents/Frameworks/Sparkle.framework/Resources": stat.S_IFLNK | 0o700}}}),
-                ("exec-resource", {"override_zip_modes": {stage: {"GitTurtle.app/Contents/Info.plist": stat.S_IFREG | 0o755}}}),
+                ("macosx", {"extra_zip_entries": {stage: [("__MACOSX/._diffbrew.app", stat.S_IFREG | 0o644, b"ad")]}}),
+                ("inline-appledouble", {"extra_zip_entries": {stage: [("diffbrew.app/Contents/._Info.plist", stat.S_IFREG | 0o644, b"ad")]}}),
+                ("private-dir", {"override_zip_modes": {stage: {"diffbrew.app/Contents/": stat.S_IFDIR | 0o700}}}),
+                ("private-file", {"override_zip_modes": {stage: {"diffbrew.app/Contents/Info.plist": stat.S_IFREG | 0o600}}}),
+                ("private-symlink", {"override_zip_modes": {stage: {"diffbrew.app/Contents/Frameworks/Sparkle.framework/Resources": stat.S_IFLNK | 0o700}}}),
+                ("exec-resource", {"override_zip_modes": {stage: {"diffbrew.app/Contents/Info.plist": stat.S_IFREG | 0o755}}}),
             )
             for label, behavior in cases:
                 self.behavior = behavior
@@ -1023,7 +1023,7 @@ class SigningSimulationTests(unittest.TestCase):
         special_file.unlink()
         dos_zip = self.root / "dos.zip"
         with zipfile.ZipFile(dos_zip, "w") as archive:
-            info = zipfile.ZipInfo("GitTurtle.app/Contents/MacOS/gitturtle")
+            info = zipfile.ZipInfo("diffbrew.app/Contents/MacOS/diffbrew")
             info.create_system = 0
             info.external_attr = (stat.S_IFREG | 0o755) << 16
             archive.writestr(info, b"bin")
@@ -1036,8 +1036,8 @@ class SigningSimulationTests(unittest.TestCase):
     def test_dmg_layout_mismatch_disallowed_symlink_and_detach_cleanup(self):
         cases = (
             ("wrong-app-bytes", lambda m: (
-                (m / "GitTurtle.app/Contents/MacOS/gitturtle").write_bytes(b"\xcf\xfa\xed\xfeTAMPERED"),
-                (m / "GitTurtle.app/Contents/MacOS/gitturtle").chmod(0o755),
+                (m / "diffbrew.app/Contents/MacOS/diffbrew").write_bytes(b"\xcf\xfa\xed\xfeTAMPERED"),
+                (m / "diffbrew.app/Contents/MacOS/diffbrew").chmod(0o755),
             )),
             ("disallowed-applications-symlink", lambda m: (
                 (m / "Applications").unlink(),
@@ -1045,8 +1045,8 @@ class SigningSimulationTests(unittest.TestCase):
             )),
             ("extra-root-symlink", lambda m: os.symlink("/etc/hosts", m / "Extra")),
             ("extra-root-file", lambda m: (m / "README.txt").write_text("no")),
-            ("appledouble-root", lambda m: (m / "._GitTurtle.app").write_bytes(b"ad")),
-            ("bad-mounted-mode", lambda m: (m / "GitTurtle.app/Contents/Info.plist").chmod(0o600)),
+            ("appledouble-root", lambda m: (m / "._diffbrew.app").write_bytes(b"ad")),
+            ("bad-mounted-mode", lambda m: (m / "diffbrew.app/Contents/Info.plist").chmod(0o600)),
         )
         for label, mutator in cases:
             self.behavior = {"dmg_mount_mutator": mutator}
@@ -1199,11 +1199,11 @@ class SigningSimulationTests(unittest.TestCase):
 class LocalSubprocessTests(unittest.TestCase):
     def test_no_credentials_or_loader_environment_reaches_commands(self):
         report = {"commands": []}
-        with patch.dict(os.environ, {"GITTURTLE_SIGNING_P12_PASSWORD": "secret", "DYLD_INSERT_LIBRARIES": "bad", "PYTHONPATH": "bad"}):
+        with patch.dict(os.environ, {"DIFFBREW_SIGNING_P12_PASSWORD": "secret", "DYLD_INSERT_LIBRARIES": "bad", "PYTHONPATH": "bad"}):
             command = signing.Commands(report)
             output, _ = command("environment-fixture", [sys.executable, "-I", "-c", "import os,json;print(json.dumps(dict(os.environ)))"])
         environment = json.loads(output)
-        self.assertNotIn("GITTURTLE_SIGNING_P12_PASSWORD", environment)
+        self.assertNotIn("DIFFBREW_SIGNING_P12_PASSWORD", environment)
         self.assertNotIn("DYLD_INSERT_LIBRARIES", environment)
         self.assertNotIn("PYTHONPATH", environment)
 
@@ -1248,7 +1248,7 @@ class LocalSubprocessTests(unittest.TestCase):
 
     def test_duplicate_identity_keys_are_rejected(self):
         with self.assertRaises(signing.SigningError):
-            signing.read_json(b'{"application":"Other","application":"GitTurtle"}', "identity")
+            signing.read_json(b'{"application":"Other","application":"diffbrew"}', "identity")
 
     def test_sigterm_stops_a_real_child_and_restores_signal_handler(self):
         source = f"""

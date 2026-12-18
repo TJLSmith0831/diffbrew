@@ -119,7 +119,7 @@ pub struct TooltipRequest {
     build: TooltipBuilder,
     trigger_bounds: Bounds<Pixels>,
     preferred_placement: Option<Placement>,
-    /// GitTurtle patch: the side read as the tooltip is placed in each frame
+    /// diffbrew patch: the side read as the tooltip is placed in each frame
     /// ([`TooltipRequest::placement_following`]).
     placement_following: Option<Rc<Cell<Option<Placement>>>>,
     offset: Pixels,
@@ -152,7 +152,7 @@ impl TooltipRequest {
         self.with_placement(placement)
     }
 
-    /// GitTurtle patch: prefers the side `placement` holds in each frame the
+    /// diffbrew patch: prefers the side `placement` holds in each frame the
     /// tooltip is placed in, where it holds one, and otherwise
     /// [`TooltipRequest::with_placement`]'s ([`Positioner::placement_following`]),
     /// so a tooltip shown before its trigger's side changed takes the new side
@@ -207,7 +207,7 @@ pub struct TooltipOverlay {
     /// this overlay shows one, so a native `.tooltip()` around the trigger
     /// does not show as well.
     native_placeholder: Option<AnyView>,
-    /// GitTurtle patch: whether the view last built for the request held is
+    /// diffbrew patch: whether the view last built for the request held is
     /// an empty view, which shows nothing, so it counts as no tooltip shown
     /// ([`TooltipOverlay::request_show`]).
     shown_empty: bool,
@@ -256,7 +256,7 @@ impl TooltipOverlay {
             return;
         }
         self.hide_task = None;
-        // GitTurtle patch: a request whose view was built empty showed nothing,
+        // diffbrew patch: a request whose view was built empty showed nothing,
         // so it goes as the next comes, which waits out its delay rather than
         // switching from it at once.
         if self.content.is_some() && self.shown_empty {
@@ -413,7 +413,7 @@ impl TooltipPositioner {
         self
     }
 
-    /// GitTurtle patch: [`Positioner::placement_following`].
+    /// diffbrew patch: [`Positioner::placement_following`].
     pub fn placement_following(mut self, placement: Rc<Cell<Option<Placement>>>) -> Self {
         self.0 = self.0.placement_following(placement);
         self

@@ -1,1 +1,1 @@
-pub(crate) use gitturtle_preview_ui::gif_playback::*;
+pub(crate) use diffbrew_preview_ui::gif_playback::*;

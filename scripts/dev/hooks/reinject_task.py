@@ -3,7 +3,7 @@
 
 Works across Google Antigravity (`agy` CLI & App `SessionStart`), Claude Code
 (`SessionStart`), and OpenAI Codex CLI (`SessionStart`). If
-`GITTURTLE_TASK_CONTEXT` points at an explicit contract file, inject it.
+`DIFFBREW_TASK_CONTEXT` points at an explicit contract file, inject it.
 Otherwise inject `docs/development/STATE.md` together with `git status -sb`
 and the active worktree's isolated `CARGO_TARGET_DIR` (if present).
 """
@@ -96,7 +96,7 @@ def main() -> int:
     cwd = _resolve_workspace(data)
 
     parts: list[str] = []
-    location = os.environ.get("GITTURTLE_TASK_CONTEXT")
+    location = os.environ.get("DIFFBREW_TASK_CONTEXT")
     restored_contract = False
     if location:
         raw_path = Path(location)

@@ -188,7 +188,7 @@ async fn a_failing_lfs_side_says_why_above_the_comparison(cx: &mut TestAppContex
         "b".repeat(64)
     );
     let body = b"the true text\n";
-    let oid = gitturtle_core::lower_hex(Sha256::digest(body));
+    let oid = diffbrew_core::lower_hex(Sha256::digest(body));
     let corrupt = format!(
         "version https://git-lfs.github.com/spec/v1\noid sha256:{oid}\nsize {}\n",
         body.len()
@@ -226,7 +226,7 @@ async fn a_failing_lfs_side_says_why_above_the_comparison(cx: &mut TestAppContex
         .join(&oid[2..4]);
     std::fs::create_dir_all(&directory).unwrap();
     std::fs::write(directory.join(&oid), b"the wrong one\n").unwrap();
-    let index = |path: &str, app: &GitTurtle| {
+    let index = |path: &str, app: &Diffbrew| {
         app.files
             .iter()
             .position(|file| file.path() == std::path::Path::new(path))
@@ -337,7 +337,7 @@ async fn a_failing_lfs_line_leaves_the_comparison_its_rows_and_scrolls(cx: &mut 
         "b".repeat(64)
     );
     let body = b"the true text\n";
-    let oid = gitturtle_core::lower_hex(Sha256::digest(body));
+    let oid = diffbrew_core::lower_hex(Sha256::digest(body));
     let corrupt = format!(
         "version https://git-lfs.github.com/spec/v1\noid sha256:{oid}\nsize {}\n",
         body.len()
@@ -849,7 +849,7 @@ async fn a_download_row_s_sentence_follows_a_text_size_change_in_one_window(
 /// other, with no failure line.
 async fn lone_download_row_window(
     cx: &mut TestAppContext,
-) -> (tempfile::TempDir, Entity<GitTurtle>, &mut VisualTestContext) {
+) -> (tempfile::TempDir, Entity<Diffbrew>, &mut VisualTestContext) {
     let pointer = |digit: &str| {
         format!(
             "version https://git-lfs.github.com/spec/v1\noid sha256:{}\nsize 42\n",
@@ -872,7 +872,7 @@ async fn lone_download_row_window(
 
 /// Opens the changed file at `path` in Compare, for the lone Download
 /// row's sections.
-fn lone_download_row_select(app: &Entity<GitTurtle>, path: &str, cx: &mut VisualTestContext) {
+fn lone_download_row_select(app: &Entity<Diffbrew>, path: &str, cx: &mut VisualTestContext) {
     let index = app.read_with(cx, |app, _| {
         app.files
             .iter()
@@ -883,7 +883,7 @@ fn lone_download_row_select(app: &Entity<GitTurtle>, path: &str, cx: &mut Visual
 }
 
 /// Shows the comparison in `mode`, for the lone Download row's sections.
-fn lone_download_row_mode(app: &Entity<GitTurtle>, mode: TextMode, cx: &mut VisualTestContext) {
+fn lone_download_row_mode(app: &Entity<Diffbrew>, mode: TextMode, cx: &mut VisualTestContext) {
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             app.text_mode = mode;
@@ -907,7 +907,7 @@ fn lone_download_row_mode(app: &Entity<GitTurtle>, mode: TextMode, cx: &mut Visu
 /// were one test; the order as the room shrinks is
 /// [`lone_download_row_s_order`] and the sentence stood by a measurement
 /// [`lone_download_row_s_stood_sentence`].
-async fn lone_download_row_at_461_px(app: Entity<GitTurtle>, cx: &mut VisualTestContext) {
+async fn lone_download_row_at_461_px(app: Entity<Diffbrew>, cx: &mut VisualTestContext) {
     let select = |path: &str, cx: &mut VisualTestContext| lone_download_row_select(&app, path, cx);
     let mode = |mode: TextMode, cx: &mut VisualTestContext| lone_download_row_mode(&app, mode, cx);
     for path in ["both.txt", "one.txt"] {
@@ -1037,7 +1037,7 @@ async fn lone_download_row_at_461_px(app: Entity<GitTurtle>, cx: &mut VisualTest
 /// back, and every step is met among the walk's windows, which is asked
 /// of them all together, so the walk stays whole in one test. The second
 /// of the three sections that were one test.
-async fn lone_download_row_s_order(app: Entity<GitTurtle>, cx: &mut VisualTestContext) {
+async fn lone_download_row_s_order(app: Entity<Diffbrew>, cx: &mut VisualTestContext) {
     let select = |path: &str, cx: &mut VisualTestContext| lone_download_row_select(&app, path, cx);
     let mode = |mode: TextMode, cx: &mut VisualTestContext| lone_download_row_mode(&app, mode, cx);
     // Where the buttons stack with their word and share a line without
@@ -1126,7 +1126,7 @@ async fn lone_download_row_s_order(app: Entity<GitTurtle>, cx: &mut VisualTestCo
 /// that disagrees with layout, ends inside the pane, where without a
 /// bound its one line ran past the pane's edge. The third of the three
 /// sections that were one test.
-async fn lone_download_row_s_stood_sentence(app: Entity<GitTurtle>, cx: &mut VisualTestContext) {
+async fn lone_download_row_s_stood_sentence(app: Entity<Diffbrew>, cx: &mut VisualTestContext) {
     let select = |path: &str, cx: &mut VisualTestContext| lone_download_row_select(&app, path, cx);
     let mode = |mode: TextMode, cx: &mut VisualTestContext| lone_download_row_mode(&app, mode, cx);
     // Stood beside its button whatever they measure, the sentence ends
@@ -1212,7 +1212,7 @@ async fn a_download_row_alone_keeps_its_sentence_in_the_pane_and_a_row_below_in_
 /// Beside a Download row, Compare measures the heights its region lays
 /// the row, its form without the buttons' word, the review options and
 /// a working file's reason out at only where what they follow from
-/// changes (`GitTurtle::download_heights`): each frame of a scroll
+/// changes (`diffbrew::download_heights`): each frame of a scroll
 /// builds the row once, in the form it draws, and lays nothing out to
 /// measure, and each step measures them again in the frame that draws
 /// it, and nothing in the frame after. Each part of `DownloadHeightsKey`
@@ -1602,7 +1602,7 @@ fn region_work() -> impl FnMut() -> (usize, usize, usize) {
 /// where its pointer ([`lfs_pointer`]) finds it, returning where.
 fn store_lfs_object(root: &std::path::Path, body: &[u8]) -> std::path::PathBuf {
     use sha2::{Digest, Sha256};
-    let oid = gitturtle_core::lower_hex(Sha256::digest(body));
+    let oid = diffbrew_core::lower_hex(Sha256::digest(body));
     let directory = root
         .join(".git/lfs/objects")
         .join(&oid[..2])
@@ -1617,7 +1617,7 @@ fn store_lfs_object(root: &std::path::Path, body: &[u8]) -> std::path::PathBuf {
 /// checked out at HEAD and each of `edits` written over its tracked
 /// file, and its first unstaged change in Diff.
 async fn show_working_change(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     edits: &[(&str, &[u8])],
 ) {
@@ -1634,7 +1634,7 @@ async fn show_working_change(
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             app.text_mode = TextMode::Unified;
-            app.select_working(0, gitturtle_core::ChangeArea::Unstaged, window, cx);
+            app.select_working(0, diffbrew_core::ChangeArea::Unstaged, window, cx);
         })
     });
     settle(app, cx).await;
@@ -1642,7 +1642,7 @@ async fn show_working_change(
 
 /// Beside a Download row, Split takes the height of the reason a
 /// working file's lines cannot be staged one by one from the row's
-/// region, which keeps it (`GitTurtle::download_heights`): in Working
+/// region, which keeps it (`diffbrew::download_heights`): in Working
 /// Changes, with review options active, so the reviewed text gives a
 /// reason, on a working change to a tracked Git LFS pointer whose object
 /// is missing, each frame of a wheel over Split's text measures nothing.
@@ -1829,7 +1829,7 @@ fn download_order(cx: &mut VisualTestContext, at: &str, split: bool) -> (bool, b
 /// its sentence, the room it has for it and the room it needs beside
 /// the buttons, measured as drawn.
 async fn download_row_at(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     (width, scale, mode): (f32, f32, TextMode),
     sides: &[&'static str],
@@ -1997,7 +1997,7 @@ async fn split_s_footer_stays_inside_its_column_beside_a_failing_lfs_line(cx: &m
         33 * 1024 * 1024
     );
     let body = b"the true text\n";
-    let oid = gitturtle_core::lower_hex(Sha256::digest(body));
+    let oid = diffbrew_core::lower_hex(Sha256::digest(body));
     let corrupt = format!(
         "version https://git-lfs.github.com/spec/v1\noid sha256:{oid}\nsize {}\n",
         body.len()
@@ -2381,7 +2381,7 @@ async fn split_s_headings_give_way_before_its_last_row(cx: &mut TestAppContext) 
 /// row, at the room's height, never cut, their words drawn wherever they
 /// stand whole there, the text none.
 fn split_headings(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     at: &str,
 ) -> crate::split_diff::Headings {

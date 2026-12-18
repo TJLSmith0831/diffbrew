@@ -179,7 +179,7 @@ def relative_path(raw: str, cwd: Path) -> str:
 
 def active_queue() -> str:
     """The repository-relative task queue this run was started from, if any."""
-    return (os.environ.get("GITTURTLE_TASKS_PATH") or "").strip()
+    return (os.environ.get("DIFFBREW_TASKS_PATH") or "").strip()
 
 
 def _normalize_relative(relative: str) -> str:
@@ -419,8 +419,8 @@ def run_pre_commit(repo: Path) -> int:
         added_or_modified,
         all_touched=all_touched,
         loop_mode=(
-            os.environ.get("GITTURTLE_PROTECT_PATHS") == "1"
-            or os.environ.get("GITTURTLE_LOOP") == "1"
+            os.environ.get("DIFFBREW_PROTECT_PATHS") == "1"
+            or os.environ.get("DIFFBREW_LOOP") == "1"
         ),
         queue=active_queue(),
     )

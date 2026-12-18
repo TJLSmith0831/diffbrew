@@ -1,5 +1,5 @@
 [package]
-name = "gitturtle-worker"
+name = "diffbrew-worker"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -12,39 +12,39 @@ workspace = true
 # Enables test fixtures and probes for downstream integration tests; off in production builds.
 test-support = [
     "gpui-kit/test-support",
-    "gitturtle-core/test-support",
-    "gitturtle-diff-ui/test-support",
-    "gitturtle-prefs/test-support",
-    "gitturtle-preview-ui/test-support",
-    "gitturtle-theme/test-support",
-    "gitturtle-ui/test-support",
+    "diffbrew-core/test-support",
+    "diffbrew-diff-ui/test-support",
+    "diffbrew-prefs/test-support",
+    "diffbrew-preview-ui/test-support",
+    "diffbrew-theme/test-support",
+    "diffbrew-ui/test-support",
 ]
 
 [dependencies]
 anyhow = "1"
 futures = "0.3"
 gpui-kit = "=0.10.0"
-gitturtle-core = { path = "../git-core" }
-gitturtle-diff-model = { path = "../diff-model" }
-gitturtle-diff-ui = { path = "../diff-ui" }
-gitturtle-helper = { path = "../helper" }
-gitturtle-prefs = { path = "../prefs" }
-gitturtle-preview = { path = "../preview" }
-gitturtle-preview-ui = { path = "../preview-ui" }
-gitturtle-theme = { path = "../theme" }
-gitturtle-ui = { path = "../ui" }
+diffbrew-core = { path = "../git-core" }
+diffbrew-diff-model = { path = "../diff-model" }
+diffbrew-diff-ui = { path = "../diff-ui" }
+diffbrew-helper = { path = "../helper" }
+diffbrew-prefs = { path = "../prefs" }
+diffbrew-preview = { path = "../preview" }
+diffbrew-preview-ui = { path = "../preview-ui" }
+diffbrew-theme = { path = "../theme" }
+diffbrew-ui = { path = "../ui" }
 notify = "=8.2.0"
 # Match the locked toolkit dependency for grapheme-safe text presentation.
 unicode-segmentation = "=1.14.0"
 
 [dev-dependencies]
 gpui-kit = { version = "=0.10.0", features = ["test-support"] }
-gitturtle-core = { path = "../git-core", features = ["test-support"] }
-gitturtle-diff-ui = { path = "../diff-ui", features = ["test-support"] }
-gitturtle-prefs = { path = "../prefs", features = ["test-support"] }
-gitturtle-preview-ui = { path = "../preview-ui", features = ["test-support"] }
-gitturtle-theme = { path = "../theme", features = ["test-support"] }
-gitturtle-ui = { path = "../ui", features = ["test-support"] }
+diffbrew-core = { path = "../git-core", features = ["test-support"] }
+diffbrew-diff-ui = { path = "../diff-ui", features = ["test-support"] }
+diffbrew-prefs = { path = "../prefs", features = ["test-support"] }
+diffbrew-preview-ui = { path = "../preview-ui", features = ["test-support"] }
+diffbrew-theme = { path = "../theme", features = ["test-support"] }
+diffbrew-ui = { path = "../ui", features = ["test-support"] }
 image = { version = "0.25", default-features = false }
 sha2 = "0.11"
 tempfile = "3"

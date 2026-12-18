@@ -1,7 +1,7 @@
 //! Property-based tests for untrusted Git parsers, conflict-block editing,
-//! and secret/bidi redaction in `gitturtle-core`.
+//! and secret/bidi redaction in `diffbrew-core`.
 
-use gitturtle_core::{
+use diffbrew_core::{
     ConflictBlockChoice, choose_conflict_block, redact_diagnostic, strip_bidi_controls,
     text_conflict_blocks,
 };

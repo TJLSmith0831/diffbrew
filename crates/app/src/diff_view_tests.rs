@@ -6,8 +6,8 @@ use crate::native_accessibility::written;
 use crate::views::tests::{fixture_git, history_window_from, settle};
 use crate::*;
 use core::prelude::v1::test;
-use gitturtle_core::ChangeArea;
-use gitturtle_diff_model::partial_view::PartialRow;
+use diffbrew_core::ChangeArea;
+use diffbrew_diff_model::partial_view::PartialRow;
 use gpui::VisualTestContext;
 use gpui_kit::component::input::Position;
 
@@ -24,7 +24,7 @@ async fn working(
     cx: &mut gpui::TestAppContext,
 ) -> (
     tempfile::TempDir,
-    Entity<crate::GitTurtle>,
+    Entity<crate::Diffbrew>,
     &mut VisualTestContext,
 ) {
     let (fixture, app, cx) =
@@ -65,7 +65,7 @@ impl Shown {
     /// The diff drawn in a `width` × `height` window at `interface`
     /// pt, with no line selected or announced, its text focused.
     fn at(
-        app: &Entity<crate::GitTurtle>,
+        app: &Entity<crate::Diffbrew>,
         cx: &mut VisualTestContext,
         (width, height, interface): (f32, f32, u8),
     ) -> Self {

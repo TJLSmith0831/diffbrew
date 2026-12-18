@@ -380,7 +380,7 @@ pub(crate) trait ManagedTooltipExt:
         self.managed_tooltip_with_options(preferred_placement, None, show_delay, true, build_tooltip)
     }
 
-    /// GitTurtle patch: `hide_on_press` false keeps the tooltip, shown or
+    /// diffbrew patch: `hide_on_press` false keeps the tooltip, shown or
     /// waiting to show, through a press on its trigger, so a trigger whose
     /// tooltip answers the press (a copy button's "Copied") shows it while the
     /// pointer stays on it. Upstream always hides it on mouse down, and only a

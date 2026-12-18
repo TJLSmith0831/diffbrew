@@ -1334,7 +1334,7 @@ fn create_private_sig_dir() -> Result<PrivateSigDir> {
         let mut h2 = RandomState::new().build_hasher();
         h2.write_u32(pid);
         let r2 = h2.finish();
-        let candidate = base.join(format!("gitturtle-sig-{pid}-{r1:016x}{r2:016x}"));
+        let candidate = base.join(format!("diffbrew-sig-{pid}-{r1:016x}{r2:016x}"));
         #[cfg(unix)]
         {
             use std::os::unix::fs::DirBuilderExt;

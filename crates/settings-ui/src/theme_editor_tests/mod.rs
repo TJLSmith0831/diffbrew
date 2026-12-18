@@ -6,7 +6,7 @@ use gpui::accesskit;
 use gpui_kit::component::{Root, color_picker::ColorPickerState, input::InputState};
 use std::{cell::RefCell, path::PathBuf, rc::Rc};
 
-pub(super) use gitturtle_ui::{
+pub(super) use diffbrew_ui::{
     a11y::{clips_children, written},
     focus_reveal::FocusReveal,
     image_lifetime,
@@ -26,7 +26,7 @@ mod settings_picker_tests;
 /// sequence or a flag at the cut is left out whole rather than split.
 #[test]
 fn a_written_path_starts_between_whole_grapheme_clusters() {
-    use gitturtle_theme::text_cut::test_support::{CLUSTERS, assert_whole_suffix};
+    use diffbrew_theme::text_cut::test_support::{CLUSTERS, assert_whole_suffix};
     let most = custom::MAX_MESSAGE_FRAGMENT_CHARS;
     for (case, cluster) in CLUSTERS {
         for inside in 1..cluster.chars().count() {
@@ -671,7 +671,7 @@ pub(super) fn init_test_env(cx: &mut TestAppContext) {
     cx.update(|cx| {
         gpui_kit::init(cx);
         image_lifetime::init(cx);
-        gpui_kit::component::dialog::set_dialog_side_room(cx, gitturtle_ui::dialog_ghost_room);
+        gpui_kit::component::dialog::set_dialog_side_room(cx, diffbrew_ui::dialog_ghost_room);
         gpui_kit::base::set_popup_bottom_inset(cx, |window| {
             window.viewport_size().height
                 - (status_bar_top_pos(window) - px(8.) - gpui_kit::component::POPOVER_EDGE_WIDTH)
@@ -1033,7 +1033,7 @@ pub(super) fn frames_through(
     cx: &mut VisualTestContext,
     reveal: &FocusReveal,
     change: impl FnOnce(&mut VisualTestContext),
-) -> Vec<gitturtle_ui::focus_reveal::tests::Painted> {
+) -> Vec<diffbrew_ui::focus_reveal::tests::Painted> {
     reveal.take_painted();
     change(cx);
     cx.run_until_parked();
@@ -1041,7 +1041,7 @@ pub(super) fn frames_through(
 }
 
 pub(super) fn painted_whole(
-    frame: &gitturtle_ui::focus_reveal::tests::Painted,
+    frame: &diffbrew_ui::focus_reveal::tests::Painted,
     room: Pixels,
 ) -> bool {
     frame.control.is_some_and(|control| {

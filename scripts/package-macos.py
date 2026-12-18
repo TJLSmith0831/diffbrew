@@ -25,7 +25,7 @@ _spec = importlib.util.spec_from_file_location("package_identity", Path(__file__
 identity = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(identity)
 _mb_spec = importlib.util.spec_from_file_location(
-    "gitturtle_macos_bundle", Path(__file__).resolve().parent / "release/macos_bundle.py",
+    "diffbrew_macos_bundle", Path(__file__).resolve().parent / "release/macos_bundle.py",
 )
 macos_bundle = importlib.util.module_from_spec(_mb_spec)
 _mb_spec.loader.exec_module(macos_bundle)
@@ -142,7 +142,7 @@ def verify_bundle(bundle, version=None, *, build_number=None, public_ed_key=None
     tree_digest(bundle, allow_sparkle_symlinks=sparkle_present)
     contents = bundle / "Contents"
     info = load_plist(contents / "Info.plist")
-    binary = contents / "MacOS/gitturtle"
+    binary = contents / "MacOS/diffbrew"
     identity.verify_architecture(binary, TARGET)
     if not os.access(binary, os.X_OK):
         raise PackageError("Packaged executable is not executable")
@@ -174,7 +174,7 @@ def output_snapshot(bundle, sidecar):
         if bundle not in old:
             raise PackageError("Refusing an unrelated existing package manifest")
         value = identity.read_json(sidecar)
-        identity.validate_manifest(value, bundle / "Contents/MacOS/gitturtle",
+        identity.validate_manifest(value, bundle / "Contents/MacOS/diffbrew",
                                    bundle / "Contents/Resources/licenses")
         old[sidecar] = identity.digest(sidecar)
     return old
@@ -205,18 +205,18 @@ def inspect_catalog(path):
 
 
 def archive_name(version, revision, profile):
-    return f"GitTurtle-{version}-{revision[:12]}-macos-arm64-{profile}.zip"
+    return f"diffbrew-{version}-{revision[:12]}-macos-arm64-{profile}.zip"
 
 
 def dmg_archive_name(version, revision, profile):
-    return f"GitTurtle-{version}-{revision[:12]}-macos-arm64-{profile}.dmg"
+    return f"diffbrew-{version}-{revision[:12]}-macos-arm64-{profile}.dmg"
 
 
 def inspect_zip(path, *, require_sparkle=False):
     macos_bundle.verify_zip_entries(
         Path(path),
         PackageError,
-        roots=("GitTurtle.app", "build-info.json"),
+        roots=("diffbrew.app", "build-info.json"),
         max_entries=MAX_FILES,
         max_expanded=MAX_TREE,
         require_sparkle=require_sparkle,
@@ -343,7 +343,7 @@ def package(args, root):
         raise PackageError("Distribution requires a clean packaging checkout")
     if args.expected_sha256 is not None and not re.fullmatch(r"[0-9a-f]{64}", args.expected_sha256):
         raise PackageError("Expected SHA-256 must contain 64 lowercase hex digits")
-    bundle = Path(os.path.abspath(args.bundle or root / "dist/GitTurtle.app"))
+    bundle = Path(os.path.abspath(args.bundle or root / "dist/diffbrew.app"))
     if bundle.suffix != ".app":
         raise PackageError("The output path must end in .app")
     bundle.parent.mkdir(parents=True, exist_ok=True)
@@ -374,9 +374,9 @@ def package(args, root):
             if any(exists(path) for path in (*archive_paths, *dmg_paths)):
                 raise PackageError("Archive or archive sidecar exists; choose a new archive directory")
         tools = prerequisite_versions()
-        binary = Path(args.binary).absolute() if args.binary else root / f"target/{TARGET}/{profile}/gitturtle"
+        binary = Path(args.binary).absolute() if args.binary else root / f"target/{TARGET}/{profile}/diffbrew"
         if not args.no_build:
-            command = ["cargo", "build", "--locked", "-p", "gitturtle", "--target", TARGET, "--target-dir", root / "target"]
+            command = ["cargo", "build", "--locked", "-p", "diffbrew", "--target", TARGET, "--target-dir", root / "target"]
             if profile == "release":
                 command.append("--release")
             run(command, cwd=root, timeout=3600)
@@ -392,7 +392,7 @@ def package(args, root):
             raise PackageError("Reusing modified source requires an explicit --expected-sha256 for the reviewed executable")
         rpath_info = run(["otool", "-l", binary], stdout_only=True)
         macos_bundle.verify_macho_rpaths(rpath_info, PackageError)
-        sparkle_archive_opt = getattr(args, "sparkle_archive", None) or os.environ.get("GITTURTLE_SPARKLE_ARCHIVE")
+        sparkle_archive_opt = getattr(args, "sparkle_archive", None) or os.environ.get("DIFFBREW_SPARKLE_ARCHIVE")
         if sparkle_archive_opt:
             sparkle_archive = macos_bundle.verify_sparkle_archive_file(
                 Path(os.path.abspath(sparkle_archive_opt)), PackageError,
@@ -402,13 +402,13 @@ def package(args, root):
             sparkle_archive = macos_bundle.fetch_or_load_sparkle_archive(
                 cache_dir, PackageError, offline=bool(getattr(args, "offline", False)),
             )
-        stage = Path(tempfile.mkdtemp(prefix=".gitturtle-package-", dir=bundle.parent))
-        app = stage / "GitTurtle.app"
+        stage = Path(tempfile.mkdtemp(prefix=".diffbrew-package-", dir=bundle.parent))
+        app = stage / "diffbrew.app"
         resources = app / "Contents/Resources"
         resources.mkdir(parents=True)
         (app / "Contents/MacOS").mkdir()
         (app / "Contents/Frameworks").mkdir()
-        final_binary = app / "Contents/MacOS/gitturtle"
+        final_binary = app / "Contents/MacOS/diffbrew"
         shutil.copyfile(binary, final_binary)
         final_binary.chmod(0o755)
         if identity.digest(final_binary) != input_hash or identity.digest(binary) != input_hash:
@@ -453,9 +453,9 @@ def package(args, root):
             (resources / name).chmod(0o644)
         tools["icon_catalog"] = inspect_catalog(resources / "Assets.car")
         info = dict(
-            CFBundleName="GitTurtle",
-            CFBundleDisplayName="GitTurtle",
-            CFBundleExecutable="gitturtle",
+            CFBundleName="diffbrew",
+            CFBundleDisplayName="diffbrew",
+            CFBundleExecutable="diffbrew",
             CFBundleIdentifier=identity.APP_ID,
             CFBundlePackageType="APPL",
             CFBundleShortVersionString=version,
@@ -473,7 +473,7 @@ def package(args, root):
                 dict(
                     CFBundleURLName=identity.APP_ID,
                     CFBundleTypeRole="Viewer",
-                    CFBundleURLSchemes=["gitturtle"],
+                    CFBundleURLSchemes=["diffbrew"],
                 ),
             ],
             NSPrincipalClass="NSApplication",
@@ -525,11 +525,11 @@ def package(args, root):
         write_json(package_info, manifest)
         outputs = {bundle: app, sidecar: package_info}
         if archive_dir is not None:
-            archive_stage = Path(tempfile.mkdtemp(prefix=".gitturtle-archive-", dir=archive_dir))
+            archive_stage = Path(tempfile.mkdtemp(prefix=".diffbrew-archive-", dir=archive_dir))
             archive_root = archive_stage / "payload"
             archive_root.mkdir(mode=0o700)
-            run(["ditto", *DITTO_NO_METADATA, app, archive_root / "GitTurtle.app"])
-            verify_bundle_modes(archive_root / "GitTurtle.app", require_sparkle=True)
+            run(["ditto", *DITTO_NO_METADATA, app, archive_root / "diffbrew.app"])
+            verify_bundle_modes(archive_root / "diffbrew.app", require_sparkle=True)
             archived_info = archive_root / "build-info.json"
             shutil.copyfile(package_info, archived_info)
             _chmod_nofollow(archived_info, 0o644)
@@ -539,7 +539,7 @@ def package(args, root):
             extracted = archive_stage / "extracted"
             extracted.mkdir(mode=0o700)
             run(["ditto", "-x", "-k", zipped, extracted])
-            extracted_app = extracted / "GitTurtle.app"
+            extracted_app = extracted / "diffbrew.app"
             verify_bundle(extracted_app, version, build_number=build_number, public_ed_key=public_ed_key, require_sparkle=True)
             verify_bundle_modes(extracted_app, require_sparkle=True)
             if stat.S_IMODE((extracted / "build-info.json").lstat().st_mode) != 0o644:
@@ -547,7 +547,7 @@ def package(args, root):
             if tree_digest(extracted_app) != tree_digest(app) or identity.digest(extracted / "build-info.json") != identity.digest(package_info):
                 raise PackageError("Extracted archive differs from the verified bundle")
             identity.validate_manifest(identity.read_json(extracted / "build-info.json"),
-                                       extracted_app / "Contents/MacOS/gitturtle", extracted_app / "Contents/Resources/licenses")
+                                       extracted_app / "Contents/MacOS/diffbrew", extracted_app / "Contents/Resources/licenses")
             run(["codesign", "--verify", "--deep", "--strict", extracted_app])
             checksum = archive_stage / archive_paths[1].name
             checksum.write_text(f"{identity.digest(zipped)}  {zipped.name}\n")
@@ -561,7 +561,7 @@ def package(args, root):
                 run(
                     [dmg_python, "-E", "-s", root / "scripts/release/build-dmg.py", "build",
                      "--app", app, "--output", staged_dmg, "--background", dmg_bg,
-                     "--volume-name", "GitTurtle", "--format", "ULFO"],
+                     "--volume-name", "diffbrew", "--format", "ULFO"],
                     cwd=root,
                     timeout=300,
                     terminate_grace=10.0,

@@ -167,8 +167,8 @@ fn generate_test_function(
                             );
                             let _entity_refcounts = #cx_varname.app.borrow().ref_counts_drop_handle();
                         ));
-                        // GitTurtle: quit the TestAppContext rather than the App
-                        // (GITTURTLE-PATCH.md), so its on_quit cleanups free each
+                        // diffbrew: quit the TestAppContext rather than the App
+                        // (DIFFBREW-PATCH.md), so its on_quit cleanups free each
                         // window context `into_mut` leaked and the seed's app drops.
                         // Its quit observers may wait on the app's own threads, so
                         // the shutdown may park for their replies.
@@ -264,7 +264,7 @@ fn generate_test_function(
                                 );
                                 let _entity_refcounts = #cx_varname.app.borrow().ref_counts_drop_handle();
                             ));
-                            // GitTurtle: as in the async branch above.
+                            // diffbrew: as in the async branch above.
                             cx_teardowns.extend(quote!(
                                 #cx_varname.run_until_parked();
                                 #cx_varname.update(|cx| cx.background_executor().allow_parking());

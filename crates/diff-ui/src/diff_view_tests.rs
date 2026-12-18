@@ -2,15 +2,15 @@
 
 use crate::diff_view::*;
 use core::prelude::v1::test;
-use gitturtle_core::{
+use diffbrew_core::{
     ChangeArea, GitRepository, TextPreview, WriteCommand,
     test_fixture::{import_fast_import_repo, populate_working_tree},
 };
-use gitturtle_diff_model::{
+use diffbrew_diff_model::{
     partial_view::{self, PartialRow},
     patch::PatchPresentation,
 };
-use gitturtle_ui::{
+use diffbrew_ui::{
     a11y::written,
     appearance::palette,
     focus_ring::painted_outlines,

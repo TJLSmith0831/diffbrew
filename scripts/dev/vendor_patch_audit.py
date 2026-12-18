@@ -4,7 +4,7 @@
 Checks in <0.1 s with zero network or Cargo invocation:
   - 1:1 parity across vendor/*/, Cargo.toml [patch.crates-io], [workspace].exclude,
     vendor/AGENTS.md table rows, and THIRD_PARTY_NOTICES.md rows (including exact version).
-  - Standard GITTURTLE-PATCH.md naming (rejects README.gitturtle.md which is not exempt in
+  - Standard DIFFBREW-PATCH.md naming (rejects README.diffbrew.md which is not exempt in
     .github/actions/setup-rust/cache.py's VENDOR_DOC_NAMES), preserved non-empty LICENSE*
     files, exact crate version (token-bounded), 64-hex registry archive SHA-256, and
     explicit Removal section.
@@ -30,7 +30,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SHA256_RE = re.compile(r"\b[0-9a-f]{64}\b")
 REMOVAL_HEADING_RE = re.compile(r"^##\s+(?:Removal|Removing the patch)\b", re.M)
 IGNORED_ARCHIVE_FILES = frozenset({".cargo-ok", ".cargo-checksum.json", "Cargo.lock"})
-PATCH_META_FILES = frozenset({"GITTURTLE-PATCH.md", "README.gitturtle.md"})
+PATCH_META_FILES = frozenset({"DIFFBREW-PATCH.md", "README.diffbrew.md"})
 
 
 @dataclass(frozen=True)
@@ -290,13 +290,13 @@ def audit_repo(
                     )
                 )
 
-        legacy_note = crate_dir / "README.gitturtle.md"
+        legacy_note = crate_dir / "README.diffbrew.md"
         if legacy_note.is_symlink() or legacy_note.exists():
             violations.append(
                 Violation(
                     "patch-note-name",
-                    f"vendor/{dirname}/README.gitturtle.md",
-                    "rename to GITTURTLE-PATCH.md so .github/actions/setup-rust/cache.py exempts doc edits",
+                    f"vendor/{dirname}/README.diffbrew.md",
+                    "rename to DIFFBREW-PATCH.md so .github/actions/setup-rust/cache.py exempts doc edits",
                 )
             )
 
@@ -308,17 +308,17 @@ def audit_repo(
         if not licenses:
             violations.append(Violation("license", f"vendor/{dirname}", "missing preserved non-empty LICENSE* file"))
 
-        patch_note = crate_dir / "GITTURTLE-PATCH.md"
+        patch_note = crate_dir / "DIFFBREW-PATCH.md"
         note_text = ""
         if patch_note.is_symlink() or not patch_note.is_file():
-            violations.append(Violation("patch-note", f"vendor/{dirname}", "missing or symlinked GITTURTLE-PATCH.md"))
+            violations.append(Violation("patch-note", f"vendor/{dirname}", "missing or symlinked DIFFBREW-PATCH.md"))
         else:
             note_text = patch_note.read_text(encoding="utf-8")
             if pkg_version and not _version_mentioned(note_text, pkg_version):
                 violations.append(
                     Violation(
                         "patch-note-version",
-                        f"vendor/{dirname}/GITTURTLE-PATCH.md",
+                        f"vendor/{dirname}/DIFFBREW-PATCH.md",
                         f"does not mention exact crate version {pkg_version}",
                     )
                 )
@@ -326,7 +326,7 @@ def audit_repo(
                 violations.append(
                     Violation(
                         "patch-note-checksum",
-                        f"vendor/{dirname}/GITTURTLE-PATCH.md",
+                        f"vendor/{dirname}/DIFFBREW-PATCH.md",
                         "missing 64-hex crates.io archive SHA-256 checksum",
                     )
                 )
@@ -334,7 +334,7 @@ def audit_repo(
                 violations.append(
                     Violation(
                         "patch-note-removal",
-                        f"vendor/{dirname}/GITTURTLE-PATCH.md",
+                        f"vendor/{dirname}/DIFFBREW-PATCH.md",
                         "missing `## Removal` or `## Removing the patch` retirement section",
                     )
                 )
@@ -355,7 +355,7 @@ def audit_repo(
                     violations.append(
                         Violation(
                             "archive-checksum-mismatch",
-                            f"vendor/{dirname}/GITTURTLE-PATCH.md",
+                            f"vendor/{dirname}/DIFFBREW-PATCH.md",
                             f"recorded checksum does not match cached archive SHA-256 {stats['archive_sha256']}",
                         )
                     )

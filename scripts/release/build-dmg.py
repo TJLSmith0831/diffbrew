@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Build and verify GitTurtle's headless custom-window macOS `.dmg` installer.
+"""Build and verify diffbrew's headless custom-window macOS `.dmg` installer.
 
 Zero AppleScript and zero live Finder session are used: the `.DS_Store`
 icon-view layout (`bwsp`, `icvp`, `icvl`, `vSrn`, `Iloc`) and background-image
 alias are written programmatically with hash-pinned pure-Python `ds-store` and
 `mac-alias` wheels (see `scripts/release/requirements-dmg.txt`) while copying
-`GitTurtle.app` with `ditto --norsrc --noextattr --noqtn --noacl` and enforcing
+`diffbrew.app` with `ditto --norsrc --noextattr --noqtn --noacl` and enforcing
 strict `0755`/`0644` permissions even under `umask 077`.
 
 Mounted images are always detached inside signal-guarded `finally` blocks on
@@ -32,12 +32,12 @@ import time
 
 ROOT = Path(__file__).resolve().parents[2]
 _MB_SPEC = importlib.util.spec_from_file_location(
-    "gitturtle_macos_bundle", Path(__file__).resolve().with_name("macos_bundle.py"),
+    "diffbrew_macos_bundle", Path(__file__).resolve().with_name("macos_bundle.py"),
 )
 macos_bundle = importlib.util.module_from_spec(_MB_SPEC)
 _MB_SPEC.loader.exec_module(macos_bundle)
 DEFAULT_BACKGROUND = ROOT / "assets/dmg/background.tiff"
-VOLUME_NAME = "GitTurtle"
+VOLUME_NAME = "diffbrew"
 DEFAULT_FORMAT = "ULFO"
 SUPPORTED_FORMATS = ("ULFO", "UDZO")
 DITTO_NO_METADATA = ("--norsrc", "--noextattr", "--noqtn", "--noacl")
@@ -60,10 +60,10 @@ WINDOW_HEIGHT = CANVAS_HEIGHT + TITLEBAR_HEIGHT
 ICON_SIZE = 128
 TEXT_SIZE = 13
 ICON_LOCATIONS = {
-    "GitTurtle.app": (180, 166),
+    "diffbrew.app": (180, 166),
     "Applications": (480, 166),
 }
-# Matches GitTurtle Braden (`Daylight`) canvas `#F4F6FA` so resized window edges blend cleanly.
+# Matches diffbrew Braden (`Daylight`) canvas `#F4F6FA` so resized window edges blend cleanly.
 BACKGROUND_RGB = (0xF4 / 255.0, 0xF6 / 255.0, 0xFA / 255.0)
 
 # Only these hidden metadata names may appear at a mounted HFS+ DMG root.
@@ -77,7 +77,7 @@ ALLOWED_HIDDEN_ROOT = frozenset({
     "\x00\x00\x00\x00HFS+ Private Data",
 })
 REQUIRED_HIDDEN_ROOT = frozenset({".background", ".DS_Store", ".VolumeIcon.icns"})
-VISIBLE_ROOT = frozenset({"GitTurtle.app", "Applications"})
+VISIBLE_ROOT = frozenset({"diffbrew.app", "Applications"})
 
 
 class DmgError(ValueError):
@@ -283,7 +283,7 @@ def normalize_app_modes(app: Path) -> None:
 
 
 def verify_app_modes(app: Path) -> None:
-    """Require strict 0755/0644 modes and exact allowlisted symlinks across GitTurtle.app."""
+    """Require strict 0755/0644 modes and exact allowlisted symlinks across diffbrew.app."""
     macos_bundle.verify_app_modes(app, DmgError, max_entries=MAX_BUNDLE_ENTRIES, require_sparkle=False)
 
 
@@ -294,7 +294,7 @@ def verify_mounted_layout(
     expected_background_sha256: str | None = None,
     expected_volume_icon_sha256: str | None = None,
 ) -> dict[str, tuple[str, int]]:
-    """Inspect a mounted DMG root strictly: allow only GitTurtle.app, Applications -> /Applications, and hidden metadata."""
+    """Inspect a mounted DMG root strictly: allow only diffbrew.app, Applications -> /Applications, and hidden metadata."""
     entries = {entry.name: entry for entry in mountpoint.iterdir()}
     visible = {name for name in entries if not name.startswith(".") and not name.startswith("\x00")}
     hidden = set(entries) - visible
@@ -353,13 +353,13 @@ def verify_mounted_layout(
             or vol_info.st_size == 0 or vol_info.st_size > MAX_VOLUME_ICON_BYTES):
         raise DmgError("DMG .VolumeIcon.icns is missing, non-regular, has unexpected mode, or is oversized")
 
-    app = mountpoint / "GitTurtle.app"
+    app = mountpoint / "diffbrew.app"
     # Apple QA1940: FinderInfo / ResourceFork detritus on a signed .app breaks
     # `codesign --verify --deep --strict` and Apple notarization (e.g. SetFile -a E).
     # Note: macOS kernel `com.apple.provenance` is expected and permitted by codesign.
     forbidden_xattrs = _list_xattrs_nofollow(app) & FORBIDDEN_APP_XATTRS
     if forbidden_xattrs:
-        raise DmgError(f"Mounted GitTurtle.app carries disallowed xattrs: {sorted(forbidden_xattrs)}")
+        raise DmgError(f"Mounted diffbrew.app carries disallowed xattrs: {sorted(forbidden_xattrs)}")
     mounted_snapshot = app_snapshot(app)
     verify_app_modes(app)
     app_icon = app / "Contents/Resources/AppIcon.icns"
@@ -370,7 +370,7 @@ def verify_mounted_layout(
         raise DmgError("DMG .VolumeIcon.icns does not match bundled AppIcon.icns")
 
     if expected_app is not None and mounted_snapshot != expected_app:
-        raise DmgError("Mounted GitTurtle.app differs from verified staged bundle")
+        raise DmgError("Mounted diffbrew.app differs from verified staged bundle")
     return mounted_snapshot
 
 
@@ -519,7 +519,7 @@ def build_dmg(
             _chmod_nofollow(vol_icon, 0o644)
             _run_checked(runner, ["/usr/bin/SetFile", "-a", "C", str(mnt)], label="setfile-volume-icon", timeout=30)
 
-            staged_app = mnt / "GitTurtle.app"
+            staged_app = mnt / "diffbrew.app"
             _run_checked(
                 runner,
                 ["/usr/bin/ditto", *DITTO_NO_METADATA, str(app), str(staged_app)],
@@ -528,14 +528,14 @@ def build_dmg(
             )
             normalize_app_modes(staged_app)
             if app_snapshot(staged_app) != expected_snapshot:
-                raise DmgError("Copied GitTurtle.app inside staging DMG differs from input app")
+                raise DmgError("Copied diffbrew.app inside staging DMG differs from input app")
 
             apps_link = mnt / "Applications"
             os.symlink("/Applications", apps_link)
             if os.chmod in os.supports_follow_symlinks:
                 os.chmod(apps_link, 0o755, follow_symlinks=False)
 
-            # Mark hidden metadata invisible. Never run `SetFile -a E` on GitTurtle.app:
+            # Mark hidden metadata invisible. Never run `SetFile -a E` on diffbrew.app:
             # that writes `com.apple.FinderInfo` onto the signed bundle, failing strict
             # `codesign --verify --deep --strict` (Apple QA1940). Finder hides `.app`
             # bundle extensions automatically without FinderInfo xattrs.
@@ -646,7 +646,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
     b = sub.add_parser("build", help="Create and verify a read-only custom-window .dmg")
-    b.add_argument("--app", type=Path, required=True, help="Absolute path to GitTurtle.app")
+    b.add_argument("--app", type=Path, required=True, help="Absolute path to diffbrew.app")
     b.add_argument("--output", type=Path, required=True, help="Absolute path to new .dmg")
     b.add_argument("--background", type=Path, default=DEFAULT_BACKGROUND, help="Absolute path to Retina TIFF background")
     b.add_argument("--volume-name", default=VOLUME_NAME)
@@ -654,7 +654,7 @@ def main() -> int:
     b.add_argument("--no-verify", action="store_true", help="Skip post-convert mount verification")
     v = sub.add_parser("verify", help="Verify an existing .dmg layout and optional app snapshot")
     v.add_argument("--dmg", type=Path, required=True)
-    v.add_argument("--expected-app", type=Path, help="Optional GitTurtle.app directory to require byte/mode parity")
+    v.add_argument("--expected-app", type=Path, help="Optional diffbrew.app directory to require byte/mode parity")
     v.add_argument("--background", type=Path, help="Optional expected background TIFF file")
     args = parser.parse_args()
     os.umask(0o077)

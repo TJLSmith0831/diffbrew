@@ -4,13 +4,13 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-use gitturtle_prefs::updater_state::{LoadOutcome, UpdateConsent, UpdaterState as StoredState};
-use gitturtle_ui::a11y::written;
-use gitturtle_ui::actions::CheckForUpdates;
-use gitturtle_ui::appearance::{ThemeChoice, ThemeChoiceExt as _};
-use gitturtle_ui::operations::{global_shutdown_gate, test_wait};
-use gitturtle_ui::{button, image_lifetime};
-use gitturtle_updater::{
+use diffbrew_prefs::updater_state::{LoadOutcome, UpdateConsent, UpdaterState as StoredState};
+use diffbrew_ui::a11y::written;
+use diffbrew_ui::actions::CheckForUpdates;
+use diffbrew_ui::appearance::{ThemeChoice, ThemeChoiceExt as _};
+use diffbrew_ui::operations::{global_shutdown_gate, test_wait};
+use diffbrew_ui::{button, image_lifetime};
+use diffbrew_updater::{
     AvailableUpdate, HttpTransport, InstallOrigin, InstalledIdentity, KeyRing,
     LINUX_MANIFEST_SIG_URL, LINUX_MANIFEST_URL, LINUX_TARGET_X86_64, ProgressCallback, RequestKind,
     UpdaterError, UpdaterState as EngineState,
@@ -31,18 +31,18 @@ use crate::{AppUpdater, UpdaterSnapshot};
 
 /// Disposable ephemeral RFC 8032 Ed25519 minisign public key generated solely
 /// for deterministic offline UI tests (never a production signing key).
-const TEST_PUBLIC_KEY: &str = "RWQRIjNEVWZ3iM7qRGlMsyqQaXIFXMgOQkPBEJaGUisO+xUp8dd0oR9+";
+const TEST_PUBLIC_KEY: &str = "RWQRIjNEVWZ3iOpKbGPinFIKvvVQexMuxfmVR3auvr57kkIe6mkURtIs";
 
 const MANIFEST_V0_1_1: &str = concat!(
-    r#"{"schema_version":1,"application":"com.gitturtle.GitTurtle","channel":"stable","published_at":"2026-12-15T18:00:00Z","version":"0.1.1","build":2,"source_revision":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","release_notes_url":"https://github.com/FernandoX7/GitTurtle/releases/tag/v0.1.1","summary":"Bug fixes and faster diff scrolling.","targets":{"x86_64-unknown-linux-gnu":{"url":"https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.1/GitTurtle-0.1.1-bbbbbbbbbbbb-linux-x86_64-release.tar.gz","signature_url":"https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.1/GitTurtle-0.1.1-bbbbbbbbbbbb-linux-x86_64-release.tar.gz.minisig","size":24117248,"sha256":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"},"aarch64-unknown-linux-gnu":{"url":"https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.1/GitTurtle-0.1.1-bbbbbbbbbbbb-linux-aarch64-release.tar.gz","signature_url":"https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.1/GitTurtle-0.1.1-bbbbbbbbbbbb-linux-aarch64-release.tar.gz.minisig","size":23592960,"sha256":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"}}}"#,
+    r#"{"schema_version":1,"application":"com.diffbrew.diffbrew","channel":"stable","published_at":"2026-12-15T18:00:00Z","version":"0.1.1","build":2,"source_revision":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","release_notes_url":"https://github.com/TJLSmith0831/diffbrew/releases/tag/v0.1.1","summary":"Bug fixes and faster diff scrolling.","targets":{"x86_64-unknown-linux-gnu":{"url":"https://github.com/TJLSmith0831/diffbrew/releases/download/v0.1.1/diffbrew-0.1.1-bbbbbbbbbbbb-linux-x86_64-release.tar.gz","signature_url":"https://github.com/TJLSmith0831/diffbrew/releases/download/v0.1.1/diffbrew-0.1.1-bbbbbbbbbbbb-linux-x86_64-release.tar.gz.minisig","size":24117248,"sha256":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"},"aarch64-unknown-linux-gnu":{"url":"https://github.com/TJLSmith0831/diffbrew/releases/download/v0.1.1/diffbrew-0.1.1-bbbbbbbbbbbb-linux-aarch64-release.tar.gz","signature_url":"https://github.com/TJLSmith0831/diffbrew/releases/download/v0.1.1/diffbrew-0.1.1-bbbbbbbbbbbb-linux-aarch64-release.tar.gz.minisig","size":23592960,"sha256":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"}}}"#,
     "\n"
 );
 
 const SIG_V0_1_1: &str = concat!(
     "untrusted comment: ephemeral test fixture\n",
-    "RUQRIjNEVWZ3iAXTVmzTISSht7tSWNHtnAOGF0L+NDxEYUV9BCbkNIOF94P/mrQMuKy+02t4jFajslJExIRvgKF2DDIqAPfTyAQ=\n",
-    "trusted comment: app=com.gitturtle.GitTurtle kind=manifest channel=stable version=0.1.1 build=2 rev=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n",
-    "UPmeBzR7YkDRnNfgB6QS0A/WOQfXd7Fhp1IkPt5M2X/z+zIol/PZ1HLLyonwXgRev6UpmbPMWhXv9/pbsQdjAA==\n"
+    "RUQRIjNEVWZ3iCsoWVQJ6MYOKUttwt8tSB1Z7gGRXJOmP4mLgsAA6Xc3Gr0FqH2g1l4lz5UphXQEYyN7XU6ZGk/ZEh/INaUO5Ag=\n",
+    "trusted comment: app=com.diffbrew.diffbrew kind=manifest channel=stable version=0.1.1 build=2 rev=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n",
+    "BmHMD5rw7ZtfoetTvSo4NERI52Ib6KdCy7k8Mq5ct/m9hHnNLbj4NdUxyzu8S9VMqByCur+NdqizqEFL2q+EBw==\n"
 );
 
 struct CountingTransport {
@@ -130,7 +130,8 @@ fn sample_update() -> AvailableUpdate {
         published_at: "2026-12-15T18:00:00Z".to_owned(),
         summary: "Bug fixes, sharper focus rings, and faster diff scrolling across large patches."
             .to_owned(),
-        release_notes_url: "https://github.com/FernandoX7/GitTurtle/releases/tag/v0.1.1".to_owned(),
+        release_notes_url: "https://github.com/TJLSmith0831/diffbrew/releases/tag/v0.1.1"
+            .to_owned(),
         archive_size: Some(24_117_248),
         stale_feed_note: None,
     }
@@ -197,7 +198,7 @@ fn draw(cx: &mut VisualTestContext) {
 
 fn open_host_window(cx: &mut TestAppContext) -> (Entity<TestUpdaterHostView>, VisualTestContext) {
     cx.executor().allow_parking();
-    gitturtle_prefs::preferences::fresh_test_settings_directory();
+    diffbrew_prefs::preferences::fresh_test_settings_directory();
     cx.update(|cx| {
         gpui_kit::init(cx);
         image_lifetime::init(cx);
@@ -239,15 +240,15 @@ fn release_notes_url_validation_rejects_untrusted_targets() {
     let valid = sample_update();
     assert_eq!(
         safe_release_notes_url(&valid).as_deref(),
-        Some("https://github.com/FernandoX7/GitTurtle/releases/tag/v0.1.1")
+        Some("https://github.com/TJLSmith0831/diffbrew/releases/tag/v0.1.1")
     );
 
     for bad_url in [
-        "http://github.com/FernandoX7/GitTurtle/releases/tag/v0.1.1",
+        "http://github.com/TJLSmith0831/diffbrew/releases/tag/v0.1.1",
         "https://evil.example/releases/tag/v0.1.1",
-        "https://github.com/FernandoX7/GitTurtle/releases/tag/v0.1.2",
-        "https://github.com/FernandoX7/GitTurtle/releases/tag/v0.1.1?x=1",
-        "https://github.com/FernandoX7/GitTurtle/releases/tag/v0.1.1#frag",
+        "https://github.com/TJLSmith0831/diffbrew/releases/tag/v0.1.2",
+        "https://github.com/TJLSmith0831/diffbrew/releases/tag/v0.1.1?x=1",
+        "https://github.com/TJLSmith0831/diffbrew/releases/tag/v0.1.1#frag",
         "javascript:alert(1)",
         "",
     ] {
@@ -286,7 +287,7 @@ async fn consent_off_launch_triggers_zero_network_requests(cx: &mut TestAppConte
         vcx.update(|_, cx| {
             AppUpdater::init_for_test(
                 InstallOrigin::UserLocal {
-                    executable: PathBuf::from("/home/tester/.local/bin/gitturtle"),
+                    executable: PathBuf::from("/home/tester/.local/bin/diffbrew"),
                 },
                 store,
                 transport_trait,
@@ -321,7 +322,7 @@ async fn manual_check_displays_available_update_and_skip_and_remind_later_work(
     cx.update(|_, cx| {
         AppUpdater::init_for_test(
             InstallOrigin::UserLocal {
-                executable: PathBuf::from("/home/tester/.local/bin/gitturtle"),
+                executable: PathBuf::from("/home/tester/.local/bin/diffbrew"),
             },
             LoadOutcome::Missing(StoredState::default()),
             transport_trait,
@@ -416,7 +417,7 @@ async fn waiting_for_git_writes_banner_shows_and_cancel_reopens_shutdown_gate(
 
     let mut snap = UpdaterSnapshot {
         origin: InstallOrigin::UserLocal {
-            executable: PathBuf::from("/home/tester/.local/bin/gitturtle"),
+            executable: PathBuf::from("/home/tester/.local/bin/diffbrew"),
         },
         state: EngineState::WaitingForGitWrites {
             update: sample_update(),
@@ -491,7 +492,7 @@ async fn update_review_dialog_keyboard_escape_closes_and_restores_focus(cx: &mut
     let cx = &mut visual;
     let snap = UpdaterSnapshot {
         origin: InstallOrigin::UserLocal {
-            executable: PathBuf::from("/home/tester/.local/bin/gitturtle"),
+            executable: PathBuf::from("/home/tester/.local/bin/diffbrew"),
         },
         state: EngineState::Available(sample_update()),
         consent: UpdateConsent::Unasked,
@@ -510,7 +511,7 @@ async fn update_review_dialog_keyboard_escape_closes_and_restores_focus(cx: &mut
         draining_for_restart: false,
         can_check_manually: true,
         uses_sparkle: false,
-        status_summary: "GitTurtle 0.1.1 is available.".to_owned(),
+        status_summary: "diffbrew 0.1.1 is available.".to_owned(),
         revision_count: 1,
     };
     cx.update(|_, cx| AppUpdater::set_snapshot_for_test(snap, cx));
@@ -560,7 +561,7 @@ async fn second_launch_consent_banner_allow_and_dismiss_accessibility(cx: &mut T
     cx.update(|_, cx| {
         AppUpdater::init_for_test(
             InstallOrigin::UserLocal {
-                executable: PathBuf::from("/home/tester/.local/bin/gitturtle"),
+                executable: PathBuf::from("/home/tester/.local/bin/diffbrew"),
             },
             LoadOutcome::Loaded(StoredState {
                 first_launch_recorded: true,
@@ -591,13 +592,13 @@ async fn second_launch_consent_banner_allow_and_dismiss_accessibility(cx: &mut T
     assert_eq!(
         node.node.label(),
         Some(
-            "Check for GitTurtle updates automatically? Checks once every 24 hours. Zero telemetry."
+            "Check for diffbrew updates automatically? Checks once every 24 hours. Zero telemetry."
         )
     );
     assert_eq!(
         node.node.value(),
         Some(
-            "Check for GitTurtle updates automatically? Checks once every 24 hours. Zero telemetry."
+            "Check for diffbrew updates automatically? Checks once every 24 hours. Zero telemetry."
         )
     );
 
@@ -623,7 +624,7 @@ async fn second_launch_consent_banner_allow_and_dismiss_accessibility(cx: &mut T
     cx.update(|_, cx| {
         AppUpdater::init_for_test(
             InstallOrigin::UserLocal {
-                executable: PathBuf::from("/home/tester/.local/bin/gitturtle"),
+                executable: PathBuf::from("/home/tester/.local/bin/diffbrew"),
             },
             LoadOutcome::Loaded(StoredState {
                 first_launch_recorded: true,

@@ -1,4 +1,4 @@
-pub(crate) use gitturtle_preview_ui::pdf_view::*;
+pub(crate) use diffbrew_preview_ui::pdf_view::*;
 
 pub(crate) fn pause(content: Option<&crate::worker::Content>) {
     if let Some(crate::worker::Content::Rich(comparison)) = content {
@@ -11,11 +11,11 @@ pub(crate) mod tests {
     #[cfg(target_os = "linux")]
     use super::*;
     #[cfg(target_os = "linux")]
-    pub(crate) use gitturtle_preview_ui::pdf_view::test_support::*;
+    pub(crate) use diffbrew_preview_ui::pdf_view::test_support::*;
 
     #[cfg(target_os = "linux")]
     pub(crate) fn paged(
-        preview: &gitturtle_preview_ui::rich_preview::Comparison,
+        preview: &diffbrew_preview_ui::rich_preview::Comparison,
     ) -> crate::worker::Content {
         crate::worker::Content::Rich(paged_comparison(preview))
     }
@@ -28,7 +28,7 @@ pub(crate) mod tests {
         use super::*;
         use crate::*;
         use core::prelude::v1::test;
-        pub(crate) use gitturtle_preview_ui::pdf_view::test_support::linux::*;
+        pub(crate) use diffbrew_preview_ui::pdf_view::test_support::linux::*;
 
         fn commits(documents: &[&[u8]]) -> Vec<u8> {
             let mut input = Vec::new();
@@ -210,7 +210,7 @@ pub(crate) mod tests {
                     );
                     // A retry brings each page with its text.
                     for document in &documents {
-                        let text = gitturtle_preview::PdfPageText {
+                        let text = diffbrew_preview::PdfPageText {
                             text: Some("the second page".into()),
                             truncated: false,
                         };

@@ -321,7 +321,7 @@ async fn history_targets_and_activity_dim_only_once_a_write_looks_busy(cx: &mut 
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             app.write(
-                gitturtle_core::WriteCommand::StageAll,
+                diffbrew_core::WriteCommand::StageAll,
                 "Staging files…",
                 window,
                 cx,
@@ -493,7 +493,7 @@ async fn pickers_banners_and_dialogs_dim_only_once_a_write_looks_busy(cx: &mut T
                 "Tags…",
                 "Worktrees…",
             ][..],
-            "GitTurtle activity…",
+            "diffbrew activity…",
         ),
         (
             "profile-button",
@@ -565,7 +565,7 @@ async fn pickers_banners_and_dialogs_dim_only_once_a_write_looks_busy(cx: &mut T
     // is one that cannot start, so a press that went through would only
     // fail, never open anything.
     app.update(cx, |app, _| {
-        app.settings.external_editor = "/nonexistent/gitturtle-test-editor".into()
+        app.settings.external_editor = "/nonexistent/diffbrew-test-editor".into()
     });
     cx.update(|window, cx| app.update(cx, |app, cx| app.open_worktree_manager(window, cx)));
     // Its own reads list the worktrees and inspect the selected one.
@@ -740,11 +740,11 @@ async fn pickers_banners_and_dialogs_dim_only_once_a_write_looks_busy(cx: &mut T
 /// on each while it still looks available leaves the dialog `unchanged`,
 /// and each dims once the write has run 200 ms. Then the write ends.
 async fn refused_then_dimmed(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     at: &str,
     keys: &[&'static str],
-    unchanged: impl Fn(&Entity<GitTurtle>, &mut VisualTestContext) -> Result<(), String>,
+    unchanged: impl Fn(&Entity<Diffbrew>, &mut VisualTestContext) -> Result<(), String>,
 ) {
     let states = |announced, dimmed| {
         keys.iter()
@@ -804,7 +804,7 @@ async fn tags_stashes_and_rebase_dim_only_once_a_write_looks_busy(cx: &mut TestA
     cx.simulate_resize(size(px(1480.), px(980.)));
     draw(cx);
     let drawn = |selector: &'static str| {
-        move |_: &Entity<GitTurtle>, cx: &mut VisualTestContext| {
+        move |_: &Entity<Diffbrew>, cx: &mut VisualTestContext| {
             if dialog_open(cx) && cx.debug_bounds(selector).is_some() {
                 Ok(())
             } else {
@@ -903,7 +903,7 @@ async fn right_click_menus_follow_writes(cx: &mut TestAppContext) {
     let branch: &'static str = format!("nav-row-{branch}").leak();
     // An Unstage all with nothing staged, which moves no row.
     let write =
-        |cx: &mut VisualTestContext| held(&app, cx, gitturtle_core::WriteCommand::UnstageAll);
+        |cx: &mut VisualTestContext| held(&app, cx, diffbrew_core::WriteCommand::UnstageAll);
     let rows = [
         ("history-row-0", "Revert this commit…"),
         (branch, "Branch actions…"),
@@ -961,7 +961,7 @@ async fn right_click_menus_follow_writes(cx: &mut TestAppContext) {
 
 /// A commit's Revert and Cherry-pick refuse while a merge, rebase,
 /// cherry-pick or revert is paused, as its menu says
-/// (`GitTurtle::commit_menu_state`). A History commit's right-click menu
+/// (`diffbrew::commit_menu_state`). A History commit's right-click menu
 /// open as a merge pauses is built again in place, its items disabled,
 /// and available again once the merge is abandoned; a press on one
 /// prepares nothing. A merge's Revert that a press still reaches while
@@ -1089,7 +1089,7 @@ async fn commit_actions_refuse_while_an_integration_is_paused(cx: &mut TestAppCo
     let held = app.update(cx, |app, _| app.operations.hold());
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
-            app.choose_commit_recovery(gitturtle_core::RecoveryKind::Revert, merge, window, cx)
+            app.choose_commit_recovery(diffbrew_core::RecoveryKind::Revert, merge, window, cx)
         })
     });
     cx.executor().run_until_parked();
@@ -1153,7 +1153,7 @@ async fn commit_actions_refuse_while_an_integration_is_paused(cx: &mut TestAppCo
 /// reports the core's refusal in the window's error, announced at once,
 /// the second by a fresh node, so it is heard again, the menu open and
 /// focused with its items disabled.
-fn enter_is_refused(app: &Entity<GitTurtle>, cx: &mut VisualTestContext, when: &str) {
+fn enter_is_refused(app: &Entity<Diffbrew>, cx: &mut VisualTestContext, when: &str) {
     let held = app.update(cx, |app, _| app.operations.hold());
     let mut nodes = Vec::new();
     for press in ["Enter", "Enter again"] {
@@ -1265,7 +1265,7 @@ async fn keyboard_row_menus_follow_writes_and_pauses(cx: &mut TestAppContext) {
     let paused =
         |cx: &mut VisualTestContext| app.read_with(cx, |app, _| app.integration_state.is_some());
     let write =
-        |cx: &mut VisualTestContext| held(&app, cx, gitturtle_core::WriteCommand::UnstageAll);
+        |cx: &mut VisualTestContext| held(&app, cx, diffbrew_core::WriteCommand::UnstageAll);
     let branch = app.read_with(cx, |app, _| {
         app.nav_rows
             .iter()
@@ -1368,7 +1368,7 @@ async fn keyboard_row_menus_follow_writes_and_pauses(cx: &mut TestAppContext) {
 /// Reads the repository again as the local watcher does after a change
 /// outside the app, its refs and History included, lets the read land
 /// and draws the frame after it.
-async fn refs_quietly_refreshed(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+async fn refs_quietly_refreshed(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             app.queue_automatic_refresh(
@@ -1414,10 +1414,10 @@ async fn a_keyboard_commit_menu_closes_once_a_write_takes_its_commit(cx: &mut Te
     let before = head(cx);
     let repo = app.read_with(cx, |app, _| app.repository.clone().expect("the repository"));
     let plan = repo
-        .recovery_plan(gitturtle_core::RecoveryKind::Undo, Some(&before), None)
+        .recovery_plan(diffbrew_core::RecoveryKind::Undo, Some(&before), None)
         .expect("an Undo plan");
-    let undo = gitturtle_core::WriteCommand::Recovery(std::sync::Arc::new(
-        gitturtle_core::RecoveryCommand::Undo { plan },
+    let undo = diffbrew_core::WriteCommand::Recovery(std::sync::Arc::new(
+        diffbrew_core::RecoveryCommand::Undo { plan },
     ));
     // Shift-F10 on HEAD while the Undo runs.
     let write = held(&app, cx, undo);
@@ -1589,7 +1589,7 @@ mod waiting_menus {
     /// ring there, and Enter opens its menu with the keyboard's cursor
     /// on its first action.
     async fn open_changes_actions_from_the_keyboard(
-        app: &Entity<GitTurtle>,
+        app: &Entity<Diffbrew>,
         cx: &mut VisualTestContext,
     ) {
         let ringed = |cx: &mut VisualTestContext| {
@@ -1781,7 +1781,7 @@ mod waiting_menus {
             .debug_bounds(format!("menu-item: {UNDO} · MenuItem").leak())
             .expect("Undo offered")
             .center();
-        let reviewed = |app: &Entity<GitTurtle>, cx: &mut VisualTestContext| {
+        let reviewed = |app: &Entity<Diffbrew>, cx: &mut VisualTestContext| {
             app.read_with(cx, |app, _| app.operations.drain());
             cx.executor().run_until_parked();
             next_frame(cx);
@@ -1829,7 +1829,7 @@ mod waiting_menus {
         let write = held(
             &app,
             cx,
-            gitturtle_core::WriteCommand::Stage {
+            diffbrew_core::WriteCommand::Stage {
                 paths: vec![PathBuf::from("zeta.txt")],
             },
         );
@@ -1864,13 +1864,13 @@ mod waiting_menus {
 
     /// A reason is drawn only where the room after its command holds
     /// its first word whole and an ellipsis, and otherwise not at all:
-    /// at 13 pt in a 1,480 px window, while "Disconnecting GitTurtle
+    /// at 13 pt in a 1,480 px window, while "Disconnecting diffbrew
     /// from GitHub…" refuses the Changes Actions menu, each row shows
     /// "Disconnecting…" or more, or nothing ([`reason_drawn`]). Left out
     /// only below 2.5 rem, it read "Disco…" where the room was short.
     #[gpui::test]
     async fn a_waiting_reason_shows_its_first_word_or_nothing(cx: &mut TestAppContext) {
-        const DISCONNECTING: &str = "Disconnecting GitTurtle from GitHub…";
+        const DISCONNECTING: &str = "Disconnecting diffbrew from GitHub…";
         let (fixture, app, cx) = clean_history_for_menus(cx).await;
         cx.update(|window, cx| app.update(cx, |app, cx| app.show_working(window, cx)));
         crate::views::tests::settle(&app, cx).await;
@@ -1914,11 +1914,11 @@ mod waiting_menus {
     const FETCHING: &str = "Fetching remote…";
 
     /// Starts a Fetch and holds it, as a slow network write.
-    fn held_fetch(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) -> crate::operations::Held {
+    fn held_fetch(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) -> crate::operations::Held {
         let held = app.update(cx, |app, _| app.operations.hold());
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
-                let fetch = gitturtle_core::WriteCommand::Fetch {
+                let fetch = diffbrew_core::WriteCommand::Fetch {
                     remote: "origin".into(),
                     prune: false,
                 };
@@ -2531,7 +2531,7 @@ async fn a_history_rows_menu_stays_with_its_commit_as_one_arrives_above(cx: &mut
         let top = app.commits[0].clone();
         app.commits.insert(
             0,
-            gitturtle_core::Commit {
+            diffbrew_core::Commit {
                 oid: "f".repeat(40),
                 parents: vec![top.oid.clone()],
                 subject: "Arrived above".into(),

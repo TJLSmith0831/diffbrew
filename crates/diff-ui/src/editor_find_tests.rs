@@ -4,8 +4,8 @@ use crate::diff_view::{self, DiffView, painted_rows};
 use crate::editor_find::*;
 use crate::split_diff::{self, SplitView};
 use core::prelude::v1::test;
-use gitturtle_diff_model::{patch::PatchPresentation, split_diff::SplitPresentation};
-use gitturtle_ui::{
+use diffbrew_diff_model::{patch::PatchPresentation, split_diff::SplitPresentation};
+use diffbrew_ui::{
     appearance::{self, ThemeChoiceExt as _},
     focus_ring::FocusRing,
     test_support::{draw, sweep},

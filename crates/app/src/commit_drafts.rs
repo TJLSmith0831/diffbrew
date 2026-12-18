@@ -529,7 +529,7 @@ mod tests {
         let reply = |body: &str| ReplyDraft {
             target: CapturedThread {
                 pull: fixture_pull(false)
-                    .capture(Repository::parse("gitturtle-fixture/native-review").unwrap()),
+                    .capture(Repository::parse("diffbrew-fixture/native-review").unwrap()),
                 account: "offline-reviewer".into(),
                 account_id: "U_fixture_reviewer".into(),
                 repository_id: "R_fixture_repository".into(),

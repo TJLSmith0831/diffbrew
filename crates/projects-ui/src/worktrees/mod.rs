@@ -1,9 +1,9 @@
 use crate::{DIALOG_FOOTER_GAP, error_line, set_error_line};
-use gitturtle_core::{
+use diffbrew_core::{
     Branch, CreateWorktreePlan, GitRepository, HistoryCancellation, Worktree, WorktreeCommand,
     WorktreeDetails, WriteCommand,
 };
-use gitturtle_ui::{
+use diffbrew_ui::{
     a11y::{self as native_accessibility, text as a11y_text},
     appearance::{self, palette},
     button, counted, edge_button, edge_row, empty_state,
@@ -194,11 +194,11 @@ pub fn open_worktree_created_dialog(
                     let cue = ScrollCue::revealing(&body, room);
                     content.min_h_0().child(div().flex().flex_col().min_h_0().pb(room).child(cue.list(div().on_children_prepainted(cue.observe(body.observe())).id("worktree-created-body").debug_selector(|| "worktree-created-body".into()).min_h_0().overflow_y_scroll().track_scroll(body.scroll()).p(room).m(-room).pl(lead).ml(-lead).flex().flex_col().gap_3()
                         .child(native_accessibility::text("worktree-created-target", format!("{}\n{}", plan.branch, plan.destination.display())).text_size(appearance::ui_text(13.)))
-                        .child(native_accessibility::text("worktree-created-context", "Each worktree keeps its own working files, index, HEAD, and GitTurtle commit draft. Branches and objects are shared.").text_size(appearance::ui_text(12.)))
+                        .child(native_accessibility::text("worktree-created-context", "Each worktree keeps its own working files, index, HEAD, and diffbrew commit draft. Branches and objects are shared.").text_size(appearance::ui_text(12.)))
                         // Ghost Buttons at the dialog's text edge, each line's
                         // first standing its label on it (`edge_row`).
                         .child(edge_row(window).on_children_prepainted(body.controls(actions.iter().cloned().map(Some).collect(), room))
-                            .child(edge_button("open-created-worktree", "Open in GitTurtle").track_focus(&actions[0]).debug_selector(|| "open-created-worktree".into()).on_click(move |_, window, cx| { if open_owner.can_act_on(&repo_path, cx) { window.close_dialog(cx); open_owner.open_worktree(open_path.clone(), window, cx); } }))
+                            .child(edge_button("open-created-worktree", "Open in diffbrew").track_focus(&actions[0]).debug_selector(|| "open-created-worktree".into()).on_click(move |_, window, cx| { if open_owner.can_act_on(&repo_path, cx) { window.close_dialog(cx); open_owner.open_worktree(open_path.clone(), window, cx); } }))
                             .child(edge_button("reveal-created-worktree", if cfg!(target_os = "macos") { "Show in Finder" } else { "Show in files" }).track_focus(&actions[1]).debug_selector(|| "reveal-created-worktree".into()).on_click(move |_, _, cx| cx.reveal_path(&finder)))
                             .child(edge_button("edit-created-worktree", "Open in editor").track_focus(&actions[2]).debug_selector(|| "edit-created-worktree".into()).on_click(move |_, window, cx| { editor_owner.open_worktree_editor(editor_path.clone(), window, cx); }))), "worktree-created-scrollbar").min_h_0()))
                 })
@@ -390,7 +390,7 @@ impl WorktreeManager {
         let cancellation = self.cancellation.clone();
         let repo = self.repo.clone();
         let response = self.reader.submit_read(move || {
-            gitturtle_core::run_cancellable_inspection(cancellation, || operation(repo))
+            diffbrew_core::run_cancellable_inspection(cancellation, || operation(repo))
         });
         self.task = Some(cx.spawn_in(window, async move |this, cx| {
             let result = response.await.unwrap_or_else(|_| Err(anyhow::anyhow!("Worktree read interrupted. Refresh to try again.")));
@@ -525,7 +525,7 @@ impl WorktreeManager {
                     GitWriteRequest {
                         repo: this.repo.path().to_path_buf(),
                         title: "Create worktree".into(),
-                        body: format!("{} branch: {}\nCommit: {}\nDestination: {}\n\nGit will create and check out a linked worktree in this new folder. Configured checkout hooks and filters apply.\n\nThe original worktree and its staged/unstaged changes remain intact. Each worktree has its own GitTurtle commit draft. The branch and repository objects are shared.", if plan.new_branch { "New" } else { "Existing" }, plan.branch, plan.target_oid, plan.destination.display()),
+                        body: format!("{} branch: {}\nCommit: {}\nDestination: {}\n\nGit will create and check out a linked worktree in this new folder. Configured checkout hooks and filters apply.\n\nThe original worktree and its staged/unstaged changes remain intact. Each worktree has its own diffbrew commit draft. The branch and repository objects are shared.", if plan.new_branch { "New" } else { "Existing" }, plan.branch, plan.target_oid, plan.destination.display()),
                         ok_label: "Create worktree",
                         command: WriteCommand::Worktree(Arc::new(WorktreeCommand::Create(plan))),
                     },
@@ -776,7 +776,7 @@ impl Render for WorktreeManager {
                         .child(label("worktree-selected-status", if details.missing { "Folder missing or unavailable".into() } else { format!("{} · {}{}", counted(details.changed_files, "changed/untracked file", "changed/untracked files"), counted(details.ignored_files, "ignored file", "ignored files"), if details.removal_blocked.is_none() { " · Clean" } else { "" }) }).text_size(appearance::ui_text(12.)))
                         .when(details.force_removal_blocked.is_none(), |element| element.when_some(details.removal_blocked.as_ref(), |element, reason| element.child(label("worktree-removal-protection", reason.clone()).text_size(appearance::ui_text(12.)).text_color(rgb(p.muted)))))
                         .child(div().flex().flex_wrap().gap_2().on_children_prepainted(self.content.controls(actions.iter().cloned().map(Some).collect(), room))
-                            .child(refusing(button("open-managed-worktree", "Open in GitTurtle", "", false).track_focus(&actions[0]), "open-managed-worktree", details.missing || details.current, details.missing || details.current).on_click(cx.listener(move |this, _, window, cx| { if this.owner.can_act_on(this.repo.path(), cx) { window.close_dialog(cx); this.owner.open_worktree(path.clone(), window, cx); } })))
+                            .child(refusing(button("open-managed-worktree", "Open in diffbrew", "", false).track_focus(&actions[0]), "open-managed-worktree", details.missing || details.current, details.missing || details.current).on_click(cx.listener(move |this, _, window, cx| { if this.owner.can_act_on(this.repo.path(), cx) { window.close_dialog(cx); this.owner.open_worktree(path.clone(), window, cx); } })))
                             .child(button("reveal-managed-worktree", if cfg!(target_os = "macos") { "Finder" } else { "Files" }, "", false).track_focus(&actions[1]).disabled(details.missing).on_click(move |_, _, cx| cx.reveal_path(&finder)))
                             .child(refusing(button("edit-managed-worktree", "Editor", "", false).track_focus(&actions[2]).debug_selector(|| "edit-managed-worktree".into()), "edit-managed-worktree", details.missing, details.missing).on_click(cx.listener(move |this, _, window, cx| { if this.unavailable(cx).0 { return; } this.owner.open_worktree_editor(editor.clone(), window, cx); })))
                             .child(button("remove-managed-worktree", "Remove worktree…", "", false).track_focus(&actions[3]).debug_selector(|| "remove-managed-worktree".to_string()).map(|remove| refusing(remove, "remove-managed-worktree", details.removal_blocked.is_some(), details.removal_blocked.is_some())).on_click(cx.listener(|this, _, window, cx| this.remove(RemovalMode::Ordinary, window, cx))))

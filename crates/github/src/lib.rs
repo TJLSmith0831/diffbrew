@@ -10,7 +10,7 @@ pub mod review;
 pub mod transport;
 
 use anyhow::{Result, anyhow, bail, ensure};
-use gitturtle_core::OperationControl;
+use diffbrew_core::OperationControl;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{collections::BTreeMap, path::PathBuf};
@@ -1287,14 +1287,14 @@ pub struct Template {
 }
 /// The PR templates at `revision` in the local repository, read until
 /// `cancellation` stops them, which ends the read with
-/// [`gitturtle_core::ReadCancelled`].
+/// [`diffbrew_core::ReadCancelled`].
 pub fn local_templates(
-    repo: &gitturtle_core::GitRepository,
+    repo: &diffbrew_core::GitRepository,
     revision: &str,
-    cancellation: &gitturtle_core::HistoryCancellation,
+    cancellation: &diffbrew_core::HistoryCancellation,
 ) -> Result<Vec<Template>> {
     let listing = repo.search_tracked_paths(
-        &gitturtle_core::PathScope::Revision(revision.into()),
+        &diffbrew_core::PathScope::Revision(revision.into()),
         "pull_request_template",
         cancellation,
     )?;
@@ -1303,11 +1303,11 @@ pub fn local_templates(
 /// The templates `listing` names, each read only while `cancellation` lets
 /// it: a cancel arriving after the listing stops before the next template.
 fn read_templates(
-    repo: &gitturtle_core::GitRepository,
-    listing: gitturtle_core::TrackedPaths,
-    cancellation: &gitturtle_core::HistoryCancellation,
+    repo: &diffbrew_core::GitRepository,
+    listing: diffbrew_core::TrackedPaths,
+    cancellation: &diffbrew_core::HistoryCancellation,
 ) -> Result<Vec<Template>> {
-    let gitturtle_core::PathScope::Revision(revision) = listing.scope else {
+    let diffbrew_core::PathScope::Revision(revision) = listing.scope else {
         unreachable!();
     };
     let mut templates = Vec::new();
@@ -1337,7 +1337,7 @@ fn read_templates(
             continue;
         }
         if cancellation.is_cancelled() {
-            return Err(gitturtle_core::CoreError::ReadCancelled.into());
+            return Err(diffbrew_core::CoreError::ReadCancelled.into());
         }
         ensure!(
             templates.len() < 32,
@@ -1829,7 +1829,7 @@ mod tests {
         }
         let fixture = || review::UiTransport::Fixture { moved: false };
         let identity = review::fixture_pull(false)
-            .capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+            .capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
         let threads = Client(fixture())
             .review_threads(&identity, None, &control)
             .unwrap();
@@ -1976,11 +1976,11 @@ mod tests {
             "Working edit",
         )
         .unwrap();
-        let repo = gitturtle_core::GitRepository::open(temp.path()).unwrap();
+        let repo = diffbrew_core::GitRepository::open(temp.path()).unwrap();
         let templates = local_templates(
             &repo,
             "main",
-            &gitturtle_core::HistoryCancellation::default(),
+            &diffbrew_core::HistoryCancellation::default(),
         )
         .unwrap();
         assert_eq!(templates.len(), 1);
@@ -1991,10 +1991,10 @@ mod tests {
         // before the next one, as a cancel the person asked for: the panel's Cancel or
         // the operation bar's while the templates are read. The panel's own test
         // cancels before the read starts, which stops the listing instead.
-        let cancellation = gitturtle_core::HistoryCancellation::default();
+        let cancellation = diffbrew_core::HistoryCancellation::default();
         let listing = repo
             .search_tracked_paths(
-                &gitturtle_core::PathScope::Revision("main".into()),
+                &diffbrew_core::PathScope::Revision("main".into()),
                 "pull_request_template",
                 &cancellation,
             )
@@ -2006,7 +2006,7 @@ mod tests {
         cancellation.cancel();
         let error =
             read_templates(&repo, listing, &cancellation).expect_err("the cancel stops the read");
-        assert!(gitturtle_core::is_read_cancelled(&error), "{error:#}");
+        assert!(diffbrew_core::is_read_cancelled(&error), "{error:#}");
     }
 
     #[test]
@@ -2030,11 +2030,11 @@ mod tests {
         let pr: PullRequest = serde_json::from_value(pr_json.clone()).unwrap();
         let repo = Repository {
             owner: "octocat".into(),
-            name: "gitturtle".into(),
+            name: "diffbrew".into(),
         };
         assert_eq!(
             pr.web_url(&repo),
-            "https://github.com/octocat/gitturtle/pull/42"
+            "https://github.com/octocat/diffbrew/pull/42"
         );
         let query = PullListQuery {
             state: PullStateFilter::All,
@@ -2070,7 +2070,7 @@ mod tests {
                         "name": "Clippy",
                         "status": "completed",
                         "conclusion": "success",
-                        "details_url": "https://github.com/octocat/gitturtle/actions/runs/1"
+                        "details_url": "https://github.com/octocat/diffbrew/actions/runs/1"
                     }, {
                         "name": "EvilLink",
                         "status": "completed",
@@ -2251,7 +2251,7 @@ mod tests {
         assert!(!valid_https_url("https://github.com@evil.test/run/1"));
         assert!(!valid_https_url("https://github.com/run/1\nfoo"));
         assert!(valid_https_url(
-            "https://github.com/octocat/gitturtle/actions/runs/1"
+            "https://github.com/octocat/diffbrew/actions/runs/1"
         ));
     }
 }

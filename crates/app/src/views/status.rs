@@ -60,7 +60,7 @@ pub(super) fn watch_control_height(cx: &App) -> Pixels {
 }
 
 /// What the status bar's keyboard hints follow from
-/// (`GitTurtle::key_hints`): under a modal dialog or sheet, the keys of the
+/// (`diffbrew::key_hints`): under a modal dialog or sheet, the keys of the
 /// dialog control holding focus; else the page, and on a Repository page its
 /// mode, or Working's diff text holding focus with its per-line checkboxes
 /// shown, where Space selects lines, for unstaging where `PartialLines` is
@@ -138,7 +138,7 @@ pub(super) struct StatusWidths {
     pub(super) ellipsis: Pixels,
 }
 
-/// How the status bar lays out in a window (`GitTurtle::fit_status_bar`):
+/// How the status bar lays out in a window (`diffbrew::fit_status_bar`):
 /// the form of the keyboard hints it has room for, if any, whether the
 /// watch warning's Details… is drawn as its icon, and where the status
 /// line's text ends where it keeps only some of its parts
@@ -298,7 +298,7 @@ impl StatusLine<'_> {
 /// in its first part, since a separator in it can lie inside user data. A
 /// line that is not the whole text is shortened, as one that drops a part
 /// is: its tooltip and accessible value keep the whole text
-/// (`GitTurtle::render_status_line`).
+/// (`diffbrew::render_status_line`).
 fn first_status_line<'a>(text: &'a str, ends: Option<&'a [usize]>) -> StatusLine<'a> {
     let trimmed = text.trim_end_matches(['\n', '\r']);
     let rest = trimmed.trim_start_matches(['\n', '\r']);
@@ -336,7 +336,7 @@ fn first_status_line<'a>(text: &'a str, ends: Option<&'a [usize]>) -> StatusLine
 }
 
 /// How the latest frame that drew the status line laid it out
-/// (`GitTurtle::render_status_line`): the text it says, the width and text
+/// (`diffbrew::render_status_line`): the text it says, the width and text
 /// size it laid that text out at, whether it drops a part or a line of it,
 /// and so whether the line is shortened, decided as that frame prepainted the
 /// line, in the line's own text style, as a dialog's error line decides
@@ -364,9 +364,9 @@ impl StatusLaidOut {
 }
 
 /// The texts the status line built for a status and its fit
-/// (`GitTurtle::render_status_line`): its whole text as its accessible value
+/// (`diffbrew::render_status_line`): its whole text as its accessible value
 /// carries it, bounded (`native_accessibility::bounded_accessible_text`),
-/// and the text it draws ([`GitTurtle::status_line_drawn_text`]), the same
+/// and the text it draws ([`diffbrew::status_line_drawn_text`]), the same
 /// shared text where it draws the whole. Kept for the window's status line
 /// and built again only when the status or its fit changes, decided without
 /// building them (`native_accessibility::carries_accessible_text`), as a
@@ -487,14 +487,14 @@ impl OperationFailure {
     ///
     /// A write core refused before it started Git is core's own sentence,
     /// naming the repository's path and the one Git's discovery finds there,
-    /// and its line is drawn whole (`gitturtle_core::write_refused`),
+    /// and its line is drawn whole (`diffbrew_core::write_refused`),
     /// wrapped on screen: cut at 220 characters, the refusal of a
     /// repository in macOS's temporary folder lost "Git was not started"
     /// and the path Git now finds, and cut to one line on screen it lost
     /// them in any window narrower than about 1,600 pixels.
     pub(crate) fn of(error: &anyhow::Error) -> Self {
-        let report = gitturtle_core::strip_bidi_controls(&format!("{error:#}")).into_owned();
-        if gitturtle_core::write_refused(error) {
+        let report = diffbrew_core::strip_bidi_controls(&format!("{error:#}")).into_owned();
+        if diffbrew_core::write_refused(error) {
             let banner = first_line_with_text(&report).to_owned().into();
             return Self {
                 report,
@@ -502,13 +502,13 @@ impl OperationFailure {
                 whole: true,
             };
         }
-        Self::summarized(report, gitturtle_core::failure_summary(error))
+        Self::summarized(report, diffbrew_core::failure_summary(error))
     }
 
     /// This failure with `sentence`, what the window does about it, after
     /// its report and its line alike.
     pub(crate) fn followed_by(self, sentence: &str) -> Self {
-        let sentence = gitturtle_core::strip_bidi_controls(sentence);
+        let sentence = diffbrew_core::strip_bidi_controls(sentence);
         Self {
             report: format!("{} {sentence}", self.report),
             banner: format!("{} {sentence}", self.banner).into(),
@@ -520,17 +520,17 @@ impl OperationFailure {
     /// and its line alike, redacted and stripped of Unicode bidi overrides so
     /// echoed Git config values cannot leak through `Details…` or banners.
     pub(crate) fn of_read(what: &str, error: &anyhow::Error) -> Self {
-        let report = gitturtle_core::redact_diagnostic(&format!("{what}: {error:#}"));
-        let summary = gitturtle_core::failure_summary(error)
-            .map(|line| gitturtle_core::redact_diagnostic(&format!("{what}: {line}")));
+        let report = diffbrew_core::redact_diagnostic(&format!("{what}: {error:#}"));
+        let summary = diffbrew_core::failure_summary(error)
+            .map(|line| diffbrew_core::redact_diagnostic(&format!("{what}: {line}")));
         Self::summarized(report, summary)
     }
 
     /// `report`, whose banner line is `summary` where it has one, otherwise
     /// its first line with text.
     pub(crate) fn summarized(report: String, summary: Option<String>) -> Self {
-        let report = gitturtle_core::strip_bidi_controls(&report).into_owned();
-        let summary = summary.map(|line| gitturtle_core::strip_bidi_controls(&line).into_owned());
+        let report = diffbrew_core::strip_bidi_controls(&report).into_owned();
+        let summary = summary.map(|line| diffbrew_core::strip_bidi_controls(&line).into_owned());
         let banner = banner_line(summary.as_deref().unwrap_or(&report));
         Self {
             report,
@@ -601,7 +601,7 @@ thread_local! {
 }
 
 #[cfg(test)]
-impl GitTurtle {
+impl Diffbrew {
     /// The operation error's whole report.
     pub(crate) fn operation_error_text(&self) -> Option<String> {
         self.operation_error.as_deref().map(str::to_owned)
@@ -640,7 +640,7 @@ pub(crate) fn refusal_box_focused(window: &Window) -> bool {
 /// drawn with, so another refusal, or the same one again, opens at its top,
 /// and the control the shown refusal's write was refused on, which focus the
 /// box holds as it goes is given back to
-/// ([`GitTurtle::return_refusal_focus`]).
+/// ([`diffbrew::return_refusal_focus`]).
 pub(super) struct RefusalBox {
     pub(super) focus: FocusHandle,
     pub(super) scroll: RefCell<Option<(Refusal, ScrollHandle)>>,
@@ -651,7 +651,7 @@ pub(super) struct RefusalBox {
 }
 
 /// Which refusal a [`RefusalBox`] shows: the window's count of refusals
-/// (`GitTurtle::error_refusals`), which the same refusal asked again moves,
+/// (`diffbrew::error_refusals`), which the same refusal asked again moves,
 /// and its line, which a refusal from another flow or another tab changes
 /// without moving the count. Keyed on the line alone, the same refusal
 /// again opened where the last was left scrolled.
@@ -700,7 +700,7 @@ impl RefusalBox {
     }
 }
 
-impl GitTurtle {
+impl Diffbrew {
     /// The operation error banner's line for `error`. A refusal before Git
     /// started ([`OperationFailure::of`]) wraps to as many lines as it needs,
     /// as the notice does, so the path Git now finds and "Git was not
@@ -843,7 +843,7 @@ impl GitTurtle {
     /// moves in this frame to that control while a frame draws it, else to
     /// the shown mode's own list, which the window names as its pane, else
     /// to the window's root, as a closing modal's focus does
-    /// (`GitTurtle::modal_return_target`), so the move is heard once, on the
+    /// (`diffbrew::modal_return_target`), so the move is heard once, on the
     /// control, and focus is never left on the box no frame draws. Gone
     /// under a dialog or sheet opened from it, the box keeps its control
     /// until the modal closes and gives focus back to it, which then moves
@@ -890,12 +890,12 @@ impl GitTurtle {
     }
 }
 
-impl GitTurtle {
+impl Diffbrew {
     /// What the status line says on this page before it gives way: the
     /// status bar draws it and its fitting measures it
     /// ([`Self::fit_status_bar`]). The project pane's held-back note, while
     /// it is fresh, takes the page's status's place, after a read's error
-    /// and a write's fresh outcome (`GitTurtle::project_pane_note_line`).
+    /// and a write's fresh outcome (`diffbrew::project_pane_note_line`).
     pub(super) fn status_text(&self) -> &str {
         if let Some(note) = self.project_pane_note_line() {
             return note;
@@ -1149,11 +1149,11 @@ impl GitTurtle {
     /// before the ellipsis trimmed (DESIGN.md), and within the bound its
     /// accessible value keeps (`native_accessibility::bounded_accessible_text`),
     /// the ellipsis after it. Built only when the status or its fit changes
-    /// (`GitTurtle::render_status_line`).
+    /// (`diffbrew::render_status_line`).
     pub(super) fn status_line_drawn_text(&self, fit: &StatusFit) -> SharedString {
         let line = self.status_first_line();
         let shown = fit.parts.map_or(line.text, |end| &line.text[..end]);
-        let shown = gitturtle_core::strip_bidi_controls(shown);
+        let shown = diffbrew_core::strip_bidi_controls(shown);
         let bounded = native_accessibility::bounded_accessible_text(shown.as_ref());
         // A line longer than the bound ends in the bound's ellipsis.
         if !line.ellipsis || bounded.len() < shown.len() {
@@ -1202,7 +1202,7 @@ impl GitTurtle {
         cx: &mut App,
     ) -> native_accessibility::StaticText<Stateful<Div>> {
         let raw_text = self.status_text();
-        let text = gitturtle_core::strip_bidi_controls(raw_text);
+        let text = diffbrew_core::strip_bidi_controls(raw_text);
         let first = self.status_first_line();
         // The texts built for the status and its fit, kept across frames,
         // so a frame that draws the same status builds and copies neither.
@@ -1356,7 +1356,7 @@ impl GitTurtle {
 }
 
 thread_local! {
-    /// A fresh outcome in the status line (`GitTurtle::fit_status_bar`),
+    /// A fresh outcome in the status line (`diffbrew::fit_status_bar`),
     /// kept as [`STATUS_TEXT`] keeps the line's whole text, for each
     /// outcome, font, size and scale factor drawn lately: one slot made two
     /// windows, each with its own outcome, measure theirs again on each
@@ -1364,7 +1364,7 @@ thread_local! {
     pub(super) static STATUS_OUTCOME: StatusLineWidths = const { RefCell::new(Measured::new()) };
     /// The status line's whole text where it has no parts, measured where
     /// spare keyboard hints ask whether it keeps it
-    /// (`GitTurtle::fit_status_bar`) or a hover whether it is drawn whole
+    /// (`diffbrew::fit_status_bar`) or a hover whether it is drawn whole
     /// (`whole_status_width`), for each text, font, size and scale factor
     /// drawn lately, so windows drawn in turn keep their own, as
     /// [`STATUS_WIDTHS`] does. One slot, shared by every window, measured
@@ -1407,10 +1407,10 @@ thread_local! {
     /// for a test.
     pub(super) static STATUS_OUTCOME_MEASURED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     /// What the status line's tooltip last showed
-    /// (`GitTurtle::render_status_line`), for a test.
+    /// (`diffbrew::render_status_line`), for a test.
     pub(super) static STATUS_TOOLTIP: RefCell<Option<SharedString>> = const { RefCell::new(None) };
     /// What the status line was last given to draw
-    /// (`GitTurtle::render_status_line`), for a test.
+    /// (`diffbrew::render_status_line`), for a test.
     pub(super) static STATUS_DRAWN: RefCell<Option<SharedString>> = const { RefCell::new(None) };
     /// The text the status line was last laid out with and whether it was
     /// cut there ([`StatusLaidOut`]), for a test.

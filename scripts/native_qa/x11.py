@@ -1,7 +1,7 @@
-"""python-xlib primitives: find GitTurtle's window by process, drive it with XTest and grab it.
+"""python-xlib primitives: find diffbrew's window by process, drive it with XTest and grab it.
 
 computer-use cannot see GPUI windows, so everything goes through the X
-display. The operator may run their own GitTurtle: every lookup is scoped to
+display. The operator may run their own diffbrew: every lookup is scoped to
 the process this session launched, and nothing here kills by name. On a host
 whose XWayland routes XTest through the RemoteDesktop portal, input goes
 through `mutter.MutterDriver` instead; window lookup, focus and grabs stay here.
@@ -17,7 +17,7 @@ try:
 except ImportError:  # the unit tests run without python-xlib; connect() names the missing module
     X = XK = xdisplay = xtest = None
 
-WM_CLASS = "gitturtle"
+WM_CLASS = "diffbrew"
 # Predefined atoms (X11 protocol, Xatom.h), so the hints code needs no python-xlib import to be tested.
 WM_NORMAL_HINTS, WM_SIZE_HINTS = 40, 41
 # WM_SIZE_HINTS (ICCCM 4.1.2.3): 18 CARD32/INT32 fields, x to height obsolete padding. A pre-ICCCM client writes
@@ -64,8 +64,8 @@ def walk(window):
         yield from walk(child)
 
 
-def gitturtle_windows(dsp) -> list[dict]:
-    """Every window whose WM_CLASS names GitTurtle, with its _NET_WM_PID and size."""
+def diffbrew_windows(dsp) -> list[dict]:
+    """Every window whose WM_CLASS names diffbrew, with its _NET_WM_PID and size."""
     atom = dsp.intern_atom("_NET_WM_PID")
     found = []
     for window in walk(dsp.screen().root):
@@ -86,11 +86,11 @@ def find_window(dsp, pid: int, timeout: float = 40.0):
     """The main window of `pid` alone, so another instance is never captured or driven."""
     deadline = time.time() + timeout
     while time.time() < deadline:
-        for entry in gitturtle_windows(dsp):
+        for entry in diffbrew_windows(dsp):
             if entry["pid"] == pid and entry["width"] > 200 and entry["height"] > 200:
                 return entry["window"]
         time.sleep(0.5)
-    raise SystemExit(f"no GitTurtle window for pid {pid} on {dsp.get_display_name()}")
+    raise SystemExit(f"no diffbrew window for pid {pid} on {dsp.get_display_name()}")
 
 
 # ---------- the window manager's size hints ----------

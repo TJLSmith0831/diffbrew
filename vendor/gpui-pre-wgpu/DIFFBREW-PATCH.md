@@ -1,4 +1,4 @@
-# GitTurtle patch to gpui-pre-wgpu 0.3.12
+# diffbrew patch to gpui-pre-wgpu 0.3.12
 
 This directory contains the exact crates.io `gpui-pre-wgpu` 0.3.12 source under Apache-2.0, the version locked by the matching GPUI Kit 0.10.0 stack. `LICENSE-APACHE` is byte-for-byte preserved. The registry archive (`gpui-pre-wgpu-0.3.12.crate`) has SHA-256 `dc76608d385f6d0dcbad44504b1bf669dac3b7d7ffa2885acdb7c1c358caf852`. Dependency requirements are unchanged and the workspace lockfile pins their versions. The registry-only `.cargo-ok`, `.cargo-checksum.json`, and package lockfile are omitted. Apart from this note, `src/wgpu_renderer.rs` and `src/wgpu_context.rs` are the only files that differ from the archive.
 

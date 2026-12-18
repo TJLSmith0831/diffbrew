@@ -2,7 +2,7 @@
 //! state shared across UI crates.
 
 use crate::appearance;
-use gitturtle_prefs::{AppSettings, DisplayChoice};
+use diffbrew_prefs::{AppSettings, DisplayChoice};
 use gpui_kit::*;
 
 /// An element with an ID whose node is a live region: an assistive
@@ -531,7 +531,7 @@ pub mod written {
             written.sort_by_key(|(_, written)| written.order);
             for (id, Written { node, parent, .. }) in written {
                 let parent =
-                    parent.or_else(|| dialog.filter(|_| id != "gitturtle-page").map(str::to_owned));
+                    parent.or_else(|| dialog.filter(|_| id != "diffbrew-page").map(str::to_owned));
                 self.nodes.push((id, node, parent));
             }
             self
@@ -613,7 +613,7 @@ pub struct DisplayPreferences {
 /// snapshot (`desktop_text`), and when that snapshot arrived. Absent until
 /// the first snapshot is applied, so until then a window's activation leaves
 /// the toolkit's motion policy and More contrast as they are. Each
-/// `GitTurtle` window observes it to apply its theme again when More
+/// `diffbrew` window observes it to apply its theme again when More
 /// contrast changed and to pause playback, as the macOS display-change
 /// notification does.
 #[cfg(target_os = "linux")]
@@ -637,7 +637,7 @@ pub fn store_desktop_preferences(preferences: DisplayPreferences, cx: &mut App) 
 }
 
 /// Linux: when the snapshot that changed the desktop's display preferences
-/// last arrived, where `gitturtle.contrast_apply_frame_ms` starts for it.
+/// last arrived, where `diffbrew.contrast_apply_frame_ms` starts for it.
 #[cfg(target_os = "linux")]
 pub fn desktop_arrived(cx: &App) -> Option<std::time::Instant> {
     cx.try_global::<DesktopDisplay>().map(|desktop| desktop.1)
@@ -721,7 +721,7 @@ pub fn resolve(
 /// on both platforms, from the person's choices ([`DisplayChoices`]) and the
 /// desktop's answer ([`display_preferences`]). Returns whether More contrast
 /// changed: it applies no palette, so a window then applies its theme again
-/// (`GitTurtle::show_display_preferences`).
+/// (`diffbrew::show_display_preferences`).
 pub fn sync_preferences(cx: &mut App) -> bool {
     let choices = cx
         .try_global::<DisplayChoices>()
@@ -758,7 +758,7 @@ pub fn bounded_accessible_text<'a>(text: impl Into<std::borrow::Cow<'a, str>>) -
         return SharedString::from(text);
     }
     let end =
-        gitturtle_theme::text_cut::floor_cluster(&text, ACCESSIBLE_TEXT_BYTES - '…'.len_utf8());
+        diffbrew_theme::text_cut::floor_cluster(&text, ACCESSIBLE_TEXT_BYTES - '…'.len_utf8());
     format!("{}…", &text[..end]).into()
 }
 
@@ -769,8 +769,7 @@ pub fn carries_accessible_text(bounded: &str, text: &str) -> bool {
     if text.len() <= ACCESSIBLE_TEXT_BYTES {
         return bounded == text;
     }
-    let end =
-        gitturtle_theme::text_cut::floor_cluster(text, ACCESSIBLE_TEXT_BYTES - '…'.len_utf8());
+    let end = diffbrew_theme::text_cut::floor_cluster(text, ACCESSIBLE_TEXT_BYTES - '…'.len_utf8());
     bounded.len() == end + '…'.len_utf8()
         && bounded.starts_with(&text[..end])
         && bounded.ends_with('…')
@@ -1196,7 +1195,7 @@ impl<E: StatefulInteractiveElement> StatefulInteractiveElement for StaticText<E>
 /// as static text read by `text`.
 pub fn text(id: impl Into<ElementId>, text: impl Into<SharedString>) -> StaticText<Stateful<Div>> {
     let (id, raw) = (id.into(), text.into());
-    let text: SharedString = match gitturtle_core::strip_bidi_controls(&raw) {
+    let text: SharedString = match diffbrew_core::strip_bidi_controls(&raw) {
         std::borrow::Cow::Borrowed(_) => raw,
         std::borrow::Cow::Owned(cleaned) => cleaned.into(),
     };
@@ -1214,7 +1213,7 @@ pub fn text(id: impl Into<ElementId>, text: impl Into<SharedString>) -> StaticTe
 /// static text is, from which the toolkit's dialog also takes its name.
 pub fn dialog_title(id: impl Into<ElementId>, text: impl Into<SharedString>) -> Stateful<Div> {
     let (id, raw) = (id.into(), text.into());
-    let text: SharedString = match gitturtle_core::strip_bidi_controls(&raw) {
+    let text: SharedString = match diffbrew_core::strip_bidi_controls(&raw) {
         std::borrow::Cow::Borrowed(_) => raw,
         std::borrow::Cow::Owned(cleaned) => cleaned.into(),
     };

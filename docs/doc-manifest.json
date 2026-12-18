@@ -224,7 +224,7 @@
   "published_release_sync": {
     "linux_feed": "website/public/updates/linux.json",
     "macos_appcast": "website/public/updates/macos/appcast.xml",
-    "homebrew_cask": "packaging/homebrew/gitturtle.rb",
+    "homebrew_cask": "packaging/homebrew/diffbrew.rb",
     "apt_packages": {
       "amd64": "website/public/apt/dists/stable/main/binary-amd64/Packages",
       "arm64": "website/public/apt/dists/stable/main/binary-arm64/Packages"
@@ -243,7 +243,7 @@
         "path": "docs/linux.md",
         "check_release_urls": true,
         "require_version_patterns": [
-          "Official \\*\\*GitTurtle `v{version}`\\*\\* Linux releases",
+          "Official \\*\\*diffbrew `v{version}`\\*\\* Linux releases",
           "\\(official `v{version}` releases publish OpenPGP-signed APT"
         ]
       },
@@ -267,16 +267,16 @@
         "path": "website/guides/reference/install.html",
         "check_release_urls": true,
         "require_version_patterns": [
-          "<!-- description: Install GitTurtle {version} on ",
-          "GitTurtle <strong>v{version}</strong> \\(build {build}, commit <code>{commit12}</code>\\)"
+          "<!-- description: Install diffbrew {version} on ",
+          "diffbrew <strong>v{version}</strong> \\(build {build}, commit <code>{commit12}</code>\\)"
         ]
       },
       {
         "path": "website/guides/reference/install/macos.html",
         "check_release_urls": true,
         "require_version_patterns": [
-          "<!-- description: Install GitTurtle {version} on ",
-          "GitTurtle {version} \\(build {build}\\)",
+          "<!-- description: Install diffbrew {version} on ",
+          "diffbrew {version} \\(build {build}\\)",
           "expected <code>\\.dmg</code> digest: <code>{dmg_sha256}</code>"
         ]
       },
@@ -284,8 +284,8 @@
         "path": "website/guides/reference/install/ubuntu.html",
         "check_release_urls": true,
         "require_version_patterns": [
-          "<!-- description: Install GitTurtle {version} on ",
-          "GitTurtle {version} \\(build {build}\\) ships as direct Debian/Ubuntu",
+          "<!-- description: Install diffbrew {version} on ",
+          "diffbrew {version} \\(build {build}\\) ships as direct Debian/Ubuntu",
           "expected <code>amd64</code>: <code>{deb_amd64_sha256}</code>; <code>arm64</code>: <code>{deb_arm64_sha256}</code>",
           "expected <code>x86_64</code>: <code>{tar_x86_64_sha256}</code>; <code>aarch64</code>: <code>{tar_aarch64_sha256}</code>"
         ]
@@ -294,8 +294,8 @@
         "path": "website/guides/reference/install/arch-omarchy.html",
         "check_release_urls": true,
         "require_version_patterns": [
-          "<!-- description: Install GitTurtle {version} on ",
-          "GitTurtle {version} \\(build {build}\\) ships as minisign-signed",
+          "<!-- description: Install diffbrew {version} on ",
+          "diffbrew {version} \\(build {build}\\) ships as minisign-signed",
           "expected <code>x86_64</code>: <code>{tar_x86_64_sha256}</code>; <code>aarch64</code>: <code>{tar_aarch64_sha256}</code>"
         ]
       },
@@ -303,8 +303,8 @@
         "path": "website/guides/reference/releases.html",
         "check_release_urls": true,
         "require_version_patterns": [
-          "<!-- description: Published GitTurtle {version} macOS and Linux",
-          "<strong>GitTurtle {version}</strong> \\(build {build}, commit <code>{commit12}</code>\\)",
+          "<!-- description: Published diffbrew {version} macOS and Linux",
+          "<strong>diffbrew {version}</strong> \\(build {build}, commit <code>{commit12}</code>\\)",
           "Public release <code>v{version}</code> \\(build {build}\\) is built on macOS 26 CI"
         ]
       }
@@ -437,7 +437,7 @@
       ]
     },
     {
-      "code_prefixes": ["website/public/updates/", "website/public/apt/", "packaging/homebrew/gitturtle.rb"],
+      "code_prefixes": ["website/public/updates/", "website/public/apt/", "packaging/homebrew/diffbrew.rb"],
       "docs": [
         "README.md",
         "docs/linux.md",

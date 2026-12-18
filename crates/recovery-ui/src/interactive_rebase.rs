@@ -2,12 +2,12 @@
 
 use crate::host::{dialog_max_height, tab_leaves};
 use crate::tags::{DIALOG_FOOTER_GAP, FieldReturn, error_line, set_error_line};
-use gitturtle_core::{
+use diffbrew_core::{
     InteractiveRebaseCommand, InteractiveRebasePlan, InteractiveRebaseResume, RebaseAction,
     RebaseStep, WriteCommand,
 };
-use gitturtle_prefs::recovery_drafts;
-use gitturtle_ui::{
+use diffbrew_prefs::recovery_drafts;
+use diffbrew_ui::{
     ClearSearch,
     a11y::{self as native_accessibility, StaticText, static_text, text as label},
     appearance::{self, palette},
@@ -960,7 +960,7 @@ impl RebaseForm {
             .as_ref()
             .and_then(|plan| plan.commits.iter().find(|commit| commit.oid == step.oid))
             .map_or("", |commit| commit.subject.as_str());
-        let subject = summary(&gitturtle_core::strip_bidi_controls(raw_subject));
+        let subject = summary(&diffbrew_core::strip_bidi_controls(raw_subject));
         let text = format!(
             "{} · {} · {} · {}",
             index + 1,

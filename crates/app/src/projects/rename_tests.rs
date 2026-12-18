@@ -6,7 +6,7 @@ use std::{cell::RefCell, rc::Rc};
 
 fn test_app(
     cx: &mut TestAppContext,
-) -> (tempfile::TempDir, Entity<GitTurtle>, &mut VisualTestContext) {
+) -> (tempfile::TempDir, Entity<Diffbrew>, &mut VisualTestContext) {
     cx.executor().allow_parking();
     crate::views::tests::init_app(cx);
     let fixture = tempfile::tempdir().unwrap();
@@ -14,7 +14,7 @@ fn test_app(
     let observed = captured.clone();
     let (_, cx) = cx.add_window_view(move |window, cx| {
         let app = cx.new(|cx| {
-            GitTurtle::new(
+            Diffbrew::new(
                 None,
                 Preferences::default(),
                 repository_tabs::Session::default(),
@@ -45,14 +45,14 @@ fn settle(cx: &mut VisualTestContext) {
     }
 }
 
-async fn settle_save(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+async fn settle_save(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     let barrier = app.read_with(cx, |app, _| app.preferences_writer.submit(|| Ok(())));
     barrier.await.unwrap().unwrap();
     settle(cx);
 }
 
 fn open_form(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     path: &Path,
     cx: &mut VisualTestContext,
 ) -> Entity<RenameProjectForm> {

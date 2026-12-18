@@ -41,7 +41,7 @@ fn linux_arch_label(target: &str) -> Result<&'static str, UpdaterError> {
 }
 
 /// Returns the canonical top-level bundle directory stem inside a Linux release `.tar.gz`
-/// (`GitTurtle-<version>-<rev12>-linux-<arch>-release`).
+/// (`diffbrew-<version>-<rev12>-linux-<arch>-release`).
 pub fn expected_linux_bundle_stem(
     version: &str,
     source_revision: &str,
@@ -55,7 +55,7 @@ pub fn expected_linux_bundle_stem(
     }
     let arch_label = linux_arch_label(target)?;
     Ok(format!(
-        "GitTurtle-{version}-{}-{arch_label}-release",
+        "diffbrew-{version}-{}-{arch_label}-release",
         &source_revision[..12]
     ))
 }

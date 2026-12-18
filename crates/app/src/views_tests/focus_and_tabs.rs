@@ -49,7 +49,7 @@ async fn a_marked_tab_s_changes_preview_shows_nothing_from_before(cx: &mut TestA
 /// Chooses notes.txt's Unstaged row in [`working_window`]'s rows and puts
 /// focus on the list, as an arrow key leaves them. Returns where the row
 /// stands among the rows.
-async fn select_working_notes(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) -> usize {
+async fn select_working_notes(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) -> usize {
     let (position, index) = app.read_with(cx, |app, _| {
         let status = app.shown_working_status().expect("a status");
         app.working_rows
@@ -57,7 +57,7 @@ async fn select_working_notes(app: &Entity<GitTurtle>, cx: &mut VisualTestContex
             .enumerate()
             .find_map(|(position, row)| match row {
                 crate::workspace::WorkingRow::File(index, area)
-                    if *area == gitturtle_core::ChangeArea::Unstaged
+                    if *area == diffbrew_core::ChangeArea::Unstaged
                         && status.entries[*index].path == std::path::Path::new("notes.txt") =>
                 {
                     Some((position, *index))
@@ -66,13 +66,13 @@ async fn select_working_notes(app: &Entity<GitTurtle>, cx: &mut VisualTestContex
             })
             .expect("notes.txt's Unstaged row")
     });
-    choose_working_row(app, index, gitturtle_core::ChangeArea::Unstaged, cx).await;
+    choose_working_row(app, index, diffbrew_core::ChangeArea::Unstaged, cx).await;
     position
 }
 
 /// Chooses the file row at `position` among the list's rows, as
 /// [`choose_working_row`] does.
-async fn select_working_row(app: &Entity<GitTurtle>, position: usize, cx: &mut VisualTestContext) {
+async fn select_working_row(app: &Entity<Diffbrew>, position: usize, cx: &mut VisualTestContext) {
     let (index, area) = app.read_with(cx, |app, _| match app.working_rows[position] {
         crate::workspace::WorkingRow::File(index, area) => (index, area),
         _ => panic!("row {position} is a file's"),
@@ -86,7 +86,7 @@ async fn select_working_row(app: &Entity<GitTurtle>, position: usize, cx: &mut V
 async fn long_working_window(
     cx: &mut TestAppContext,
     extra: usize,
-) -> (tempfile::TempDir, Entity<GitTurtle>, &mut VisualTestContext) {
+) -> (tempfile::TempDir, Entity<Diffbrew>, &mut VisualTestContext) {
     let (fixture, app, cx) = working_window(cx).await;
     hold_quiet_reads_for_test(&app, cx);
     cx.update(|_, cx| cx.set_reduce_motion(true));
@@ -107,7 +107,7 @@ async fn long_working_window(
 
 /// Whether the list draws the row at `position` whole in its viewport.
 fn working_row_in_view(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     position: usize,
     cx: &mut VisualTestContext,
 ) -> bool {
@@ -352,7 +352,7 @@ async fn another_rows_stage_stays_clickable_and_named_but_is_no_tab_stop(cx: &mu
     let node = workspace::confirmations::file(
         &repository,
         std::path::Path::new("alpha.txt"),
-        gitturtle_core::ChangeArea::Staged,
+        diffbrew_core::ChangeArea::Staged,
     )
     .control()
     .to_string();
@@ -464,7 +464,7 @@ async fn a_modal_over_a_paused_merge_keeps_shift_tab_and_enter(cx: &mut TestAppC
                     window
                         .context_stack()
                         .iter()
-                        .any(|context| format!("{context:?}").contains("GitTurtleAboutCopy"))
+                        .any(|context| format!("{context:?}").contains("diffbrewAboutCopy"))
                 }) {
                     break;
                 }
@@ -575,7 +575,7 @@ async fn shift_tab_walks_back_through_the_lists_stops_during_a_merge(cx: &mut Te
 }
 
 /// The list's offset, its rows' scroll.
-fn working_list_offset(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) -> Pixels {
+fn working_list_offset(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) -> Pixels {
     app.read_with(cx, |app, _| {
         app.working_scroll.0.borrow().base_handle.offset().y
     })
@@ -1172,7 +1172,7 @@ async fn shift_tab_from_another_rows_control_reaches_the_list(cx: &mut TestAppCo
     // alpha.txt with focus left on notes.txt's Stage, as a read that
     // selects another row leaves it.
     app.update(cx, |app, cx| {
-        app.working_selected = Some((0, gitturtle_core::ChangeArea::Staged));
+        app.working_selected = Some((0, diffbrew_core::ChangeArea::Staged));
         cx.notify();
     });
     draw(cx);
@@ -1335,7 +1335,7 @@ async fn a_stage_whose_row_leaves_gives_focus_back_to_the_list(cx: &mut TestAppC
             let status = app.shown_working_status().expect("a status");
             app.working_rows.iter().find_map(|row| match row {
                 crate::workspace::WorkingRow::File(index, area)
-                    if *area == gitturtle_core::ChangeArea::Unstaged
+                    if *area == diffbrew_core::ChangeArea::Unstaged
                         && status.entries[*index].path == std::path::Path::new(name) =>
                 {
                     Some(*index)
@@ -1349,7 +1349,7 @@ async fn a_stage_whose_row_leaves_gives_focus_back_to_the_list(cx: &mut TestAppC
             let status = app.shown_working_status().expect("a status");
             app.working_rows.iter().position(|row| {
                 matches!(row, crate::workspace::WorkingRow::File(index, area)
-                    if *area == gitturtle_core::ChangeArea::Unstaged
+                    if *area == diffbrew_core::ChangeArea::Unstaged
                         && status.entries[*index].path == std::path::Path::new("notes.txt"))
             })
         })
@@ -1391,7 +1391,7 @@ async fn a_stage_whose_row_leaves_gives_focus_back_to_the_list(cx: &mut TestAppC
         app.update(cx, |app, cx| {
             app.choose_working_selection(
                 notes_index,
-                gitturtle_core::ChangeArea::Unstaged,
+                diffbrew_core::ChangeArea::Unstaged,
                 false,
                 false,
                 window,
@@ -1405,7 +1405,7 @@ async fn a_stage_whose_row_leaves_gives_focus_back_to_the_list(cx: &mut TestAppC
     draw(cx);
     assert_eq!(
         cursor(cx),
-        Some((notes_index, gitturtle_core::ChangeArea::Unstaged)),
+        Some((notes_index, diffbrew_core::ChangeArea::Unstaged)),
         "the cursor on notes.txt"
     );
     for _ in 0..8 {
@@ -1449,7 +1449,7 @@ async fn a_stage_whose_row_leaves_gives_focus_back_to_the_list(cx: &mut TestAppC
     assert!(unstaged(cx, "omega.txt").is_some(), "omega.txt stays");
     assert_eq!(
         cursor(cx),
-        Some((notes_index, gitturtle_core::ChangeArea::Staged)),
+        Some((notes_index, diffbrew_core::ChangeArea::Staged)),
         "the cursor on notes.txt's Staged row"
     );
 
@@ -1536,10 +1536,10 @@ async fn a_stage_whose_file_leaves_working_changes_gives_the_cursor_to_its_neigh
                 })
         })
     };
-    let unstaged = gitturtle_core::ChangeArea::Unstaged;
+    let unstaged = diffbrew_core::ChangeArea::Unstaged;
     // [Staged 3, alpha, beta, notes, Unstaged 2, notes, omega]
     assert!(
-        row_of(cx, "notes.txt", gitturtle_core::ChangeArea::Staged).is_some(),
+        row_of(cx, "notes.txt", diffbrew_core::ChangeArea::Staged).is_some(),
         "notes.txt among Staged"
     );
     let (notes, notes_index) = row_of(cx, "notes.txt", unstaged).expect("notes.txt among Unstaged");
@@ -2282,7 +2282,7 @@ async fn staging_from_the_list_keeps_the_selected_file_among_its_rows(cx: &mut T
     draw(cx);
     let max = app.read_with(cx, |app, _| app.working_body.scroll().max_offset().y);
     assert!(max > px(0.), "the body scrolls");
-    let path_of = |app: &GitTurtle, index: usize| {
+    let path_of = |app: &Diffbrew, index: usize| {
         app.work_status.as_ref().expect("a status").entries[index]
             .path
             .clone()
@@ -2388,7 +2388,7 @@ async fn staging_from_the_list_keeps_the_selected_file_among_its_rows(cx: &mut T
     let selected = app.read_with(cx, |app, _| app.working_selected);
     assert_eq!(
         selected.map(|(index, area)| (app.read_with(cx, |app, _| path_of(app, index)), area)),
-        Some((selected_path, gitturtle_core::ChangeArea::Staged)),
+        Some((selected_path, diffbrew_core::ChangeArea::Staged)),
         "the selection follows the file into Staged"
     );
     assert_selected_shown(cx, "the selected file staged");
@@ -2546,7 +2546,7 @@ fn assert_tab_leaves(cx: &mut VisualTestContext, field: &Entity<TextareaState>, 
 /// never indented (`github_view::conversations::tests`).
 #[gpui::test]
 async fn tab_and_shift_tab_leave_every_prose_field(cx: &mut TestAppContext) {
-    use gitturtle_core::{InteractiveRebaseCommand, RebaseAction, WriteCommand};
+    use diffbrew_core::{InteractiveRebaseCommand, RebaseAction, WriteCommand};
     use gpui_kit::component::WindowExt;
     let (fixture, app, cx) = history_window_from(cx, history_script(2, 1)).await;
     cx.simulate_resize(size(px(1480.), px(980.)));

@@ -41,10 +41,10 @@ use crate::version::{
     validate_build_number,
 };
 
-const UPDATE_LOCK_FILENAME: &str = ".gitturtle-update.lock";
-const BACKUP_PREFIX: &str = ".gitturtle-prev-";
-const STAGE_DIR_PREFIX: &str = ".gitturtle-update-";
-const DATA_STAGE_DIR_PREFIX: &str = ".gitturtle-data-stage-";
+const UPDATE_LOCK_FILENAME: &str = ".diffbrew-update.lock";
+const BACKUP_PREFIX: &str = ".diffbrew-prev-";
+const STAGE_DIR_PREFIX: &str = ".diffbrew-update-";
+const DATA_STAGE_DIR_PREFIX: &str = ".diffbrew-data-stage-";
 const ARCHIVE_STAGE_NAME: &str = "archive.tar.gz";
 const PROBE_TIMEOUT_SECS: u64 = 5;
 const STREAM_CHUNK_BYTES: usize = 64 * 1024;
@@ -373,7 +373,7 @@ where
         if confined_to_euid {
             // Beneath an `euid`-confined ancestor (`0700` or `07x0` with strict UPG and
             // no extended POSIX ACL), `euid`-owned non-symlink child directories (for
-            // example `~/.local/share/icons` 0777 or `~/.local/share/gitturtle` 0775)
+            // example `~/.local/share/icons` 0777 or `~/.local/share/diffbrew` 0775)
             // cannot be traversed by other local users.
             return Ok(true);
         }
@@ -953,7 +953,7 @@ pub fn stage_linux_update(
     drop(archive_file);
     let _ = unlinkat(&stage.stage_dir_fd, ARCHIVE_STAGE_NAME, AtFlags::empty());
 
-    // Validate staged bin/gitturtle regular file, nlink == 1, chmod 0755.
+    // Validate staged bin/diffbrew regular file, nlink == 1, chmod 0755.
     let staged_bin_dir = openat(
         &stage.stage_dir_fd,
         "bin",
@@ -963,23 +963,23 @@ pub fn stage_linux_update(
     .map_err(|_| UpdaterError::InvalidArchive("staged bin directory missing or symlinked"))?;
     let staged_bin_fd = openat(
         &staged_bin_dir,
-        "gitturtle",
+        "diffbrew",
         OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::CLOEXEC,
         Mode::empty(),
     )
-    .map_err(|_| UpdaterError::InvalidArchive("staged bin/gitturtle missing or symlinked"))?;
+    .map_err(|_| UpdaterError::InvalidArchive("staged bin/diffbrew missing or symlinked"))?;
     let staged_bin_st = fstat(&staged_bin_fd)
-        .map_err(|_| UpdaterError::Io("failed stating staged bin/gitturtle"))?;
+        .map_err(|_| UpdaterError::Io("failed stating staged bin/diffbrew"))?;
     if FileType::from_raw_mode(staged_bin_st.st_mode) != FileType::RegularFile
         || nlink(&staged_bin_st) != 1
         || staged_bin_st.st_uid != euid
     {
         return Err(UpdaterError::UnsafePath(
-            "staged bin/gitturtle failed regular-file, nlink, or ownership check",
+            "staged bin/diffbrew failed regular-file, nlink, or ownership check",
         ));
     }
     fchmod(&staged_bin_fd, mode_0755())
-        .map_err(|_| UpdaterError::Io("failed setting 0755 mode on staged bin/gitturtle"))?;
+        .map_err(|_| UpdaterError::Io("failed setting 0755 mode on staged bin/diffbrew"))?;
 
     #[cfg(any(test, feature = "test-support"))]
     let run_elf_and_probe = !paths.skip_elf_and_probe_for_test;
@@ -994,7 +994,7 @@ pub fn stage_linux_update(
         let probe_path = stage
             .bin_dir_path
             .join(&stage.stage_dir_name)
-            .join("bin/gitturtle");
+            .join("bin/diffbrew");
         let mut cmd = Command::new(&probe_path);
         cmd.env_clear().current_dir("/").arg("--build-info");
         let output = run_bounded_command(
@@ -1063,46 +1063,46 @@ impl StagedUpdate {
         }
     }
 
-    /// Performs the transactional atomic swap of `bin/gitturtle` and `$XDG_DATA_HOME`
+    /// Performs the transactional atomic swap of `bin/diffbrew` and `$XDG_DATA_HOME`
     /// metadata (`licenses/`, `build-info.json`, `README.md`, `icons/`).
     ///
-    /// On any error after replacing the binary, rolls back both `gitturtle` (from
-    /// `.gitturtle-prev-*`) and every swapped `$XDG_DATA_HOME` entry before returning
+    /// On any error after replacing the binary, rolls back both `diffbrew` (from
+    /// `.diffbrew-prev-*`) and every swapped `$XDG_DATA_HOME` entry before returning
     /// [`UpdaterError::SwapRolledBack`] (or [`UpdaterError::SwapFailed`] if rollback
     /// itself could not finish).
     pub fn apply(mut self) -> Result<AppliedSwap, UpdaterError> {
         let (xdg_root_fd, xdg_root_confined) =
             open_or_create_xdg_root(&self.home, &self.xdg_data_home, self.euid)?;
         self.xdg_root_confined = xdg_root_confined;
-        let (data_gitturtle_fd, _) = ensure_dir_nofollow(
+        let (data_diffbrew_fd, _) = ensure_dir_nofollow(
             xdg_root_fd.as_fd(),
-            &["gitturtle"],
+            &["diffbrew"],
             self.euid,
             mode_0755(),
             self.xdg_root_confined,
         )?;
 
-        // Stage updated metadata/licenses/icons inside a same-FS 0700 dir under $XDG_DATA_HOME/gitturtle.
+        // Stage updated metadata/licenses/icons inside a same-FS 0700 dir under $XDG_DATA_HOME/diffbrew.
         let (data_stage_name, data_stage_fd) =
-            create_private_stage_dir(data_gitturtle_fd.as_fd(), DATA_STAGE_DIR_PREFIX, self.euid)?;
+            create_private_stage_dir(data_diffbrew_fd.as_fd(), DATA_STAGE_DIR_PREFIX, self.euid)?;
 
         let prep_result = self.stage_data_files(data_stage_fd.as_fd());
         let staged_icons = match prep_result {
             Ok(icons) => icons,
             Err(err) => {
-                let _ = remove_dir_tree_at(data_gitturtle_fd.as_fd(), &data_stage_name);
+                let _ = remove_dir_tree_at(data_diffbrew_fd.as_fd(), &data_stage_name);
                 self.remove_stage_dir();
                 return Err(err);
             }
         };
 
-        // Recheck `(st_dev, st_ino)` and regular-file mode of `bin/gitturtle` without following symlinks.
-        let Ok(current_bin_st) = statat(&self.bin_dir_fd, "gitturtle", AtFlags::SYMLINK_NOFOLLOW)
+        // Recheck `(st_dev, st_ino)` and regular-file mode of `bin/diffbrew` without following symlinks.
+        let Ok(current_bin_st) = statat(&self.bin_dir_fd, "diffbrew", AtFlags::SYMLINK_NOFOLLOW)
         else {
-            let _ = remove_dir_tree_at(data_gitturtle_fd.as_fd(), &data_stage_name);
+            let _ = remove_dir_tree_at(data_diffbrew_fd.as_fd(), &data_stage_name);
             self.remove_stage_dir();
             return Err(UpdaterError::UnsafePath(
-                "installed bin/gitturtle disappeared before swap",
+                "installed bin/diffbrew disappeared before swap",
             ));
         };
         if FileType::from_raw_mode(current_bin_st.st_mode) != FileType::RegularFile
@@ -1110,17 +1110,17 @@ impl StagedUpdate {
             || (raw_mode(&current_bin_st) & 0o7022) != 0
             || dev_ino(&current_bin_st) != self.expected_bin_dev_ino
         {
-            let _ = remove_dir_tree_at(data_gitturtle_fd.as_fd(), &data_stage_name);
+            let _ = remove_dir_tree_at(data_diffbrew_fd.as_fd(), &data_stage_name);
             self.remove_stage_dir();
             return Err(UpdaterError::UnsafePath(
-                "installed bin/gitturtle changed on disk before swap",
+                "installed bin/diffbrew changed on disk before swap",
             ));
         }
 
         let backup_suffix = match random_hex(4) {
             Ok(hex) => hex,
             Err(err) => {
-                let _ = remove_dir_tree_at(data_gitturtle_fd.as_fd(), &data_stage_name);
+                let _ = remove_dir_tree_at(data_diffbrew_fd.as_fd(), &data_stage_name);
                 self.remove_stage_dir();
                 return Err(err);
             }
@@ -1132,7 +1132,7 @@ impl StagedUpdate {
         let applied_bin_dir_fd = match dup_dir_fd(self.bin_dir_fd.as_fd()) {
             Ok(fd) => fd,
             Err(err) => {
-                let _ = remove_dir_tree_at(data_gitturtle_fd.as_fd(), &data_stage_name);
+                let _ = remove_dir_tree_at(data_diffbrew_fd.as_fd(), &data_stage_name);
                 self.remove_stage_dir();
                 return Err(err);
             }
@@ -1140,7 +1140,7 @@ impl StagedUpdate {
         let applied_lock_fd = match dup_fd(self._lock_fd.as_fd()) {
             Ok(fd) => fd,
             Err(err) => {
-                let _ = remove_dir_tree_at(data_gitturtle_fd.as_fd(), &data_stage_name);
+                let _ = remove_dir_tree_at(data_diffbrew_fd.as_fd(), &data_stage_name);
                 self.remove_stage_dir();
                 return Err(err);
             }
@@ -1149,14 +1149,14 @@ impl StagedUpdate {
         // Create hardlink backup with explicit `AtFlags::empty()` (no symlink following).
         if linkat(
             &self.bin_dir_fd,
-            "gitturtle",
+            "diffbrew",
             &self.bin_dir_fd,
             &backup_name,
             AtFlags::empty(),
         )
         .is_err()
         {
-            let _ = remove_dir_tree_at(data_gitturtle_fd.as_fd(), &data_stage_name);
+            let _ = remove_dir_tree_at(data_diffbrew_fd.as_fd(), &data_stage_name);
             self.remove_stage_dir();
             return Err(UpdaterError::SwapFailed(
                 "failed creating hardlink backup of installed executable",
@@ -1164,7 +1164,7 @@ impl StagedUpdate {
         }
         if fsync(&self.bin_dir_fd).is_err() {
             let _ = unlinkat(&self.bin_dir_fd, &backup_name, AtFlags::empty());
-            let _ = remove_dir_tree_at(data_gitturtle_fd.as_fd(), &data_stage_name);
+            let _ = remove_dir_tree_at(data_diffbrew_fd.as_fd(), &data_stage_name);
             self.remove_stage_dir();
             return Err(UpdaterError::SwapFailed(
                 "failed syncing backup hardlink in ~/.local/bin",
@@ -1178,15 +1178,15 @@ impl StagedUpdate {
             Mode::empty(),
         ) else {
             let _ = unlinkat(&self.bin_dir_fd, &backup_name, AtFlags::empty());
-            let _ = remove_dir_tree_at(data_gitturtle_fd.as_fd(), &data_stage_name);
+            let _ = remove_dir_tree_at(data_diffbrew_fd.as_fd(), &data_stage_name);
             self.remove_stage_dir();
             return Err(UpdaterError::SwapFailed("staged bin directory unavailable"));
         };
 
-        // Atomically replace ~/.local/bin/gitturtle.
-        if renameat(&stage_bin_dir, "gitturtle", &self.bin_dir_fd, "gitturtle").is_err() {
+        // Atomically replace ~/.local/bin/diffbrew.
+        if renameat(&stage_bin_dir, "diffbrew", &self.bin_dir_fd, "diffbrew").is_err() {
             let _ = unlinkat(&self.bin_dir_fd, &backup_name, AtFlags::empty());
-            let _ = remove_dir_tree_at(data_gitturtle_fd.as_fd(), &data_stage_name);
+            let _ = remove_dir_tree_at(data_diffbrew_fd.as_fd(), &data_stage_name);
             self.remove_stage_dir();
             return Err(UpdaterError::SwapFailed(
                 "failed atomically renaming new executable into place",
@@ -1202,7 +1202,7 @@ impl StagedUpdate {
         #[cfg(any(test, feature = "test-support"))]
         let fail_point = self.fail_point;
 
-        let executable_path = self.bin_dir_path.join("gitturtle");
+        let executable_path = self.bin_dir_path.join("diffbrew");
         let bin_stage_name = std::mem::take(&mut self.stage_dir_name);
         let euid = self.euid;
         let xdg_root_confined = self.xdg_root_confined;
@@ -1215,7 +1215,7 @@ impl StagedUpdate {
             backup_name,
             xdg_root_fd,
             xdg_root_confined,
-            data_gitturtle_fd,
+            data_diffbrew_fd,
             data_stage_name,
             data_stage_fd,
             undo: Vec::new(),
@@ -1241,7 +1241,7 @@ impl StagedUpdate {
 
             // 2. Atomically swap `build-info.json`.
             applied.swap_data_file(
-                &["gitturtle"],
+                &["diffbrew"],
                 "build-info.json",
                 "new-build-info.json",
                 "bak-build-info.json",
@@ -1252,12 +1252,7 @@ impl StagedUpdate {
             }
 
             // 3. Atomically swap `README.md`.
-            applied.swap_data_file(
-                &["gitturtle"],
-                "README.md",
-                "new-README.md",
-                "bak-README.md",
-            )?;
+            applied.swap_data_file(&["diffbrew"], "README.md", "new-README.md", "bak-README.md")?;
 
             // 4. Atomically swap allowlisted icon files under `$XDG_DATA_HOME/icons/`.
             for (idx, icon) in staged_icons.iter().enumerate() {
@@ -1371,7 +1366,7 @@ enum UndoAction {
 ///
 /// Call [`Self::rollback`] if relaunch fails, or call [`Self::cleanup_staging`]
 /// explicitly **before** `std::process::exit(0)` so staging directories are removed
-/// while keeping `.gitturtle-prev-*` for clean-startup pruning via [`prune_previous_backups`].
+/// while keeping `.diffbrew-prev-*` for clean-startup pruning via [`prune_previous_backups`].
 pub struct AppliedSwap {
     _lock_fd: OwnedFd,
     bin_dir_fd: OwnedFd,
@@ -1380,7 +1375,7 @@ pub struct AppliedSwap {
     backup_name: String,
     xdg_root_fd: OwnedFd,
     xdg_root_confined: bool,
-    data_gitturtle_fd: OwnedFd,
+    data_diffbrew_fd: OwnedFd,
     data_stage_name: String,
     data_stage_fd: OwnedFd,
     undo: Vec<UndoAction>,
@@ -1389,25 +1384,25 @@ pub struct AppliedSwap {
 }
 
 impl AppliedSwap {
-    /// Returns the path to the newly swapped `~/.local/bin/gitturtle` binary.
+    /// Returns the path to the newly swapped `~/.local/bin/diffbrew` binary.
     #[must_use]
     pub fn executable_path(&self) -> &Path {
         &self.executable_path
     }
 
-    /// Returns the `.gitturtle-prev-*` backup filename inside `~/.local/bin`.
+    /// Returns the `.diffbrew-prev-*` backup filename inside `~/.local/bin`.
     #[must_use]
     pub fn backup_filename(&self) -> &str {
         &self.backup_name
     }
 
-    /// Rolls back both `~/.local/bin/gitturtle` and all swapped `$XDG_DATA_HOME` metadata,
+    /// Rolls back both `~/.local/bin/diffbrew` and all swapped `$XDG_DATA_HOME` metadata,
     /// then cleans up both staging directories.
     pub fn rollback(mut self) -> Result<(), UpdaterError> {
         self.rollback_inner()
     }
 
-    /// Explicitly deletes both private staging directories without removing `.gitturtle-prev-*`.
+    /// Explicitly deletes both private staging directories without removing `.diffbrew-prev-*`.
     /// Must be called before `std::process::exit(0)`.
     pub fn cleanup_staging(mut self) {
         self.remove_staging_dirs();
@@ -1419,7 +1414,7 @@ impl AppliedSwap {
                 let _ = remove_dir_tree_at(self.bin_dir_fd.as_fd(), &self.bin_stage_name);
             }
             if !self.data_stage_name.is_empty() {
-                let _ = remove_dir_tree_at(self.data_gitturtle_fd.as_fd(), &self.data_stage_name);
+                let _ = remove_dir_tree_at(self.data_diffbrew_fd.as_fd(), &self.data_stage_name);
             }
             self.cleaned = true;
         }
@@ -1428,7 +1423,7 @@ impl AppliedSwap {
     fn swap_licenses_dir(&mut self, has_new_licenses: bool) -> Result<(), &'static str> {
         const BACKUP_DIR_NAME: &str = "bak-licenses";
         let had_previous = match statat(
-            &self.data_gitturtle_fd,
+            &self.data_diffbrew_fd,
             "licenses",
             AtFlags::SYMLINK_NOFOLLOW,
         ) {
@@ -1450,7 +1445,7 @@ impl AppliedSwap {
 
         if had_previous {
             renameat(
-                &self.data_gitturtle_fd,
+                &self.data_diffbrew_fd,
                 "licenses",
                 &self.data_stage_fd,
                 BACKUP_DIR_NAME,
@@ -1467,7 +1462,7 @@ impl AppliedSwap {
             renameat(
                 &self.data_stage_fd,
                 "licenses",
-                &self.data_gitturtle_fd,
+                &self.data_diffbrew_fd,
                 "licenses",
             )
             .map_err(|_| "failed moving new licenses directory into place")?;
@@ -1484,7 +1479,7 @@ impl AppliedSwap {
             }
         }
 
-        fsync(&self.data_gitturtle_fd).map_err(|_| "failed syncing licenses parent directory")?;
+        fsync(&self.data_diffbrew_fd).map_err(|_| "failed syncing licenses parent directory")?;
         Ok(())
     }
 
@@ -1591,7 +1586,7 @@ impl AppliedSwap {
                     backup_name,
                 } => {
                     if installed_new
-                        && remove_dir_tree_at(self.data_gitturtle_fd.as_fd(), "licenses").is_err()
+                        && remove_dir_tree_at(self.data_diffbrew_fd.as_fd(), "licenses").is_err()
                     {
                         had_error = true;
                     }
@@ -1599,7 +1594,7 @@ impl AppliedSwap {
                         && renameat(
                             &self.data_stage_fd,
                             &backup_name,
-                            &self.data_gitturtle_fd,
+                            &self.data_diffbrew_fd,
                             "licenses",
                         )
                         .is_err()
@@ -1607,7 +1602,7 @@ impl AppliedSwap {
                         had_error = true;
                         preserve_data_stage = true;
                     }
-                    if fsync(&self.data_gitturtle_fd).is_err() {
+                    if fsync(&self.data_diffbrew_fd).is_err() {
                         had_error = true;
                     }
                 }
@@ -1618,7 +1613,7 @@ impl AppliedSwap {
             &self.bin_dir_fd,
             &self.backup_name,
             &self.bin_dir_fd,
-            "gitturtle",
+            "diffbrew",
         )
         .is_err()
             || fsync(&self.bin_dir_fd).is_err()
@@ -1661,7 +1656,7 @@ pub fn spawn_relaunch(executable: &Path) -> Result<(), UpdaterError> {
         .map_err(|_| UpdaterError::RelaunchFailed("failed spawning updated executable"))
 }
 
-/// Acquires the exclusive non-blocking update lock and unlinks stale `.gitturtle-prev-*`
+/// Acquires the exclusive non-blocking update lock and unlinks stale `.diffbrew-prev-*`
 /// regular backup files inside `<home>/.local/bin` via fd-relative `unlinkat` (never
 /// following symlinks). Returns the number of backup files removed.
 pub fn prune_previous_backups(home: &Path) -> Result<usize, UpdaterError> {
@@ -1744,28 +1739,28 @@ fn verify_installed_binary(
 ) -> Result<(u64, u64), UpdaterError> {
     let bin_fd = openat(
         bin_dir_fd,
-        "gitturtle",
+        "diffbrew",
         OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::CLOEXEC,
         Mode::empty(),
     )
     .map_err(|_| {
-        UpdaterError::UnsafePath("installed ~/.local/bin/gitturtle missing or symlinked")
+        UpdaterError::UnsafePath("installed ~/.local/bin/diffbrew missing or symlinked")
     })?;
     let bin_st = fstat(&bin_fd)
-        .map_err(|_| UpdaterError::UnsafePath("failed stating installed bin/gitturtle"))?;
+        .map_err(|_| UpdaterError::UnsafePath("failed stating installed bin/diffbrew"))?;
     if FileType::from_raw_mode(bin_st.st_mode) != FileType::RegularFile {
         return Err(UpdaterError::UnsafePath(
-            "installed bin/gitturtle is not a regular file",
+            "installed bin/diffbrew is not a regular file",
         ));
     }
     if bin_st.st_uid != euid {
         return Err(UpdaterError::UnsafePath(
-            "installed bin/gitturtle is not owned by the current user",
+            "installed bin/diffbrew is not owned by the current user",
         ));
     }
     if (raw_mode(&bin_st) & 0o7022) != 0 {
         return Err(UpdaterError::UnsafePath(
-            "installed bin/gitturtle has unsafe write or special permission bits",
+            "installed bin/diffbrew has unsafe write or special permission bits",
         ));
     }
 
@@ -1773,7 +1768,7 @@ fn verify_installed_binary(
     if let Some(expected) = expected_identity {
         if actual != expected {
             return Err(UpdaterError::UnsafePath(
-                "installed bin/gitturtle inode does not match running process",
+                "installed bin/diffbrew inode does not match running process",
             ));
         }
     } else {
@@ -1784,7 +1779,7 @@ fn verify_installed_binary(
             })?;
             if dev_ino(&proc_st) != actual {
                 return Err(UpdaterError::UnsafePath(
-                    "installed bin/gitturtle inode does not match /proc/self/exe",
+                    "installed bin/diffbrew inode does not match /proc/self/exe",
                 ));
             }
         }

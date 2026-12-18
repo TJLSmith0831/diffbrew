@@ -2,7 +2,7 @@
 """Inspect Linux ELF linkage and initializers for system libdav1d.
 
 Requirement 15 of the AVIF and JPEG 2000 security review on Linux CI shards:
-prints the built GitTurtle binary's dynamic section and dav1d_* symbols, then
+prints the built diffbrew binary's dynamic section and dav1d_* symbols, then
 prints system libdav1d's DT_INIT and .init_array entries with a short
 disassembly at each initializer target.
 """
@@ -150,11 +150,11 @@ def main(argv: list[str] | None = None) -> int:
         "--app",
         type=Path,
         default=None,
-        help="Path to built gitturtle ELF binary (default: ${CARGO_TARGET_DIR:-target}/debug/gitturtle)",
+        help="Path to built diffbrew ELF binary (default: ${CARGO_TARGET_DIR:-target}/debug/diffbrew)",
     )
     args = parser.parse_args(argv)
     target_dir = Path(os.environ.get("CARGO_TARGET_DIR") or "target")
-    app_path = args.app or (target_dir / "debug" / "gitturtle")
+    app_path = args.app or (target_dir / "debug" / "diffbrew")
     return inspect_binary_and_libdav1d(app_path)
 
 

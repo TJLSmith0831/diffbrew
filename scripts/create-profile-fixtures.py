@@ -58,17 +58,17 @@ def main():
     signers = []
     for profile in ("Personal", "Work"):
         key = root / f"{profile.lower()}-fixture-key"
-        run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", f"{profile.lower()}@gitturtle.invalid", "-f", str(key)])
+        run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", f"{profile.lower()}@diffbrew.invalid", "-f", str(key)])
         keys[profile] = key
         public = key.with_suffix(".pub").read_text().strip()
         # Either identity can sign with either reviewed profile key. This file
         # is a fixture verification policy, not a user trust configuration.
         for identity in ("personal", "work"):
-            signers.append(f"{identity}@gitturtle.invalid {public}")
+            signers.append(f"{identity}@diffbrew.invalid {public}")
     (root / "allowed-signers").write_text("\n".join(signers) + "\n")
-    unsigned = repository(root, "unsigned", "Unsigned Fixture", "unsigned@gitturtle.invalid")
-    personal = repository(root, "personal", "Personal Fixture", "personal@gitturtle.invalid", keys["Personal"])
-    work = repository(root, "work", "Work Fixture", "work@gitturtle.invalid", keys["Work"])
+    unsigned = repository(root, "unsigned", "Unsigned Fixture", "unsigned@diffbrew.invalid")
+    personal = repository(root, "personal", "Personal Fixture", "personal@diffbrew.invalid", keys["Personal"])
+    work = repository(root, "work", "Work Fixture", "work@diffbrew.invalid", keys["Work"])
     shared = root / "linked-shared"
     git(unsigned, "worktree", "add", "-b", "linked-shared", str(shared))
     git(work, "config", "extensions.worktreeConfig", "true")

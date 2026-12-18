@@ -8,7 +8,7 @@ use crate::{
     text_review::{self, Options},
     worker::Content,
 };
-use gitturtle_core::{ChangeStatus, FileChange, GitRepository, RepositoryStatus};
+use diffbrew_core::{ChangeStatus, FileChange, GitRepository, RepositoryStatus};
 use serde_json::{Value, json};
 use std::{
     hint::black_box,
@@ -211,9 +211,9 @@ fn prepared_review_and_cached_paths_release_benchmark() {
         !black_box(cfg!(debug_assertions)),
         "performance evidence requires --release"
     );
-    let output = std::env::var_os("GITTURTLE_REVIEW_BENCH_OUTPUT")
+    let output = std::env::var_os("DIFFBREW_REVIEW_BENCH_OUTPUT")
         .expect("runner supplies result destination");
-    let fixture = std::env::var_os("GITTURTLE_REVIEW_BENCH_FIXTURE")
+    let fixture = std::env::var_os("DIFFBREW_REVIEW_BENCH_FIXTURE")
         .expect("runner supplies disposable seed repository");
     let rss_start = rss_kib();
     let (old, new, patch) = text_fixture();

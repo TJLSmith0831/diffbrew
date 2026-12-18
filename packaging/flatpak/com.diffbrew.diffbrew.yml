@@ -1,16 +1,16 @@
-# Flathub offline source-build Flatpak manifest for GitTurtle.
+# Flathub offline source-build Flatpak manifest for diffbrew.
 #
 # Pinned to immutable release tag v0.1.5 (commit 3e5c0be4919864a9fa2f954968258ae2be8a0ec0).
 # Refresh `cargo-sources.json` via scripts/release/generate-flatpak-cargo-sources.py
 # whenever Cargo.lock changes. Requires org.freedesktop.Sdk.Extension.rust-stable//26.08
 # providing Rust >= 1.100.0. See packaging/flatpak/README.md.
-app-id: com.gitturtle.GitTurtle
+app-id: com.diffbrew.diffbrew
 runtime: org.freedesktop.Platform
 runtime-version: '26.08'
 sdk: org.freedesktop.Sdk
 sdk-extensions:
   - org.freedesktop.Sdk.Extension.rust-stable
-command: gitturtle
+command: diffbrew
 finish-args:
   # Prefer native Wayland; fall back to X11 when WAYLAND_DISPLAY is unavailable.
   - --socket=wayland
@@ -43,47 +43,47 @@ modules:
         url: https://www.kernel.org/pub/software/scm/git/git-2.56.1.tar.xz
         sha256: f0b0bf89264b9bd2e1c640363e7529643989da76281600473c50745cd34a607f
 
-  - name: gitturtle
+  - name: diffbrew
     buildsystem: simple
     build-options:
       append-path: /usr/lib/sdk/rust-stable/bin
       env:
-        CARGO_HOME: /run/build/gitturtle/cargo
+        CARGO_HOME: /run/build/diffbrew/cargo
         CARGO_NET_OFFLINE: 'true'
     build-commands:
       - |
         if [ -d .git/info ]; then
           printf '\n/cargo/\n' >> .git/info/exclude
         fi
-      - cargo build --release --locked --offline -p gitturtle
-      - install -Dm755 target/release/gitturtle /app/bin/gitturtle
-      - install -Dm644 docs/linux.md /app/share/doc/gitturtle/README.md
+      - cargo build --release --locked --offline -p diffbrew
+      - install -Dm755 target/release/diffbrew /app/bin/diffbrew
+      - install -Dm644 docs/linux.md /app/share/doc/diffbrew/README.md
       - |
         for size in 16 24 32 48 64 128 256 512; do
           mkdir -p "/app/share/icons/hicolor/${size}x${size}/apps"
           ffmpeg -nostdin -v error -y -i assets/app-icon.png \
             -vf "scale=${size}:${size}:flags=lanczos" \
-            "/app/share/icons/hicolor/${size}x${size}/apps/com.gitturtle.GitTurtle.png"
-          chmod 644 "/app/share/icons/hicolor/${size}x${size}/apps/com.gitturtle.GitTurtle.png"
+            "/app/share/icons/hicolor/${size}x${size}/apps/com.diffbrew.diffbrew.png"
+          chmod 644 "/app/share/icons/hicolor/${size}x${size}/apps/com.diffbrew.diffbrew.png"
         done
-      - install -Dm644 packaging/flatpak/com.gitturtle.GitTurtle.metainfo.xml /app/share/metainfo/com.gitturtle.GitTurtle.metainfo.xml
+      - install -Dm644 packaging/flatpak/com.diffbrew.diffbrew.metainfo.xml /app/share/metainfo/com.diffbrew.diffbrew.metainfo.xml
       - |
-        install -Dm644 /dev/stdin /app/share/applications/com.gitturtle.GitTurtle.desktop <<'EOF'
+        install -Dm644 /dev/stdin /app/share/applications/com.diffbrew.diffbrew.desktop <<'EOF'
         [Desktop Entry]
         Type=Application
-        Name=GitTurtle
+        Name=diffbrew
         Comment=Browse Git history and manage local repositories
-        Exec=gitturtle %f
-        Icon=com.gitturtle.GitTurtle
+        Exec=diffbrew %f
+        Icon=com.diffbrew.diffbrew
         Terminal=false
         Categories=Development;RevisionControl;
         Keywords=Git;VersionControl;VCS;Repository;Commit;Diff;Branch;PR;Merge;
         SingleMainWindow=true
-        StartupWMClass=com.gitturtle.GitTurtle
+        StartupWMClass=com.diffbrew.diffbrew
         EOF
       - |
         target="$(uname -m)-unknown-linux-gnu"
-        python3 scripts/collect-third-party-licenses.py --target "$target" --require-complete /app/share/licenses/gitturtle
+        python3 scripts/collect-third-party-licenses.py --target "$target" --require-complete /app/share/licenses/diffbrew
     sources:
       - type: git
         url: https://github.com/FernandoX7/GitTurtle.git

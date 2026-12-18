@@ -237,7 +237,7 @@ impl ResizableState {
         }
         self.panels[panel_ix].bounds = bounds;
         self.panels[panel_ix].size_range = size_range;
-        // GitTurtle patch: no notify. A panel records here, as it is
+        // diffbrew patch: no notify. A panel records here, as it is
         // prepainted, what the frame being drawn laid it out at, which only a
         // later build of the group reads; the notify reached a state's
         // observers after the frame where the window had not drawn the group
@@ -289,7 +289,7 @@ impl ResizableState {
     /// calls this before it builds the group, and the group then finds its
     /// size unchanged and adjusts nothing.
     ///
-    /// GitTurtle patch: it notifies no one. The frame that draws the group
+    /// diffbrew patch: it notifies no one. The frame that draws the group
     /// lays its panels out at the sizes fitted here, so nothing waits for a
     /// later frame; a notify made while that frame is drawn only marks a
     /// state the window drew in the frame before, but reaches the observers

@@ -27,11 +27,11 @@ use std::{
 
 /// The macOS item's service and account, so `secret-tool` and other Secret Service
 /// clients that key items by `service` and `username` find it.
-pub const SERVICE: &str = "com.gitturtle.github.oauth";
+pub const SERVICE: &str = "com.diffbrew.github.oauth";
 pub const ACCOUNT: &str = "github.com";
-pub const LABEL: &str = "GitTurtle GitHub authorization (github.com)";
+pub const LABEL: &str = "diffbrew GitHub authorization (github.com)";
 /// Every search and the one write use all three, so another application's item with
-/// the same `service` and `username` is never read as GitTurtle's.
+/// the same `service` and `username` is never read as diffbrew's.
 pub const ATTRIBUTES: [(&str, &str); 3] = [
     (oo7::XDG_SCHEMA_ATTRIBUTE, SERVICE),
     ("service", SERVICE),
@@ -50,15 +50,15 @@ const LOCKED: &str = "Your desktop keyring is locked. Unlock it, or choose Conne
 const READ_DEADLINE: &str = "Your desktop keyring did not answer within 5 seconds. Try again.";
 const READ_FAILED: &str = "Your desktop keyring could not read the GitHub authorization. Try again, or choose Connect GitHub CLI account.";
 const INVALID: &str = "The GitHub keyring entry is invalid. Connect the account again.";
-const DUPLICATES: &str = "Your desktop keyring holds more than one GitTurtle GitHub entry. Choose Disconnect GitTurtle to remove them, then connect again.";
+const DUPLICATES: &str = "Your desktop keyring holds more than one diffbrew GitHub entry. Choose Disconnect diffbrew to remove them, then connect again.";
 const BUSY: &str = "Another GitHub keyring operation is active. Complete or dismiss your keyring's prompt before trying again.";
 const DISMISSED: &str = "The keyring prompt was dismissed. Nothing was stored.";
 const SAVE_REFUSED: &str =
     "Your desktop keyring could not save GitHub authorization. No plaintext credential was stored.";
 const SAVED_MISSING: &str = "The saved GitHub authorization was not found in your desktop keyring. Connect the account again.";
 const CHANGED: &str = "The GitHub authorization in your desktop keyring changed during connection. Connect the intended account again.";
-const SENT_UNCONFIRMED: &str = "Your desktop keyring did not confirm saving GitHub authorization; it may remain stored. Choose Disconnect GitTurtle to remove it, or connect again.";
-const SENT_UNREAD: &str = "GitHub authorization was sent to your desktop keyring but could not be read back; it may remain stored. Choose Disconnect GitTurtle to remove it, or connect again.";
+const SENT_UNCONFIRMED: &str = "Your desktop keyring did not confirm saving GitHub authorization; it may remain stored. Choose Disconnect diffbrew to remove it, or connect again.";
+const SENT_UNREAD: &str = "GitHub authorization was sent to your desktop keyring but could not be read back; it may remain stored. Choose Disconnect diffbrew to remove it, or connect again.";
 const CONNECT_DEADLINE: &str = "Your desktop keyring did not finish within 2 minutes. Close its prompt if it is still open; nothing was stored.";
 const CONNECT_DEADLINE_SENT: &str = "Your desktop keyring did not finish within 2 minutes. Close its prompt if it is still open; GitHub authorization may remain stored in it.";
 const CONNECT_CANCELLED: &str = "GitHub account connection cancelled. Close your desktop keyring's prompt if it is still open; nothing was stored.";
@@ -66,11 +66,11 @@ const CONNECT_CANCELLED_SENT: &str = "GitHub account connection cancelled; autho
 const REMOVE_DISMISSED: &str =
     "The keyring prompt was dismissed. GitHub authorization remains in your desktop keyring.";
 const REMOVE_FAILED: &str = "Your desktop keyring could not remove the GitHub authorization.";
-const REMAINS: &str = "Your desktop keyring still holds GitTurtle's GitHub authorization. Choose Disconnect GitTurtle again.";
+const REMAINS: &str = "Your desktop keyring still holds diffbrew's GitHub authorization. Choose Disconnect diffbrew again.";
 const DISCONNECT_DEADLINE: &str = "Your desktop keyring did not finish within 2 minutes. Close its prompt if it is still open; nothing was removed.";
 const DISCONNECT_DEADLINE_SENT: &str = "Your desktop keyring did not finish within 2 minutes. Close its prompt if it is still open; GitHub authorization may remain in it.";
 const DISCONNECT_CANCELLED: &str = "Disconnect cancelled. Close your desktop keyring's prompt if it is still open; nothing was removed.";
-const DISCONNECT_CANCELLED_SENT: &str = "Disconnect cancelled; GitHub authorization may remain in your desktop keyring. Choose Disconnect GitTurtle again.";
+const DISCONNECT_CANCELLED_SENT: &str = "Disconnect cancelled; GitHub authorization may remain in your desktop keyring. Choose Disconnect diffbrew again.";
 
 /// One credential call at a time across every window: a second is refused at once,
 /// rather than waiting behind, or opening, a second keyring prompt.
@@ -170,7 +170,7 @@ fn on_private_test_bus() -> bool {
 }
 /// Names the private session bus a hermetic test started for its own keyring.
 #[cfg(any(test, feature = "test-support"))]
-const FIXTURE_BUS: &str = "GITTURTLE_KEYRING_FIXTURE_BUS";
+const FIXTURE_BUS: &str = "DIFFBREW_KEYRING_FIXTURE_BUS";
 /// Whether the session bus is one a test started, so no test reaches the developer's own
 /// keyring: the fixture variable names it exactly, as a single `unix:path=` address (with
 /// at most a GUID after it) whose socket is under the system temp directory.
@@ -616,7 +616,7 @@ pub fn save(
         Err(_) => bail!(SAVE_REFUSED),
     }
 }
-/// Disconnect: removes every GitTurtle item, unlocking through the keyring's prompt
+/// Disconnect: removes every diffbrew item, unlocking through the keyring's prompt
 /// when needed, then checks that none remains. Bounded as [`save`] is.
 pub fn remove(backend: &impl Backend, control: &OperationControl) -> Result<()> {
     let _access = access()?;
@@ -858,7 +858,7 @@ mod tests {
         assert!(!fake.called("default_collection") && !fake.called("create_item"));
         assert!(!fake.called("unlock"));
 
-        // An alias with no GitTurtle item is nothing stored, too.
+        // An alias with no diffbrew item is nothing stored, too.
         assert!(read(&Fake::new(true, &[])).unwrap().is_none());
     }
 
@@ -920,9 +920,9 @@ mod tests {
 
     #[test]
     fn the_item_schema_matches_the_note_and_the_macos_item() {
-        assert_eq!(SERVICE, "com.gitturtle.github.oauth");
+        assert_eq!(SERVICE, "com.diffbrew.github.oauth");
         assert_eq!(ACCOUNT, "github.com");
-        assert_eq!(LABEL, "GitTurtle GitHub authorization (github.com)");
+        assert_eq!(LABEL, "diffbrew GitHub authorization (github.com)");
         let fake = Fake::new(true, &[&stored_json()]);
         read(&fake).unwrap();
         assert_eq!(*fake.searched.borrow(), vec![schema()]);
@@ -930,8 +930,8 @@ mod tests {
     /// The note's attribute table, spelled out rather than taken from `ATTRIBUTES`.
     fn schema() -> Vec<(String, String)> {
         [
-            ("xdg:schema", "com.gitturtle.github.oauth"),
-            ("service", "com.gitturtle.github.oauth"),
+            ("xdg:schema", "com.diffbrew.github.oauth"),
+            ("service", "com.diffbrew.github.oauth"),
             ("username", "github.com"),
         ]
         .map(|(key, value)| (key.to_owned(), value.to_owned()))
@@ -974,7 +974,7 @@ mod tests {
         let [(label, attributes, secret)] = created.as_slice() else {
             panic!("Connect writes one item");
         };
-        assert_eq!(label, "GitTurtle GitHub authorization (github.com)");
+        assert_eq!(label, "diffbrew GitHub authorization (github.com)");
         assert_eq!(*attributes, schema());
         assert_eq!(secret.content_type(), oo7::ContentType::Text);
         assert_eq!(secret.as_bytes(), stored_json().as_bytes());
@@ -1264,7 +1264,7 @@ mod tests {
         };
         assert_eq!(message(disconnect(&fake, &control)), REMAINS);
 
-        // Nothing GitTurtle saved can be in a keyring with no default collection.
+        // Nothing diffbrew saved can be in a keyring with no default collection.
         let fake = Fake::new(false, &[]);
         disconnect(&fake, &control).unwrap();
         assert!(!fake.called("unlock") && !fake.called("default_collection"));
@@ -1540,7 +1540,7 @@ mod tests {
     /// the guard before any bus call, so a broad `--ignored` run without `--exact` fails its
     /// inner tests by design: run the outer tests by name. The functional run:
     ///
-    /// `cargo test --locked -p gitturtle --bin gitturtle -- --ignored --exact
+    /// `cargo test --locked -p diffbrew --bin diffbrew -- --ignored --exact
     /// github::transport::secret_service::tests::hermetic::a_disposable_gnome_keyring_holds_the_account
     /// --nocapture`
     mod hermetic {
@@ -1560,7 +1560,7 @@ mod tests {
         /// How long an inner test may run: its keyring calls end within their own bounds.
         const INNER_LIMIT: Duration = Duration::from_secs(60);
         /// Names the measurement's JSON output.
-        const BENCH_OUT: &str = "GITTURTLE_KEYRING_BENCH_OUT";
+        const BENCH_OUT: &str = "DIFFBREW_KEYRING_BENCH_OUT";
         /// The stored reads the measurement times.
         const READS: usize = 50;
         const SECRETS: &str = "org.freedesktop.secrets";
@@ -1589,7 +1589,7 @@ mod tests {
             /// `--session` would let the host's `org.freedesktop.secrets.service` do.
             fn start_bus() -> Self {
                 let directory = tempfile::Builder::new()
-                    .prefix("gitturtle-keyring-")
+                    .prefix("diffbrew-keyring-")
                     .tempdir()
                     .expect("a temporary directory");
                 for part in ["home", "data", "config", "runtime", "keyring"] {
@@ -1804,7 +1804,7 @@ mod tests {
                 Ok(collection.search_items(&attributes).await?.len())
             })
         }
-        /// An item with GitTurtle's schema and `text`, beside any already there.
+        /// An item with diffbrew's schema and `text`, beside any already there.
         fn write(keyring: &DesktopKeyring, text: &str) {
             let attributes: &[(&str, &str)] = &ATTRIBUTES;
             collection(keyring, async |collection| {
@@ -1898,11 +1898,11 @@ mod tests {
         /// gnome-keyring, each a fresh connection, transfer session, search and secret
         /// (`Service::new()` through `load`), written as JSON (`samples_ms`, `median_ms`,
         /// `p95_ms`, `max_ms`, the host and oo7's version) to the file
-        /// `GITTURTLE_KEYRING_BENCH_OUT` names. Build with
-        /// `cargo test --locked --release -p gitturtle --bin gitturtle --no-run`, then run
-        /// the executable it names (`target/release/deps/gitturtle-…`) on an idle host:
+        /// `DIFFBREW_KEYRING_BENCH_OUT` names. Build with
+        /// `cargo test --locked --release -p diffbrew --bin diffbrew --no-run`, then run
+        /// the executable it names (`target/release/deps/diffbrew-…`) on an idle host:
         ///
-        /// `GITTURTLE_KEYRING_BENCH_OUT=keyring-reads.json <executable> --ignored --exact
+        /// `DIFFBREW_KEYRING_BENCH_OUT=keyring-reads.json <executable> --ignored --exact
         /// github::transport::secret_service::tests::hermetic::stored_reads_on_a_disposable_gnome_keyring
         /// --nocapture`
         #[test]

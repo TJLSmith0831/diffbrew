@@ -466,7 +466,7 @@ impl LfsTemporary {
             .duration_since(std::time::UNIX_EPOCH)?
             .as_nanos();
         let path = std::env::temp_dir().join(format!(
-            "gitturtle-lfs-{}-{time}-{}",
+            "diffbrew-lfs-{}-{time}-{}",
             std::process::id(),
             SERIAL.fetch_add(1, Ordering::Relaxed)
         ));

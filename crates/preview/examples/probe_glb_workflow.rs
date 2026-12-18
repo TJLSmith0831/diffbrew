@@ -2,7 +2,7 @@
 //! Keep private inputs and output directories outside the checkout. This is a
 //! release-only validation example, not a production resource-loading API.
 use anyhow::{Context, Result, ensure};
-use gitturtle_preview::{MAX_INPUT_BYTES, model3d};
+use diffbrew_preview::{MAX_INPUT_BYTES, model3d};
 use serde_json::{Value, json};
 use std::{io::Read, path::Path, path::PathBuf, time::Instant};
 

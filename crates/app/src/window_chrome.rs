@@ -73,7 +73,7 @@ pub(super) fn strip_width(window: &Window, cx: &App) -> Pixels {
 /// The window's controls on `side`. A write in flight, `busy`, leaves Close
 /// refused at once (`CloseWindow`) and announced so, and dimmed once its
 /// spell looks busy, `looks_busy`, with why it waits, the spell's reason
-/// (`GitTurtle::busy_reason`), in its tooltip (`workspace::refusing`).
+/// (`diffbrew::busy_reason`), in its tooltip (`workspace::refusing`).
 pub(super) fn controls(
     side: Side,
     busy: bool,

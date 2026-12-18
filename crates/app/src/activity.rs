@@ -4,7 +4,7 @@ use gpui_kit::component::WindowExt;
 use gpui_kit::prelude::FluentBuilder;
 use std::path::Path;
 
-use gitturtle_prefs::activity::{
+use diffbrew_prefs::activity::{
     BYTE_LIMIT, Entry, LIMIT, Outcome, now, read_entries, retained_explanation, safe,
 };
 
@@ -45,7 +45,7 @@ impl State {
             operation: safe(operation.trim_end_matches('…'), 160),
             target: safe(target, 2048),
             outcome: Outcome::Running,
-            explanation: "Submitted once to GitTurtle's serialized operation executor.".into(),
+            explanation: "Submitted once to diffbrew's serialized operation executor.".into(),
         });
         if self.entries.len() > LIMIT {
             self.entries.remove(0);
@@ -78,8 +78,8 @@ impl State {
     }
 }
 
-pub(super) fn target(command: &gitturtle_core::WriteCommand, fallback: &str) -> String {
-    use gitturtle_core::*;
+pub(super) fn target(command: &diffbrew_core::WriteCommand, fallback: &str) -> String {
+    use diffbrew_core::*;
     match command {
         WriteCommand::DownloadLfs(plan) => format!(
             "{} · sha256:{} · {} from remote {}",
@@ -152,17 +152,17 @@ pub(super) fn target(command: &gitturtle_core::WriteCommand, fallback: &str) -> 
         | WriteCommand::PullWithStrategy { remote, branch, .. } => format!("{remote}/{branch}"),
         WriteCommand::ApplyPatch { plan, .. } => plan.stat_summary.clone(),
         WriteCommand::Bisect(command) => match command.as_ref() {
-            gitturtle_core::BisectCommand::Start { bad, good } => {
+            diffbrew_core::BisectCommand::Start { bad, good } => {
                 format!("Start ({bad} / {good})")
             }
-            gitturtle_core::BisectCommand::Good { .. } => "Mark good".into(),
-            gitturtle_core::BisectCommand::Bad { .. } => "Mark bad".into(),
-            gitturtle_core::BisectCommand::Skip { .. } => "Skip commit".into(),
-            gitturtle_core::BisectCommand::Reset { .. } => "Reset bisect".into(),
+            diffbrew_core::BisectCommand::Good { .. } => "Mark good".into(),
+            diffbrew_core::BisectCommand::Bad { .. } => "Mark bad".into(),
+            diffbrew_core::BisectCommand::Skip { .. } => "Skip commit".into(),
+            diffbrew_core::BisectCommand::Reset { .. } => "Reset bisect".into(),
         },
         WriteCommand::Submodule(command) => match command.as_ref() {
-            gitturtle_core::SubmoduleCommand::Init { path }
-            | gitturtle_core::SubmoduleCommand::Update { path, .. } => path
+            diffbrew_core::SubmoduleCommand::Init { path }
+            | diffbrew_core::SubmoduleCommand::Update { path, .. } => path
                 .as_ref()
                 .map_or_else(|| "All submodules".into(), |p| p.display().to_string()),
         },
@@ -247,7 +247,7 @@ pub(super) fn target(command: &gitturtle_core::WriteCommand, fallback: &str) -> 
     }
 }
 
-impl GitTurtle {
+impl Diffbrew {
     /// Saves the whole list, each write asking at its start and its end. The
     /// person asked for none of these, so a writer that is merely behind is
     /// not a failure: they share one job, and one that a full queue refuses
@@ -361,7 +361,7 @@ impl GitTurtle {
             // which the footer's gap gives back, rather than rely on the
             // dialog's own scrolling body, which reveals nothing.
             dialog
-                .title("GitTurtle activity")
+                .title("diffbrew activity")
                 .width(appearance::dialog_width(px(760.), window))
                 .max_h(appearance::dialog_max_height(window))
                 .gap(crate::tags::DIALOG_FOOTER_GAP - appearance::button_ring_room(cx))
@@ -371,7 +371,7 @@ impl GitTurtle {
     }
 }
 struct ActivityBrowser {
-    owner: WeakEntity<GitTurtle>,
+    owner: WeakEntity<Diffbrew>,
     _observer: Subscription,
     /// The body's scroll, which reveals the action Tab moves onto: below
     /// its fold in a half tile at 18 pt.
@@ -405,7 +405,7 @@ impl Render for ActivityBrowser {
             ["activity-refresh", "activity-reflog"].map(|id| self.body.focus(id, cx));
         let cue = crate::tags::ScrollCue::revealing(&self.body, room);
         div().flex().flex_col().min_h_0().pb(room).child(cue.list(div().on_children_prepainted(cue.observe(self.body.observe())).id("activity-browser-content").max_h(body_height + room * 2.).min_h_0().overflow_y_scroll().track_scroll(self.body.scroll()).p(room).m(-room).pl(lead).ml(-lead).flex().flex_col().gap_2().text_size(appearance::ui_text(12.))
-            .child(div().text_color(rgb(p.muted)).child("The latest 200 operations submitted by GitTurtle, across repositories. This is not a complete record of work performed by Git or other tools. Reflog recovery is available separately."))
+            .child(div().text_color(rgb(p.muted)).child("The latest 200 operations submitted by diffbrew, across repositories. This is not a complete record of work performed by Git or other tools. Reflog recovery is available separately."))
             .child(crate::edge_row(window).on_children_prepainted(self.body.controls(vec![Some(refresh.clone()), Some(reflog.clone())], room))
                 .child(crate::workspace::refusing(crate::edge_button("activity-refresh","Refresh current repository").track_focus(&refresh).debug_selector(||"activity-refresh".into()),||"activity-refresh".into(),app.operation_busy.is_some(),app.operation_shown().is_some()).on_click({let owner=self.owner.clone();move |_,window,cx|{let _=owner.update(cx,|app,cx|{
                     // Refused at once while a write runs, before it looks so.
@@ -435,19 +435,19 @@ impl Render for ActivityBrowser {
                         .child(div().child(format!("{} · {}",entry.repository,entry.target)))
                         .child(div().text_color(rgb(p.muted)).child(if entry.outcome==Outcome::Running{progress.clone().unwrap_or(entry.explanation)}else{entry.explanation}))
                 }))
-                .when(app.activity.entries.is_empty(),|el|el.child(div().p_3().child("No GitTurtle operations recorded yet."))))), "activity-scrollbar").min_h_0()).into_any_element()
+                .when(app.activity.entries.is_empty(),|el|el.child(div().p_3().child("No diffbrew operations recorded yet."))))), "activity-scrollbar").min_h_0()).into_any_element()
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::{LIMIT, Outcome, State, target};
-    use crate::{GitTurtle, workspace::REFUSED_SAVE_RETRY};
+    use crate::{Diffbrew, workspace::REFUSED_SAVE_RETRY};
     use gpui_kit::{Entity, VisualTestContext, gpui};
     use std::path::Path;
 
     /// Records an operation in the list and asks for the list to be saved.
-    fn recorded(app: &Entity<GitTurtle>, operation: &str, cx: &mut VisualTestContext) {
+    fn recorded(app: &Entity<Diffbrew>, operation: &str, cx: &mut VisualTestContext) {
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
                 app.activity.begin(Path::new("/fixture"), operation, "main");
@@ -457,7 +457,7 @@ mod tests {
         cx.executor().run_until_parked();
     }
 
-    fn writer_answers(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+    fn writer_answers(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
         app.read_with(cx, |app, _| app.preferences_writer.drain());
         cx.executor().run_until_parked();
     }
@@ -484,7 +484,7 @@ mod tests {
     ) {
         let (_fixture, app, cx) = crate::views::tests::history_window(cx).await;
         writer_answers(&app, cx);
-        let error = |app: &Entity<GitTurtle>, cx: &mut VisualTestContext| {
+        let error = |app: &Entity<Diffbrew>, cx: &mut VisualTestContext| {
             app.read_with(cx, |app, _| app.activity.error.clone())
         };
 
@@ -613,7 +613,7 @@ mod tests {
             state.finish(id, true, false, false, "Completed");
         }
         assert_eq!(state.entries.len(), LIMIT);
-        let command = gitturtle_core::WriteCommand::Commit {
+        let command = diffbrew_core::WriteCommand::Commit {
             message: "secret message never retained".into(),
         };
         assert_eq!(target(&command, "main"), "main");

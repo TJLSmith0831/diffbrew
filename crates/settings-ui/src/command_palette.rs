@@ -2,8 +2,8 @@
 //! activation rechecks the current context before invoking its existing handler.
 
 use crate::shortcuts::{self, Listed, ShortcutId};
-use gitturtle_core::{ChangeArea, FileChange, StatusEntry};
-use gitturtle_ui::{
+use diffbrew_core::{ChangeArea, FileChange, StatusEntry};
+use diffbrew_ui::{
     ClearSearch,
     a11y::{self as native_accessibility, LiveRegion as _},
     actions::*,
@@ -324,7 +324,7 @@ pub const COMMANDS: &[CommandSpec] = &[
     ),
     command!(
         Activity,
-        "Show GitTurtle activity…",
+        "Show diffbrew activity…",
         "operations errors cancelled outcomes",
         Some(ShortcutId::Activity)
     ),
@@ -384,7 +384,7 @@ pub const COMMANDS: &[CommandSpec] = &[
     ),
     command!(
         About,
-        "About GitTurtle",
+        "About diffbrew",
         "version build native git client",
         None
     ),
@@ -485,24 +485,24 @@ pub struct Availability {
     pub repository: bool,
     pub workspace: bool,
     /// While the busy spell runs, why the commands it refuses wait
-    /// (`GitTurtle::busy_reason`).
+    /// (`diffbrew::busy_reason`).
     pub busy: Option<&'static str>,
     /// Whether that spell is only a review being prepared or a wait for a
     /// dropped review's read, which Projects ends as it opens
-    /// (`GitTurtle::projects_refusal`).
+    /// (`diffbrew::projects_refusal`).
     pub projects_ends_busy: bool,
     /// Whether a write runs or the reload after it has yet to land, for
     /// which the Working Changes Actions menu's items wait
-    /// (`GitTurtle::write_unsettled`, `GitTurtle::menu_wait`).
+    /// (`diffbrew::write_unsettled`, `diffbrew::menu_wait`).
     pub unsettled: bool,
     /// Whether the shown tab is marked, whose branch would be the one from
-    /// before (`GitTurtle::header_status`).
+    /// before (`diffbrew::header_status`).
     pub unavailable: bool,
     /// Whether the shown tab's working status is not read yet, which says
-    /// whether a branch is checked out (`GitTurtle::working_status_unread`).
+    /// whether a branch is checked out (`diffbrew::working_status_unread`).
     pub reading: bool,
     /// Whether it is not read and no read of it runs, as after a read that
-    /// failed (`GitTurtle::working_status_not_read`).
+    /// failed (`diffbrew::working_status_not_read`).
     pub not_read: bool,
     pub branch: bool,
     pub file: bool,
@@ -515,11 +515,11 @@ pub struct Availability {
     /// History in a window too narrow for its navigation.
     pub narrow_history: bool,
     /// The project pane on where the window holds it back
-    /// (`GitTurtle::project_pane_drawn`).
+    /// (`diffbrew::project_pane_drawn`).
     pub project_pane_held_back: bool,
     /// The GitHub panel can open now, whatever the busy spell says: a read
     /// of its own that closing cancelled is still draining
-    /// (`GitTurtle::github_open_refusal`).
+    /// (`diffbrew::github_open_refusal`).
     pub github_opens: bool,
     pub updater_draining: bool,
 }
@@ -1325,7 +1325,7 @@ impl Render for Palette {
         div()
             .id("command-palette-form")
             .debug_selector(|| "command-palette-form".into())
-            .key_context("GitTurtlePalette")
+            .key_context("diffbrewPalette")
             .flex()
             .flex_col()
             .gap_3()

@@ -1,6 +1,6 @@
 # Funding
 
-[Sponsor GitTurtle's development through FernandoX7 on GitHub Sponsors](https://github.com/sponsors/FernandoX7).
+[Sponsor diffbrew's development through FernandoX7 on GitHub Sponsors](https://github.com/sponsors/FernandoX7).
 The live profile accepts custom one-time and monthly contributions.
 
 Sponsorship supports maintenance, bug fixes, documentation and testing on macOS

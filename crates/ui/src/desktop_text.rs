@@ -187,10 +187,10 @@ const INTERFACE_FONT_FACES: [&[u8]; 6] = [
 #[cfg(target_os = "linux")]
 pub fn register_bundled_fonts(cx: &gpui_kit::App) {
     if let Err(error) = cx.text_system().add_fonts(code_font_faces()) {
-        eprintln!("GitTurtle could not register its bundled code font: {error:#}");
+        eprintln!("diffbrew could not register its bundled code font: {error:#}");
     }
     if let Err(error) = cx.text_system().add_fonts(borrowed(&INTERFACE_FONT_FACES)) {
-        eprintln!("GitTurtle could not register its bundled interface font: {error:#}");
+        eprintln!("diffbrew could not register its bundled interface font: {error:#}");
     }
 }
 #[cfg(not(target_os = "linux"))]
@@ -671,7 +671,7 @@ fn desktop_code_font(
         .find(|family| loaded.iter().any(|name| name == *family))
     else {
         return Err(format!(
-            "{first} is not among the fonts GitTurtle loaded; relaunch GitTurtle after installing it."
+            "{first} is not among the fonts diffbrew loaded; relaunch diffbrew after installing it."
         ));
     };
     // Listed, the family resolves; `resolve_font` falls back (and panics
@@ -2844,7 +2844,7 @@ mod tests {
         assert_eq!(
             desktop_code_font(&text, &names(&["Not Installed Mono"])),
             Err(
-                "Not Installed Mono is not among the fonts GitTurtle loaded; relaunch GitTurtle after installing it."
+                "Not Installed Mono is not among the fonts diffbrew loaded; relaunch diffbrew after installing it."
                     .into()
             )
         );

@@ -1,4 +1,4 @@
-//! The Omarchy theme (Linux): the desktop's current Omarchy theme as a GitTurtle palette.
+//! The Omarchy theme (Linux): the desktop's current Omarchy theme as a diffbrew palette.
 //!
 //! Omarchy keeps the applied theme under `~/.local/state/omarchy/current/`: `theme/` holds
 //! its files, `colors.toml` among them, `theme.name` its name, and `background` links the
@@ -16,7 +16,7 @@
 //! switch and `apply_appearance` all read it, and it changes (notifying its observers) only
 //! when what it holds changes, so a reread that finds the same theme applies nothing.
 
-pub use gitturtle_theme::omarchy as palette;
+pub use diffbrew_theme::omarchy as palette;
 
 use super::Palette;
 use super::custom::{ResolvedTheme, ThemeSelection};
@@ -51,7 +51,7 @@ pub struct Reading {
     pub outcome: Result<Mapped, String>,
 }
 
-/// Read, parse and map the theme under `root`, timing it for `gitturtle.omarchy_reread_ms`.
+/// Read, parse and map the theme under `root`, timing it for `diffbrew.omarchy_reread_ms`.
 pub fn read(root: &Path) -> Reading {
     let started = Instant::now();
     let name = read_name(&root.join(NAME_FILE));
@@ -75,7 +75,7 @@ pub fn read(root: &Path) -> Reading {
     };
     if crate::trace_enabled() {
         eprintln!(
-            "gitturtle.omarchy_reread_ms={:.3}",
+            "diffbrew.omarchy_reread_ms={:.3}",
             started.elapsed().as_secs_f64() * 1000.
         );
     }

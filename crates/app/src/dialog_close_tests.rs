@@ -189,7 +189,7 @@ fn ring_on(cx: &mut VisualTestContext, selector: &'static str) -> bool {
 
 /// Lets the reads the app's operation executor runs, as a dialog's
 /// preparation, answer, and draws what they open.
-fn reads_land(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+fn reads_land(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     app.read_with(cx, |app, _| app.operations.drain());
     cx.run_until_parked();
     draw(cx);
@@ -199,7 +199,7 @@ fn reads_land(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
 /// window, in the app's palette.
 async fn history(
     cx: &mut TestAppContext,
-) -> (tempfile::TempDir, Entity<GitTurtle>, &mut VisualTestContext) {
+) -> (tempfile::TempDir, Entity<Diffbrew>, &mut VisualTestContext) {
     let (fixture, app, cx) = history_window_from(cx, history_script(12, 1)).await;
     cx.update(|window, cx| {
         app.update(cx, |app, cx| app.apply_appearance(window, cx));
@@ -213,7 +213,7 @@ async fn history(
 /// Selects History's first commit and focuses the commit list, with motion
 /// reduced or not.
 async fn rest_on_the_first_commit(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     motion: bool,
 ) {
@@ -229,7 +229,7 @@ async fn rest_on_the_first_commit(
 
 /// Runs the command palette's `command`, typed, with a whole press of
 /// Enter, and lets the dialog it prepares open.
-fn run_from_the_palette(app: &Entity<GitTurtle>, cx: &mut VisualTestContext, command: &str) {
+fn run_from_the_palette(app: &Entity<Diffbrew>, cx: &mut VisualTestContext, command: &str) {
     cx.update(|window, cx| app.update(cx, |app, cx| app.open_command_palette(window, cx)));
     draw(cx);
     cx.simulate_input(command);
@@ -286,7 +286,7 @@ fn row_below(cx: &mut VisualTestContext, footer: &'static str) -> (usize, Point<
 /// passed: no dialog is open, History's commit `row` is selected and the
 /// commit list holds focus.
 async fn assert_the_click_won(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     row: usize,
     case: &str,
@@ -344,7 +344,7 @@ async fn a_click_after_return_on_done_from_a_stash_row_selects_its_row(cx: &mut 
 /// a History row below the dialog at each of `timings`: the row is selected
 /// and keeps focus.
 async fn click_after_return_on_done(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     motion: bool,
     timings: &[Timing],

@@ -1,5 +1,5 @@
-use gitturtle_prefs::{AppSettings, DisplayChoice};
-use gitturtle_ui::{
+use diffbrew_prefs::{AppSettings, DisplayChoice};
+use diffbrew_ui::{
     a11y as native_accessibility,
     appearance::{self, ThemeChoice, custom::ThemeSelection, palette},
     controls::{icon, note_control_tooltip, refusing_input},
@@ -114,7 +114,7 @@ pub fn planned_rows_top(
     top
 }
 
-/// A Page Up, Page Down, Home or End in Settings (`GitTurtle::scroll_settings_page`).
+/// A Page Up, Page Down, Home or End in Settings (`diffbrew::scroll_settings_page`).
 #[derive(Clone, Copy)]
 pub enum PageStep {
     Up,
@@ -184,13 +184,13 @@ pub struct DraftState<S = ()> {
     pub branch: String,
     /// The repository Name and Email hold text for, and the identity they
     /// were last filled with there: `None` while they wait for one to be
-    /// read (`GitTurtle::loaded_identity`), empty with their placeholders
+    /// read (`diffbrew::loaded_identity`), empty with their placeholders
     /// but for what the person typed for that repository
-    /// (`GitTurtle::sync_identity_fields`).
+    /// (`diffbrew::sync_identity_fields`).
     pub identity: Option<(PathBuf, Option<(String, String)>)>,
     /// The settings whose save last failed, in use and not on disk, until a
     /// save of the settings in use succeeds: Return in Default branch saves
-    /// them again, as Retry save does (`GitTurtle::save_default_branch`),
+    /// them again, as Retry save does (`diffbrew::save_default_branch`),
     /// whatever the window's error line says by then. Read from that
     /// line's text, the failure was forgotten once another operation's
     /// error replaced it, and Return in the field saved nothing.
@@ -1047,8 +1047,8 @@ fn background_quad(bounds: Bounds<Pixels>, radii: Corners<Pixels>, color: u32) -
 /// [`CardLayer`] outside the cached Settings page.
 ///
 /// The app owns one per built-in and per saved custom theme, beside the
-/// card's miniature (`GitTurtle::theme_card_body`), and sets its
-/// [`CardKey`] from the app's state (`GitTurtle::sync_theme_cards`): only a
+/// card's miniature (`diffbrew::theme_card_body`), and sets its
+/// [`CardKey`] from the app's state (`diffbrew::sync_theme_cards`): only a
 /// change of the key notifies it, so a frame that rebuilds the page for a
 /// live-preview edit replays every body whose key the edit left alone. It
 /// renders from its own state and reads no other entity. The miniature box
@@ -1178,7 +1178,7 @@ impl Render for ThemeCardBody {
 /// It has its own entity so the picker can embed it with [`Entity::cached`].
 /// Applying a palette recolors the window around these miniatures, one per
 /// built-in and one per saved custom theme, without altering one of their
-/// pixels, and `GitTurtle::apply_appearance` notifies its root instead of
+/// pixels, and `diffbrew::apply_appearance` notifies its root instead of
 /// refreshing the window, so the frame that shows the new palette reuses their
 /// layout and paint instead of building them again. The caption stays outside:
 /// it follows the active accent and the card's hover state, which a reused
@@ -1424,11 +1424,11 @@ pub fn focused_theme_card(card: Button, accent: u32) -> AnyElement {
 }
 
 /// How long choosing the Omarchy card waits for its read before the cached
-/// palette applies (`GitTurtle::choose_omarchy`).
+/// palette applies (`diffbrew::choose_omarchy`).
 #[cfg(target_os = "linux")]
 pub const OMARCHY_CHOICE_WAIT: std::time::Duration = std::time::Duration::from_millis(100);
 
-/// Linux: the Omarchy card's choices (`GitTurtle::choose_omarchy`).
+/// Linux: the Omarchy card's choices (`diffbrew::choose_omarchy`).
 #[cfg(target_os = "linux")]
 #[derive(Default)]
 pub struct OmarchyChoice {
@@ -1436,7 +1436,7 @@ pub struct OmarchyChoice {
     /// nothing.
     pub made: u64,
     /// The choice waiting for its read, with when it was made for
-    /// `gitturtle.theme_apply_frame_ms`.
+    /// `diffbrew.theme_apply_frame_ms`.
     pub waiting: Option<(u64, Option<std::time::Instant>)>,
 }
 
@@ -1732,7 +1732,7 @@ pub fn swatch_run<const N: usize>(
 }
 
 /// An element's `on_children_prepainted` listener, as
-/// `GitTurtle::keep_row_in_view` returns two of.
+/// `diffbrew::keep_row_in_view` returns two of.
 pub trait Prepainted: Fn(Vec<Bounds<Pixels>>, &mut Window, &mut App) + 'static {}
 
 impl<F: Fn(Vec<Bounds<Pixels>>, &mut Window, &mut App) + 'static> Prepainted for F {}
@@ -1747,7 +1747,7 @@ pub fn setting_description(
 }
 
 /// Settings' two display preferences, each a row of three choices
-/// (`GitTurtle::render_display_setting`).
+/// (`diffbrew::render_display_setting`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DisplaySetting {
     ReduceMotion,
@@ -1813,7 +1813,7 @@ impl DisplaySetting {
                 "Transitions finish at once and GIFs and model clips stay paused, whatever the desktop asks."
             }
             (Self::ReduceMotion, DisplayChoice::Off) => {
-                "GitTurtle's short transitions play, whatever the desktop asks."
+                "diffbrew's short transitions play, whatever the desktop asks."
             }
             (Self::IncreaseContrast, DisplayChoice::Follow) if asks => contrast_asks,
             (Self::IncreaseContrast, DisplayChoice::Follow) => contrast_does_not,
@@ -2281,7 +2281,7 @@ pub fn setting_text<E: Styled + ParentElement>(
 /// label `label`, refused for `reason`: on a marked tab the mark's, as Fetch
 /// is refused there (decided 2026-11-11: an entry is offered only where it
 /// can act), and for Save repository identity and Reset edits with no
-/// identity loaded the read's, as Fetch gives it (`GitTurtle::identity_wait`;
+/// identity loaded the read's, as Fetch gives it (`diffbrew::identity_wait`;
 /// decided 2026-11-15). Its tooltip is what it does, `purpose` or its
 /// label, then the reason, and its accessible name its label and the
 /// reason, as Fetch's is, since a refused control leaves the Tab order and

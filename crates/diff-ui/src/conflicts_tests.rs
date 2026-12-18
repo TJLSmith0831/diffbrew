@@ -2,11 +2,11 @@
 
 use crate::conflicts::*;
 use core::prelude::v1::test;
-use gitturtle_core::{
+use diffbrew_core::{
     ConflictBlockChoice, ConflictContent, ConflictPreview, ConflictResolution, ConflictSide,
     MAX_DIFF_BYTES, MAX_DIFF_LINES, OperationKind, choose_conflict_block,
 };
-use gitturtle_ui::{
+use diffbrew_ui::{
     a11y::written,
     appearance::{ThemeChoiceExt as _, apply_text_sizes, button_ring_room, palette, ui_text},
 };
@@ -27,7 +27,7 @@ fn host_os() -> OperatingSystem {
 }
 
 fn settle(cx: &mut VisualTestContext) {
-    gitturtle_ui::test_support::draw(cx);
+    diffbrew_ui::test_support::draw(cx);
 }
 
 fn rendered(cx: &mut VisualTestContext, selector: &'static str) -> Bounds<Pixels> {
@@ -137,7 +137,7 @@ fn conflict_window(
         let mut snapshot = snapshot();
         snapshot.working.as_mut().unwrap().bytes = text.into_bytes();
         let presentation = Arc::new(Presentation::prepare(snapshot));
-        let key = gitturtle_prefs::recovery_drafts::Key::conflict(
+        let key = diffbrew_prefs::recovery_drafts::Key::conflict(
             std::path::Path::new("isolated-conflict-fixture"),
             &presentation.snapshot.path,
             presentation.identity.durable.clone(),
@@ -169,7 +169,7 @@ fn review_window(cx: &mut TestAppContext) -> (Entity<ConflictView>, &mut VisualT
     }
     let (view, cx) = conflict_window(cx, text);
     cx.update(|_, cx| {
-        gitturtle_theme::ThemeChoice::Midnight.apply(None, cx);
+        diffbrew_theme::ThemeChoice::Midnight.apply(None, cx);
         view.update(cx, |view, cx| {
             view.durable_saved = Some((true, "saved\n".into()));
             cx.notify();
@@ -1454,7 +1454,7 @@ async fn restored_conflict_draft_recomputes_blocks_and_stages_exact_visible_text
         let mut snapshot = snapshot();
         snapshot.working.as_mut().unwrap().bytes = ORIGINAL.as_bytes().to_vec();
         let presentation = Arc::new(Presentation::prepare(snapshot));
-        let key = gitturtle_prefs::recovery_drafts::Key::conflict(
+        let key = diffbrew_prefs::recovery_drafts::Key::conflict(
             std::path::Path::new("isolated-conflict-fixture"),
             &presentation.snapshot.path,
             presentation.identity.durable.clone(),
@@ -1563,7 +1563,7 @@ fn the_advertised_block_keys_step_between_blocks() {
         // Super belongs to the desktop on Linux; the tooltip names Ctrl.
         assert_eq!(block_step(&parse("cmd-alt-down")), None);
         assert_eq!(
-            gitturtle_ui::shortcuts::key_label(NEXT_BLOCK),
+            diffbrew_ui::shortcuts::key_label(NEXT_BLOCK),
             "Ctrl+Alt+Down"
         );
     }

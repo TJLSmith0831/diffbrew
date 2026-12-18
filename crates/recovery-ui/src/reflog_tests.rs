@@ -11,8 +11,8 @@ use crate::test_support::{
     tagged_repository,
 };
 use ::core::prelude::v1::test;
-use gitturtle_core::{GitRepository, ReflogEntry};
-use gitturtle_ui::{
+use diffbrew_core::{GitRepository, ReflogEntry};
+use diffbrew_ui::{
     a11y::written,
     appearance::{self, palette},
     copy_feedback::test_probes::alerted,
@@ -244,7 +244,7 @@ async fn the_reflog_opens_with_its_filter_focused_and_ringed(cx: &mut TestAppCon
         cx.update(|window, _| filter.is_focused(window)),
         "the filter holds focus as the Reflog opens"
     );
-    gitturtle_ui::test_support::assert_input_ringed(cx, text, "the Reflog's filter");
+    diffbrew_ui::test_support::assert_input_ringed(cx, text, "the Reflog's filter");
 
     cx.simulate_keystrokes("escape");
     cx.executor()
@@ -324,7 +324,7 @@ async fn a_read_landing_while_its_cancel_holds_focus_leaves_focus_on_the_filter(
         !cx.update(|window, _| window.context_stack().is_empty()),
         "the frame draws the stop that holds focus"
     );
-    gitturtle_ui::test_support::assert_input_ringed(cx, text, "the Reflog's filter");
+    diffbrew_ui::test_support::assert_input_ringed(cx, text, "the Reflog's filter");
 
     cx.simulate_keystrokes("escape");
     cx.executor()
@@ -874,7 +874,7 @@ async fn held_arrows_read_once_they_stop(cx: &mut TestAppContext) {
     };
     let key = |cx: &mut VisualTestContext, key: &str, is_held: bool| {
         cx.simulate_event(KeyDownEvent {
-            keystroke: Keystroke::parse_with_os(key, gitturtle_ui::shortcuts::host_os()).unwrap(),
+            keystroke: Keystroke::parse_with_os(key, diffbrew_ui::shortcuts::host_os()).unwrap(),
             is_held,
             prefer_character_input: false,
         });
@@ -966,7 +966,7 @@ async fn only_the_held_arrows_key_up_ends_its_repeat(cx: &mut TestAppContext) {
     };
     let up = |cx: &mut VisualTestContext, key: &str| {
         cx.simulate_event(KeyUpEvent {
-            keystroke: Keystroke::parse_with_os(key, gitturtle_ui::shortcuts::host_os()).unwrap(),
+            keystroke: Keystroke::parse_with_os(key, diffbrew_ui::shortcuts::host_os()).unwrap(),
         });
         draw(cx);
     };
@@ -1176,7 +1176,7 @@ async fn read_log_moves_focus_off_what_it_takes_away(cx: &mut TestAppContext) {
 fn press_read_log(
     cx: &mut VisualTestContext,
     browser: &Entity<ReflogBrowser>,
-) -> gitturtle_ui::operations::Held {
+) -> diffbrew_ui::operations::Held {
     let held = browser.read_with(cx, |this, _| this.hold_reader());
     let read_log = rendered(cx, "refresh-reflog");
     cx.simulate_click(read_log.center(), Modifiers::default());
@@ -1207,7 +1207,7 @@ fn assert_filter_holds_drawn_focus(
         !cx.update(|window, _| window.context_stack().is_empty()),
         "the frame draws the stop that holds focus, {from}"
     );
-    gitturtle_ui::test_support::assert_input_ringed(cx, text, "the Reflog's filter");
+    diffbrew_ui::test_support::assert_input_ringed(cx, text, "the Reflog's filter");
 }
 
 /// Read log pressed while the recovery review reads opens no recovery
@@ -2123,8 +2123,8 @@ fn git(path: &std::path::Path, args: &[&str]) -> String {
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
         .env(
-            gitturtle_core::test_fixture::FSYNC_NONE_ENV.0,
-            gitturtle_core::test_fixture::FSYNC_NONE_ENV.1,
+            diffbrew_core::test_fixture::FSYNC_NONE_ENV.0,
+            diffbrew_core::test_fixture::FSYNC_NONE_ENV.1,
         )
         .output()
         .unwrap();
@@ -2303,7 +2303,7 @@ fn key_to_entry(
     let ring =
         entry.dilate(appearance::BUTTON_FOCUS_RING.gap + appearance::BUTTON_FOCUS_RING.width);
     let accent: Hsla = cx.read(|cx| rgb(palette(cx).accent).into());
-    let rings: Vec<_> = gitturtle_ui::focus_ring::painted_outlines_where(cx, |color| {
+    let rings: Vec<_> = diffbrew_ui::focus_ring::painted_outlines_where(cx, |color| {
         color.a > 0.
             && Hsla {
                 a: accent.a,

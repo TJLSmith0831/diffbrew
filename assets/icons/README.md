@@ -1,4 +1,4 @@
-# GitTurtle icons
+# diffbrew icons
 
 Original SVG artwork created for this project. No third-party icon assets or GitKraken artwork are included. `turtle.svg` is a separate monoline control mark drawn in this control style for the project list; it is not traced from the app-icon artwork.
 

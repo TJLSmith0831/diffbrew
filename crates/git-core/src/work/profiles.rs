@@ -206,7 +206,7 @@ impl GitRepository {
             }
         }
         // Remove direct values first, prune now-empty sections for the keys we
-        // touched (and stale GitTurtle comment headers), then append grouped
+        // touched (and stale diffbrew comment headers), then append grouped
         // explicit overrides after any include directives so they always win.
         let mut touched_sections = std::collections::BTreeSet::new();
         let mut grouped: Vec<(&str, Vec<(&str, String)>)> = Vec::new();
@@ -241,7 +241,7 @@ impl GitRepository {
             }
         }
         prune_empty_profile_sections(&lock.0, &touched_sections)?;
-        let mut overrides = String::from("\n# Identity explicitly applied by GitTurtle\n");
+        let mut overrides = String::from("\n# Identity explicitly applied by diffbrew\n");
         for (section, entries) in grouped {
             overrides.push_str(&format!("[{section}]\n"));
             for (name, value) in entries {
@@ -328,7 +328,7 @@ fn prune_empty_profile_sections(
     if raw.is_empty() || has_multiline_git_config_syntax(&raw) {
         return Ok(());
     }
-    const MARKER: &str = "# Identity explicitly applied by GitTurtle";
+    const MARKER: &str = "# Identity explicitly applied by diffbrew";
     // Split into preamble + section blocks (`[section] ...`).
     let mut preamble: Vec<&str> = Vec::new();
     let mut sections: Vec<(String, bool, Vec<&str>)> = Vec::new();
@@ -379,7 +379,7 @@ fn prune_empty_profile_sections(
     for (section_name, inline_entry, block) in sections {
         let has_entry = inline_entry || block.iter().skip(1).any(|line| !is_comment_or_blank(line));
         if !has_entry && touched_sections.contains(&section_name) {
-            // Drop this now-empty touched section and any preceding GitTurtle header marker.
+            // Drop this now-empty touched section and any preceding diffbrew header marker.
             strip_trailing_marker(&mut out);
             pruned = true;
             continue;
@@ -462,10 +462,10 @@ mod tests {
         );
         assert_eq!(
             config
-                .matches("# Identity explicitly applied by GitTurtle")
+                .matches("# Identity explicitly applied by diffbrew")
                 .count(),
             1,
-            "expected a single GitTurtle comment, got:\n{config}"
+            "expected a single diffbrew comment, got:\n{config}"
         );
         let profile = repo.profile().unwrap();
         assert_eq!(profile.name, "Third Author");

@@ -6,7 +6,7 @@ use gpui_kit::component::menu::{PopupMenu, PopupMenuItem};
 use gpui_kit::prelude::FluentBuilder;
 use std::cell::RefCell;
 
-impl GitTurtle {
+impl Diffbrew {
     /// `narrow` marks a History window too narrow for navigation. Its button
     /// then explains that, whatever the saved choice, instead of changing a
     /// choice nothing would show.
@@ -199,7 +199,7 @@ impl GitTurtle {
                     } else {
                         SharedString::from(nav_tree_label())
                     })
-                    .key_context("GitTurtleNavigation")
+                    .key_context("diffbrewNavigation")
                     .tab_stop(true)
                     .track_focus(&self.nav_focus)
                     .flex_1()
@@ -817,19 +817,19 @@ impl GitTurtle {
         // on, wherever rows that came or went above it moved that row.
         let held = self.nav_row_key(index);
         let shown = repository.clone();
-        let holds = move |app: &GitTurtle| {
+        let holds = move |app: &Diffbrew| {
             app.path == shown
                 && app.nav_cursor.and_then(|index| app.nav_ids.get(index)) == Some(&held)
         };
         type Build =
-            Box<dyn Fn(PopupMenu, &GitTurtle, &mut Window, &mut Context<PopupMenu>) -> PopupMenu>;
+            Box<dyn Fn(PopupMenu, &Diffbrew, &mut Window, &mut Context<PopupMenu>) -> PopupMenu>;
         let (depth, build): (usize, Build) = match self.nav_rows.get(index) {
             Some(NavRow::Branch(branch, depth)) => {
                 let branch = &self.branches[*branch];
                 let (name, remote) = (branch.name.clone(), branch.remote);
                 (
                     *depth,
-                    Box::new(move |menu, app: &GitTurtle, window, cx| {
+                    Box::new(move |menu, app: &Diffbrew, window, cx| {
                         let current = app
                             .branches
                             .iter()
@@ -859,7 +859,7 @@ impl GitTurtle {
                 let tag = self.tags[*tag].clone();
                 (
                     1,
-                    Box::new(move |menu, app: &GitTurtle, _, _| {
+                    Box::new(move |menu, app: &Diffbrew, _, _| {
                         tag_row_menu(
                             menu,
                             owner.clone(),
@@ -874,7 +874,7 @@ impl GitTurtle {
                 let stash = self.stashes[*stash].clone();
                 (
                     1,
-                    Box::new(move |menu, app: &GitTurtle, _, _| {
+                    Box::new(move |menu, app: &Diffbrew, _, _| {
                         stash_row_menu(
                             menu,
                             owner.clone(),
@@ -889,7 +889,7 @@ impl GitTurtle {
                 let submodule = self.submodules[*submodule].clone();
                 (
                     1,
-                    Box::new(move |menu, app: &GitTurtle, _, _| {
+                    Box::new(move |menu, app: &Diffbrew, _, _| {
                         submodule_row_menu(
                             menu,
                             owner.clone(),
@@ -904,7 +904,7 @@ impl GitTurtle {
                 let tree = self.worktrees[*tree].clone();
                 (
                     0,
-                    Box::new(move |menu, app: &GitTurtle, _, _| {
+                    Box::new(move |menu, app: &Diffbrew, _, _| {
                         let elsewhere = app.path != repository || app.page != AppPage::Repository;
                         worktree_row_menu(
                             menu,
@@ -1657,7 +1657,7 @@ impl GitTurtle {
                                     .aria_label("Commit history")
                                     .aria_size_of_set(self.visible.len())
                                     .tab_stop(true)
-                                    .key_context("GitTurtleList")
+                                    .key_context("diffbrewList")
                                     .track_focus(&self.focus)
                                     .on_action(cx.listener(
                                         |this, _: &gpui_kit::component::input::Copy, window, cx| {
@@ -2190,7 +2190,7 @@ impl GitTurtle {
             },
         )))
         .app_context_menu(move |menu, window, cx| {
-            GitTurtle::recovery_context_menu(
+            Diffbrew::recovery_context_menu(
                 menu,
                 &recovery_owner,
                 &recovery_repository,
@@ -2221,7 +2221,7 @@ struct BranchMenuTarget {
 /// repository the menu was built for is still the one shown.
 fn branch_row_menu(
     menu: PopupMenu,
-    owner: WeakEntity<GitTurtle>,
+    owner: WeakEntity<Diffbrew>,
     repository: Option<PathBuf>,
     target: BranchMenuTarget,
     (refused, wait): (bool, Option<native_accessibility::MenuWait>),
@@ -2260,7 +2260,7 @@ fn branch_row_menu(
                         let _ = owner_sw.update(cx, |this, cx| {
                             if this.path == repo_sw && this.page == AppPage::Repository {
                                 this.write(
-                                    gitturtle_core::WriteCommand::Checkout {
+                                    diffbrew_core::WriteCommand::Checkout {
                                         branch: branch.clone(),
                                     },
                                     "Switching branch…",
@@ -2425,7 +2425,7 @@ fn branch_row_menu(
                                 this.compare_revisions_direct(
                                     ref_spec.clone(),
                                     "HEAD".into(),
-                                    gitturtle_core::ComparisonMode::Endpoints,
+                                    diffbrew_core::ComparisonMode::Endpoints,
                                     window,
                                     cx,
                                 );
@@ -2461,9 +2461,9 @@ fn branch_row_menu(
 
 fn tag_row_menu(
     menu: PopupMenu,
-    owner: WeakEntity<GitTurtle>,
+    owner: WeakEntity<Diffbrew>,
     repository: Option<PathBuf>,
-    tag: gitturtle_core::Tag,
+    tag: diffbrew_core::Tag,
     wait: Option<native_accessibility::MenuWait>,
 ) -> PopupMenu {
     let mut menu = menu.label(tag.name.clone());
@@ -2504,9 +2504,9 @@ fn tag_row_menu(
 
 fn stash_row_menu(
     menu: PopupMenu,
-    owner: WeakEntity<GitTurtle>,
+    owner: WeakEntity<Diffbrew>,
     repository: Option<PathBuf>,
-    stash: gitturtle_core::StashEntry,
+    stash: diffbrew_core::StashEntry,
     wait: Option<native_accessibility::MenuWait>,
 ) -> PopupMenu {
     let owner_s = owner;
@@ -2533,13 +2533,13 @@ fn stash_row_menu(
 
 fn submodule_row_menu(
     menu: PopupMenu,
-    owner: WeakEntity<GitTurtle>,
+    owner: WeakEntity<Diffbrew>,
     repository: Option<PathBuf>,
-    submodule: gitturtle_core::SubmoduleSummary,
+    submodule: diffbrew_core::SubmoduleSummary,
     wait: Option<native_accessibility::MenuWait>,
 ) -> PopupMenu {
     let label = format!("{} · {}", submodule.path.display(), submodule.state.label());
-    let initialized = submodule.state != gitturtle_core::SubmoduleState::Uninitialized;
+    let initialized = submodule.state != diffbrew_core::SubmoduleState::Uninitialized;
     let open_owner = owner.clone();
     let open_repo = repository.clone();
     let open_sub_path = submodule.path.clone();
@@ -2577,7 +2577,7 @@ fn submodule_row_menu(
                                 .map(|u| {
                                     format!(
                                         "\n\nConfigured .gitmodules URL: {}",
-                                        gitturtle_core::strip_bidi_controls(u)
+                                        diffbrew_core::strip_bidi_controls(u)
                                     )
                                 })
                                 .unwrap_or_default();
@@ -2587,8 +2587,8 @@ fn submodule_row_menu(
                                     "Run `git submodule init -- {sub_display}` to register this submodule URL in local Git configuration.{url_note}"
                                 ),
                                 "Initialize submodule",
-                                gitturtle_core::WriteCommand::Submodule(
-                                    gitturtle_core::SubmoduleCommand::Init {
+                                diffbrew_core::WriteCommand::Submodule(
+                                    diffbrew_core::SubmoduleCommand::Init {
                                         path: Some(init_sub_path.clone()),
                                     }
                                     .into(),
@@ -2612,7 +2612,7 @@ fn submodule_row_menu(
                                 .map(|u| {
                                     format!(
                                         "\n\nConfigured .gitmodules URL: {}",
-                                        gitturtle_core::strip_bidi_controls(u)
+                                        diffbrew_core::strip_bidi_controls(u)
                                     )
                                 })
                                 .unwrap_or_default();
@@ -2622,8 +2622,8 @@ fn submodule_row_menu(
                                     "Run `git submodule update --init -- {sub_display}` to initialize (if needed), fetch from its configured remote, and check out the recorded submodule revision.{url_note}"
                                 ),
                                 "Update submodule",
-                                gitturtle_core::WriteCommand::Submodule(
-                                    gitturtle_core::SubmoduleCommand::Update {
+                                diffbrew_core::WriteCommand::Submodule(
+                                    diffbrew_core::SubmoduleCommand::Update {
                                         path: Some(update_sub_path.clone()),
                                         init: true,
                                         recursive: false,
@@ -2647,7 +2647,7 @@ fn submodule_row_menu(
 /// [`branch_row_menu`].
 fn worktree_row_menu(
     menu: PopupMenu,
-    owner: WeakEntity<GitTurtle>,
+    owner: WeakEntity<Diffbrew>,
     repository: Option<PathBuf>,
     tree: Worktree,
     (refused, wait): (bool, Option<native_accessibility::MenuWait>),
@@ -2679,7 +2679,7 @@ fn worktree_row_menu(
     menu
 }
 
-impl GitTurtle {
+impl Diffbrew {
     /// What History needs below the chrome to show three whole rows: its
     /// scope toolbar, search row, the horizontal scrollbar's reserved track,
     /// the column header, the list's edge and three rows.
@@ -2705,7 +2705,7 @@ fn nav_row_inset(depth: usize, cursor: bool) -> Pixels {
         - if cursor { px(2.) } else { px(0.) }
 }
 
-/// What History's scope toolbar counts (`GitTurtle::history_scope_count`).
+/// What History's scope toolbar counts (`diffbrew::history_scope_count`).
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum ScopeCount {
     /// The commits a search found.
@@ -2838,7 +2838,7 @@ pub(super) const HISTORY_HEADER_HEIGHT: f32 = 34.;
 
 /// What History's table is laid out with besides its columns, from the
 /// window's font and sizes. `render_history` records it before anything in
-/// its frame lays the columns out (`GitTurtle::history_metrics`).
+/// its frame lays the columns out (`diffbrew::history_metrics`).
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct HistoryMetrics {
     /// Narrow History's subject floor (`subject_floor`): the subject cell's
@@ -2978,7 +2978,7 @@ enum HistoryRangeRole {
     Middle,
 }
 
-/// What every History row of a frame shares (`GitTurtle::history_rows`).
+/// What every History row of a frame shares (`diffbrew::history_rows`).
 pub(crate) struct HistoryRows {
     pub(super) columns: columns::ColumnLayout,
     /// The lane pitch the graph is drawn at, compact in narrow History.
@@ -3164,7 +3164,7 @@ pub(crate) const NAV_FILTER_PLACEHOLDERS: &[&str] =
 /// placeholder takes.
 pub(crate) const NAV_FILTER_NAME: &str = "Filter branches and worktrees";
 /// The navigation tree's accessible name on a marked tab in `mode`, which
-/// lists nothing read before the mark (`GitTurtle::render_sidebar`): its
+/// lists nothing read before the mark (`diffbrew::render_sidebar`): its
 /// line ([`nav_unavailable_line`]) and the mark's way back
 /// (`branch_actions::UNAVAILABLE_WAY_BACK`).
 fn nav_unavailable_name(mode: NavMode) -> &'static str {
@@ -3347,7 +3347,7 @@ pub(super) fn mark_selected_mode(
 thread_local! {
     static SCOPE_LABELS: RefCell<Option<(LineKey, Pixels)>> = const { RefCell::new(None) };
     /// History's scope toolbar count and scope name as drawn lately, by what
-    /// they show (`GitTurtle::history_scope_count`, `history_scope_name`).
+    /// they show (`diffbrew::history_scope_count`, `history_scope_name`).
     pub(super) static SCOPE_COUNT_TEXT: RefCell<Measured<ScopeCount, SharedString>> =
         const { RefCell::new(Measured::new()) };
     pub(super) static SCOPE_NAME_TEXT: RefCell<Measured<Option<String>, SharedString>> =
@@ -3372,7 +3372,7 @@ thread_local! {
 #[cfg(test)]
 thread_local! {
     /// Widths History has taken from the bounds it is laid out in
-    /// (`GitTurtle::take_history_width`).
+    /// (`diffbrew::take_history_width`).
     pub(super) static HISTORY_WIDTHS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     /// While a test records them, the lanes each frame's History rows were
     /// built to show: the first and how many.

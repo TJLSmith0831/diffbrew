@@ -34,8 +34,8 @@ esac
 if [[ "$binary_explicit" == true && "$build" == true ]]; then
   echo "--binary requires --no-build." >&2; exit 1
 fi
-executable="${executable:-$project_root/target/$target/release/gitturtle}"
-bundle="${bundle:-$project_root/dist/gitturtle-linux-${target%%-*}}"
+executable="${executable:-$project_root/target/$target/release/diffbrew}"
+bundle="${bundle:-$project_root/dist/diffbrew-linux-${target%%-*}}"
 for output in "$bundle" "$bundle.tar.gz" "$bundle.tar.gz.sha256" "$bundle.tar.gz.manifest.json"; do
   if [[ -e "$output" || -L "$output" ]]; then
     echo "Output already exists: $output. Choose a new output directory." >&2; exit 1
@@ -64,7 +64,7 @@ if [[ "$build" == true ]]; then
   fi
   # Force the packaged target, even if the user's Cargo configuration selects
   # another target. Never build one path and silently ship an older executable.
-  (cd "$project_root" && cargo build --release --locked -p gitturtle --target "$target" --target-dir "$project_root/target")
+  (cd "$project_root" && cargo build --release --locked -p diffbrew --target "$target" --target-dir "$project_root/target")
 fi
 if [[ ! -x "$executable" ]]; then
   echo "Release executable missing. Run this script without --no-build." >&2
@@ -77,14 +77,14 @@ mkdir -p "$parent"
 parent="$(cd "$parent" && pwd)"
 bundle_name="$(basename "$bundle")"
 bundle="$parent/$bundle_name"
-staging="$(mktemp -d "$parent/.gitturtle-package.XXXXXX")"
+staging="$(mktemp -d "$parent/.diffbrew-package.XXXXXX")"
 trap 'rm -rf "$staging"' EXIT
 staged_bundle="$staging/$bundle_name"
 mkdir -p "$staged_bundle/bin" "$staged_bundle/icons"
 if [[ -L "$executable" || ! -f "$executable" ]]; then
   echo "Expected a regular release executable, not a symlink." >&2; exit 1
 fi
-install -m755 "$executable" "$staged_bundle/bin/gitturtle"
+install -m755 "$executable" "$staged_bundle/bin/diffbrew"
 install -m755 "$project_root/scripts/install-linux.py" "$staged_bundle/install.py"
 install -m644 "$project_root/scripts/package-identity.py" "$staged_bundle/package_identity.py"
 install -m644 "$project_root/assets/app-icon.png" "$staged_bundle/icons/app-icon.png"
@@ -95,7 +95,7 @@ python3 "$project_root/scripts/collect-third-party-licenses.py" \
   --target "$target" "${license_args[@]}" "$staged_bundle/licenses"
 if [[ "$build" == true ]]; then identity_args+=(--built); fi
 python3 "$project_root/scripts/package-identity.py" \
-  --root "$project_root" --binary "$staged_bundle/bin/gitturtle" \
+  --root "$project_root" --binary "$staged_bundle/bin/diffbrew" \
   --licenses "$staged_bundle/licenses" --target "$target" \
   --profile release --signing unsigned "${identity_args[@]}" \
   --output "$staged_bundle/build-info.json"
@@ -178,13 +178,13 @@ from PIL import Image
 root, bundle = map(Path, sys.argv[1:3])
 readme = bundle / "README.md"
 readme.write_text(readme.read_text().replace(
-    "](validation.md)", "](https://github.com/FernandoX7/GitTurtle/blob/main/docs/validation.md)"
+    "](validation.md)", "](https://github.com/TJLSmith0831/diffbrew/blob/main/docs/validation.md)"
 ).replace(
-    "](file-previews.md)", "](https://github.com/FernandoX7/GitTurtle/blob/main/docs/file-previews.md)"
+    "](file-previews.md)", "](https://github.com/TJLSmith0831/diffbrew/blob/main/docs/file-previews.md)"
 ))
 with Image.open(bundle / "icons/app-icon.png") as image:
     for size in (16, 24, 32, 48, 64, 128, 256, 512):
-        path = bundle / f"icons/hicolor/{size}x{size}/apps/com.gitturtle.GitTurtle.png"
+        path = bundle / f"icons/hicolor/{size}x{size}/apps/com.diffbrew.diffbrew.png"
         path.parent.mkdir(parents=True, exist_ok=True)
         image.resize((size, size), Image.Resampling.LANCZOS).save(path)
 files = sorted(path for path in bundle.rglob("*") if path.is_file())
@@ -193,7 +193,7 @@ files = sorted(path for path in bundle.rglob("*") if path.is_file())
 ))
 PY
 # Archive owner IDs are neutral. The manifest names the compiled source, version
-# and target; a caller may use gitturtle-VERSION-TARGET-SHA as its output basename.
+# and target; a caller may use diffbrew-VERSION-TARGET-SHA as its output basename.
 tar --sort=name --owner=0 --group=0 --numeric-owner -C "$staging" -czf "$staged_bundle.tar.gz" -- "$bundle_name"
 (cd "$staging" && sha256sum -- "$bundle_name.tar.gz" > "$bundle_name.tar.gz.sha256")
 python3 - "$project_root" "$staged_bundle" "$bundle" <<'PY_PACKAGE'

@@ -22,7 +22,7 @@ use core::prelude::v1::test;
 
 /// The view whose Working list's row controls name their stops, and each
 /// control's selector with its name.
-type WorkingControls = (Entity<GitTurtle>, Vec<(String, &'static str)>);
+type WorkingControls = (Entity<Diffbrew>, Vec<(String, &'static str)>);
 
 /// What names a stop: a focus handle the app keeps, or a drawn region,
 /// found by its debug selector, that holds the stop's ring.
@@ -50,10 +50,10 @@ impl Names {
     }
 
     /// Names the Working list's row controls, `controls` by their selector
-    /// (`GitTurtle::focused_row_control`).
+    /// (`diffbrew::focused_row_control`).
     fn working_controls(
         mut self,
-        app: Entity<GitTurtle>,
+        app: Entity<Diffbrew>,
         controls: Vec<(String, &'static str)>,
     ) -> Self {
         self.working = Some((app, controls));
@@ -115,14 +115,14 @@ impl Names {
 
 /// Opens the audit's window: 1,480 × 973 at 13 pt, Midnight, the app's key
 /// bindings and motion reduced.
-fn prepare(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+fn prepare(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     prepare_at(app, cx, size(px(1480.), px(973.)), 13);
 }
 
 /// [`prepare`] with a window of `window` at `interface` pt, as a 461 × 490
 /// half tile at 18 pt.
 fn prepare_at(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     window: Size<Pixels>,
     interface: u8,
@@ -180,7 +180,7 @@ impl Walk {
 /// a stop named in `lists`, what is painted over its ring after it.
 #[expect(clippy::too_many_arguments)]
 fn stops(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     key: &str,
     surface: &str,
@@ -234,7 +234,7 @@ fn stops(
 /// does in the other order. Returns the names Tab and Shift+Tab met, Tab's
 /// from the walk's start.
 fn audit(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     surface: &str,
     names: &Names,
@@ -346,7 +346,7 @@ fn audit(
 
 /// The names of History's and Compare's stops that the app keeps handles
 /// for.
-fn repository_names(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) -> Names {
+fn repository_names(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) -> Names {
     cx.update(|_, cx| {
         let app = app.read(cx);
         Names::default()
@@ -366,7 +366,7 @@ fn repository_names(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) -> Name
 /// and footer, and the status bar. A stop named by where its ring lay moved
 /// with the controls before it, and the strip's Main Menu is Linux's alone:
 /// macOS keeps it in its menu bar.
-fn page_names(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) -> Names {
+fn page_names(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) -> Names {
     repository_names(app, cx)
         .region("main-menu", "the Main Menu")
         .region("repository-tab-0", "the repository's tab")
@@ -965,7 +965,7 @@ async fn blame_at(
     window: Size<Pixels>,
     interface: u8,
     history: bool,
-) -> (tempfile::TempDir, Entity<GitTurtle>, &mut VisualTestContext) {
+) -> (tempfile::TempDir, Entity<Diffbrew>, &mut VisualTestContext) {
     let script = views::tests::history_script(commits, 2);
     blame_with(cx, script, window, interface, history).await
 }
@@ -995,7 +995,7 @@ async fn blame_with(
     window: Size<Pixels>,
     interface: u8,
     history: bool,
-) -> (tempfile::TempDir, Entity<GitTurtle>, &mut VisualTestContext) {
+) -> (tempfile::TempDir, Entity<Diffbrew>, &mut VisualTestContext) {
     let (fixture, app, cx) = history_window_from(cx, script).await;
     prepare_at(&app, cx, window, interface);
     cx.update(|window, cx| app.update(cx, |app, cx| app.select_file(0, window, cx)));
@@ -1950,10 +1950,7 @@ const MARKDOWN_SCRIPT: &str = "commit refs/heads/main\ncommitter Fixture <fixtur
 
 /// Shows Compare's rendered Markdown of [`MARKDOWN_SCRIPT`]'s file, in
 /// Split, and hands back the rendered text's focus handle.
-async fn show_rendered_markdown(
-    app: &Entity<GitTurtle>,
-    cx: &mut VisualTestContext,
-) -> FocusHandle {
+async fn show_rendered_markdown(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) -> FocusHandle {
     cx.update(|window, cx| app.update(cx, |app, cx| app.select_file(0, window, cx)));
     settle(app, cx).await;
     cx.update(|window, cx| {
@@ -2001,8 +1998,8 @@ async fn compare_meets_the_rendered_markdown_once_in_order(cx: &mut TestAppConte
 
 /// Asks for Quick source of the tracked file that `query` finds first. Its
 /// read has yet to land.
-fn show_quick_source(app: &Entity<GitTurtle>, cx: &mut VisualTestContext, query: &str) {
-    use gitturtle_core::{HistoryCancellation, PathScope};
+fn show_quick_source(app: &Entity<Diffbrew>, cx: &mut VisualTestContext, query: &str) {
+    use diffbrew_core::{HistoryCancellation, PathScope};
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             let repo = app.repository.clone().expect("a repository");
@@ -2019,7 +2016,7 @@ fn show_quick_source(app: &Entity<GitTurtle>, cx: &mut VisualTestContext, query:
 /// find, its history being imported.
 async fn quick_source_window(
     cx: &mut TestAppContext,
-) -> (tempfile::TempDir, Entity<GitTurtle>, &mut VisualTestContext) {
+) -> (tempfile::TempDir, Entity<Diffbrew>, &mut VisualTestContext) {
     let (fixture, app, cx) = history_window(cx).await;
     let path = app.read_with(cx, |app, _| app.path.clone().unwrap());
     tags::tests::git(&path, &["reset", "--quiet", "--hard"]);
@@ -2029,7 +2026,7 @@ async fn quick_source_window(
 }
 
 /// Quick source's text and whether it holds focus with its ring drawn.
-fn quick_source_text(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) -> (FocusHandle, bool) {
+fn quick_source_text(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) -> (FocusHandle, bool) {
     let text = app
         .read_with(cx, |app, cx| {
             app.after_editor
@@ -2045,7 +2042,7 @@ fn quick_source_text(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) -> (Fo
 /// Quick source, a tracked file opened from Quick Open: its focus lands on
 /// the source text with its ring drawn. Its inspector, "Tracked source
 /// information", stands where the changed files would and holds the focus
-/// that lands on them while the file is read (`GitTurtle::files_focus`); it
+/// that lands on them while the file is read (`diffbrew::files_focus`); it
 /// holds no selection, and its controls are their own stops, so it is no
 /// stop. It once tracked the changed files' handle, a stop that drew no ring
 /// there, and then kept focus itself with no ring.
@@ -2182,7 +2179,7 @@ async fn quick_source_keeps_focus_on_its_text_through_a_re_read(cx: &mut TestApp
     );
 
     // A write's landing: an LFS download of the shown file reads it again
-    // with no key pressed (`GitTurtle::read_after_write`).
+    // with no key pressed (`diffbrew::read_after_write`).
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             let path = app.path.clone().expect("a repository");
@@ -2235,7 +2232,7 @@ async fn quick_source_re_read_leaves_focus_the_person_placed(cx: &mut TestAppCon
 /// Refresh's read of it failed, its pane holding focus, named by the
 /// failure. Returns the source's path and its saved bytes.
 async fn quick_source_failed(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
 ) -> (std::path::PathBuf, Vec<u8>) {
     show_quick_source(app, cx, "notes");
@@ -2429,7 +2426,7 @@ async fn working_changes_meet_their_list_once_in_order(cx: &mut TestAppContext) 
                 .enumerate()
                 .find_map(|(position, row)| match row {
                     crate::workspace::WorkingRow::File(index, area)
-                        if *area == gitturtle_core::ChangeArea::Unstaged
+                        if *area == diffbrew_core::ChangeArea::Unstaged
                             && status.entries[*index].path == std::path::Path::new("notes.txt") =>
                     {
                         Some((*index, position))
@@ -2442,7 +2439,7 @@ async fn working_changes_meet_their_list_once_in_order(cx: &mut TestAppContext) 
             app.update(cx, |app, cx| {
                 app.choose_working_selection(
                     index,
-                    gitturtle_core::ChangeArea::Unstaged,
+                    diffbrew_core::ChangeArea::Unstaged,
                     false,
                     false,
                     window,
@@ -2595,7 +2592,7 @@ async fn history_beside_the_project_pane_meets_the_projects_once(cx: &mut TestAp
 /// read without the sweep's checks, which draw three frames a stop: the
 /// other way's walk, for a surface whose rings are checked one way a test.
 fn handles_met(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     key: &str,
 ) -> Vec<Option<FocusHandle>> {

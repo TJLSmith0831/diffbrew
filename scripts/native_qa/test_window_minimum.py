@@ -21,7 +21,7 @@ from native_qa.test_session import INFO
 
 HAVE_PIL = importlib.util.find_spec("PIL") is not None
 FLAGS = {name: 1 << bit for bit, name in enumerate(x11.SIZE_HINT_FLAGS)}
-# What GPUI's X11 window sends for GitTurtle (`window_min_size` 1000x680, the GPU's texture limit as its maximum),
+# What GPUI's X11 window sends for diffbrew (`window_min_size` 1000x680, the GPU's texture limit as its maximum),
 # with a gravity and the obsolete position and size words set, so the test sees every other field kept.
 GPUI_HINTS = [FLAGS["PMinSize"] | FLAGS["PMaxSize"] | FLAGS["PWinGravity"], 7, 8, 9, 10, 1000, 680, 16384, 16384,
               0, 0, 0, 0, 0, 0, 0, 0, 10]
@@ -191,7 +191,7 @@ class SessionTest(unittest.TestCase):
         scratch = tempfile.TemporaryDirectory()
         self.addCleanup(scratch.cleanup)
         self.root = Path(scratch.name).resolve()
-        self.binary = self.root / "gitturtle"
+        self.binary = self.root / "diffbrew"
         self.binary.write_text(f"#!/bin/sh\nprintf '%s\\n' '{json.dumps(INFO)}'\n")
         self.binary.chmod(0o755)
         subprocess.run(["git", "init", "-q", str(self.root / "fixture")], check=True)

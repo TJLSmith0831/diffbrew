@@ -3,7 +3,7 @@ use core::prelude::v1::test;
 
 fn click_card(
     cx: &mut VisualTestContext,
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     choice: ThemeChoice,
 ) -> (Vec<Palette>, usize, usize) {
     let position = bounds(cx, format!("settings-theme-{}", choice as usize)).center();
@@ -307,7 +307,7 @@ fn an_edit_and_a_switch_each_draw_the_window_once(cx: &mut TestAppContext) {
     );
 }
 
-/// `gitturtle.theme_edit_frame_ms` is stamped once per open and once per
+/// `diffbrew.theme_edit_frame_ms` is stamped once per open and once per
 /// burst of live-preview edits, and its end is taken in the paint of the
 /// first draw after the handler, after the dialog layer painted, never in
 /// a next-frame callback; an invalid value is not an edit.
@@ -628,7 +628,7 @@ fn a_finished_transfer_and_a_confirmed_delete_draw_their_result(cx: &mut TestApp
     cx.update(|window, _| window.activate_window());
     let theme = with_active_harbor(cx, &app);
     let fixture = tempfile::tempdir().unwrap();
-    let destination = fixture.path().join("harbor.gitturtle-theme.json");
+    let destination = fixture.path().join("harbor.diffbrew-theme.json");
     // The native dialog takes the window's activation and gives it back.
     let answer_dialog = |cx: &mut VisualTestContext, answer: &dyn Fn(&mut VisualTestContext)| {
         cx.deactivate_window();
@@ -1041,7 +1041,7 @@ fn pointer_input_on_a_picker_card_draws_one_frame(cx: &mut TestAppContext) {
 /// frame a paint asked for is drawn and counted too.
 fn pointer_frames(
     cx: &mut VisualTestContext,
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     act: impl FnOnce(&mut VisualTestContext),
 ) -> PointerFrames {
     let builds = |cx: &mut VisualTestContext| {
@@ -1096,7 +1096,7 @@ struct PointerFrames {
 /// Builds of each picker card's cached body so far.
 fn card_body_renders(
     cx: &mut VisualTestContext,
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
 ) -> Vec<(ThemeSelection, usize)> {
     cx.read(|cx| {
         app.read(cx)
@@ -1111,7 +1111,7 @@ fn card_body_renders(
 /// built the Settings page since `page` builds: the frame that shows a
 /// change the page follows. The test app also draws a dirty window when
 /// it flushes an update's effects, which may be that frame.
-fn draw_until_page_built(cx: &mut VisualTestContext, app: &Entity<GitTurtle>, page: usize) {
+fn draw_until_page_built(cx: &mut VisualTestContext, app: &Entity<Diffbrew>, page: usize) {
     for _ in 0..3 {
         if page_renders(cx, app) > page {
             return;
@@ -1314,7 +1314,7 @@ fn the_your_themes_card_builds_the_page_once_at_each_step(cx: &mut TestAppContex
     cx.update(|window, _| window.activate_window());
     with_active_harbor(cx, &app);
     let fixture = tempfile::tempdir().unwrap();
-    let exported = fixture.path().join("harbor.gitturtle-theme.json");
+    let exported = fixture.path().join("harbor.diffbrew-theme.json");
 
     // Export.
     let hold = hold_preference_executor(cx, &app);
@@ -1540,7 +1540,7 @@ fn typing_and_a_caret_blink_in_a_settings_input_build_the_page(cx: &mut TestAppC
 }
 
 /// State the page shows but other features change reaches it through the
-/// app's self-observer (`GitTurtle::reconcile_settings_page`): the
+/// app's self-observer (`diffbrew::reconcile_settings_page`): the
 /// operation error and busy state, the effective identity and the open
 /// repository each build the page once when the app is notified, and a
 /// notification that moved none of them replays it.
@@ -1549,8 +1549,8 @@ fn state_from_other_features_builds_the_page_through_the_reconciler(cx: &mut Tes
     let (app, cx) = open_app(cx);
     fn notify(
         cx: &mut VisualTestContext,
-        app: &Entity<GitTurtle>,
-        change: fn(&mut GitTurtle),
+        app: &Entity<Diffbrew>,
+        change: fn(&mut Diffbrew),
     ) -> (usize, usize) {
         page_builds_after(cx, app, |cx| {
             cx.update(|_, cx| {
@@ -1583,7 +1583,7 @@ fn state_from_other_features_builds_the_page_through_the_reconciler(cx: &mut Tes
     assert_eq!(notify(cx, &app, |app| app.operation_busy = None), (1, 1));
     assert_eq!(
         notify(cx, &app, |app| {
-            app.profile = Some(gitturtle_core::GitProfile {
+            app.profile = Some(diffbrew_core::GitProfile {
                 signing: true,
                 ..Default::default()
             })
@@ -1832,7 +1832,7 @@ fn picker_cards_keep_the_grid_geometry(cx: &mut TestAppContext) {
 /// The miniature `selection`'s picker card embeds, for its selectors.
 fn card_miniature(
     cx: &mut VisualTestContext,
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     selection: ThemeSelection,
 ) -> gpui::EntityId {
     cx.read(|cx| app.read(cx).theme_preview_body(selection).entity_id())

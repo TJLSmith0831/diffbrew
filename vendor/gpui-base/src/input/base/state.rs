@@ -438,11 +438,11 @@ pub struct InputBaseState<M: InputModeKind> {
     /// State only this mode needs. See [`InputModeKind::Extras`].
     pub(crate) extras: M::Extras,
     pub(super) focus_handle: FocusHandle,
-    /// GitTurtle patch: the text segmented for assistive technology, kept
+    /// diffbrew patch: the text segmented for assistive technology, kept
     /// only while a client is active and rebuilt when the text changes
     /// ([`Self::accessible_text`]).
     accessible_text: Option<Rc<super::accessible_text::Cache>>,
-    /// GitTurtle patch: counts every change of [`Self::text`], so the text
+    /// diffbrew patch: counts every change of [`Self::text`], so the text
     /// segmented for assistive technology is rebuilt only when it changed.
     text_revision: u64,
     selection_focus: Option<WeakFocusHandle>,
@@ -511,7 +511,7 @@ pub struct InputBaseState<M: InputModeKind> {
     /// The current edit batch, copied into an event when a change is emitted.
     pub(super) last_input_edits: Vec<(InputEdit, Rope)>,
     pub(super) selecting: bool,
-    /// GitTurtle patch: suppress automatic Linux PRIMARY copy when the caller
+    /// diffbrew patch: suppress automatic Linux PRIMARY copy when the caller
     /// writes a transformed selection (such as split-diff source lines without
     /// synthetic alignment filler newlines).
     pub(super) suppress_primary_selection: bool,
@@ -583,7 +583,7 @@ pub struct InputBaseState<M: InputModeKind> {
     /// its default mask when the user has not made an explicit choice.
     pub(super) mask_pattern_set: bool,
     pub(super) placeholder: SharedString,
-    /// GitTurtle patch: what chooses the placeholder for the width the
+    /// diffbrew patch: what chooses the placeholder for the width the
     /// field's text is laid out at ([`Self::set_placeholder_fit`]).
     pub(super) placeholder_fit: Option<PlaceholderFit>,
 
@@ -595,7 +595,7 @@ pub struct InputBaseState<M: InputModeKind> {
     >,
     pending_context_menu: Option<(Point<Pixels>, usize)>,
     context_menu_offset: Option<usize>,
-    /// GitTurtle patch: a blur held back while a completion or code-action
+    /// diffbrew patch: a blur held back while a completion or code-action
     /// menu is open, watching the input's notifications for the menu to
     /// close (`on_blur`, `run_held_blur`).
     held_blur: Option<Subscription>,
@@ -643,7 +643,7 @@ pub struct InputAccessibility {
     label: Option<SharedString>,
     placeholder: Option<SharedString>,
     accessibility_id: Option<SharedString>,
-    /// GitTurtle patch: the field's accessible description, such as the
+    /// diffbrew patch: the field's accessible description, such as the
     /// helper text drawn beside it, which assistive technology reads after
     /// its name, role and value.
     description: Option<SharedString>,
@@ -677,7 +677,7 @@ impl InputAccessibility {
         self
     }
 
-    /// GitTurtle patch: set the field's accessible description.
+    /// diffbrew patch: set the field's accessible description.
     pub fn with_description(mut self, description: Option<SharedString>) -> Self {
         self.description = description;
         self
@@ -705,7 +705,7 @@ impl InputAccessibility {
         self.accessibility_id.as_ref()
     }
 
-    /// GitTurtle patch: the field's accessible description.
+    /// diffbrew patch: the field's accessible description.
     pub fn description(&self) -> Option<&SharedString> {
         self.description.as_ref()
     }
@@ -715,7 +715,7 @@ impl InputAccessibility {
     }
 }
 
-/// GitTurtle patch: how a field fits its placeholder to the width its text
+/// diffbrew patch: how a field fits its placeholder to the width its text
 /// is laid out at ([`InputBaseState::set_placeholder_fit`]).
 #[derive(Clone)]
 pub struct PlaceholderFit {
@@ -743,7 +743,7 @@ pub struct InputPresentation {
     code_editor: bool,
     text_align: TextAlign,
     placeholder: SharedString,
-    /// GitTurtle patch: the placeholder the field reports to assistive
+    /// diffbrew patch: the placeholder the field reports to assistive
     /// technology ([`Self::accessible_placeholder`]).
     accessible_placeholder: SharedString,
     mask_placeholder: Option<String>,
@@ -793,7 +793,7 @@ impl InputPresentation {
         &self.placeholder
     }
 
-    /// GitTurtle patch: the placeholder the field reports to assistive
+    /// diffbrew patch: the placeholder the field reports to assistive
     /// technology: its placeholder, or where it fits one to its width
     /// ([`InputBaseState::set_placeholder_fit`]), the fit's whole form, the
     /// same at every width.
@@ -902,7 +902,7 @@ impl<M: InputModeKind> InputBaseState<M> {
         }
     }
 
-    /// GitTurtle patch: what this field writes to assistive technology in a
+    /// diffbrew patch: what this field writes to assistive technology in a
     /// frame drawn with a client `active`, as its render does: its text
     /// whole with the runs and selection AccessKit's adapters read it
     /// through, or `None` for a frame drawn with none, or for a field that
@@ -1088,7 +1088,7 @@ impl<M: InputModeKind> InputBaseState<M> {
             }),
             // Observe the blink cursor to repaint the view when it changes.
             cx.observe(&blink_cursor, |_, _, cx| cx.notify()),
-            // GitTurtle patch: no window-activation observer starts the
+            // diffbrew patch: no window-activation observer starts the
             // blink. GPUI reports focus in the first frame it draws after the
             // window turns active, and a blur in the first after it turns
             // inactive, to an input focused and drawn in that frame, so
@@ -1388,7 +1388,7 @@ impl<M: InputModeKind> InputBaseState<M> {
         cx.notify();
     }
 
-    /// GitTurtle patch: chooses the placeholder from the width the field's
+    /// diffbrew patch: chooses the placeholder from the width the field's
     /// text is laid out at, as the field is prepainted, in the frame that
     /// lays it out at that width. A placeholder chosen from that width once
     /// the field had been painted showed the earlier width's choice in the
@@ -1898,7 +1898,7 @@ impl<M: InputModeKind> InputBaseState<M> {
 
     /// Focus the input field.
     ///
-    /// GitTurtle patch: the caret starts blinking as GPUI reports the focus
+    /// diffbrew patch: the caret starts blinking as GPUI reports the focus
     /// (`on_focus`), after the frame that focuses the field; that frame draws
     /// the caret shown, as a new or stopped cursor leaves it. Upstream also
     /// started it here, before any frame, so a field focused here and left
@@ -2756,7 +2756,7 @@ impl<M: InputModeKind> InputBaseState<M> {
     /// installs: the OS's own menu on macOS and Windows, and on Linux a menu
     /// the kit draws in the window.
     ///
-    /// GitTurtle patch: upstream said a native OS menu on every platform.
+    /// diffbrew patch: upstream said a native OS menu on every platform.
     /// `on_mouse_up` calls this only for a right-button release over this
     /// input that ends a right-press begun on it, with no press outside the
     /// input's bounds, other left or right release or blur GPUI reported of
@@ -2778,7 +2778,7 @@ impl<M: InputModeKind> InputBaseState<M> {
         if crate::GlobalState::is_in_deferred_context(cx) {
             return;
         }
-        // GitTurtle patch: the offset was found as the press went down, and
+        // diffbrew patch: the offset was found as the press went down, and
         // the text may have changed since; a caret placed inside a
         // character split it at the next keystroke.
         let offset = self.text.clip_offset(offset, Bias::Left);
@@ -3109,7 +3109,7 @@ impl<M: InputModeKind> InputBaseState<M> {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        // GitTurtle patch: upstream opened the menu for any pending press
+        // diffbrew patch: upstream opened the menu for any pending press
         // a right release found here, and only that release cleared it, so
         // a press that ended any other way stayed pending, and the menu,
         // whose actions go to the window's focus, opened at its old point
@@ -3166,7 +3166,7 @@ impl<M: InputModeKind> InputBaseState<M> {
         self
     }
 
-    /// GitTurtle patch: a press that begins outside this input, or a left
+    /// diffbrew patch: a press that begins outside this input, or a left
     /// or right release outside it, ends a right-press pending here, which
     /// then opens no menu.
     pub(super) fn drop_pending_context_menu<E>(
@@ -3950,7 +3950,7 @@ impl<M: InputModeKind> InputBaseState<M> {
         self.undo_manager.break_transaction_coalescing();
         self.selections.remove_all_but_active();
         self.set_selection(0, self.text.len());
-        // GitTurtle patch: a selection moves the caret, so it pauses it, as
+        // diffbrew patch: a selection moves the caret, so it pauses it, as
         // `select_to_with_affinity` does.
         self.pause_blink_cursor(cx);
         cx.notify();
@@ -3990,7 +3990,7 @@ impl<M: InputModeKind> InputBaseState<M> {
         self.active_selection_mut().reversed = false;
         self.selected_word_range = None;
         self.select_to(head, cx);
-        // GitTurtle patch: a single-line field's next layout scrolls the
+        // diffbrew patch: a single-line field's next layout scrolls the
         // caret into view. `scroll_to` above measures against the last
         // layout, which holds the text from before a `set_value` just made,
         // and so kept the start that `set_value` asks for: a long value
@@ -4242,7 +4242,7 @@ impl<M: InputModeKind> InputBaseState<M> {
         if self.active_selection().is_empty() {
             self.update_preferred_column();
         }
-        // GitTurtle patch: the selection's moving end is the caret, so a
+        // diffbrew patch: the selection's moving end is the caret, so a
         // selection pauses it as a move does: it shows at once after
         // Shift+arrow, a Shift-click or a drag, and holds through the drag.
         // Upstream paused only moves, so a caret hidden in its blink stayed
@@ -4402,7 +4402,7 @@ impl<M: InputModeKind> InputBaseState<M> {
     }
 
     fn on_focus(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        // GitTurtle patch: focus reported back ends a blur held back while
+        // diffbrew patch: focus reported back ends a blur held back while
         // a menu was open; the start below blinks the caret as any focus
         // does.
         self.held_blur = None;
@@ -4424,12 +4424,12 @@ impl<M: InputModeKind> InputBaseState<M> {
     fn on_blur(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.cancel_mouse_gesture(cx);
         self.revealed_viewport = None;
-        // GitTurtle patch: a right-press pending here ends once this input
+        // diffbrew patch: a right-press pending here ends once this input
         // loses focus, as GPUI reports when another element takes it, the
         // input leaves the drawn frame or the window goes inactive.
         self.pending_context_menu = None;
         if M::is_context_menu_open(self, cx) {
-            // GitTurtle patch: the blur waits for the menu, which may have
+            // diffbrew patch: the blur waits for the menu, which may have
             // taken focus for a click on one of its items, and runs as the
             // menu closes unless focus has come back to the input by then.
             // Upstream returned here for good, so a menu closed with focus
@@ -4448,7 +4448,7 @@ impl<M: InputModeKind> InputBaseState<M> {
         self.blurred(window, cx);
     }
 
-    /// GitTurtle patch: runs a blur held back while a menu was open
+    /// diffbrew patch: runs a blur held back while a menu was open
     /// (`on_blur`) once the menu has closed, unless the input holds focus in
     /// an active window, where GPUI reports its focus in the frame it next
     /// draws, which ends the watch (`on_focus`).
@@ -5383,7 +5383,7 @@ impl<M: InputModeKind> EntityInputHandler for InputBaseState<M> {
             return;
         }
         let selection_before = *self.active_selection();
-        // GitTurtle patch: an input method's composition is an edit, and
+        // diffbrew patch: an input method's composition is an edit, and
         // pauses the caret as `replace_text_in_range` does; under Wayland's
         // text input its updates arrive with no key-down to pause it.
         self.pause_blink_cursor(cx);
@@ -5683,7 +5683,7 @@ impl<M: InputModeKind> Render for InputBaseState<M> {
 
         // Only an active accessibility client needs a text snapshot. Secret
         // content types stay hidden even when a visual mask is toggled off.
-        // GitTurtle patch: the snapshot holds the text runs AccessKit's
+        // diffbrew patch: the snapshot holds the text runs AccessKit's
         // adapters read a field's text through, as well as its value.
         let accessible_text = self.accessible_text(window.is_a11y_active());
         let accessibility_value = accessible_text
@@ -8120,7 +8120,7 @@ mod tests {
         cx.run_until_parked();
     }
 
-    /// GitTurtle patch: a right-release over an input opens its menu only
+    /// diffbrew patch: a right-release over an input opens its menu only
     /// for a right-press that began on it.
     #[gpui::test]
     fn a_right_release_opens_no_menu_for_a_press_begun_elsewhere(cx: &mut TestAppContext) {
@@ -8163,7 +8163,7 @@ mod tests {
         );
     }
 
-    /// GitTurtle patch: a right-press in A whose release over A comes once
+    /// diffbrew patch: a right-press in A whose release over A comes once
     /// focus has gone elsewhere opens no menu.
     #[gpui::test]
     fn a_right_release_opens_no_menu_once_focus_has_left_the_input(cx: &mut TestAppContext) {
@@ -8198,7 +8198,7 @@ mod tests {
         assert_eq!(*log.borrow(), ["A"], "a right-click in A opens A's menu");
     }
 
-    /// GitTurtle patch: a release of either button ends a right-press,
+    /// diffbrew patch: a release of either button ends a right-press,
     /// wherever it lands.
     #[gpui::test]
     fn a_release_of_either_button_ends_a_right_press(cx: &mut TestAppContext) {
@@ -8233,7 +8233,7 @@ mod tests {
         assert_eq!(*log.borrow(), ["A"], "a right-click in A opens A's menu");
     }
 
-    /// GitTurtle patch: a press that begins outside an input ends its
+    /// diffbrew patch: a press that begins outside an input ends its
     /// right-press, and so does a left-click on it.
     #[gpui::test]
     fn a_press_outside_or_a_left_click_ends_a_right_press(cx: &mut TestAppContext) {
@@ -8279,7 +8279,7 @@ mod tests {
         cx.update(|window, cx| window.draw(cx).clear(cx));
     }
 
-    /// GitTurtle patch: an input that loses focus ends its right-press.
+    /// diffbrew patch: an input that loses focus ends its right-press.
     #[gpui::test]
     fn an_input_that_loses_focus_ends_its_right_press(cx: &mut TestAppContext) {
         let (cx, _, [a, b], at, log) = two_inputs(cx);
@@ -8308,7 +8308,7 @@ mod tests {
         assert_eq!(*log.borrow(), ["A"], "a right-click in A opens A's menu");
     }
 
-    /// GitTurtle patch: an input taken out of the drawn frame while its
+    /// diffbrew patch: an input taken out of the drawn frame while its
     /// right-press is held ends the press via blur.
     #[gpui::test]
     fn an_input_taken_out_of_the_frame_ends_its_right_press(cx: &mut TestAppContext) {
@@ -8366,7 +8366,7 @@ mod tests {
         cx.run_until_parked();
     }
 
-    /// GitTurtle patch: a window turned active again gives the caret back,
+    /// diffbrew patch: a window turned active again gives the caret back,
     /// blinking, to the focused input drawn in it, and starts nothing for an
     /// input that holds the window's focus without being drawn.
     #[gpui::test]
@@ -8447,7 +8447,7 @@ mod tests {
         }
     }
 
-    /// GitTurtle patch: a blur that comes while the code editor's completion
+    /// diffbrew patch: a blur that comes while the code editor's completion
     /// menu is open waits for the menu, and runs as the menu closes with
     /// focus elsewhere.
     #[gpui::test]
@@ -8555,7 +8555,7 @@ mod tests {
         assert_eq!(blurs.get(), 2, "and a later notification runs no blur");
     }
 
-    /// GitTurtle patch: the menu places the caret at the press's offset
+    /// diffbrew patch: the menu places the caret at the press's offset
     /// clipped to a character boundary of the text as it stands when the
     /// menu opens.
     #[gpui::test]
@@ -10125,7 +10125,7 @@ mod tests {
         });
     }
 
-    /// GitTurtle patch: a focused single-line field that held a short value,
+    /// diffbrew patch: a focused single-line field that held a short value,
     /// given a value longer than it and then a caret at that value's end, draws
     /// the caret inside the field in the first frame it lays the value out in.
     #[gpui::test]
@@ -11894,7 +11894,7 @@ mod tests {
             });
         });
         cx.run_until_parked();
-        // GitTurtle patch: a pause holds the caret for one full blink interval (500 ms).
+        // diffbrew patch: a pause holds the caret for one full blink interval (500 ms).
         cx.executor()
             .advance_clock(std::time::Duration::from_millis(500));
         cx.run_until_parked();
@@ -11947,7 +11947,7 @@ mod tests {
 
         // Pressing elsewhere in the focused input, in the hidden phase of the
         // blink, shows the caret again at the press.
-        // GitTurtle patch: a pause holds the caret for one full blink interval (500 ms).
+        // diffbrew patch: a pause holds the caret for one full blink interval (500 ms).
         cx.executor()
             .advance_clock(std::time::Duration::from_millis(500));
         cx.run_until_parked();

@@ -30,19 +30,19 @@ fn current(parent: &Path, colors: &[u8], name: &str) -> PathBuf {
     root
 }
 
-fn open_app(cx: &mut TestAppContext) -> (Entity<crate::GitTurtle>, &mut VisualTestContext) {
-    // GitTurtle::new starts a real preferences worker, and the watcher delivers from
+fn open_app(cx: &mut TestAppContext) -> (Entity<crate::Diffbrew>, &mut VisualTestContext) {
+    // diffbrew::new starts a real preferences worker, and the watcher delivers from
     // its own thread.
     cx.executor().allow_parking();
     crate::views::tests::init_app(cx);
     cx.update(|cx| {
         crate::theme_editor::init(cx);
     });
-    let captured: Rc<std::cell::RefCell<Option<Entity<crate::GitTurtle>>>> = Rc::default();
+    let captured: Rc<std::cell::RefCell<Option<Entity<crate::Diffbrew>>>> = Rc::default();
     let output = captured.clone();
     let (_, cx) = cx.add_window_view(move |window, cx| {
         let app = cx.new(|cx| {
-            crate::GitTurtle::new(
+            crate::Diffbrew::new(
                 None,
                 crate::Preferences::default(),
                 crate::repository_tabs::Session::default(),
@@ -191,7 +191,7 @@ fn applications(cx: &mut VisualTestContext) -> Rc<std::cell::RefCell<Vec<Palette
     applied
 }
 
-fn choose(app: &Entity<crate::GitTurtle>, cx: &mut VisualTestContext, theme: ThemeSelection) {
+fn choose(app: &Entity<crate::Diffbrew>, cx: &mut VisualTestContext, theme: ThemeSelection) {
     cx.update(|window, cx| app.update(cx, |app, cx| app.choose_theme(theme, window, cx)));
 }
 
@@ -413,7 +413,7 @@ fn a_slow_read_applies_the_cached_palette_then_the_new_one(cx: &mut TestAppConte
 
 /// With the Omarchy theme stored, launch applies the stored selection before its read
 /// lands (the default palette) and waits for the read; one that beats the wait is applied
-/// by the window's first take of it, deferred from `GitTurtle::new`, before opening the
+/// by the window's first take of it, deferred from `diffbrew::new`, before opening the
 /// window returns to the event loop. The draw `open_window` makes first is never
 /// presented: that application marks the window dirty, so the first frame the platform
 /// requests draws again, in the Omarchy palette, before it presents. That first take is
@@ -450,7 +450,7 @@ fn a_launch_read_applies_before_the_first_frame(cx: &mut TestAppContext) {
     cx.update(|cx| {
         cx.open_window(Default::default(), |window, cx| {
             let app = cx.new(|cx| {
-                crate::GitTurtle::new(
+                crate::Diffbrew::new(
                     None,
                     preferences,
                     crate::repository_tabs::Session::default(),

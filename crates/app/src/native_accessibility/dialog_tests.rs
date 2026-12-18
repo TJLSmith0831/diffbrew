@@ -379,7 +379,7 @@ async fn every_repository_dialog_is_named_by_its_title(cx: &mut TestAppContext) 
     use crate::focus_ring::sweep::{AnyOpened, Opened as _};
     // A dialog that reads on a thread or worker of its own opens through an
     // opener that returns it, whose `Opened` waits for those reads.
-    type Open = fn(&mut GitTurtle, &mut Window, &mut Context<GitTurtle>) -> AnyOpened;
+    type Open = fn(&mut Diffbrew, &mut Window, &mut Context<Diffbrew>) -> AnyOpened;
     let (_fixture, app, cx) = views::tests::history_window(cx).await;
     crate::focus_ring::sweep::prepare(&app, cx);
     let dialogs: [(&str, Open); 15] = [
@@ -422,7 +422,7 @@ async fn every_repository_dialog_is_named_by_its_title(cx: &mut TestAppContext) 
             app.open_theme_editor(None, window, cx);
             ().erased()
         }),
-        ("GitTurtle activity", |app, window, cx| {
+        ("diffbrew activity", |app, window, cx| {
             app.open_activity(window, cx);
             ().erased()
         }),
@@ -465,7 +465,7 @@ async fn every_repository_dialog_is_named_by_its_title(cx: &mut TestAppContext) 
             title.into(),
             "Stage every working change.".into(),
             "Stage all",
-            gitturtle_core::WriteCommand::StageAll,
+            diffbrew_core::WriteCommand::StageAll,
             window,
             cx,
         )
@@ -571,7 +571,7 @@ async fn a_dialog_closed_with_escape_leaves_the_page_on_the_bus(cx: &mut TestApp
     use crate::native_accessibility::atspi_state_tests::closed_with_escape;
     // The Reflog and Stashes read on threads of their own, which their
     // openers' `Opened` waits for.
-    type Open = fn(&mut GitTurtle, &mut Window, &mut Context<GitTurtle>) -> AnyOpened;
+    type Open = fn(&mut Diffbrew, &mut Window, &mut Context<Diffbrew>) -> AnyOpened;
     let (_fixture, app, cx) = views::tests::history_window(cx).await;
     crate::focus_ring::sweep::prepare(&app, cx);
     let dialogs: [(&str, Open); 3] = [
@@ -588,7 +588,7 @@ async fn a_dialog_closed_with_escape_leaves_the_page_on_the_bus(cx: &mut TestApp
                 "Stage every file".into(),
                 "Stage every working change.".into(),
                 "Stage all",
-                gitturtle_core::WriteCommand::StageAll,
+                diffbrew_core::WriteCommand::StageAll,
                 window,
                 cx,
             );

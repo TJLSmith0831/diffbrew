@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deterministically generate or verify packaging/aur/gitturtle-bin PKGBUILD and .SRCINFO.
+"""Deterministically generate or verify packaging/aur/diffbrew-bin PKGBUILD and .SRCINFO.
 
 Reads strictly from a verified local GitHub Release SHA256SUMS file and explicit
 release identity arguments (--version, --commit, optional --pkgrel). Makes zero
@@ -19,11 +19,11 @@ import sys
 import tempfile
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_PKGBUILD = REPO_ROOT / "packaging/aur/gitturtle-bin/PKGBUILD"
-DEFAULT_SRCINFO = REPO_ROOT / "packaging/aur/gitturtle-bin/.SRCINFO"
+DEFAULT_PKGBUILD = REPO_ROOT / "packaging/aur/diffbrew-bin/PKGBUILD"
+DEFAULT_SRCINFO = REPO_ROOT / "packaging/aur/diffbrew-bin/.SRCINFO"
 
 MAX_INPUT_BYTES = 4 * 1024 * 1024
-PKGNAME = "gitturtle-bin"
+PKGNAME = "diffbrew-bin"
 PKGDESC = "Fast native Git client for history inspection and everyday Git work"
 REPOSITORY_URL = "https://github.com/FernandoX7/GitTurtle"
 ARCHES = ("x86_64", "aarch64")
@@ -42,7 +42,7 @@ DEPENDS = (
     "hicolor-icon-theme",
 )
 OPTDEPENDS = (
-    "curl: check for signed GitTurtle updates in-app",
+    "curl: check for signed diffbrew updates in-app",
     "dav1d: AVIF image preview decoding (loaded dynamically in the confined helper)",
     "git-lfs: download Git LFS files on request",
     "github-cli: connect a GitHub account and review pull requests",
@@ -55,8 +55,8 @@ OPTDEPENDS = (
     "openssh: SSH remotes",
     "xdg-terminal-exec: Open repository in terminal",
 )
-PROVIDES = ("gitturtle",)
-CONFLICTS = ("gitturtle",)
+PROVIDES = ("diffbrew",)
+CONFLICTS = ("diffbrew",)
 OPTIONS = ("!strip", "!debug")
 
 VERSION_RE = re.compile(r"^(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)$", re.ASCII)
@@ -64,13 +64,13 @@ COMMIT40_RE = re.compile(r"^[0-9a-f]{40}$", re.ASCII)
 PKGREL_RE = re.compile(r"^[1-9][0-9]{0,9}$", re.ASCII)
 SHA256_RE = re.compile(r"^[0-9a-f]{64}$", re.ASCII)
 SHA256SUMS_LINE_RE = re.compile(r"^([0-9a-f]{64})  ([A-Za-z0-9._-]+)$", re.ASCII)
-LINUX_TARBALL_RE = re.compile(r"^GitTurtle-.*-linux-.*-release\.tar\.gz$", re.ASCII)
+LINUX_TARBALL_RE = re.compile(r"^diffbrew-.*-linux-.*-release\.tar\.gz$", re.ASCII)
 ZERO_COMMIT = "0" * 40
 
 PKGBUILD_HEADER = """\
 # Maintainer: FernandoX7 <https://github.com/FernandoX7>
 #
-# GitTurtle's release executable, repackaged from the GitHub Release's Linux
+# diffbrew's release executable, repackaged from the GitHub Release's Linux
 # archive for this architecture. Nothing is compiled, and package() reads only
 # that archive's own files.
 
@@ -99,7 +99,7 @@ depends=(
   hicolor-icon-theme
 )
 optdepends=(
-  'curl: check for signed GitTurtle updates in-app'
+  'curl: check for signed diffbrew updates in-app'
   'dav1d: AVIF image preview decoding (loaded dynamically in the confined helper)'
   'git-lfs: download Git LFS files on request'
   'github-cli: connect a GitHub account and review pull requests'
@@ -112,8 +112,8 @@ optdepends=(
   'openssh: SSH remotes'
   'xdg-terminal-exec: Open repository in terminal'
 )
-provides=(gitturtle)
-conflicts=(gitturtle)
+provides=(diffbrew)
+conflicts=(diffbrew)
 # The release executable is installed byte for byte: its packaging checks rely
 # on the symbol table that strip would remove.
 options=(!strip !debug)
@@ -122,7 +122,7 @@ options=(!strip !debug)
 """
 
 PKGBUILD_SOURCE_TEMPLATES = """\
-_asset="GitTurtle-$pkgver-${_commit:0:12}"
+_asset="diffbrew-$pkgver-${_commit:0:12}"
 source_x86_64=("$url/releases/download/v$pkgver/$_asset-linux-x86_64-release.tar.gz")
 source_aarch64=("$url/releases/download/v$pkgver/$_asset-linux-aarch64-release.tar.gz")
 # Each archive's line in the release's SHA256SUMS. Never SKIP.
@@ -132,13 +132,13 @@ PKGBUILD_PACKAGE_FN = """
 package() {
   # The application ID: the Wayland app ID the executable sets, so the desktop
   # entry and the icons carry this name.
-  local _id=com.gitturtle.GitTurtle
+  local _id=com.diffbrew.diffbrew
   local _size _notice
 
   # The archive holds one directory, named after the archive.
   cd "$srcdir/$_asset-linux-$CARCH-release"
 
-  install -Dm755 bin/gitturtle "$pkgdir/usr/bin/gitturtle"
+  install -Dm755 bin/diffbrew "$pkgdir/usr/bin/diffbrew"
   install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
 
   for _size in 16 24 32 48 64 128 256 512; do
@@ -146,7 +146,7 @@ package() {
       "$pkgdir/usr/share/icons/hicolor/${_size}x$_size/apps/$_id.png"
   done
 
-  # GitTurtle's own license, then every notice the archive carries with it.
+  # diffbrew's own license, then every notice the archive carries with it.
   install -Dm644 licenses/LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
   while IFS= read -r -d '' _notice; do
     install -Dm644 "licenses/$_notice" "$pkgdir/usr/share/licenses/$pkgname/$_notice"
@@ -157,9 +157,9 @@ package() {
   install -Dm644 /dev/stdin "$pkgdir/usr/share/applications/$_id.desktop" <<EOF
 [Desktop Entry]
 Type=Application
-Name=GitTurtle
+Name=diffbrew
 Comment=Browse Git history and manage local repositories
-Exec=gitturtle %f
+Exec=diffbrew %f
 Icon=$_id
 Terminal=false
 Categories=Development;RevisionControl;
@@ -275,8 +275,8 @@ def resolve_aur_data(
     entries = parse_sha256sums(checksums_path)
 
     commit12 = commit[:12]
-    expected_x86_64 = f"GitTurtle-{version}-{commit12}-linux-x86_64-release.tar.gz"
-    expected_aarch64 = f"GitTurtle-{version}-{commit12}-linux-aarch64-release.tar.gz"
+    expected_x86_64 = f"diffbrew-{version}-{commit12}-linux-x86_64-release.tar.gz"
+    expected_aarch64 = f"diffbrew-{version}-{commit12}-linux-aarch64-release.tar.gz"
     expected_tarballs = {expected_x86_64, expected_aarch64}
 
     for filename in entries:
@@ -309,7 +309,7 @@ def _validate_data(data: AurPackageData) -> None:
 
 
 def render_pkgbuild(data: AurPackageData) -> str:
-    """Render canonical packaging/aur/gitturtle-bin/PKGBUILD."""
+    """Render canonical packaging/aur/diffbrew-bin/PKGBUILD."""
     _validate_data(data)
     return (
         PKGBUILD_HEADER
@@ -346,10 +346,10 @@ def render_srcinfo(data: AurPackageData) -> str:
     lines.extend(
         [
             f"\tsource_x86_64 = {REPOSITORY_URL}/releases/download/v{data.version}/"
-            f"GitTurtle-{data.version}-{commit12}-linux-x86_64-release.tar.gz",
+            f"diffbrew-{data.version}-{commit12}-linux-x86_64-release.tar.gz",
             f"\tsha256sums_x86_64 = {data.sha256_x86_64}",
             f"\tsource_aarch64 = {REPOSITORY_URL}/releases/download/v{data.version}/"
-            f"GitTurtle-{data.version}-{commit12}-linux-aarch64-release.tar.gz",
+            f"diffbrew-{data.version}-{commit12}-linux-aarch64-release.tar.gz",
             f"\tsha256sums_aarch64 = {data.sha256_aarch64}",
             "",
             f"pkgname = {PKGNAME}",
@@ -371,7 +371,7 @@ def write_file_atomic(path: Path, content: str) -> None:
     try:
         with tempfile.NamedTemporaryFile(
             mode="wb",
-            prefix=f".gitturtle-aur-{path.name}-",
+            prefix=f".diffbrew-aur-{path.name}-",
             suffix=".tmp",
             dir=parent,
             delete=False,
@@ -424,13 +424,13 @@ def build_parser() -> argparse.ArgumentParser:
         "--pkgbuild",
         type=Path,
         default=DEFAULT_PKGBUILD,
-        help="target PKGBUILD path to write or verify (default: packaging/aur/gitturtle-bin/PKGBUILD)",
+        help="target PKGBUILD path to write or verify (default: packaging/aur/diffbrew-bin/PKGBUILD)",
     )
     parser.add_argument(
         "--srcinfo",
         type=Path,
         default=DEFAULT_SRCINFO,
-        help="target .SRCINFO path to write or verify (default: packaging/aur/gitturtle-bin/.SRCINFO)",
+        help="target .SRCINFO path to write or verify (default: packaging/aur/diffbrew-bin/.SRCINFO)",
     )
     parser.add_argument(
         "--check",

@@ -5,7 +5,7 @@
 //! extend beyond the window — useful for small windows where a GPUI-drawn popup
 //! menu would otherwise be cut off.
 //!
-//! GitTurtle patch: on other platforms, Linux among them, there is no OS
+//! diffbrew patch: on other platforms, Linux among them, there is no OS
 //! popup to use, and the kit draws the menu inside the window as a
 //! [`crate::menu::PopupMenu`] (the `fallback` module), placed beside the
 //! point it is shown at.
@@ -204,7 +204,7 @@ impl NativeMenu {
     /// off GPUI's call stack, so GPUI is not borrowed while it is open. When an
     /// item is selected, its action is dispatched via [`Window::dispatch_action`].
     ///
-    /// GitTurtle patch: on macOS and Windows. Elsewhere, Linux among them,
+    /// diffbrew patch: on macOS and Windows. Elsewhere, Linux among them,
     /// the kit draws it in the window as a [`crate::menu::PopupMenu`], whose
     /// selected action goes to the focus the window held as it was shown.
     pub fn show(self, position: Point<Pixels>, window: &mut Window, cx: &mut App) {

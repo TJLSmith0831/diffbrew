@@ -1,7 +1,7 @@
 //! Transient authentication UI. The helper/agent owns durable credentials;
 //! no response enters preferences, recents, operation notices or diagnostics.
 use crate::*;
-use gitturtle_core::{AuthenticationPrompt, HistoryCancellation, OperationControl};
+use diffbrew_core::{AuthenticationPrompt, HistoryCancellation, OperationControl};
 use gpui_kit::component::{WindowExt, input::InputContentType};
 use std::time::Duration;
 
@@ -9,12 +9,12 @@ const HOST_GUIDANCE: &str = "Verify this host and fingerprint through a trusted 
 /// Keychain exists only on macOS; elsewhere the configured helper's store is
 /// left unnamed.
 const CREDENTIAL_GUIDANCE: &str = if cfg!(target_os = "macos") {
-    "Requested by the Git operation you started. Your configured credential helper may save this response, including in macOS Keychain. GitTurtle does not save it."
+    "Requested by the Git operation you started. Your configured credential helper may save this response, including in macOS Keychain. diffbrew does not save it."
 } else {
-    "Requested by the Git operation you started. Your configured credential helper may save this response. GitTurtle does not save it."
+    "Requested by the Git operation you started. Your configured credential helper may save this response. diffbrew does not save it."
 };
 
-pub(crate) use gitturtle_ui::controls::{CANCEL_LABELS, CANCELLING_PROGRESS};
+pub(crate) use diffbrew_ui::controls::{CANCEL_LABELS, CANCELLING_PROGRESS};
 
 /// Cancel's accessible name in either form, labelled or its icon, while a
 /// Git operation runs; a request of the GitHub panel names itself
@@ -28,7 +28,7 @@ pub(crate) const CANCEL_TOOLTIP: &str = "Stop Git and its child processes. Local
 thread_local! {
     /// What the progress reads once Cancel was pressed, in place of
     /// [`CANCELLING_PROGRESS`], for a test that whether it was pressed is
-    /// read from the write's state ([`GitTurtle::operation_cancelling`]),
+    /// read from the write's state ([`diffbrew::operation_cancelling`]),
     /// never from these words.
     pub(crate) static CANCELLING_WORDS: std::cell::Cell<Option<&'static str>> =
         const { std::cell::Cell::new(None) };
@@ -55,7 +55,7 @@ pub(super) struct State {
     control: Option<OperationControl>,
     /// A local read the running operation does through its own
     /// cancellation, which its Cancel stops too
-    /// ([`GitTurtle::cancel_with_operation`]).
+    /// ([`diffbrew::cancel_with_operation`]).
     local: Option<HistoryCancellation>,
     task: Option<Task<()>>,
     prompt_open: bool,
@@ -63,7 +63,7 @@ pub(super) struct State {
     return_focus: Option<FocusHandle>,
 }
 
-impl GitTurtle {
+impl Diffbrew {
     pub(super) fn begin_operation_control(
         &mut self,
         window: &mut Window,
@@ -413,21 +413,21 @@ mod tests {
     use std::{cell::RefCell, rc::Rc};
 
     /// The macOS wording, unchanged since the prompt first named Keychain.
-    const MACOS_CREDENTIAL_GUIDANCE: &str = "Requested by the Git operation you started. Your configured credential helper may save this response, including in macOS Keychain. GitTurtle does not save it.";
+    const MACOS_CREDENTIAL_GUIDANCE: &str = "Requested by the Git operation you started. Your configured credential helper may save this response, including in macOS Keychain. diffbrew does not save it.";
     /// The owner's wording for every other platform.
-    const OTHER_CREDENTIAL_GUIDANCE: &str = "Requested by the Git operation you started. Your configured credential helper may save this response. GitTurtle does not save it.";
+    const OTHER_CREDENTIAL_GUIDANCE: &str = "Requested by the Git operation you started. Your configured credential helper may save this response. diffbrew does not save it.";
 
     #[gpui::test]
     async fn pending_credential_prompt_names_keychain_only_on_macos(cx: &mut TestAppContext) {
-        // GitTurtle::new loads profiles on the real preferences executor; the
+        // diffbrew::new loads profiles on the real preferences executor; the
         // barrier below drains it before teardown.
         cx.executor().allow_parking();
         crate::views::tests::init_app(cx);
-        let captured: Rc<RefCell<Option<Entity<GitTurtle>>>> = Default::default();
+        let captured: Rc<RefCell<Option<Entity<Diffbrew>>>> = Default::default();
         let observed = captured.clone();
         let (_, cx) = cx.add_window_view(move |window, cx| {
             let app = cx.new(|cx| {
-                GitTurtle::new(
+                Diffbrew::new(
                     None,
                     Preferences::default(),
                     repository_tabs::Session::default(),

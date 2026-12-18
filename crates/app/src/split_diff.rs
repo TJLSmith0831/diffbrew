@@ -1,7 +1,7 @@
-//! Split diff view re-exported from `gitturtle_diff_ui`, plus the
+//! Split diff view re-exported from `diffbrew_diff_ui`, plus the
 //! repository-backed partial-staging GPUI test.
 
-pub use gitturtle_diff_ui::split_diff::*;
+pub use diffbrew_diff_ui::split_diff::*;
 
 #[cfg(test)]
 mod app_tests {
@@ -19,7 +19,7 @@ mod app_tests {
         use crate::appearance::{ThemeChoice, ThemeChoiceExt as _};
         use crate::diff_view::DiffViewEvent;
         use crate::tags::tests::{draw, git, tagged_repository};
-        use gitturtle_core::{ChangeArea, TextPreview};
+        use diffbrew_core::{ChangeArea, TextPreview};
         use std::cell::RefCell;
         use std::rc::Rc;
 
@@ -48,7 +48,7 @@ mod app_tests {
         assert!(partial_diff.can_discard());
         let split_presentation = Arc::new(prepare(&old, &new, &patch));
         let split_partial = Arc::new(
-            gitturtle_diff_model::split_diff::prepare_split_partial(
+            diffbrew_diff_model::split_diff::prepare_split_partial(
                 &split_presentation,
                 partial_diff,
             )
@@ -79,14 +79,14 @@ mod app_tests {
                 DiffViewEvent::ApplyPartial { selection, .. } => {
                     assert!(matches!(
                         selection,
-                        gitturtle_core::PartialSelection::Lines(ids) if !ids.is_empty()
+                        diffbrew_core::PartialSelection::Lines(ids) if !ids.is_empty()
                     ));
                     recorded.borrow_mut().push("apply");
                 }
                 DiffViewEvent::DiscardPartial { selection, .. } => {
                     assert!(matches!(
                         selection,
-                        gitturtle_core::PartialSelection::Lines(ids) if !ids.is_empty()
+                        diffbrew_core::PartialSelection::Lines(ids) if !ids.is_empty()
                     ));
                     recorded.borrow_mut().push("discard");
                 }

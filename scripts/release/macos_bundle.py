@@ -39,7 +39,7 @@ import urllib.parse
 import urllib.request
 import zipfile
 
-APP_ID = "com.gitturtle.GitTurtle"
+APP_ID = "com.diffbrew.diffbrew"
 TARGET = "aarch64-apple-darwin"
 MIN_MACOS_VERSION = "12.0"
 FEED_URL = "https://gitturtle.com/updates/macos/appcast.xml"
@@ -76,7 +76,7 @@ ALLOWED_CONTENTS_TOP = frozenset({
     "PkgInfo",
 })
 
-MAIN_EXECUTABLE = "Contents/MacOS/gitturtle"
+MAIN_EXECUTABLE = "Contents/MacOS/diffbrew"
 SPARKLE_ROOT = "Contents/Frameworks/Sparkle.framework"
 SPARKLE_BIN = f"{SPARKLE_ROOT}/Versions/B/Sparkle"
 SPARKLE_AUTOUPDATE = f"{SPARKLE_ROOT}/Versions/B/Autoupdate"
@@ -93,7 +93,7 @@ ALLOWED_NESTED_BUNDLES = frozenset({SPARKLE_ROOT, SPARKLE_UPDATER_APP})
 NESTED_BUNDLE_SUFFIXES = frozenset({".app", ".framework", ".appex", ".xpc", ".bundle"})
 FORBIDDEN_BINARY_SUFFIXES = frozenset({".dylib", ".so", ".a"})
 
-# Exact closed set of relative symlinks allowed inside `GitTurtle.app/`.
+# Exact closed set of relative symlinks allowed inside `diffbrew.app/`.
 ALLOWED_SYMLINKS: dict[str, str] = {
     f"{SPARKLE_ROOT}/Versions/Current": "B",
     f"{SPARKLE_ROOT}/Sparkle": "Versions/Current/Sparkle",
@@ -205,7 +205,7 @@ def _load_ed25519():
     path = Path(__file__).resolve().with_name("_ed25519.py")
     if not path.is_file():
         raise RuntimeError(f"Required Ed25519 verifier module is missing: {path}")
-    spec = importlib.util.spec_from_file_location("gitturtle_release_ed25519", path)
+    spec = importlib.util.spec_from_file_location("diffbrew_release_ed25519", path)
     if spec is None or spec.loader is None:
         raise RuntimeError(f"Unable to load Ed25519 verifier module: {path}")
     module = importlib.util.module_from_spec(spec)
@@ -320,7 +320,7 @@ def normalize_app_modes(
     max_entries: int = MAX_BUNDLE_ENTRIES,
     require_sparkle: bool = False,
 ) -> None:
-    """Set `0755`/`0644` modes inside `GitTurtle.app` and normalize allowlisted symlink modes without following targets."""
+    """Set `0755`/`0644` modes inside `diffbrew.app` and normalize allowlisted symlink modes without following targets."""
     root_info = app.lstat()
     if not stat.S_ISDIR(root_info.st_mode):
         raise error_cls("Expected a regular app directory")
@@ -385,7 +385,7 @@ def verify_app_modes(
     max_entries: int = MAX_BUNDLE_ENTRIES,
     require_sparkle: bool = False,
 ) -> None:
-    """Require strict `0755`/`0644` modes and exact allowlisted symlinks inside `GitTurtle.app`."""
+    """Require strict `0755`/`0644` modes and exact allowlisted symlinks inside `diffbrew.app`."""
     root_info = app.lstat()
     if not stat.S_ISDIR(root_info.st_mode) or stat.S_IMODE(root_info.st_mode) != 0o755:
         raise error_cls("Bundle root directory does not have mode 0755")
@@ -464,8 +464,8 @@ def validate_app_structure(
     if not top_names <= ALLOWED_CONTENTS_TOP:
         raise error_cls("Bundle contains unrecognized top-level Contents entries")
     macos_dir = contents / "MacOS"
-    if macos_dir.is_symlink() or not macos_dir.is_dir() or {p.name for p in macos_dir.iterdir()} != {"gitturtle"}:
-        raise error_cls("Bundle Contents/MacOS must contain only gitturtle")
+    if macos_dir.is_symlink() or not macos_dir.is_dir() or {p.name for p in macos_dir.iterdir()} != {"diffbrew"}:
+        raise error_cls("Bundle Contents/MacOS must contain only diffbrew")
     resources_dir = contents / "Resources"
     if resources_dir.is_symlink() or not resources_dir.is_dir():
         raise error_cls("Bundle Contents/Resources is missing")
@@ -572,16 +572,16 @@ def validate_info_plist(
     expected_public_ed_key: str | None = None,
     require_updater_keys: bool = True,
 ) -> None:
-    """Validate `GitTurtle.app/Contents/Info.plist` identity and Sparkle 2.10.1 security keys."""
+    """Validate `diffbrew.app/Contents/Info.plist` identity and Sparkle 2.10.1 security keys."""
     if not isinstance(info, dict):
         raise error_cls("Expected an Info.plist dictionary")
     for key, expected in (
         ("CFBundleIdentifier", APP_ID),
-        ("CFBundleExecutable", "gitturtle"),
+        ("CFBundleExecutable", "diffbrew"),
         ("CFBundlePackageType", "APPL"),
     ):
         if info.get(key) != expected:
-            raise error_cls("App Info.plist does not match GitTurtle identity")
+            raise error_cls("App Info.plist does not match diffbrew identity")
     for forbidden in FORBIDDEN_PLIST_KEYS:
         if forbidden in info:
             raise error_cls(f"Forbidden Info.plist key is set: {forbidden}")
@@ -616,7 +616,7 @@ def snapshot_app(
     """Non-following `lstat` snapshot: binds dirs, regular file SHA-256/modes, and exact symlink targets."""
     root_info = app.lstat()
     if not stat.S_ISDIR(root_info.st_mode):
-        raise error_cls("Expected a regular GitTurtle.app directory")
+        raise error_cls("Expected a regular diffbrew.app directory")
     result: dict[str, tuple[str, int | str]] = {".": ("dir", stat.S_IMODE(root_info.st_mode))}
     count = 0
     for directory, folders, files in os.walk(app, followlinks=False):
@@ -690,7 +690,7 @@ def verify_zip_entries(
     archive: Path,
     error_cls=ValueError,
     *,
-    roots: tuple[str, ...] = ("GitTurtle.app", "build-info.json"),
+    roots: tuple[str, ...] = ("diffbrew.app", "build-info.json"),
     max_entries: int = MAX_BUNDLE_ENTRIES,
     max_expanded: int = MAX_TREE_BYTES,
     require_sparkle: bool = False,
@@ -739,7 +739,7 @@ def verify_zip_entries(
             mode = stat.S_IMODE(raw_mode)
             if raw_mode & 0o7000:
                 raise error_cls(f"ZIP entry has unexpected special mode bits: {name}")
-            rel_in_app = "/".join(pieces[1:]) if pieces[0] == "GitTurtle.app" and len(pieces) > 1 else ""
+            rel_in_app = "/".join(pieces[1:]) if pieces[0] == "diffbrew.app" and len(pieces) > 1 else ""
             if rel_in_app:
                 if pieces[1] != "Contents":
                     raise error_cls(f"ZIP archive contains unrecognized bundle root entry: {name}")
@@ -761,7 +761,7 @@ def verify_zip_entries(
                             raise error_cls(f"ZIP contains disallowed nested bundle: {name}")
                         seen_bundles.add(ancestor_rel)
             if kind == stat.S_IFLNK:
-                if entry.is_dir() or name.endswith("/") or pieces[0] != "GitTurtle.app":
+                if entry.is_dir() or name.endswith("/") or pieces[0] != "diffbrew.app":
                     raise error_cls(f"Unsafe ZIP symlink entry: {name}")
                 if mode not in ALLOWED_ZIP_SYMLINK_MODES:
                     raise error_cls(f"ZIP symlink has unexpected mode {oct(mode)}: {name}")
@@ -797,7 +797,7 @@ def verify_zip_entries(
                 raise error_cls("Expanded archive exceeds the size limit")
             names.add(name)
             folded.add(key)
-        if f"GitTurtle.app/{MAIN_EXECUTABLE}" not in names:
+        if f"diffbrew.app/{MAIN_EXECUTABLE}" not in names:
             raise error_cls("Archive is missing main executable")
         if require_build_info and "build-info.json" not in names:
             raise error_cls("Archive is missing detached build-info.json")
@@ -1249,7 +1249,7 @@ def _cli_main(argv: list[str] | None = None) -> int:
                 if "\n" in raw or "\r" in raw or "\x00" in raw:
                     raise ValueError("Unsafe Sparkle archive path for GITHUB_ENV")
                 with args.github_env.open("a", encoding="utf-8") as stream:
-                    stream.write(f"GITTURTLE_SPARKLE_ARCHIVE={raw}\n")
+                    stream.write(f"DIFFBREW_SPARKLE_ARCHIVE={raw}\n")
             print(f"Verified {archive.name} ({SPARKLE_ARCHIVE_BYTES} bytes, sha256:{SPARKLE_ARCHIVE_SHA256})")
     except (ValueError, OSError) as error:
         print(f"::error::{error}", file=sys.stderr)

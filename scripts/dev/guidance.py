@@ -508,7 +508,7 @@ IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".avif", ".h
                   ".icns", ".ico", ".bmp", ".tif", ".tiff"}
 MAX_IMAGE_BYTES = 32 * 1024 * 1024
 MAX_INFLATED_BYTES = 1024 * 1024  # decompressed text per image, all chunks together
-PRIVATE_STRINGS_ENV = "GITTURTLE_PRIVATE_STRINGS_FILE"
+PRIVATE_STRINGS_ENV = "DIFFBREW_PRIVATE_STRINGS_FILE"
 PRIVATE_STRINGS_FILE = Path(".local/privacy/private-strings.txt")
 _PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 _XMP_KEYWORD = b"XML:com.adobe.xmp"
@@ -674,7 +674,7 @@ def _checkout_roots(root: Path) -> list[Path]:
 
 
 def private_strings(root: Path) -> tuple[list[str], list[Issue]]:
-    """Strings from GITTURTLE_PRIVATE_STRINGS_FILE or the git-ignored .local/privacy/private-strings.txt.
+    """Strings from DIFFBREW_PRIVATE_STRINGS_FILE or the git-ignored .local/privacy/private-strings.txt.
 
     One string per line; blank lines and lines starting with # are ignored. The
     file is never tracked, and no report repeats a line from it.

@@ -1,4 +1,4 @@
-//! The message format between GitTurtle and its confined Linux helper
+//! The message format between diffbrew and its confined Linux helper
 //! process, and the helper's side of it.
 //!
 //! [`serve`] is the only way into hayro, `hayro-jpeg2000`, `mp4parse` and

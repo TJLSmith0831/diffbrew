@@ -5,8 +5,8 @@
 //! The driver uses only what the app has at `1abaa2de`, before File History decided its
 //! header's, footer's and toolbar's forms ahead of layout, so the same module, picked onto a
 //! later tree, measures one against the other. Build the test executable with
-//! `cargo test --locked --release -p gitturtle --bin gitturtle --no-run` and run it pinned to
-//! the performance cores, as `GITTURTLE_FILE_HISTORY_BENCH_OUTPUT=<file.json> <executable>
+//! `cargo test --locked --release -p diffbrew --bin diffbrew --no-run` and run it pinned to
+//! the performance cores, as `DIFFBREW_FILE_HISTORY_BENCH_OUTPUT=<file.json> <executable>
 //! --ignored --exact file_history::panel_bench::panel_frames_release_benchmark
 //! --test-threads 1`.
 
@@ -49,19 +49,19 @@ const LIST: &str = "file-revision-list";
 /// included, and `line_layouts` the lines the app's measured texts asked the text system to
 /// lay out (`views::LINE_LAYOUTS`) over the same span.
 ///
-/// Timed frames per series come from `GITTURTLE_FILE_HISTORY_BENCH_FRAMES` (300 unless set),
-/// after `GITTURTLE_FILE_HISTORY_BENCH_WARMUP` untimed ones (30 unless set); a debug build
+/// Timed frames per series come from `DIFFBREW_FILE_HISTORY_BENCH_FRAMES` (300 unless set),
+/// after `DIFFBREW_FILE_HISTORY_BENCH_WARMUP` untimed ones (30 unless set); a debug build
 /// runs only as a check of the driver, at twenty timed frames or fewer.
-/// `GITTURTLE_FILE_HISTORY_BENCH_SURFACES`, a comma-separated list of surface names
+/// `DIFFBREW_FILE_HISTORY_BENCH_SURFACES`, a comma-separated list of surface names
 /// (`13pt-1480x980`, `18pt-461x490`, `18pt-511x490`), runs only those: at `1abaa2de` the
 /// window at 18 pt in 511 × 490 never finishes its first draw, its panel's scroll cue asking
 /// for another frame in every frame (fixed by `3d5e1e0f`), so a run there names the other
 /// two.
 #[gpui::test]
-#[ignore = "Opt-in release benchmark: set GITTURTLE_FILE_HISTORY_BENCH_OUTPUT and run with --release --ignored"]
+#[ignore = "Opt-in release benchmark: set DIFFBREW_FILE_HISTORY_BENCH_OUTPUT and run with --release --ignored"]
 async fn panel_frames_release_benchmark(cx: &mut TestAppContext) {
-    let output = std::env::var_os("GITTURTLE_FILE_HISTORY_BENCH_OUTPUT")
-        .expect("GITTURTLE_FILE_HISTORY_BENCH_OUTPUT names the result's destination");
+    let output = std::env::var_os("DIFFBREW_FILE_HISTORY_BENCH_OUTPUT")
+        .expect("DIFFBREW_FILE_HISTORY_BENCH_OUTPUT names the result's destination");
     let count = |name: &str, default: usize| {
         std::env::var(name).map_or(default, |count| {
             count
@@ -69,8 +69,8 @@ async fn panel_frames_release_benchmark(cx: &mut TestAppContext) {
                 .unwrap_or_else(|_| panic!("{name} is a whole number of frames"))
         })
     };
-    let frames = count("GITTURTLE_FILE_HISTORY_BENCH_FRAMES", 300);
-    let warmup = count("GITTURTLE_FILE_HISTORY_BENCH_WARMUP", 30);
+    let frames = count("DIFFBREW_FILE_HISTORY_BENCH_FRAMES", 300);
+    let warmup = count("DIFFBREW_FILE_HISTORY_BENCH_WARMUP", 30);
     let release = !std::hint::black_box(cfg!(debug_assertions));
     assert!(frames > 0, "at least one timed frame");
     assert!(
@@ -78,15 +78,15 @@ async fn panel_frames_release_benchmark(cx: &mut TestAppContext) {
         "performance evidence requires --release; a debug build only checks the driver, at \
          twenty frames or fewer"
     );
-    let (commit, commit_from) = match std::env::var("GITTURTLE_BUILD_COMMIT") {
-        Ok(commit) if !commit.is_empty() => (Some(commit), Some("GITTURTLE_BUILD_COMMIT")),
+    let (commit, commit_from) = match std::env::var("DIFFBREW_BUILD_COMMIT") {
+        Ok(commit) if !commit.is_empty() => (Some(commit), Some("DIFFBREW_BUILD_COMMIT")),
         _ if crate::build_info::REVISION != "unknown" => (
             Some(crate::build_info::REVISION.to_owned()),
             Some("build_info"),
         ),
         _ => (None, None),
     };
-    let named = std::env::var("GITTURTLE_FILE_HISTORY_BENCH_SURFACES")
+    let named = std::env::var("DIFFBREW_FILE_HISTORY_BENCH_SURFACES")
         .ok()
         .filter(|names| !names.trim().is_empty());
     let surfaces: Vec<(String, u8, f32, f32)> = SURFACES
@@ -107,7 +107,7 @@ async fn panel_frames_release_benchmark(cx: &mut TestAppContext) {
         .collect();
     assert!(
         !surfaces.is_empty(),
-        "GITTURTLE_FILE_HISTORY_BENCH_SURFACES names one or more of 13pt-1480x980, \
+        "DIFFBREW_FILE_HISTORY_BENCH_SURFACES names one or more of 13pt-1480x980, \
          18pt-461x490 and 18pt-511x490"
     );
     let thread_cpu_ms = || {

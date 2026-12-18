@@ -18,23 +18,23 @@ fn permission_denied(error: &io::Error) -> bool {
 fn classify(error: &anyhow::Error) -> Failure {
     for cause in error.chain() {
         // Decided from Git's own typed boundary error before any formatted text.
-        if let Some(core) = cause.downcast_ref::<gitturtle_core::CoreError>() {
+        if let Some(core) = cause.downcast_ref::<diffbrew_core::CoreError>() {
             match core {
-                gitturtle_core::CoreError::NotARepository { .. } => {
+                diffbrew_core::CoreError::NotARepository { .. } => {
                     return Failure::NotRepository;
                 }
-                gitturtle_core::CoreError::CouldNotCheck { source, .. } => {
+                diffbrew_core::CoreError::CouldNotCheck { source, .. } => {
                     return if permission_denied(source) {
                         Failure::Permission
                     } else {
                         Failure::Unreadable
                     };
                 }
-                gitturtle_core::CoreError::ChangedWhileOpening { .. }
-                | gitturtle_core::CoreError::WorkTreeOutside { .. }
-                | gitturtle_core::CoreError::GitFailure { .. }
-                | gitturtle_core::CoreError::WriteRefused(_)
-                | gitturtle_core::CoreError::ReadCancelled => {}
+                diffbrew_core::CoreError::ChangedWhileOpening { .. }
+                | diffbrew_core::CoreError::WorkTreeOutside { .. }
+                | diffbrew_core::CoreError::GitFailure { .. }
+                | diffbrew_core::CoreError::WriteRefused(_)
+                | diffbrew_core::CoreError::ReadCancelled => {}
             }
         }
         if let Some(error) = cause.downcast_ref::<io::Error>() {
@@ -49,7 +49,7 @@ fn classify(error: &anyhow::Error) -> Failure {
     let diagnostic = format!("{error:#}").to_ascii_lowercase();
     if diagnostic.contains("permission denied") || diagnostic.contains("operation not permitted") {
         Failure::Permission
-    } else if gitturtle_core::says_no_repository(&diagnostic) {
+    } else if diffbrew_core::says_no_repository(&diagnostic) {
         Failure::NotRepository
     } else if diagnostic.contains("deadline") || diagnostic.contains("timed out") {
         Failure::Timeout
@@ -68,12 +68,12 @@ pub fn finds_no_repository(error: &anyhow::Error) -> bool {
 /// Runs on the repository worker; no filesystem probe belongs in UI error handling.
 pub fn explain(path: &Path, error: anyhow::Error) -> anyhow::Error {
     let failure = classify(&error);
-    let open_shortcut = gitturtle_ui::shortcuts::key_label("primary-o");
+    let open_shortcut = diffbrew_ui::shortcuts::key_label("primary-o");
     let guidance: std::borrow::Cow<'static, str> = match failure {
         Failure::Permission => {
             if cfg!(target_os = "macos") {
                 format!(
-                    "Repository access was denied. Choose the folder with Open Repository ({open_shortcut}). If macOS still refuses access, check System Settings → Privacy & Security → Files and Folders for GitTurtle, then retry. A shell and GitTurtle can have different access permissions."
+                    "Repository access was denied. Choose the folder with Open Repository ({open_shortcut}). If macOS still refuses access, check System Settings → Privacy & Security → Files and Folders for diffbrew, then retry. A shell and diffbrew can have different access permissions."
                 )
                 .into()
             } else {
@@ -144,7 +144,7 @@ mod tests {
     /// repository, with that guidance.
     #[test]
     fn a_folder_with_no_repository_is_told_apart_by_its_type() {
-        let error = anyhow::Error::from(gitturtle_core::CoreError::NotARepository {
+        let error = anyhow::Error::from(diffbrew_core::CoreError::NotARepository {
             message: "Git rev-parse failed: b)".into(),
             summary: None,
         })
@@ -169,16 +169,16 @@ mod tests {
     fn a_read_whose_repository_is_gone_is_told_apart_by_its_type() {
         let temp = tempfile::TempDir::new().unwrap();
         let root = temp.path().join("work");
-        let repo = gitturtle_core::GitRepository::init(&root, "main").unwrap();
+        let repo = diffbrew_core::GitRepository::init(&root, "main").unwrap();
         std::fs::remove_dir_all(root.join(".git")).unwrap();
         let directories = repo.git_directories().expect_err("no repository there");
         let status = repo.status().expect_err("no repository there");
         // History's page of a commit, as its read of a created commit asks
         // for it: the stream is Git's first command there.
-        let cancellation = gitturtle_core::HistoryCancellation::default();
+        let cancellation = diffbrew_core::HistoryCancellation::default();
         let history = repo
             .history_traversal(
-                &gitturtle_core::HistoryScope::FromCommit("1".repeat(40)),
+                &diffbrew_core::HistoryScope::FromCommit("1".repeat(40)),
                 &cancellation,
             )
             .and_then(|mut traversal| traversal.next_page(1, &cancellation))
@@ -191,8 +191,8 @@ mod tests {
         ] {
             assert!(
                 matches!(
-                    gitturtle_core::CoreError::from_anyhow(&error),
-                    Some(gitturtle_core::CoreError::NotARepository { .. })
+                    diffbrew_core::CoreError::from_anyhow(&error),
+                    Some(diffbrew_core::CoreError::NotARepository { .. })
                 ),
                 "{error:#}"
             );
@@ -212,7 +212,7 @@ mod tests {
     #[test]
     fn a_folder_that_could_not_be_checked_says_so() {
         let unchecked = |error: &io::Error| {
-            gitturtle_core::CoreError::could_not_check_unless_absent(
+            diffbrew_core::CoreError::could_not_check_unless_absent(
                 Path::new("/mnt/share/project"),
                 io::Error::new(error.kind(), error.to_string()),
             )
@@ -251,11 +251,11 @@ mod tests {
     /// through a typed helper that keeps every other error apart.
     #[test]
     fn nothing_at_the_path_stays_missing() {
-        let error = gitturtle_core::CoreError::could_not_check_unless_absent(
+        let error = diffbrew_core::CoreError::could_not_check_unless_absent(
             Path::new("/mnt/share/project"),
             io::Error::from(io::ErrorKind::NotFound),
         );
-        assert!(!gitturtle_core::could_not_check(&error), "{error:#}");
+        assert!(!diffbrew_core::could_not_check(&error), "{error:#}");
         assert_eq!(classify(&error), Failure::Missing);
     }
 
@@ -267,7 +267,7 @@ mod tests {
             "{:#}",
             explain(
                 Path::new("/mnt/share/project"),
-                gitturtle_core::CoreError::could_not_check_unless_absent(
+                diffbrew_core::CoreError::could_not_check_unless_absent(
                     Path::new("/mnt/share/project"),
                     io::Error::other("input/output error"),
                 ),

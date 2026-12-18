@@ -132,10 +132,10 @@ pub struct Store {
     pub entries: Vec<Draft>,
 }
 pub fn path() -> Result<PathBuf> {
-    Ok(gitturtle_prefs::settings_path()?.with_file_name("github-drafts.json"))
+    Ok(diffbrew_prefs::settings_path()?.with_file_name("github-drafts.json"))
 }
 pub fn load_at(path: &Path) -> Result<Store> {
-    let bytes = match gitturtle_prefs::read_store(path, MAX_STORE as u64) {
+    let bytes = match diffbrew_prefs::read_store(path, MAX_STORE as u64) {
         Ok(bytes) => bytes,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
             return Ok(Store {
@@ -174,7 +174,7 @@ pub fn save_at(path: &Path, draft: Draft) -> Result<()> {
     save_batch_at(path, [draft])
 }
 /// Acquires an exclusive advisory lock on a sibling `.lock` file so concurrent
-/// GitTurtle processes reading-modifying-writing the store never clobber each
+/// diffbrew processes reading-modifying-writing the store never clobber each
 /// other's entries when `atomic_write` replaces the JSON file's inode.
 fn with_store_lock<T>(path: &Path, op: impl FnOnce() -> Result<T>) -> Result<T> {
     let parent = path
@@ -292,7 +292,7 @@ pub fn save_batch_at(
             bytes.len() <= MAX_STORE,
             "GitHub drafts exceed the 16 MiB limit. Existing drafts were preserved."
         );
-        gitturtle_prefs::atomic_write(path, &bytes)
+        diffbrew_prefs::atomic_write(path, &bytes)
     })
 }
 pub fn remove_exact(draft: &Draft) -> Result<()> {
@@ -305,7 +305,7 @@ fn remove_exact_at(path: &Path, draft: &Draft) -> Result<()> {
         store
             .entries
             .retain(|entry| serde_json::to_value(entry).ok().as_ref() != Some(&submitted));
-        gitturtle_prefs::atomic_write(path, &serde_json::to_vec_pretty(&store)?)
+        diffbrew_prefs::atomic_write(path, &serde_json::to_vec_pretty(&store)?)
     })
 }
 #[cfg(test)]
@@ -327,7 +327,7 @@ mod tests {
         ReplyDraft {
             target: CapturedThread {
                 pull: super::super::review::fixture_pull(false)
-                    .capture(Repository::parse("gitturtle-fixture/native-review").unwrap()),
+                    .capture(Repository::parse("diffbrew-fixture/native-review").unwrap()),
                 account: "offline-reviewer".into(),
                 account_id: "U_fixture_reviewer".into(),
                 repository_id: "R_fixture_repository".into(),
@@ -948,7 +948,7 @@ mod tests {
     fn collected_ranges_unfinished_text_and_discussion_mode_survive_restart() {
         let mut review = ReviewDraft {
             pull: super::super::review::fixture_pull(false)
-                .capture(Repository::parse("gitturtle-fixture/native-review").unwrap()),
+                .capture(Repository::parse("diffbrew-fixture/native-review").unwrap()),
             body: "  Summary\n".into(),
             event: ReviewEvent::Comment,
             comments: vec![LineComment {
@@ -1033,7 +1033,7 @@ pub fn attempts() -> Result<Vec<Attempt>> {
     attempts_at(&attempts_path()?)
 }
 fn attempts_at(path: &Path) -> Result<Vec<Attempt>> {
-    let bytes = match gitturtle_prefs::read_store(path, MAX_ATTEMPTS_BYTES as u64) {
+    let bytes = match diffbrew_prefs::read_store(path, MAX_ATTEMPTS_BYTES as u64) {
         Ok(bytes) => bytes,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(vec![]),
         Err(error) => return Err(error.into()),
@@ -1073,7 +1073,7 @@ pub fn record_reply_outcome(
 fn reply_fingerprint(reply: &ReplyDraft) -> String {
     // Serde's fixed struct layout includes every captured identity and exact
     // body byte. Persist only a bounded digest, never a second copy of the text.
-    gitturtle_core::lower_hex(Sha256::digest(json!(reply).to_string().as_bytes()))
+    diffbrew_core::lower_hex(Sha256::digest(json!(reply).to_string().as_bytes()))
 }
 pub fn reply_was_completed(attempts: &[Attempt], reply: &ReplyDraft) -> bool {
     let fingerprint = reply_fingerprint(reply);
@@ -1140,6 +1140,6 @@ fn record_reply_outcome_at(
             bytes.len() <= MAX_ATTEMPTS_BYTES,
             "GitHub attempt record exceeds its 1 MiB limit. Existing outcomes were preserved; this attempt was not recorded."
         );
-        gitturtle_prefs::atomic_write(path, &bytes)
+        diffbrew_prefs::atomic_write(path, &bytes)
     })
 }

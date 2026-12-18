@@ -12,7 +12,7 @@ mod display_changes;
 
 pub(super) fn observe_display_preferences(
     window: &Window,
-    cx: &mut Context<GitTurtle>,
+    cx: &mut Context<Diffbrew>,
 ) -> Option<Task<()>> {
     #[cfg(target_os = "macos")]
     {
@@ -28,9 +28,9 @@ pub(super) fn observe_display_preferences(
     }
 }
 
-pub(crate) use gitturtle_ui::menu::*;
+pub(crate) use diffbrew_ui::menu::*;
 
-impl MenuHost for crate::GitTurtle {
+impl MenuHost for crate::Diffbrew {
     fn menu_snapshot(&self) -> MenuSnapshot {
         MenuSnapshot {
             running: self.operation_busy.is_some(),
@@ -45,7 +45,7 @@ impl MenuHost for crate::GitTurtle {
     }
 }
 
-impl crate::GitTurtle {
+impl crate::Diffbrew {
     /// Why the items a write refuses wait now ([`MenuWait`]): the running
     /// write's label, or the refresh after it while its reload has yet to
     /// land, for as long as `write_unsettled` refuses them; `None` when
@@ -65,7 +65,7 @@ impl crate::GitTurtle {
     }
 }
 
-pub(crate) use gitturtle_ui::a11y::*;
+pub(crate) use diffbrew_ui::a11y::*;
 
 /// The node the [`clips_children`] element with `id` wrote as it last
 /// prepainted, with its role, clipping flag and visible bounds.
@@ -200,11 +200,11 @@ pub(crate) fn reachable(update: gpui::accesskit::TreeUpdate) -> Vec<Reachable> {
     found
 }
 
-impl GitTurtle {
+impl Diffbrew {
     /// Shows the toolkit's motion policy and More contrast as
     /// [`sync_preferences`] left them: when More contrast differs from what
     /// this window's theme was last applied with, applies the theme again,
-    /// once, and traces `gitturtle.contrast_apply_frame_ms` from `started`
+    /// once, and traces `diffbrew.contrast_apply_frame_ms` from `started`
     /// to the next frame; while motion is reduced, pauses GIF playback.
     /// Settings, where it shows, draws again, since its Reduce motion and
     /// Increase contrast rows say what the desktop asks.
@@ -261,7 +261,7 @@ pub(super) fn next_cursor(
         }
     }
 }
-impl GitTurtle {
+impl Diffbrew {
     pub(super) fn move_navigation(
         &mut self,
         forward: bool,
@@ -379,7 +379,7 @@ impl GitTurtle {
                 if let (Some(root), Some(submodule)) =
                     (self.path.clone(), self.submodules.get(index).cloned())
                 {
-                    if submodule.state == gitturtle_core::SubmoduleState::Uninitialized {
+                    if submodule.state == diffbrew_core::SubmoduleState::Uninitialized {
                         self.operation_notice = Some(format!(
                             "Submodule {} is not initialized. Open its context menu to initialize or update.",
                             submodule.path.display()
@@ -1300,7 +1300,7 @@ mod tests {
 
 /// The person's display choices resolved with the desktop's answer
 /// ([`sync_preferences`]) and shown by a window
-/// ([`GitTurtle::show_display_preferences`]).
+/// ([`diffbrew::show_display_preferences`]).
 #[cfg(test)]
 mod display_choice_tests {
     use super::*;
@@ -1411,7 +1411,7 @@ mod display_choice_tests {
     /// The person's choice applied as Settings applies it: kept for
     /// `sync_preferences`, resolved, and shown in the window.
     fn choose(
-        app: &Entity<GitTurtle>,
+        app: &Entity<Diffbrew>,
         motion: DisplayChoice,
         contrast: DisplayChoice,
         cx: &mut VisualTestContext,

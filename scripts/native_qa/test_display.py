@@ -10,17 +10,17 @@ from unittest import mock
 from native_qa import display
 
 BINARIES = [
-    "/tmp/gitturtle-evidence/bin/gitturtle /tmp/gitturtle-evidence/theme-fixture",
-    "gitturtle-base-ff06709 /tmp/gitturtle-evidence/theme-fixture",
-    "/opt/GitTurtle/GitTurtle",
-    "./target/debug/gitturtle --build-info",
+    "/tmp/diffbrew-evidence/bin/diffbrew /tmp/diffbrew-evidence/theme-fixture",
+    "diffbrew-base-ff06709 /tmp/diffbrew-evidence/theme-fixture",
+    "/opt/diffbrew/diffbrew",
+    "./target/debug/diffbrew --build-info",
 ]
 NOT_BINARIES = [
-    "vim /work/GitTurtle/README.md",
-    "cargo run --locked -p gitturtle -- /tmp/fixture",
-    "/work/GitTurtle/target/debug/build/gitturtle-1a2b/build-script-build",
-    "bash -c pgrep -af gitturtle",
-    "rustc --crate-name gitturtle crates/app/src/main.rs",
+    "vim /work/diffbrew/README.md",
+    "cargo run --locked -p diffbrew -- /tmp/fixture",
+    "/work/diffbrew/target/debug/build/diffbrew-1a2b/build-script-build",
+    "bash -c pgrep -af diffbrew",
+    "rustc --crate-name diffbrew crates/app/src/main.rs",
 ]
 DRIVERS = [
     "python3 scripts/native_qa/qa.py launch --binary /b --fixture /f --run-dir /r",
@@ -71,8 +71,8 @@ class PatternTest(unittest.TestCase):
 
 class CheckTest(unittest.TestCase):
     def test_parse_pgrep_excludes_this_process_tree(self) -> None:
-        text = "101 /x/gitturtle /tmp/f\n202 python3 scripts/native_qa/qa.py launch\n\nnoise\n"
-        self.assertEqual(display.parse_pgrep(text, {202}), [(101, "/x/gitturtle /tmp/f")])
+        text = "101 /x/diffbrew /tmp/f\n202 python3 scripts/native_qa/qa.py launch\n\nnoise\n"
+        self.assertEqual(display.parse_pgrep(text, {202}), [(101, "/x/diffbrew /tmp/f")])
         self.assertIn(os.getpid(), display.ancestors())
 
     def run_check(self, processes, windows, allow=frozenset()):
@@ -91,13 +91,13 @@ class CheckTest(unittest.TestCase):
         self.assertIn("(none)", lines)
 
     def test_foreign_process_or_window_fails_unless_allowed(self) -> None:
-        processes = {display.BINARY_PATTERN: [(4242, "/opt/gitturtle")]}
-        window = [dict(id=0x3a00004, wm_class=["gitturtle", "GitTurtle"], pid=4242, width=1000, height=680)]
+        processes = {display.BINARY_PATTERN: [(4242, "/opt/diffbrew")]}
+        window = [dict(id=0x3a00004, wm_class=["diffbrew", "diffbrew"], pid=4242, width=1000, height=680)]
         self.assertEqual(self.run_check(processes, lambda name: [])[0], 1)
         self.assertEqual(self.run_check({}, lambda name: window)[0], 1)
         status, lines = self.run_check(processes, lambda name: window, allow={4242})
         self.assertEqual(status, 0)
-        self.assertIn("4242 /opt/gitturtle  (allowed)", lines)
+        self.assertIn("4242 /opt/diffbrew  (allowed)", lines)
 
     def test_unreadable_display_is_inconclusive(self) -> None:
         def broken(name):
@@ -191,7 +191,7 @@ class LockTest(unittest.TestCase):
         self.assertEqual(self.run_check(reads)[0], 1)
 
     def test_lock_and_foreign_process_are_both_reported(self) -> None:
-        processes = {display.BINARY_PATTERN: [(4242, "/opt/gitturtle")]}
+        processes = {display.BINARY_PATTERN: [(4242, "/opt/diffbrew")]}
         status, lines = self.run_check(FakeReads(gdbus="(true,)\n"), processes)
         self.assertEqual((status, lines[-1]), (1, "FOREIGN processes or windows present; session LOCKED"))
 

@@ -7,7 +7,7 @@ use crate::{
     project_library::{ProjectGroup, ProjectLibrary, ProjectNode},
 };
 use anyhow::{Context, Result, ensure};
-use gitturtle_theme::{
+use diffbrew_theme::{
     CODE_TEXT_RANGE, DEFAULT_CODE_TEXT_SIZE, DEFAULT_INTERFACE_TEXT_SIZE, Density,
     INTERFACE_TEXT_RANGE, Palette, ThemeChoice,
     custom::{
@@ -31,11 +31,11 @@ const MAX_RECENT: usize = 10;
 /// Custom project names outlive the ten recent entries, so they are bounded
 /// separately. Reaching the limit refuses a new name instead of evicting one.
 const MAX_PROJECT_NAMES: usize = 128;
-pub use gitturtle_theme::MAX_PROJECT_NAME_BYTES;
+pub use diffbrew_theme::MAX_PROJECT_NAME_BYTES;
 const MAX_SETTINGS_BYTES: u64 = 8 * 1024 * 1024;
 /// Custom themes are user-authored, so reaching the limit refuses a new theme
 /// instead of evicting one, and a stored section above it refuses later writes.
-pub use gitturtle_theme::MAX_CUSTOM_THEMES;
+pub use diffbrew_theme::MAX_CUSTOM_THEMES;
 /// The store version this build writes. Every earlier version still loads.
 const STORE_VERSION: u32 = 6;
 static TEMP_SEQUENCE: AtomicU64 = AtomicU64::new(0);
@@ -451,7 +451,7 @@ impl AppSettings {
     /// defaults.
     pub fn for_first_launch() -> Self {
         #[cfg(target_os = "linux")]
-        if gitturtle_theme::omarchy::desktop_runs_omarchy() {
+        if diffbrew_theme::omarchy::desktop_runs_omarchy() {
             return Self::omarchy_first_launch();
         }
         Self::default()
@@ -1458,13 +1458,13 @@ fn is_missing(error: &anyhow::Error) -> bool {
 pub fn settings_path() -> Result<PathBuf> {
     #[cfg(target_os = "macos")]
     let directory = absolute_environment_path("HOME")
-        .map(|home| home.join("Library/Application Support/GitTurtle"));
+        .map(|home| home.join("Library/Application Support/diffbrew"));
     #[cfg(all(unix, not(target_os = "macos")))]
     let directory = absolute_environment_path("XDG_CONFIG_HOME")
         .or_else(|| absolute_environment_path("HOME").map(|home| home.join(".config")))
-        .map(|config| config.join("gitturtle"));
+        .map(|config| config.join("diffbrew"));
     #[cfg(not(unix))]
-    let directory = absolute_environment_path("APPDATA").map(|appdata| appdata.join("GitTurtle"));
+    let directory = absolute_environment_path("APPDATA").map(|appdata| appdata.join("diffbrew"));
     directory
         .map(|directory| directory.join("preferences.json"))
         .ok_or_else(|| anyhow::anyhow!("The user settings directory is unavailable"))
@@ -1514,7 +1514,7 @@ pub fn inherit_test_settings_directory(directory: std::sync::Arc<test_directorie
 /// (thread-local destructors run only on threads that finish), so a directory
 /// that only its last owner's drop removes stayed behind, one or more for
 /// every run. Each process therefore keeps one root,
-/// `gitturtle-app-tests-<pid>-<suffix>` in the system's temporary directory,
+/// `diffbrew-app-tests-<pid>-<suffix>` in the system's temporary directory,
 /// and names each directory in it by a process-wide sequence, never by pid and
 /// time alone. A directory still goes when its last holder drops it; the root
 /// goes in an `atexit` hook, which runs on Linux and macOS whenever the process
@@ -1548,10 +1548,10 @@ pub mod test_directories {
         time::SystemTime,
     };
 
-    const PREFIX: &str = "gitturtle-app-tests-";
-    const STAGING: &str = ".gitturtle-app-tests-staging-";
+    const PREFIX: &str = "diffbrew-app-tests-";
+    const STAGING: &str = ".diffbrew-app-tests-staging-";
     /// A staged root a sweep took, renamed out of its owner's reach.
-    const REMOVING: &str = ".gitturtle-app-tests-removing-";
+    const REMOVING: &str = ".diffbrew-app-tests-removing-";
     const LOCK: &str = ".lock";
 
     struct Root {
@@ -1760,7 +1760,7 @@ pub mod test_directories {
         Some(lock)
     }
 
-    /// Whether `name` is a placed root's, `gitturtle-app-tests-<pid>-<suffix>`.
+    /// Whether `name` is a placed root's, `diffbrew-app-tests-<pid>-<suffix>`.
     fn named_by_pid(name: &str) -> bool {
         name.strip_prefix(PREFIX)
             .and_then(|rest| rest.split_once('-'))
@@ -1964,7 +1964,7 @@ pub mod test_directories {
         };
 
         /// Names the part a child process of this test binary plays.
-        const CHILD: &str = "GITTURTLE_TEST_DIRECTORIES_CHILD";
+        const CHILD: &str = "DIFFBREW_TEST_DIRECTORIES_CHILD";
         const HOLD: &str = "hold";
         const WAIT: &str = "wait";
 
@@ -2306,7 +2306,7 @@ pub fn write_exported_document(path: &Path, bytes: &[u8]) -> Result<()> {
         directory.is_absolute(),
         "Choose a destination folder with an absolute path"
     );
-    write_through_temporary(directory, path, bytes, ".gitturtle-export", None)
+    write_through_temporary(directory, path, bytes, ".diffbrew-export", None)
         .with_context(|| format!("Could not write to {}", directory.display()))
 }
 
@@ -2425,7 +2425,7 @@ mod tests {
     #[test]
     fn exported_documents_replace_whole_files_and_leave_nothing_behind_on_failure() {
         let fixture = tempfile::tempdir().unwrap();
-        let path = fixture.path().join("sunset.gitturtle-theme.json");
+        let path = fixture.path().join("sunset.diffbrew-theme.json");
         write_exported_document(&path, b"first\n").unwrap();
         assert_eq!(fs::read(&path).unwrap(), b"first\n");
         // A second export replaces the whole file rather than truncating it.
@@ -2784,7 +2784,7 @@ mod tests {
             // A process-local sequence keeps their exclusive roots distinct.
             let sequence = TEST_DIRECTORY_SEQUENCE.fetch_add(1, Ordering::Relaxed);
             let path = std::env::temp_dir().join(format!(
-                "gitturtle-preferences-{}-{nonce}-{sequence}",
+                "diffbrew-preferences-{}-{nonce}-{sequence}",
                 std::process::id()
             ));
             fs::create_dir(&path).unwrap();

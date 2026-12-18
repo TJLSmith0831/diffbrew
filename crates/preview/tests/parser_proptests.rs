@@ -1,4 +1,4 @@
-//! Property-based fuzzing tests for untrusted byte parsers in `gitturtle-preview`.
+//! Property-based fuzzing tests for untrusted byte parsers in `diffbrew-preview`.
 //!
 //! Uses bounded deterministic case counts so CI stays fast while exercising
 //! arbitrary, truncated, and header-prefixed payloads without panicking.
@@ -24,16 +24,16 @@ proptest! {
         bytes in proptest::collection::vec(any::<u8>(), 0..512),
         ext in prop_oneof!["png", "wav", "zip", "ttf", "svg", "j2k", "jp2", "avif", "heic", "pdf", "bin"],
     ) {
-        let _ = gitturtle_preview::metadata::iso_image_format(&bytes);
-        let _ = gitturtle_preview::metadata::is_svg(&bytes);
-        let _ = gitturtle_preview::metadata::is_image(&bytes);
-        let _ = gitturtle_preview::metadata::jpeg2000_format(&bytes);
-        let _ = gitturtle_preview::metadata::is_literal_text(&bytes);
-        let _ = gitturtle_preview::metadata::container(&bytes);
-        let _ = gitturtle_preview::detect_lfs_pointer(&bytes);
-        let _ = gitturtle_preview::declared_dimensions(&bytes);
+        let _ = diffbrew_preview::metadata::iso_image_format(&bytes);
+        let _ = diffbrew_preview::metadata::is_svg(&bytes);
+        let _ = diffbrew_preview::metadata::is_image(&bytes);
+        let _ = diffbrew_preview::metadata::jpeg2000_format(&bytes);
+        let _ = diffbrew_preview::metadata::is_literal_text(&bytes);
+        let _ = diffbrew_preview::metadata::container(&bytes);
+        let _ = diffbrew_preview::detect_lfs_pointer(&bytes);
+        let _ = diffbrew_preview::declared_dimensions(&bytes);
         let name = format!("fixture.{ext}");
-        let inspected = gitturtle_preview::metadata::inspect(&bytes, Path::new(&name));
+        let inspected = diffbrew_preview::metadata::inspect(&bytes, Path::new(&name));
         prop_assert!(inspected.details.len() <= 128);
     }
 
@@ -43,7 +43,7 @@ proptest! {
         height in 1u32..=16_384,
         max_edge in 1u32..=4_096,
     ) {
-        let (out_w, out_h) = gitturtle_preview::scaled_dimensions(width, height, max_edge);
+        let (out_w, out_h) = diffbrew_preview::scaled_dimensions(width, height, max_edge);
         prop_assert!(out_w >= 1 && out_w <= max_edge);
         prop_assert!(out_h >= 1 && out_h <= max_edge);
         prop_assert!(out_w <= width && out_h <= height);
@@ -66,7 +66,7 @@ proptest! {
         let mut bytes = prefix;
         bytes.extend_from_slice(&tail);
         let name = format!("sample.{ext}");
-        if let Ok(decoded) = gitturtle_preview::decode_image(&bytes, &name, 128) {
+        if let Ok(decoded) = diffbrew_preview::decode_image(&bytes, &name, 128) {
             prop_assert!(decoded.width <= 128 && decoded.height <= 128);
             prop_assert_eq!(decoded.rgba.len(), decoded.width as usize * decoded.height as usize * 4);
         }
@@ -88,7 +88,7 @@ proptest! {
         let mut bytes = prefix;
         bytes.extend_from_slice(&tail);
         let name = format!("mesh.{ext}");
-        let _ = gitturtle_preview::model3d::decode_geometry(&bytes, &name, || Ok(()));
+        let _ = diffbrew_preview::model3d::decode_geometry(&bytes, &name, || Ok(()));
     }
 }
 
@@ -103,13 +103,13 @@ proptest! {
     fn helper_wire_protocols_never_panic_on_arbitrary_frames(
         bytes in proptest::collection::vec(any::<u8>(), 0..512),
     ) {
-        let _ = gitturtle_preview::pdf_helper::read_reply(bytes.as_slice());
-        let _ = gitturtle_preview::pdf_helper::read_image_reply(
+        let _ = diffbrew_preview::pdf_helper::read_reply(bytes.as_slice());
+        let _ = diffbrew_preview::pdf_helper::read_image_reply(
             bytes.as_slice(),
-            gitturtle_preview::pdf_helper::ConfinedFormat::Avif,
+            diffbrew_preview::pdf_helper::ConfinedFormat::Avif,
             64,
         );
         let mut out = Vec::new();
-        let _ = gitturtle_preview::pdf_helper::serve_buffer(bytes, &mut out);
+        let _ = diffbrew_preview::pdf_helper::serve_buffer(bytes, &mut out);
     }
 }

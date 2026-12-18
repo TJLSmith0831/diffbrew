@@ -46,10 +46,10 @@ class RmShapesTests(unittest.TestCase):
             "ls cfg/; rm -rf cfg/*",
             "cd run && rm -rf cfg",
             "cd run && rm -f notes.txt && cargo fmt --all",
-            "rm -rf $HOME/.cache/gitturtle/thumbs",
+            "rm -rf $HOME/.cache/diffbrew/thumbs",
             "cd run; echo 'rm -rf cfg/*' >> notes.txt",
             "cd run && git rm -r --cached cfg/*",
-            "cargo test --locked -p gitturtle confirm_rm",
+            "cargo test --locked -p diffbrew confirm_rm",
         ):
             with self.subTest(command=command):
                 result = self.hook(command)

@@ -116,7 +116,7 @@
   {"guard": {"kind": "compare", "a": "end-a", "b": "end-b", "region": [62, 190, 939, 540]}, "when": {"text_size": [18]}, "note": "the body was already at its end: five more steps changed nothing"},
   {"capture": "end", "crop": "lower", "when": {"text_size": [13]}, "shows": {"base": "on the base at 13 pt, the editor's body scrolled to its end, the Readability list last; the panel still crosses the status bar", "cand": "on the candidate at 13 pt, the body scrolled to its end above the footer, the Readability list last; the panel's lower edge stays 16 px above the status bar"}},
   {"capture": "end", "crop": "lower", "when": {"text_size": [18]}, "shows": {"base": "on the base at 18 pt, the editor's body scrolled to its end, the Readability list last; the panel still crosses the status bar", "cand": "on the candidate at 18 pt, the body scrolled to its end above the footer, the Readability list last; the panel's lower edge stays 16 px above the status bar"}},
-  {"read_only": "config/gitturtle", "note": "the store's directory refuses the save's temporary file (preferences.rs write_through_temporary)"},
+  {"read_only": "config/diffbrew", "note": "the store's directory refuses the save's temporary file (preferences.rs write_through_temporary)"},
   {"mark": "before-save"},
   {"key": "Return", "await_change": 5.0, "wait_after": 0.0, "note": "Return in Name, which kept focus, saves (ThemeForm::confirm_pressed)"},
   {"stable": 8.0, "quiet": 1.15},

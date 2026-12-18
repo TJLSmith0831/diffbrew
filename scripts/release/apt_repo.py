@@ -3,7 +3,7 @@
 
 Implements ADR 0006 (`docs/decisions/0006-apt-repository-and-sparkle-deltas.md`):
 - Serves tiny static signed APT metadata under `https://gitturtle.com/apt/`:
-  - `gitturtle-archive-keyring.asc` (ASCII-armored OpenPGP public key)
+  - `diffbrew-archive-keyring.asc` (ASCII-armored OpenPGP public key)
   - `dists/stable/InRelease` (inline clearsigned release index, Ed25519 + SHA-512)
   - `dists/stable/main/binary-{amd64,arm64}/Packages`, `Packages.gz` (deterministic
     `mtime=0`), and content-addressed `by-hash/{SHA256,SHA512}/<hex>` (`Acquire-By-Hash: yes`)
@@ -54,21 +54,21 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parents[1]
 DEFAULT_CONFIG = SCRIPT_DIR / "updater-config.json"
 
-APP_ID = "com.gitturtle.GitTurtle"
+APP_ID = "com.diffbrew.diffbrew"
 REPOSITORY = "FernandoX7/GitTurtle"
 WEBSITE_HOST = "gitturtle.com"
 GITHUB_HOST = "github.com"
 
 APT_REPO_URL = f"https://{WEBSITE_HOST}/apt/"
-APT_KEYRING_URL = f"https://{WEBSITE_HOST}/apt/gitturtle-archive-keyring.asc"
-APT_KEYRING_NAME = "gitturtle-archive-keyring.asc"
+APT_KEYRING_URL = f"https://{WEBSITE_HOST}/apt/diffbrew-archive-keyring.asc"
+APT_KEYRING_NAME = "diffbrew-archive-keyring.asc"
 APT_SUITE = "stable"
 APT_COMPONENT = "main"
 APT_ARCHITECTURES = ("amd64", "arm64")
-APT_ORIGIN = "GitTurtle"
-APT_LABEL = "GitTurtle"
-APT_DESCRIPTION = "Signed APT repository for GitTurtle (Ubuntu 24.04+, Pop!_OS, Debian 13+)"
-APT_POOL_PREFIX = "pool/main/g/gitturtle/"
+APT_ORIGIN = "diffbrew"
+APT_LABEL = "diffbrew"
+APT_DESCRIPTION = "Signed APT repository for diffbrew (Ubuntu 24.04+, Pop!_OS, Debian 13+)"
+APT_POOL_PREFIX = "pool/main/d/diffbrew/"
 DEFAULT_RETAIN_VERSIONS = 3
 MAX_RETAIN_VERSIONS = 10
 
@@ -93,7 +93,7 @@ SEMVER_RE = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$")
 COMMIT_RE = re.compile(r"^[0-9a-f]{40}$")
 RFC3339_UTC_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$")
 DEB_ASSET_RE = re.compile(
-    r"^GitTurtle-(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-([0-9a-f]{12})-linux-(amd64|arm64)\.deb$"
+    r"^diffbrew-(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-([0-9a-f]{12})-linux-(amd64|arm64)\.deb$"
 )
 _NON_LF_LINE_SEPARATORS = frozenset("\r\x0b\x0c\x1c\x1d\x1e\x85\u2028\u2029")
 
@@ -820,7 +820,7 @@ def extract_deb_control_bytes(deb_path: Path, *, dpkg_deb_bin: Path | None = Non
     no_symlink_components(deb_path, ".deb package")
     tool = _validate_executable(dpkg_deb_bin, "dpkg-deb", required=False)
     if tool is not None:
-        with private_workspace("gitturtle-dpkg-deb-") as work:
+        with private_workspace("diffbrew-dpkg-deb-") as work:
             rc, out = _run_tool(
                 "dpkg-deb",
                 [str(tool), "-f", str(deb_path)],
@@ -869,7 +869,7 @@ def parse_rfc822_stanza(text: str, label: str) -> dict[str, str]:
 def validate_deb_filename(name: str) -> tuple[str, str, str]:
     match = DEB_ASSET_RE.fullmatch(name)
     if match is None:
-        raise AptRepoError(f"Invalid GitTurtle .deb filename: {name}")
+        raise AptRepoError(f"Invalid diffbrew .deb filename: {name}")
     version = f"{match.group(1)}.{match.group(2)}.{match.group(3)}"
     commit12 = match.group(4)
     arch = match.group(5)
@@ -925,8 +925,8 @@ def build_stanza_from_deb(
             raise AptRepoError(f".deb DEBIAN/control field {key} must be single-line")
     if not fields.get("Installed-Size", "").isdigit():
         raise AptRepoError(".deb DEBIAN/control Installed-Size must be a positive integer")
-    if fields.get("Package") != "gitturtle":
-        raise AptRepoError(".deb control Package must be gitturtle")
+    if fields.get("Package") != "diffbrew":
+        raise AptRepoError(".deb control Package must be diffbrew")
     if fields.get("Version") != deb_version:
         raise AptRepoError(".deb control Version does not match filename")
     if fields.get("Architecture") != deb_arch:
@@ -1013,7 +1013,7 @@ def parse_packages_index(raw: bytes, *, expected_arch: str) -> list[PackageStanz
             raise AptRepoError(f"Packages ({expected_arch}) stanza missing required fields")
         if lower_keys & {"md5sum", "sha1"}:
             raise AptRepoError(f"Packages ({expected_arch}) stanza must not emit weak MD5sum/SHA1 fields")
-        if fields.get("Package") != "gitturtle":
+        if fields.get("Package") != "diffbrew":
             raise AptRepoError(f"Packages ({expected_arch}) stanza has unexpected Package")
         arch = fields.get("Architecture")
         if arch != expected_arch:
@@ -1362,7 +1362,7 @@ def _inspect_keyring_public(
     gpg = _validate_executable(gpg_bin, "gpg", required=True)
     gpgconf = _validate_executable(gpgconf_bin, "gpgconf", required=False)
     with private_workspace(
-        "gitturtle-apt-inspect-",
+        "diffbrew-apt-inspect-",
         before_wipe=lambda w: _kill_gpg_agent(w / "gnupg", gpgconf),
     ) as work:
         gnupghome = work / "gnupg"
@@ -1426,7 +1426,7 @@ def _sign_inrelease_with_gpg(
         raise AptRepoError("signing_subkey_fingerprints must be distinct from offline primary_fingerprint")
 
     with private_workspace(
-        "gitturtle-apt-sign-",
+        "diffbrew-apt-sign-",
         before_wipe=lambda w: _kill_gpg_agent(w / "gnupg", gpgconf_bin),
     ) as work:
         gnupghome = work / "gnupg"
@@ -1562,11 +1562,11 @@ def verify_inrelease_signature(
     if primary_fingerprint in allowed_subs:
         raise AptRepoError("signing_subkey_fingerprints must be distinct from offline primary_fingerprint")
 
-    keyring_bytes = read_regular_file(keyring_asc_path, MAX_KEYRING_BYTES, "gitturtle-archive-keyring.asc")
+    keyring_bytes = read_regular_file(keyring_asc_path, MAX_KEYRING_BYTES, "diffbrew-archive-keyring.asc")
     actual_key_sha = hashlib.sha256(keyring_bytes).hexdigest()
     if expected_public_key_sha256 is not None:
         if actual_key_sha != validate_sha256(expected_public_key_sha256, "expected public_key_sha256"):
-            raise AptRepoError("gitturtle-archive-keyring.asc SHA-256 does not match updater-config.json")
+            raise AptRepoError("diffbrew-archive-keyring.asc SHA-256 does not match updater-config.json")
     keyring_binary = dearmor_pgp_public_key(keyring_bytes)
 
     inrelease_raw = read_regular_file(inrelease_path, MAX_INRELEASE_BYTES, "InRelease")
@@ -1575,7 +1575,7 @@ def verify_inrelease_signature(
     gpgv = _validate_executable(gpgv_bin, "gpgv", required=True)
     sqv = _validate_executable(sqv_bin, "sqv", required=False)
 
-    with private_workspace("gitturtle-apt-verify-") as work:
+    with private_workspace("diffbrew-apt-verify-") as work:
         staged_inrelease = work / "InRelease"
         staged_inrelease.write_bytes(inrelease_raw)
         os.chmod(staged_inrelease, 0o600)
@@ -1893,11 +1893,11 @@ def sign_apt_repo(
     if os.path.lexists(output_dir):
         raise AptRepoError("Output directory already exists; refusing to overwrite")
 
-    keyring_bytes = read_regular_file(keyring_asc_path, MAX_KEYRING_BYTES, "gitturtle-archive-keyring.asc")
+    keyring_bytes = read_regular_file(keyring_asc_path, MAX_KEYRING_BYTES, "diffbrew-archive-keyring.asc")
     actual_key_sha = hashlib.sha256(keyring_bytes).hexdigest()
     if expected_public_key_sha256 is not None:
         if actual_key_sha != validate_sha256(expected_public_key_sha256, "expected public_key_sha256"):
-            raise AptRepoError("gitturtle-archive-keyring.asc SHA-256 does not match configuration")
+            raise AptRepoError("diffbrew-archive-keyring.asc SHA-256 does not match configuration")
     dearmor_pgp_public_key(keyring_bytes)
 
     new_stanzas = {

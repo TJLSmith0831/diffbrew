@@ -5,11 +5,11 @@
 
 use crate::native_accessibility::LiveRegion as _;
 use crate::{
-    AppContextMenu, AppMenu, AppPage, GitTurtle, button, commit_drafts::CoalescingSaver, icon,
+    AppContextMenu, AppMenu, AppPage, Diffbrew, button, commit_drafts::CoalescingSaver, icon,
     native_accessibility, operations::Busy, preferences::Preferences,
     project_library::ProjectLibrary,
 };
-pub use gitturtle_projects_ui::project_pane::{
+pub use diffbrew_projects_ui::project_pane::{
     GroupForm, GroupIntent, HELD_BACK_DESCRIPTION, HELD_BACK_NOTE, HELD_BACK_OFF_NOTE, HUB_ON_NOTE,
     MenuSnapshot, PaneRow, ProjectPaneHost, RowKey, move_destinations, present_rows,
     project_tree_label, row_menu, save_failure,
@@ -28,7 +28,7 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-struct AppPaneHost(WeakEntity<GitTurtle>);
+struct AppPaneHost(WeakEntity<Diffbrew>);
 
 impl ProjectPaneHost for AppPaneHost {
     fn open_group_form(&self, intent: GroupIntent, window: &mut Window, cx: &mut App) {
@@ -113,7 +113,7 @@ pub(super) struct RecentProjectSave {
 type AnsweredSave = (RecentProjectSave, anyhow::Result<Preferences>);
 
 /// The recent-project saves of a window, which share one job on the
-/// preference writer ([`GitTurtle::queue_recent_project_save`]).
+/// preference writer ([`diffbrew::queue_recent_project_save`]).
 #[derive(Default)]
 struct RecentProjectSaves {
     saver: CoalescingSaver<PathBuf, RecentProjectSave>,
@@ -155,7 +155,7 @@ pub struct State {
     keyboard_menu: Option<native_accessibility::KeyboardMenu>,
     /// Whether the window's last frame drew the pane: the frame that no
     /// longer draws it gives focus left in it to the page
-    /// ([`GitTurtle::follow_project_pane`]).
+    /// ([`diffbrew::follow_project_pane`]).
     drawn: bool,
     /// Where the page begins in the Tab order, focused only to step from to
     /// the page's first stop: no Tab stop, drawn only in the frame that
@@ -179,7 +179,7 @@ struct HeldNote {
     /// The setting it answers: off only for [`HELD_BACK_OFF_NOTE`].
     on: bool,
     /// The page it answered on: it goes as the page changes
-    /// ([`GitTurtle::follow_project_pane`]).
+    /// ([`diffbrew::follow_project_pane`]).
     page: AppPage,
     /// Whether the status line reads it, as it reads the toggle's notes,
     /// or only the polite node announces it, as the switch's.
@@ -218,7 +218,7 @@ impl State {
     }
 }
 
-impl GitTurtle {
+impl Diffbrew {
     /// Present the current library with the current project names, keeping
     /// the keyboard cursor on the same group or project when it still exists.
     pub(super) fn rebuild_project_rows(&mut self) {
@@ -580,7 +580,7 @@ impl GitTurtle {
     /// Show or hide the pane from the View menu or the command palette. The
     /// switch in Settings changes the same saved preference. Turned on where
     /// the window cannot draw the pane beside the page
-    /// (`GitTurtle::project_pane_fits`), the setting is saved on and the
+    /// (`diffbrew::project_pane_fits`), the setting is saved on and the
     /// status bar says why nothing appears ([`HELD_BACK_NOTE`]); the pane
     /// comes as soon as the window gives it room. On the Projects hub, which
     /// never draws it, it says the list is on but hidden there
@@ -606,7 +606,7 @@ impl GitTurtle {
     /// Settings' Show the project list switch turned the pane on or off.
     /// Turned on where the window holds the pane back, the switch's own
     /// description says why no list is drawn
-    /// ([`HELD_BACK_DESCRIPTION`], `GitTurtle::render_settings`), which the
+    /// ([`HELD_BACK_DESCRIPTION`], `diffbrew::render_settings`), which the
     /// status bar's polite node announces, the status line left to the page:
     /// the description is the feedback in place.
     pub(super) fn switch_project_pane(
@@ -689,7 +689,7 @@ impl GitTurtle {
 
     /// Follows the pane as the window builds a frame, before the body,
     /// `drawn` saying whether this frame draws it
-    /// (`GitTurtle::project_pane_drawn`). The held-back note ends once the
+    /// (`diffbrew::project_pane_drawn`). The held-back note ends once the
     /// pane is drawn, its setting changes from the one the note answers or
     /// the hub is shown. In the frame that no longer draws the pane on
     /// Repository or Settings, as the window narrows past it or the pane is
@@ -928,7 +928,7 @@ impl GitTurtle {
         // The cursor row still holds the group or project, wherever rows
         // that came or went above it moved that row (`rebuild_project_rows`).
         let held = key.clone();
-        let holds = move |app: &GitTurtle| {
+        let holds = move |app: &Diffbrew| {
             app.project_pane
                 .cursor
                 .and_then(|index| app.project_pane.rows.get(index))
@@ -939,7 +939,7 @@ impl GitTurtle {
             self.project_pane.focus.clone(),
             // Read as it is built: a write's start or end builds the open
             // menu again.
-            move |menu, app: &GitTurtle, _, _| {
+            move |menu, app: &Diffbrew, _, _| {
                 row_menu(menu, &owner, &key, Some(app.menu_snapshot(&key)))
             },
             holds,
@@ -1199,7 +1199,7 @@ impl GitTurtle {
                     .id("project-pane-tree")
                     .role(Role::Tree)
                     .aria_label(project_tree_label())
-                    .key_context("GitTurtleNavigation")
+                    .key_context("diffbrewNavigation")
                     .tab_stop(true)
                     .track_focus(&self.project_pane.focus)
                     .flex_1()
@@ -1594,7 +1594,7 @@ impl GitTurtle {
     }
 }
 
-impl GitTurtle {
+impl Diffbrew {
     fn menu_snapshot(&self, key: &RowKey) -> MenuSnapshot {
         let name = match key {
             RowKey::Group(id) => self
@@ -1621,19 +1621,19 @@ mod tests;
 mod recent_save_tests {
     use super::RecentProjectSave;
     use crate::{
-        GitTurtle, operations::Held, preferences::Preferences, workspace::REFUSED_SAVE_RETRY,
+        Diffbrew, operations::Held, preferences::Preferences, workspace::REFUSED_SAVE_RETRY,
     };
     use gpui_kit::{Entity, TestAppContext, VisualTestContext, gpui};
     use std::path::Path;
 
-    fn writer_answers(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+    fn writer_answers(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
         app.read_with(cx, |app, _| app.preferences_writer.drain());
         cx.executor().run_until_parked();
     }
 
     /// Stalls the preference writer behind a queue of other saves, which
     /// refuses the next.
-    fn a_full_queue(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) -> Held {
+    fn a_full_queue(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) -> Held {
         let held = app.read_with(cx, |app, _| app.preferences_writer.hold_reached());
         let fillers: Vec<_> = (0..8)
             .map(|_| app.read_with(cx, |app, _| app.preferences_writer.submit(|| Ok(()))))
@@ -1645,7 +1645,7 @@ mod recent_save_tests {
     }
 
     fn ask_to_remember(
-        app: &Entity<GitTurtle>,
+        app: &Entity<Diffbrew>,
         project: &Path,
         cx: &mut VisualTestContext,
     ) -> RecentProjectSave {

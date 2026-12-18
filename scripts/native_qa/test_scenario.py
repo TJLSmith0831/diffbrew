@@ -46,7 +46,7 @@ SPEC = {
         {"name": "rest-same", "kind": "compare", "a": "base:rest", "b": "cand:rest", "masks": ["status-timing"]},
     ],
 }
-INFO = {"application": "GitTurtle", "version": "0.1.0", "source_tree": "clean", "target": "x86_64-unknown-linux-gnu",
+INFO = {"application": "diffbrew", "version": "0.1.0", "source_tree": "clean", "target": "x86_64-unknown-linux-gnu",
         "profile": "release", "rustc": "rustc 1.98.0", "build_unix_seconds": "1"}
 BASE_SHA, CAND_SHA, REBUILT_SHA = "a" * 40, "b" * 40, "c" * 40
 
@@ -390,13 +390,13 @@ class SpecTest(unittest.TestCase):
         self.assertEqual(scenario.steps_for(loaded, porcelain)[-1]["key"], "Escape")
 
     def test_a_read_only_step_takes_a_note_and_a_filter(self) -> None:
-        step = {"read_only": "config/gitturtle", "note": "force a save error", "when": {"palette": ["midnight"]}}
+        step = {"read_only": "config/diffbrew", "note": "force a save error", "when": {"palette": ["midnight"]}}
         loaded = scenario.validate(spec(steps=[step] + SPEC["steps"]))
         midnight, porcelain = loaded["variants"]
-        self.assertEqual(scenario.steps_for(loaded, midnight)[0]["read_only"], "config/gitturtle")
+        self.assertEqual(scenario.steps_for(loaded, midnight)[0]["read_only"], "config/diffbrew")
         self.assertNotIn("read_only", scenario.steps_for(loaded, porcelain)[0])
         self.assertEqual(play.session_step(loaded["steps"][0], "cand"),
-                         {"read_only": "config/gitturtle", "note": "force a save error"})
+                         {"read_only": "config/diffbrew", "note": "force a save error"})
 
     def test_bad_specs(self) -> None:
         def step(index, **changes):
@@ -457,7 +457,7 @@ class SpecTest(unittest.TestCase):
              r"\$\.variants\[0\]\.id: 'midnight-13pt-18pt-code' names an interface size after 'midnight-13pt-'"),
             (dict(variants={"palettes": ["midnight"], "settings": {"code_text_size": 18}}),
              r"\$\.variants: unknown key\(s\) settings"),
-            (dict(env={"GITTURTLE_GITHUB_FIXTURE": 1}), r"\$\.env\.GITTURTLE_GITHUB_FIXTURE: expected a non-empty"),
+            (dict(env={"DIFFBREW_GITHUB_FIXTURE": 1}), r"\$\.env\.DIFFBREW_GITHUB_FIXTURE: expected a non-empty"),
             (dict(env={"GPUI_X11_SCALE_FACTOR": "2"}), r"\$\.env\.GPUI_X11_SCALE_FACTOR: the run sets this itself"),
             (dict(env={"DISPLAY": ":5"}), r"\$\.env\.DISPLAY: the run sets this itself"),
             (dict(env={"XDG_RUNTIME_DIR": "/x"}), r"\$\.env\.XDG_RUNTIME_DIR: the run sets this itself"),
@@ -478,7 +478,7 @@ class SpecTest(unittest.TestCase):
             (dict(steps=step(0, mark="Page")), r"\$\.steps\[0\]\.mark: 'Page' does not match"),
             (dict(steps=[{"wheel": [10, 10], "steps": 0}]), "0 steps sends nothing"),
             (dict(steps=[{"click": [1000, 10]}]), "outside the 1000x680 window"),
-            (dict(steps=[{"read_only": "/config/gitturtle"}]), r"\$\.steps\[0\]\.read_only: '/config/gitturtle' must "
+            (dict(steps=[{"read_only": "/config/diffbrew"}]), r"\$\.steps\[0\]\.read_only: '/config/diffbrew' must "
                                                                 "be a relative POSIX path"),
             (dict(steps=[{"read_only": "config/../home"}]), r"\$\.steps\[0\]\.read_only: .* without empty, \. or \.\."),
             (dict(steps=[{"read_only": "home/.config"}]), r"\$\.steps\[0\]\.read_only: .* must start with one of "
@@ -486,7 +486,7 @@ class SpecTest(unittest.TestCase):
             (dict(steps=[{"read_only": "captures/x"}]), r"\$\.steps\[0\]\.read_only: 'captures/x' must start with"),
             (dict(steps=[{"read_only": ""}]), r"\$\.steps\[0\]\.read_only: expected a non-empty path"),
             (dict(steps=[{"read_only": ["config"]}]), r"\$\.steps\[0\]\.read_only: expected a non-empty path"),
-            (dict(steps=[{"read_only": "config/gitturtle", "mode": 0}]), r"\$\.steps\[0\]: unknown key\(s\) mode"),
+            (dict(steps=[{"read_only": "config/diffbrew", "mode": 0}]), r"\$\.steps\[0\]: unknown key\(s\) mode"),
             (dict(steps=SPEC["steps"] + [{"capture": "focus-2", "crop": "panel", "shows": "x", "roles": ["head"]}]),
              r"roles: 'head' does not match"),
             (dict(analyses=[dict(analysis, frame="missing")]), "reads 'missing', which variant midnight never captures"),
@@ -650,7 +650,7 @@ class SpecTest(unittest.TestCase):
             {"atspi_focus": "switch", "note": "the Switch holds focus"},
             {"store_snapshot": "store-before"},
             {"key": "space"},
-            {"store_snapshot": "store-after", "path": "config/gitturtle/preferences.json", "quiet": 0.5,
+            {"store_snapshot": "store-after", "path": "config/diffbrew/preferences.json", "quiet": 0.5,
              "within": 5},
             {"atspi_focus": "after-space", "within": 2}]
         analyses = SPEC["analyses"] + [
@@ -667,7 +667,7 @@ class SpecTest(unittest.TestCase):
         self.assertFalse(scenario.validate(spec())["atspi"])
         focus, before, _, after, space = loaded["steps"][-5:]
         self.assertEqual((focus["within"], before["path"], before["quiet"], before["within"]),
-                         (5.0, "config/gitturtle/preferences.json", 1.0, 10.0))
+                         (5.0, "config/diffbrew/preferences.json", 1.0, 10.0))
         self.assertEqual((after["quiet"], after["within"], space["within"]), (0.5, 5.0, 2.0))
         named = {entry["name"]: entry for entry in loaded["analyses"]}
         self.assertEqual(named["switch-focused"]["states"], ["focused"])
@@ -916,7 +916,7 @@ class SpecTest(unittest.TestCase):
             refused = subprocess.run([sys.executable, "-B", str(QA), "scenario", "check", str(bad)],
                                      capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("  app configuration files seeded beside config/gitturtle/preferences.json before each launch: "
+        self.assertIn("  app configuration files seeded beside config/diffbrew/preferences.json before each launch: "
                       "activity.json, recovery-drafts.json\n", result.stdout)
         self.assertIn("candidate-midnight-activity-1000x680-focus.png", result.stdout)
         self.assertNotIn("HOME files", result.stdout)
@@ -1201,7 +1201,7 @@ class BundleTest(unittest.TestCase):
             {"name": "keys-keep-store", "kind": "store_compare", "a": "store-a", "b": "store-b"},
             {"name": "builds-agree", "kind": "store_compare", "a": "base:store-b", "b": "cand:store-b",
              "keys": ["settings.theme"]}]), "f" * 64)
-        window = dict(name="GitTurtle", role="frame", states=["focused"], depth=1)
+        window = dict(name="diffbrew", role="frame", states=["focused"], depth=1)
         store = b'{"version": 6, "settings": {"theme": "omarchy"}}'
         for role in ("base", "cand"):
             for variant in loaded["variants"]:
@@ -1461,7 +1461,7 @@ class BundleTest(unittest.TestCase):
             scenario_sha256=loaded["sha256"], builds={"base": build("/x/base", BASE_SHA), "cand": build("/x/cand", CAND_SHA)},
             host=dict(description="Ubuntu 26.04 LTS, GNOME 50, XWayland :0, scale factor 1, window 1000x680",
                       input="mutter"),
-            fixture=dict(summary="/tmp/gitturtle-evidence/fixtures/demo/repo (5 commits)"),
+            fixture=dict(summary="/tmp/diffbrew-evidence/fixtures/demo/repo (5 commits)"),
             launches=[launch, dict(launch, started_utc="2026-10-01T22:41:00Z", ended_utc="2026-10-01T22:44:00Z")],
             privacy=dict(frames=6, matched=0, verdicts={e["name"]: "clean" for e in entries},
                          scanned_sha256={e["name"]: e["sha256"] for e in entries}),
@@ -1481,7 +1481,7 @@ class BundleTest(unittest.TestCase):
             what="base aaaaaaa vs candidate bbbbbbb: the panel shows its focus; 6 crops privacy-scanned clean "
                  "(6 scanned, 0 matched); 6 of 6 analyses as the scenario expects")])
         self.assertTrue(payload["input"].startswith("qa.py scenario run through Mutter RemoteDesktop"))
-        self.assertEqual(payload["fixtures"], "/tmp/gitturtle-evidence/fixtures/demo/repo (5 commits), "
+        self.assertEqual(payload["fixtures"], "/tmp/diffbrew-evidence/fixtures/demo/repo (5 commits), "
                                               "unchanged by every launch")
         self.assertEqual(payload["committed_frames"], "docs/evidence/demo-task/ (6 crops) and its scenario.json")
         self.assertEqual(len(payload["frames"]), 6)
@@ -1614,15 +1614,15 @@ class LaunchRecordTest(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             play.guard(run, step)
             self.assertEqual(sent, [])
-            run.readings["switch"] = focus_reading("switch", dict(name="GitTurtle", role="frame", states=["focused"]))
-            with self.assertRaisesRegex(SystemExit, "inconclusive: guard at step 1 .* is 'GitTurtle', not"):
+            run.readings["switch"] = focus_reading("switch", dict(name="diffbrew", role="frame", states=["focused"]))
+            with self.assertRaisesRegex(SystemExit, "inconclusive: guard at step 1 .* is 'diffbrew', not"):
                 play.guard(run, step)
         self.assertEqual([key["key"] for key in sent], ["Escape"])
         self.assertEqual([g["passed"] for g in run.log["scenario"]["guards"]], [True, False])
 
     def test_a_mode_the_launch_could_not_restore_fails_it(self) -> None:
-        loaded = scenario.validate(spec(steps=[{"read_only": "config/gitturtle"}, {"wait": 0}], analyses=[]), "f" * 64)
-        failure = "could not restore mode 0755 of config/gitturtle in /run: denied"
+        loaded = scenario.validate(spec(steps=[{"read_only": "config/diffbrew"}, {"wait": 0}], analyses=[]), "f" * 64)
+        failure = "could not restore mode 0755 of config/diffbrew in /run: denied"
         record, _ = self.launch(loaded, loaded["variants"][0], failure)
         self.assertEqual((record["error"], record["refusal"]), (failure, False))
 

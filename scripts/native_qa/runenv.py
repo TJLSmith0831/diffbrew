@@ -1,8 +1,8 @@
 """One isolated launch environment: run directory, HOME, XDG directories and Git identity.
 
-GitTurtle ignores a relative XDG_CONFIG_HOME (`absolute_environment_path` in
+diffbrew ignores a relative XDG_CONFIG_HOME (`absolute_environment_path` in
 crates/prefs/src/preferences.rs) and falls back to the operator's real
-~/.config/gitturtle; a QA launch with a relative path rewrote the owner's
+~/.config/diffbrew; a QA launch with a relative path rewrote the owner's
 preferences on 2026-09-18. Every path here is therefore absolute, fresh for
 each launch and refused when it is the operator's own directory.
 """
@@ -17,10 +17,10 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-QA_NAME = "GitTurtle QA"
+QA_NAME = "diffbrew QA"
 QA_EMAIL = "qa@example.invalid"
 GITCONFIG = f"[user]\n\tname = {QA_NAME}\n\temail = {QA_EMAIL}\n"
-EVIDENCE_ROOT = Path("/tmp/gitturtle-evidence")
+EVIDENCE_ROOT = Path("/tmp/diffbrew-evidence")
 HOME_ROOTS = (Path("/home"), Path("/Users"))
 # Subdirectories of the run directory; each becomes one variable of the launch.
 LAYOUT = {
@@ -40,7 +40,7 @@ HOME_FILE_BYTES = 1_000_000
 HOME_OWN = (".gitconfig",)  # written by `prepare` itself: the run's Git identity
 # The app's configuration directory under the run's XDG_CONFIG_HOME (`settings_path` in crates/prefs/src/preferences.rs),
 # where it keeps the preference store and the stores beside it, such as recovery-drafts.json.
-APP_CONFIG = "gitturtle"
+APP_CONFIG = "diffbrew"
 STORE = "preferences.json"  # written by `prepare` itself, generated or supplied: never an `app_config` file
 # Files a scenario seeds beside the store (`app_config`): plain names, with the caps of HOME files.
 APP_CONFIG_FILES = HOME_FILES
@@ -437,7 +437,7 @@ def verify(env: dict[str, str], dirs: RunDirs, home: Path | None = None) -> None
     if "WAYLAND_DISPLAY" in env:
         raise Refusal("WAYLAND_DISPLAY is set; the app would not use XWayland")
     if "ZED_HEADLESS" in env:
-        raise Refusal("ZED_HEADLESS is set; it is not a GitTurtle launch variable")
+        raise Refusal("ZED_HEADLESS is set; it is not a diffbrew launch variable")
     real = operator_directories(home)
     for name in LAYOUT:
         value = env.get(name, "")

@@ -1,1 +1,1 @@
-"""Local development helpers for GitTurtle."""
+"""Local development helpers for diffbrew."""

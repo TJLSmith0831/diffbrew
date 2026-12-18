@@ -9,18 +9,18 @@ use std::{cell::RefCell, rc::Rc};
 
 mod trace_and_reconciler;
 
-fn open_app(cx: &mut TestAppContext) -> (Entity<GitTurtle>, &mut VisualTestContext) {
-    // GitTurtle::new starts a real preferences worker; saves reply from it.
+fn open_app(cx: &mut TestAppContext) -> (Entity<Diffbrew>, &mut VisualTestContext) {
+    // diffbrew::new starts a real preferences worker; saves reply from it.
     cx.executor().allow_parking();
     crate::views::tests::init_app(cx);
     cx.update(|cx| {
         init(cx);
     });
-    let captured: Rc<RefCell<Option<Entity<GitTurtle>>>> = Default::default();
+    let captured: Rc<RefCell<Option<Entity<Diffbrew>>>> = Default::default();
     let output = captured.clone();
     let (_, cx) = cx.add_window_view(move |window, cx| {
         let app = cx.new(|cx| {
-            GitTurtle::new(
+            Diffbrew::new(
                 None,
                 Preferences::default(),
                 repository_tabs::Session::default(),
@@ -72,7 +72,7 @@ fn next_frame(cx: &mut VisualTestContext) -> usize {
 /// accepted import's read submits its save, which the next round drains.
 fn wait_for(
     cx: &mut VisualTestContext,
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     mut done: impl FnMut(&mut VisualTestContext) -> bool,
 ) {
     for round in 0..=WRITER_ROUNDS {
@@ -91,7 +91,7 @@ fn wait_for(
 /// save its reply submits, and the store's answer to either.
 const WRITER_ROUNDS: usize = 4;
 
-fn form(cx: &mut VisualTestContext, app: &Entity<GitTurtle>) -> Entity<ThemeForm> {
+fn form(cx: &mut VisualTestContext, app: &Entity<Diffbrew>) -> Entity<ThemeForm> {
     cx.read(|cx| app.read(cx).theme_editor.form.clone())
         .expect("the theme editor is open")
 }
@@ -166,7 +166,7 @@ fn key_frames<D, U>(
 /// and parks to deliver its replies.
 fn wait_without_drawing(
     cx: &mut VisualTestContext,
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     mut done: impl FnMut(&mut VisualTestContext) -> bool,
 ) {
     for round in 0..=WRITER_ROUNDS {
@@ -190,18 +190,18 @@ fn applied(cx: &mut VisualTestContext) -> Palette {
 /// runs after the pending save, and parking then delivers that save's
 /// reply to the window. A test reads a store on disk only after this:
 /// settling or parking alone does not wait for the writer's thread.
-pub(crate) fn drain_preference_writer(cx: &mut VisualTestContext, app: &Entity<GitTurtle>) {
+pub(crate) fn drain_preference_writer(cx: &mut VisualTestContext, app: &Entity<Diffbrew>) {
     cx.read(|cx| app.read(cx).preferences_writer.drain());
     cx.run_until_parked();
 }
 
 /// The palette of every draw since the last call, and clear the record.
-fn drawn(cx: &mut VisualTestContext, app: &Entity<GitTurtle>) -> Vec<Palette> {
+fn drawn(cx: &mut VisualTestContext, app: &Entity<Diffbrew>) -> Vec<Palette> {
     cx.update(|_, cx| app.update(cx, |app, _| std::mem::take(&mut app.draws)))
 }
 
 /// Builds of the Settings picker's twenty built-in miniatures so far.
-fn preview_renders(cx: &mut VisualTestContext, app: &Entity<GitTurtle>) -> usize {
+fn preview_renders(cx: &mut VisualTestContext, app: &Entity<Diffbrew>) -> usize {
     cx.read(|cx| {
         app.read(cx)
             .theme_previews
@@ -213,10 +213,7 @@ fn preview_renders(cx: &mut VisualTestContext, app: &Entity<GitTurtle>) -> usize
 }
 
 /// Builds of each custom card's miniature so far, by theme id.
-fn custom_preview_renders(
-    cx: &mut VisualTestContext,
-    app: &Entity<GitTurtle>,
-) -> Vec<(u32, usize)> {
+fn custom_preview_renders(cx: &mut VisualTestContext, app: &Entity<Diffbrew>) -> Vec<(u32, usize)> {
     cx.read(|cx| {
         app.read(cx)
             .theme_previews
@@ -230,10 +227,7 @@ fn custom_preview_renders(
 }
 
 /// Palette changes each custom card's miniature has taken, by theme id.
-fn custom_palette_changes(
-    cx: &mut VisualTestContext,
-    app: &Entity<GitTurtle>,
-) -> Vec<(u32, usize)> {
+fn custom_palette_changes(cx: &mut VisualTestContext, app: &Entity<Diffbrew>) -> Vec<(u32, usize)> {
     cx.read(|cx| {
         app.read(cx)
             .theme_previews
@@ -249,7 +243,7 @@ fn custom_palette_changes(
 /// Whether the picker marks `selection`'s card as the active theme.
 fn card_checked(
     cx: &mut VisualTestContext,
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     selection: ThemeSelection,
 ) -> bool {
     let miniature = cx.read(|cx| app.read(cx).theme_preview_body(selection).entity_id());
@@ -260,7 +254,7 @@ fn card_checked(
 /// Whether the picker shows the readability glyph on `selection`'s card.
 fn card_warned(
     cx: &mut VisualTestContext,
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     selection: ThemeSelection,
 ) -> bool {
     let miniature = cx.read(|cx| app.read(cx).theme_preview_body(selection).entity_id());
@@ -269,11 +263,11 @@ fn card_warned(
 }
 
 /// Palette applications through `apply_appearance` so far.
-fn applications(cx: &mut VisualTestContext, app: &Entity<GitTurtle>) -> usize {
+fn applications(cx: &mut VisualTestContext, app: &Entity<Diffbrew>) -> usize {
     cx.read(|cx| app.read(cx).theme_editor.preview_applications)
 }
 
-fn submissions(cx: &mut VisualTestContext, app: &Entity<GitTurtle>) -> (u64, bool, bool) {
+fn submissions(cx: &mut VisualTestContext, app: &Entity<Diffbrew>) -> (u64, bool, bool) {
     cx.read(|cx| {
         let app = app.read(cx);
         (app.generation, app.task.is_some(), app.loading.is_some())
@@ -281,7 +275,7 @@ fn submissions(cx: &mut VisualTestContext, app: &Entity<GitTurtle>) -> (u64, boo
 }
 
 /// Builds of the cached Settings page so far (`settings::SettingsPage`).
-fn page_renders(cx: &mut VisualTestContext, app: &Entity<GitTurtle>) -> usize {
+fn page_renders(cx: &mut VisualTestContext, app: &Entity<Diffbrew>) -> usize {
     cx.read(|cx| app.read(cx).settings_page_for_test().read(cx).renders())
 }
 
@@ -297,7 +291,7 @@ fn form_renders(cx: &mut VisualTestContext, form: &Entity<ThemeForm>) -> usize {
 /// refresh that the input caused.
 fn page_builds_after(
     cx: &mut VisualTestContext,
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     act: impl FnOnce(&mut VisualTestContext),
 ) -> (usize, usize) {
     settle(cx);
@@ -395,7 +389,7 @@ pub(crate) fn status_bar_top(cx: &mut VisualTestContext) -> Pixels {
 }
 
 /// Harbor (id 7, based on Nord) is saved and active.
-fn with_active_harbor(cx: &mut VisualTestContext, app: &Entity<GitTurtle>) -> CustomTheme {
+fn with_active_harbor(cx: &mut VisualTestContext, app: &Entity<Diffbrew>) -> CustomTheme {
     let theme = CustomTheme::from_base(7, "Harbor", ThemeChoice::Nord);
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
@@ -412,7 +406,7 @@ fn with_active_harbor(cx: &mut VisualTestContext, app: &Entity<GitTurtle>) -> Cu
 /// Export… reaches Delete…, and Space opens the alert as a native input.
 /// The frame after the key draws the alert; the next frame runs its
 /// callbacks, then draws.
-fn open_delete_alert(cx: &mut VisualTestContext, app: &Entity<GitTurtle>) {
+fn open_delete_alert(cx: &mut VisualTestContext, app: &Entity<Diffbrew>) {
     let card = cx.update(|_, cx| app.read(cx).theme_editor.card_focus(cx));
     cx.update(|window, cx| {
         card.focus(window, cx);
@@ -433,7 +427,7 @@ fn open_delete_alert(cx: &mut VisualTestContext, app: &Entity<GitTurtle>) {
 /// The card's current export or import result.
 fn transfer_result(
     cx: &mut VisualTestContext,
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
 ) -> (Option<String>, Option<String>, bool) {
     cx.read(|cx| {
         let state = &app.read(cx).theme_editor;
@@ -450,7 +444,7 @@ fn transfer_result(
 /// meanwhile; one that read or wrote on the UI thread would finish anyway.
 fn hold_preference_executor(
     cx: &mut VisualTestContext,
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
 ) -> std::sync::mpsc::Sender<()> {
     hold_preference_executor_reached(cx, app).0
 }
@@ -460,7 +454,7 @@ fn hold_preference_executor(
 /// submitted before the hold has then answered.
 fn hold_preference_executor_reached(
     cx: &mut VisualTestContext,
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
 ) -> (std::sync::mpsc::Sender<()>, std::sync::mpsc::Receiver<()>) {
     let (release, wait) = std::sync::mpsc::channel::<()>();
     let (started, reached) = std::sync::mpsc::channel::<()>();
@@ -475,9 +469,9 @@ fn hold_preference_executor_reached(
     (release, reached)
 }
 
-/// The probe paints of `gitturtle.theme_edit_frame_ms` since the last
+/// The probe paints of `diffbrew.theme_edit_frame_ms` since the last
 /// call, and clear the record.
-fn edit_traces(cx: &mut VisualTestContext, app: &Entity<GitTurtle>) -> Vec<EditTrace> {
+fn edit_traces(cx: &mut VisualTestContext, app: &Entity<Diffbrew>) -> Vec<EditTrace> {
     cx.update(|_, cx| {
         app.update(cx, |app, _| {
             std::mem::take(&mut app.theme_editor.edit_traces)
@@ -485,11 +479,11 @@ fn edit_traces(cx: &mut VisualTestContext, app: &Entity<GitTurtle>) -> Vec<EditT
     })
 }
 
-fn draw_count(cx: &mut VisualTestContext, app: &Entity<GitTurtle>) -> usize {
+fn draw_count(cx: &mut VisualTestContext, app: &Entity<Diffbrew>) -> usize {
     cx.read(|cx| app.read(cx).draws.len())
 }
 
-fn seed_themes(cx: &mut VisualTestContext, app: &Entity<GitTurtle>, count: u32) {
+fn seed_themes(cx: &mut VisualTestContext, app: &Entity<Diffbrew>, count: u32) {
     cx.update(|_, cx| {
         app.update(cx, |app, cx| {
             let themes = (1..=count)

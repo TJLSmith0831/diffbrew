@@ -2,8 +2,8 @@
 //! snapshots, so navigation or a dropped UI reply cannot discard a draft save.
 
 use anyhow::Result;
+use diffbrew_ui::operations::SerialExecutor;
 use futures::channel::oneshot;
-use gitturtle_ui::operations::SerialExecutor;
 use std::{
     collections::HashMap,
     hash::Hash,

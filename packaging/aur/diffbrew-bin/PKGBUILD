@@ -1,10 +1,10 @@
 # Maintainer: FernandoX7 <https://github.com/FernandoX7>
 #
-# GitTurtle's release executable, repackaged from the GitHub Release's Linux
+# diffbrew's release executable, repackaged from the GitHub Release's Linux
 # archive for this architecture. Nothing is compiled, and package() reads only
 # that archive's own files.
 
-pkgname=gitturtle-bin
+pkgname=diffbrew-bin
 pkgver=0.1.5
 pkgrel=1
 pkgdesc='Fast native Git client for history inspection and everyday Git work'
@@ -29,7 +29,7 @@ depends=(
   hicolor-icon-theme
 )
 optdepends=(
-  'curl: check for signed GitTurtle updates in-app'
+  'curl: check for signed diffbrew updates in-app'
   'dav1d: AVIF image preview decoding (loaded dynamically in the confined helper)'
   'git-lfs: download Git LFS files on request'
   'github-cli: connect a GitHub account and review pull requests'
@@ -42,15 +42,15 @@ optdepends=(
   'openssh: SSH remotes'
   'xdg-terminal-exec: Open repository in terminal'
 )
-provides=(gitturtle)
-conflicts=(gitturtle)
+provides=(diffbrew)
+conflicts=(diffbrew)
 # The release executable is installed byte for byte: its packaging checks rely
 # on the symbol table that strip would remove.
 options=(!strip !debug)
 
 # The release's source commit, 40 hex digits. Asset names carry its first 12.
 _commit=3e5c0be4919864a9fa2f954968258ae2be8a0ec0
-_asset="GitTurtle-$pkgver-${_commit:0:12}"
+_asset="diffbrew-$pkgver-${_commit:0:12}"
 source_x86_64=("$url/releases/download/v$pkgver/$_asset-linux-x86_64-release.tar.gz")
 source_aarch64=("$url/releases/download/v$pkgver/$_asset-linux-aarch64-release.tar.gz")
 # Each archive's line in the release's SHA256SUMS. Never SKIP.
@@ -60,13 +60,13 @@ sha256sums_aarch64=('ce584a60d56daf9818ef9698a87daff84fa76dd667bda52c77b822d127d
 package() {
   # The application ID: the Wayland app ID the executable sets, so the desktop
   # entry and the icons carry this name.
-  local _id=com.gitturtle.GitTurtle
+  local _id=com.diffbrew.diffbrew
   local _size _notice
 
   # The archive holds one directory, named after the archive.
   cd "$srcdir/$_asset-linux-$CARCH-release"
 
-  install -Dm755 bin/gitturtle "$pkgdir/usr/bin/gitturtle"
+  install -Dm755 bin/diffbrew "$pkgdir/usr/bin/diffbrew"
   install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
 
   for _size in 16 24 32 48 64 128 256 512; do
@@ -74,7 +74,7 @@ package() {
       "$pkgdir/usr/share/icons/hicolor/${_size}x$_size/apps/$_id.png"
   done
 
-  # GitTurtle's own license, then every notice the archive carries with it.
+  # diffbrew's own license, then every notice the archive carries with it.
   install -Dm644 licenses/LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
   while IFS= read -r -d '' _notice; do
     install -Dm644 "licenses/$_notice" "$pkgdir/usr/share/licenses/$pkgname/$_notice"
@@ -85,9 +85,9 @@ package() {
   install -Dm644 /dev/stdin "$pkgdir/usr/share/applications/$_id.desktop" <<EOF
 [Desktop Entry]
 Type=Application
-Name=GitTurtle
+Name=diffbrew
 Comment=Browse Git history and manage local repositories
-Exec=gitturtle %f
+Exec=diffbrew %f
 Icon=$_id
 Terminal=false
 Categories=Development;RevisionControl;

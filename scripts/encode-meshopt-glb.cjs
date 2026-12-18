@@ -109,7 +109,7 @@ async function main() {
   document.extensionsUsed = ['EXT_meshopt_compression'];
   document.extensionsRequired = ['EXT_meshopt_compression'];
   for (const key of ['images', 'textures', 'samplers', 'materials', 'animations', 'extensions']) delete document[key];
-  document.asset.generator = 'GitTurtle fixture derivative; meshoptimizer 0.25 JavaScript encoder';
+  document.asset.generator = 'diffbrew fixture derivative; meshoptimizer 0.25 JavaScript encoder';
   const json = Buffer.from(JSON.stringify(document));
   const jsonChunk = Buffer.alloc(aligned(json.length), 0x20); json.copy(jsonChunk);
   const bin = Buffer.concat(chunks);

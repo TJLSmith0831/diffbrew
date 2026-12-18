@@ -5,7 +5,7 @@
   "platform": "Pop!_OS 24.04 x86_64; virtual X11 (Xvfb), lavapipe Vulkan, scale 1",
   "builds": [
     {
-      "application": "GitTurtle",
+      "application": "diffbrew",
       "version": "0.1.0",
       "source_revision": "a1e6d7738f18d544d66111b2bd41e2b9307284f4",
       "source_tree": "clean",
@@ -16,7 +16,7 @@
       "binary_sha256": "81f7897c1dd177b738d4eeb0e8c2168a0c68a68ee9eab6db2bf4b59842fd623f"
     },
     {
-      "application": "GitTurtle",
+      "application": "diffbrew",
       "version": "0.1.0",
       "source_revision": "a25d9008c11929611286a72a86f6e2013a639802",
       "source_tree": "clean",
@@ -27,7 +27,7 @@
       "binary_sha256": "d474774e6a8748a1e9402cc40a0cd25974c294c40304b6e496d0dbcc86fb7ea4"
     },
     {
-      "application": "GitTurtle",
+      "application": "diffbrew",
       "version": "0.1.0",
       "source_revision": "e9b631f432856b7049505b811a2ff6effb04704c",
       "source_tree": "clean",
@@ -140,7 +140,7 @@
     },
     "native_probe": {
       "build": {
-        "application": "GitTurtle",
+        "application": "diffbrew",
         "version": "0.1.0",
         "source_revision": "e9b631f432856b7049505b811a2ff6effb04704c",
         "source_tree": "clean",

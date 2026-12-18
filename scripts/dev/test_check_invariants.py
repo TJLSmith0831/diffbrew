@@ -18,7 +18,7 @@ def _make_clean_repo(root: Path) -> None:
     (root / "crates/preview/src").mkdir(parents=True)
     (root / "crates/app/src").mkdir(parents=True)
     (root / "crates/git-core/Cargo.toml").write_text(
-        '[package]\nname = "gitturtle-core"\n[dependencies]\nanyhow = "1"\n',
+        '[package]\nname = "diffbrew-core"\n[dependencies]\nanyhow = "1"\n',
         encoding="utf-8",
     )
     (root / "crates/git-core/src/lib.rs").write_text(
@@ -28,7 +28,7 @@ def _make_clean_repo(root: Path) -> None:
         encoding="utf-8",
     )
     (root / "crates/preview/Cargo.toml").write_text(
-        '[package]\nname = "gitturtle-preview"\n[dependencies]\nanyhow = "1"\n',
+        '[package]\nname = "diffbrew-preview"\n[dependencies]\nanyhow = "1"\n',
         encoding="utf-8",
     )
     (root / "crates/preview/src/lib.rs").write_text(
@@ -92,7 +92,7 @@ class CheckInvariantsTests(unittest.TestCase):
                 encoding="utf-8",
             )
             (repo / "crates/preview/Cargo.toml").write_text(
-                '[package]\nname = "gitturtle-preview"\n[dependencies]\ngpui-kit = "0.10"\n',
+                '[package]\nname = "diffbrew-preview"\n[dependencies]\ngpui-kit = "0.10"\n',
                 encoding="utf-8",
             )
             rules = [v.rule for v in check_invariants.check_repo(repo)]
@@ -148,12 +148,12 @@ class CheckInvariantsTests(unittest.TestCase):
                 encoding="utf-8",
             )
             (repo / "crates/diff-model/Cargo.toml").write_text(
-                '[package]\nname = "gitturtle-diff-model"\n[dependencies]\ngitturtle-theme = { path = "../theme" }\n',
+                '[package]\nname = "diffbrew-diff-model"\n[dependencies]\ndiffbrew-theme = { path = "../theme" }\n',
                 encoding="utf-8",
             )
             (repo / "crates/app/Cargo.toml").write_text(
-                '[package]\nname = "gitturtle"\n[dependencies]\n'
-                'gitturtle-github = { path = "../github", features = ["test-support"] }\n',
+                '[package]\nname = "diffbrew"\n[dependencies]\n'
+                'diffbrew-github = { path = "../github", features = ["test-support"] }\n',
                 encoding="utf-8",
             )
             rules = [v.rule for v in check_invariants.check_repo(repo)]
@@ -170,7 +170,7 @@ class CheckInvariantsTests(unittest.TestCase):
                 encoding="utf-8",
             )
             (repo / "crates/helper/Cargo.toml").write_text(
-                '[package]\nname = "gitturtle-helper"\n[dependencies]\ngpui-kit = "0.10"\ngitturtle = { path = "../app" }\n',
+                '[package]\nname = "diffbrew-helper"\n[dependencies]\ngpui-kit = "0.10"\ndiffbrew = { path = "../app" }\n',
                 encoding="utf-8",
             )
             (repo / "crates/app/src/bad_model.rs").write_text(
@@ -188,7 +188,7 @@ class CheckInvariantsTests(unittest.TestCase):
             (repo / "crates/ui/src").mkdir(parents=True)
             (repo / "crates/ui/src/lib.rs").write_text("pub fn ui() {}\n", encoding="utf-8")
             (repo / "crates/ui/Cargo.toml").write_text(
-                '[package]\nname = "gitturtle-ui"\n[dependencies]\ngitturtle-diff-ui = { path = "../diff-ui" }\n',
+                '[package]\nname = "diffbrew-ui"\n[dependencies]\ndiffbrew-diff-ui = { path = "../diff-ui" }\n',
                 encoding="utf-8",
             )
             (repo / "crates/diff-ui/src").mkdir(parents=True)
@@ -198,7 +198,7 @@ class CheckInvariantsTests(unittest.TestCase):
                 encoding="utf-8",
             )
             (repo / "crates/diff-ui/Cargo.toml").write_text(
-                '[package]\nname = "gitturtle-diff-ui"\n[dependencies]\ngitturtle = { path = "../app" }\n',
+                '[package]\nname = "diffbrew-diff-ui"\n[dependencies]\ndiffbrew = { path = "../app" }\n',
                 encoding="utf-8",
             )
             rules = [v.rule for v in check_invariants.check_repo(repo)]
@@ -213,7 +213,7 @@ class CheckInvariantsTests(unittest.TestCase):
             (repo / "crates/github-ui/src").mkdir(parents=True)
             (repo / "crates/github-ui/src/lib.rs").write_text("pub fn gh() {}\n", encoding="utf-8")
             (repo / "crates/github-ui/Cargo.toml").write_text(
-                '[package]\nname = "gitturtle-github-ui"\n[dependencies]\ngitturtle-settings-ui = { path = "../settings-ui" }\n',
+                '[package]\nname = "diffbrew-github-ui"\n[dependencies]\ndiffbrew-settings-ui = { path = "../settings-ui" }\n',
                 encoding="utf-8",
             )
             (repo / "crates/settings-ui/src").mkdir(parents=True)
@@ -223,13 +223,13 @@ class CheckInvariantsTests(unittest.TestCase):
                 encoding="utf-8",
             )
             (repo / "crates/settings-ui/Cargo.toml").write_text(
-                '[package]\nname = "gitturtle-settings-ui"\n[dependencies]\ngitturtle = { path = "../app" }\n',
+                '[package]\nname = "diffbrew-settings-ui"\n[dependencies]\ndiffbrew = { path = "../app" }\n',
                 encoding="utf-8",
             )
             (repo / "crates/updater-ui/src").mkdir(parents=True)
             (repo / "crates/updater-ui/src/lib.rs").write_text("pub fn up() {}\n", encoding="utf-8")
             (repo / "crates/updater-ui/Cargo.toml").write_text(
-                '[package]\nname = "gitturtle-updater-ui"\n[dependencies]\ngitturtle-diff-ui = { path = "../diff-ui" }\n',
+                '[package]\nname = "diffbrew-updater-ui"\n[dependencies]\ndiffbrew-diff-ui = { path = "../diff-ui" }\n',
                 encoding="utf-8",
             )
             rules = [v.rule for v in check_invariants.check_repo(repo)]
@@ -242,16 +242,16 @@ class CheckInvariantsTests(unittest.TestCase):
             repo = Path(tmp)
             _make_clean_repo(repo)
             for rel, dep in (
-                ("crates/preview-ui", "gitturtle-worker"),
-                ("crates/recovery-ui", "gitturtle-projects-ui"),
-                ("crates/projects-ui", "gitturtle-history-ui"),
-                ("crates/history-ui", "gitturtle-recovery-ui"),
-                ("crates/worker", "gitturtle"),
+                ("crates/preview-ui", "diffbrew-worker"),
+                ("crates/recovery-ui", "diffbrew-projects-ui"),
+                ("crates/projects-ui", "diffbrew-history-ui"),
+                ("crates/history-ui", "diffbrew-recovery-ui"),
+                ("crates/worker", "diffbrew"),
             ):
                 (repo / f"{rel}/src").mkdir(parents=True)
                 (repo / f"{rel}/src/lib.rs").write_text("pub fn f() {}\n", encoding="utf-8")
                 (repo / f"{rel}/Cargo.toml").write_text(
-                    f'[package]\nname = "gitturtle-{rel.split("/")[-1]}"\n[dependencies]\n{dep} = {{ path = "../x" }}\n',
+                    f'[package]\nname = "diffbrew-{rel.split("/")[-1]}"\n[dependencies]\n{dep} = {{ path = "../x" }}\n',
                     encoding="utf-8",
                 )
             rules = [v.rule for v in check_invariants.check_repo(repo)]
@@ -269,7 +269,7 @@ class CheckInvariantsTests(unittest.TestCase):
                 encoding="utf-8",
             )
             (repo / "crates/preview-ui/Cargo.toml").write_text(
-                '[package]\nname = "gitturtle-preview-ui"\n',
+                '[package]\nname = "diffbrew-preview-ui"\n',
                 encoding="utf-8",
             )
             rules = [v.rule for v in check_invariants.check_repo(repo)]
@@ -318,7 +318,7 @@ class CheckInvariantsTests(unittest.TestCase):
             (repo / "Cargo.toml").write_text(
                 '[workspace]\nmembers = ["crates/git-core"]\n'
                 '[profile.dev.package."*"]\ndebug = true\n'
-                '[profile.dev.package.gitturtle]\nopt-level = 0\n'
+                '[profile.dev.package.diffbrew]\nopt-level = 0\n'
                 '[profile.release]\npanic = "abort"\n',
                 encoding="utf-8",
             )
@@ -408,7 +408,7 @@ class CheckInvariantsTests(unittest.TestCase):
                 encoding="utf-8",
             )
             (repo / "crates/app/Cargo.toml").write_text(
-                '[package]\nname = "gitturtle"\nversion.workspace = true\nedition.workspace = true\n'
+                '[package]\nname = "diffbrew"\nversion.workspace = true\nedition.workspace = true\n'
                 'rust-version.workspace = true\nlicense.workspace = true\n[lints]\nworkspace = true\n',
                 encoding="utf-8",
             )

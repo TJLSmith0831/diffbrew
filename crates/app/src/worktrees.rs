@@ -1,13 +1,13 @@
 //! Native worktree manager; all reads run on a bounded serial worker and all
-//! accepted mutations enter GitTurtle's existing operation executor.
+//! accepted mutations enter diffbrew's existing operation executor.
 use crate::*;
-use gitturtle_core::{WorktreeCommand, WorktreeDetails, WriteCommand};
-pub(crate) use gitturtle_projects_ui::worktrees::{
+use diffbrew_core::{WorktreeCommand, WorktreeDetails, WriteCommand};
+pub(crate) use diffbrew_projects_ui::worktrees::{
     GitWriteRequest, RemovalMode, WorktreeManager, WorktreesHost, open_worktree_created_dialog,
     open_worktree_manager_dialog,
 };
 #[cfg(test)]
-use gitturtle_projects_ui::worktrees::{ROW_RING_CLEARANCE, TEXT_INSET, worktree_row};
+use diffbrew_projects_ui::worktrees::{ROW_RING_CLEARANCE, TEXT_INSET, worktree_row};
 use std::{
     path::{Path, PathBuf},
     rc::Rc,
@@ -20,7 +20,7 @@ pub(super) struct State {
     draft: Option<Entity<WorktreeManager>>,
 }
 
-struct AppWorktreesHost(WeakEntity<GitTurtle>);
+struct AppWorktreesHost(WeakEntity<Diffbrew>);
 
 impl WorktreesHost for AppWorktreesHost {
     fn refusal(&self, repo: &Path, cx: &App) -> (bool, bool) {
@@ -95,7 +95,7 @@ impl WorktreesHost for AppWorktreesHost {
     }
 }
 
-impl GitTurtle {
+impl Diffbrew {
     pub(super) fn open_worktree_manager(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.show_worktree_manager(None, window, cx);
     }
@@ -262,7 +262,7 @@ impl crate::focus_ring::sweep::Opened for Option<Entity<WorktreeManager>> {
 /// measures the manager with its worktrees listed. They run on the
 /// manager's own tasks, which `run_until_parked` alone does not finish.
 #[cfg(test)]
-pub(crate) async fn settle_manager(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+pub(crate) async fn settle_manager(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     let Some(manager) = app.read_with(cx, |app, _| app.worktree_management.draft.clone()) else {
         return;
     };
@@ -280,7 +280,7 @@ pub(crate) async fn settle_manager(app: &Entity<GitTurtle>, cx: &mut VisualTestC
 /// The open manager's first field: the filter in Manage, the branch field
 /// in Create, for the focus sweep.
 #[cfg(test)]
-pub(crate) fn first_field(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) -> FocusHandle {
+pub(crate) fn first_field(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) -> FocusHandle {
     let manager = app
         .read_with(cx, |app, _| app.worktree_management.draft.clone())
         .expect("the manager is open");
@@ -290,7 +290,7 @@ pub(crate) fn first_field(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) -
 /// Shows the open manager as it stands while a read runs, its reading row
 /// and Cancel above the list, until the next read lands.
 #[cfg(test)]
-pub(crate) fn show_reading(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+pub(crate) fn show_reading(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     let manager = app
         .read_with(cx, |app, _| app.worktree_management.draft.clone())
         .expect("the manager is open");
@@ -333,7 +333,7 @@ pub(crate) mod ring_room_tests {
         cx: &'a mut TestAppContext,
         repo: &GitRepository,
     ) -> (
-        Entity<GitTurtle>,
+        Entity<Diffbrew>,
         Entity<WorktreeManager>,
         &'a mut VisualTestContext,
     ) {
@@ -491,7 +491,7 @@ pub(crate) mod ring_room_tests {
     }
 
     /// Applies `interface` as the interface text size, as Settings does.
-    fn set_interface_text_size(cx: &mut VisualTestContext, app: &Entity<GitTurtle>, interface: u8) {
+    fn set_interface_text_size(cx: &mut VisualTestContext, app: &Entity<Diffbrew>, interface: u8) {
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
                 app.settings.interface_text_size = interface;

@@ -1,5 +1,5 @@
 {
-  "gitturtle-protect-paths": {
+  "diffbrew-protect-paths": {
     "PreToolUse": [
       {
         "matcher": "write_file|edit_file",
@@ -13,7 +13,7 @@
       }
     ]
   },
-  "gitturtle-rm-shapes": {
+  "diffbrew-rm-shapes": {
     "PreToolUse": [
       {
         "matcher": "run_command",
@@ -27,7 +27,7 @@
       }
     ]
   },
-  "gitturtle-stop-gate": {
+  "diffbrew-stop-gate": {
     "Stop": [
       {
         "type": "command",
@@ -36,7 +36,7 @@
       }
     ]
   },
-  "gitturtle-reinject-task": {
+  "diffbrew-reinject-task": {
     "SessionStart": [
       {
         "type": "command",

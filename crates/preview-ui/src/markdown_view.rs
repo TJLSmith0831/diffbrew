@@ -3,11 +3,11 @@
 //! Worker-prepared CommonMark/GFM blocks, painted by a bounded native list.
 //! Source remains the only text used for copying and staging.
 use crate::{gif_playback, rich_preview};
-use gitturtle_core::{FileChange, GitRepository};
-use gitturtle_diff_ui::text;
-use gitturtle_ui::a11y::LiveRegion as _;
-use gitturtle_ui::appearance::{self, CodeFont, palette};
-use gitturtle_ui::{self, controls::*, operations::SerialExecutor, text_layout::*};
+use diffbrew_core::{FileChange, GitRepository};
+use diffbrew_diff_ui::text;
+use diffbrew_ui::a11y::LiveRegion as _;
+use diffbrew_ui::appearance::{self, CodeFont, palette};
+use diffbrew_ui::{self, controls::*, operations::SerialExecutor, text_layout::*};
 use gpui_kit::component::{Disableable, WindowExt, input::EditorState, tooltip::Tooltip};
 use gpui_kit::{self, prelude::*, *};
 use markdown::mdast::Node;
@@ -62,24 +62,24 @@ pub struct Document {
     blocks: Vec<Block>,
     pub present: bool,
     pub name: PathBuf,
-    origin: Option<gitturtle_core::PreviewAssetScope>,
+    origin: Option<diffbrew_core::PreviewAssetScope>,
     repository: Option<GitRepository>,
     source: Arc<str>,
-    navigation: std::sync::Mutex<Option<gitturtle_core::HistoryCancellation>>,
+    navigation: std::sync::Mutex<Option<diffbrew_core::HistoryCancellation>>,
     /// What this side says for itself if it stays its literal Git LFS
     /// pointer, as a side kept literal says in the place of diagrams.
     pub literal: Option<String>,
 }
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Origins {
-    pub old: Option<gitturtle_core::PreviewAssetScope>,
-    pub new: Option<gitturtle_core::PreviewAssetScope>,
+    pub old: Option<diffbrew_core::PreviewAssetScope>,
+    pub new: Option<diffbrew_core::PreviewAssetScope>,
 }
 impl Origins {
     pub fn revisions(old: Option<String>, new: Option<String>) -> Self {
         Self {
-            old: old.map(gitturtle_core::PreviewAssetScope::Revision),
-            new: new.map(gitturtle_core::PreviewAssetScope::Revision),
+            old: old.map(diffbrew_core::PreviewAssetScope::Revision),
+            new: new.map(diffbrew_core::PreviewAssetScope::Revision),
         }
     }
 }
@@ -148,7 +148,7 @@ impl Document {
     fn lfs_pointer(
         name: &std::path::Path,
         source: &str,
-        failure: Option<gitturtle_core::LfsObjectFailure>,
+        failure: Option<diffbrew_core::LfsObjectFailure>,
     ) -> Self {
         let reason = rich_preview::Literal::LfsPointer.reason(failure);
         let block = |kind| Block {
@@ -311,7 +311,7 @@ pub fn prepare(
     old: &str,
     new: &str,
     file: &FileChange,
-    lfs_failed: [Option<gitturtle_core::LfsObjectFailure>; 2],
+    lfs_failed: [Option<diffbrew_core::LfsObjectFailure>; 2],
     stored_pointers: [bool; 2],
     check: impl Fn() -> anyhow::Result<()>,
 ) -> anyhow::Result<Option<Comparison>> {
@@ -321,7 +321,7 @@ pub fn prepare(
         file,
         lfs_failed,
         stored_pointers,
-        gitturtle_preview::mermaid::MermaidTheme::Light,
+        diffbrew_preview::mermaid::MermaidTheme::Light,
         check,
     )
 }
@@ -330,16 +330,16 @@ pub fn prepare(
 /// (such as a GitHub pull request description). Never fetches remote images.
 pub fn prepare_inline(
     source: &str,
-    mermaid_theme: gitturtle_preview::mermaid::MermaidTheme,
+    mermaid_theme: diffbrew_preview::mermaid::MermaidTheme,
     check: impl Fn() -> anyhow::Result<()>,
 ) -> Option<Arc<Comparison>> {
-    if source.trim().is_empty() || source.len() > gitturtle_preview::MAX_INPUT_BYTES {
+    if source.trim().is_empty() || source.len() > diffbrew_preview::MAX_INPUT_BYTES {
         return None;
     }
     let synthetic = FileChange {
         old_path: None,
         new_path: Some(PathBuf::from("pull-request.md")),
-        status: gitturtle_core::ChangeStatus::Added,
+        status: diffbrew_core::ChangeStatus::Added,
         old_oid: None,
         new_oid: None,
         old_mode: String::new(),
@@ -363,9 +363,9 @@ pub fn prepare_with_theme(
     old: &str,
     new: &str,
     file: &FileChange,
-    lfs_failed: [Option<gitturtle_core::LfsObjectFailure>; 2],
+    lfs_failed: [Option<diffbrew_core::LfsObjectFailure>; 2],
     stored_pointers: [bool; 2],
-    mermaid_theme: gitturtle_preview::mermaid::MermaidTheme,
+    mermaid_theme: diffbrew_preview::mermaid::MermaidTheme,
     check: impl Fn() -> anyhow::Result<()>,
 ) -> anyhow::Result<Option<Comparison>> {
     if ![file.old_path.as_deref(), file.new_path.as_deref()]
@@ -398,7 +398,7 @@ pub fn prepare_with_theme(
                 name: &std::path::Path,
                 present: bool,
                 pointer: bool,
-                failure: Option<gitturtle_core::LfsObjectFailure>| {
+                failure: Option<diffbrew_core::LfsObjectFailure>| {
         if pointer {
             Ok(Document::lfs_pointer(name, source, failure))
         } else {
@@ -434,7 +434,7 @@ pub fn prepare_document(
         source,
         name,
         present,
-        gitturtle_preview::mermaid::MermaidTheme::Light,
+        diffbrew_preview::mermaid::MermaidTheme::Light,
         check,
     )
 }
@@ -443,7 +443,7 @@ fn prepare_document_with_theme(
     source: &str,
     name: &std::path::Path,
     present: bool,
-    mermaid_theme: gitturtle_preview::mermaid::MermaidTheme,
+    mermaid_theme: diffbrew_preview::mermaid::MermaidTheme,
     check: &impl Fn() -> anyhow::Result<()>,
 ) -> anyhow::Result<Document> {
     check()?;
@@ -524,7 +524,7 @@ pub fn capture_assets(
     repo: &GitRepository,
     file: &FileChange,
     origins: &Origins,
-    cancellation: &gitturtle_core::HistoryCancellation,
+    cancellation: &diffbrew_core::HistoryCancellation,
 ) -> anyhow::Result<()> {
     let check = || {
         anyhow::ensure!(
@@ -553,7 +553,7 @@ pub fn capture_assets(
         if all_indices.is_empty() {
             continue;
         }
-        for &index in all_indices.iter().skip(gitturtle_core::MAX_PREVIEW_ASSETS) {
+        for &index in all_indices.iter().skip(diffbrew_core::MAX_PREVIEW_ASSETS) {
             if let Kind::Image { page, error, .. } = &mut document.blocks[index].kind {
                 *page = None;
                 *error = Some(
@@ -563,7 +563,7 @@ pub fn capture_assets(
         }
         let indices: Vec<_> = all_indices
             .into_iter()
-            .take(gitturtle_core::MAX_PREVIEW_ASSETS)
+            .take(diffbrew_core::MAX_PREVIEW_ASSETS)
             .collect();
         let Some(scope) = scope else {
             for index in indices {
@@ -600,7 +600,7 @@ pub fn capture_assets(
         let mut pixel_budget = PIXEL_BUDGET;
         // Once one of this document's AVIF or JPEG 2000 images times out or
         // stops its helper, the rest are not sent to one (requirement 17).
-        let mut images = gitturtle_helper::image_helper::DocumentImages::default();
+        let mut images = diffbrew_helper::image_helper::DocumentImages::default();
         match results {
             Ok(results) => {
                 for (index, result) in indices.into_iter().zip(results) {
@@ -664,7 +664,7 @@ pub fn capture_assets(
                 }
             }
         }
-        if *scope == gitturtle_core::PreviewAssetScope::Worktree
+        if *scope == diffbrew_core::PreviewAssetScope::Worktree
             && document.blocks.len() < MAX_BLOCKS
         {
             document.blocks.push(Block {kind:Kind::Notice("Local images are captured from tracked working files now; this is not an atomic snapshot of the whole worktree.".into()),indent:0,heading:0,line:1});
@@ -675,7 +675,7 @@ pub fn capture_assets(
 
 /// One of a document's local images, `bytes`, decoded by `decode` within
 /// the `remaining` bytes of its decoded-pixel budget. The size the image's
-/// header declares (`gitturtle_preview::declared_dimensions`), at the edge
+/// header declares (`diffbrew_preview::declared_dimensions`), at the edge
 /// it is decoded to, bounds the work before it starts: an image that cannot
 /// fit is refused without being decoded, where QA-93's document of 32 JPEG
 /// 2000 images spent about 8 s decoding the images it then refused. A
@@ -684,11 +684,11 @@ pub fn capture_assets(
 fn decode_within(
     remaining: usize,
     bytes: &[u8],
-    decode: impl FnOnce() -> anyhow::Result<gitturtle_preview::ImagePreview>,
-) -> anyhow::Result<gitturtle_preview::ImagePreview> {
+    decode: impl FnOnce() -> anyhow::Result<diffbrew_preview::ImagePreview>,
+) -> anyhow::Result<diffbrew_preview::ImagePreview> {
     anyhow::ensure!(remaining > 0, OVER_BUDGET);
-    if let Some((width, height)) = gitturtle_preview::declared_dimensions(bytes) {
-        let (width, height) = gitturtle_preview::scaled_dimensions(width, height, IMAGE_EDGE);
+    if let Some((width, height)) = diffbrew_preview::declared_dimensions(bytes) {
+        let (width, height) = diffbrew_preview::scaled_dimensions(width, height, IMAGE_EDGE);
         anyhow::ensure!(
             u64::from(width) * u64::from(height) * 4 <= remaining as u64,
             OVER_BUDGET
@@ -709,7 +709,7 @@ thread_local! {
 struct Builder<'a, F> {
     blocks: Vec<Block>,
     diagrams: usize,
-    mermaid_theme: gitturtle_preview::mermaid::MermaidTheme,
+    mermaid_theme: diffbrew_preview::mermaid::MermaidTheme,
     check: &'a F,
     source: &'a str,
     references: HashMap<String, String>,
@@ -771,8 +771,8 @@ impl<F: Fn() -> anyhow::Result<()>> Builder<'_, F> {
                 // A blank fence is no diagram: it takes no slot and, past the
                 // last slot, says no limit.
                 if language.eq_ignore_ascii_case("mermaid") && !code.value.trim().is_empty() {
-                    if self.diagrams < gitturtle_preview::mermaid::MAX_DIAGRAMS {
-                        if let Some(document) = gitturtle_preview::mermaid::preview_with_theme(
+                    if self.diagrams < diffbrew_preview::mermaid::MAX_DIAGRAMS {
+                        if let Some(document) = diffbrew_preview::mermaid::preview_with_theme(
                             &code.value,
                             std::path::Path::new("diagram.mmd"),
                             1200,
@@ -994,7 +994,7 @@ pub struct View {
     notice: Option<String>,
     /// The window's keyboard ring, which the view draws on its own edge
     /// while it holds focus; none where nothing gave it one.
-    ring: Option<gitturtle_ui::focus_ring::FocusRing>,
+    ring: Option<diffbrew_ui::focus_ring::FocusRing>,
     /// Whether each side's blocks had room below its heading as the last
     /// frame laid them out, where the active side's ring lies; a heading
     /// wrapped past the pane, as at 18 pt in a 461 × 490 half tile, leaves
@@ -1009,13 +1009,13 @@ pub struct Bookmark {
 impl View {
     /// The view drawing `ring`, the window's keyboard ring, on its edge
     /// while it holds focus.
-    pub fn with_ring(mut self, ring: gitturtle_ui::focus_ring::FocusRing) -> Self {
+    pub fn with_ring(mut self, ring: diffbrew_ui::focus_ring::FocusRing) -> Self {
         self.ring = Some(ring);
         self
     }
     /// The rendered text's focus handle, its own stop, which a change of
     /// Quick source's mode moves focus from to what the new mode shows
-    /// (`GitTurtle::quick_source_text_pane_is_focused`).
+    /// (`diffbrew::quick_source_text_pane_is_focused`).
     pub fn focus_handle(&self) -> FocusHandle {
         self.focus.clone()
     }
@@ -1106,7 +1106,7 @@ impl View {
             cx.notify();
             return;
         };
-        let cancellation = gitturtle_core::HistoryCancellation::default();
+        let cancellation = diffbrew_core::HistoryCancellation::default();
         if let Some(previous) = document
             .navigation
             .lock()
@@ -1119,12 +1119,12 @@ impl View {
         let path = document.name.clone();
         let control = cancellation.clone();
         let mermaid_theme = if gpui_kit::component::Theme::global(cx).mode.is_dark() {
-            gitturtle_preview::mermaid::MermaidTheme::Dark
+            diffbrew_preview::mermaid::MermaidTheme::Dark
         } else {
-            gitturtle_preview::mermaid::MermaidTheme::Light
+            diffbrew_preview::mermaid::MermaidTheme::Light
         };
         static LINKS: std::sync::OnceLock<SerialExecutor> = std::sync::OnceLock::new();
-        let response=LINKS.get_or_init(||SerialExecutor::new("gitturtle-markdown-links")).submit_read(move|| {
+        let response=LINKS.get_or_init(||SerialExecutor::new("diffbrew-markdown-links")).submit_read(move|| {
             let mut assets=repo.capture_preview_assets(&scope,&path,&[destination],None,MAX_SOURCE,MAX_SOURCE,&control)?;
             let result=assets.pop().ok_or_else(||anyhow::anyhow!("Local link did not resolve"))?;
             let asset=result.asset.ok_or_else(||anyhow::anyhow!(result.error.unwrap_or_else(||"Local link unavailable".into())))?;
@@ -1134,7 +1134,7 @@ impl View {
             check()?;
             let markdown=if is_markdown(&asset.path) {
                 let mut comparison=Comparison {old:Arc::new(Document::notice(&asset.path,false,"No file on this side")),new:Arc::new(prepare_document_with_theme(source,&asset.path,true,mermaid_theme,&check)?)};
-                let file=FileChange {old_oid:None,new_oid:asset.blob_oid.clone(),old_path:None,new_path:Some(asset.path.clone()),old_mode:"000000".into(),new_mode:asset.mode.clone(),status:gitturtle_core::ChangeStatus::Added};
+                let file=FileChange {old_oid:None,new_oid:asset.blob_oid.clone(),old_path:None,new_path:Some(asset.path.clone()),old_mode:"000000".into(),new_mode:asset.mode.clone(),status:diffbrew_core::ChangeStatus::Added};
                 capture_assets(&mut comparison,&repo,&file,&Origins {old:None,new:Some(scope)},&control)?;
                 Some(Arc::new(comparison))
             }else{None};
@@ -1505,7 +1505,7 @@ pub fn open_local_document(
     source: Arc<str>,
     markdown: Option<Arc<Comparison>>,
     depth: usize,
-    ring: Option<gitturtle_ui::focus_ring::FocusRing>,
+    ring: Option<diffbrew_ui::focus_ring::FocusRing>,
     window: &mut Window,
     cx: &mut App,
 ) -> Entity<LocalDocument> {
@@ -1560,7 +1560,7 @@ pub fn open_local_document(
 pub fn open_local_markdown(
     path: &str,
     depth: usize,
-    ring: gitturtle_ui::focus_ring::FocusRing,
+    ring: diffbrew_ui::focus_ring::FocusRing,
     window: &mut Window,
     cx: &mut App,
 ) -> FocusHandle {
@@ -1594,7 +1594,7 @@ fn local_document_title_line(
     width: impl Fn(&str) -> Pixels + Copy,
 ) -> String {
     let room = (available - px(1.) - width(LOCAL_DOCUMENT_TITLE)).max(Pixels::ZERO);
-    let path = gitturtle_ui::location_tail(path, room, width);
+    let path = diffbrew_ui::location_tail(path, room, width);
     format!("{LOCAL_DOCUMENT_TITLE}{path}")
 }
 
@@ -1609,8 +1609,8 @@ fn local_document_title(path: &str, window: &Window, cx: &App) -> Stateful<Div> 
     let side = gpui_kit::component::dialog::dialog_side_padding(window, cx);
     let available = appearance::dialog_width(LOCAL_DOCUMENT_WIDTH, window) - px(2.) - side * 2.;
     let line = local_document_title_line(path, available, |text| {
-        gitturtle_ui::laid_out_text_width(
-            gitturtle_ui::shaped_width(text, window.rem_size(), FontWeight::SEMIBOLD, window),
+        diffbrew_ui::laid_out_text_width(
+            diffbrew_ui::shaped_width(text, window.rem_size(), FontWeight::SEMIBOLD, window),
             window,
         )
     });
@@ -1645,7 +1645,7 @@ impl LocalDocument {
     /// again.
     fn height(&self, window: &Window) -> Pixels {
         let cap = appearance::dialog_max_height(window, status_bar_top(window))
-            - gitturtle_ui::scroll_cue::dialog_chrome(window)
+            - diffbrew_ui::scroll_cue::dialog_chrome(window)
             - DIALOG_LAYER_OFFSET * self.depth.saturating_sub(1) as f32;
         (window.viewport_size().height * 0.65)
             .min(px(700.))
@@ -1720,7 +1720,7 @@ impl Render for LocalDocument {
             )
             .child(div().flex_1().min_h_0().child(
                 if let Some(editor) = self.editor.as_ref().filter(|_| source) {
-                    gitturtle_diff_ui::editor_find::Editor::new(editor)
+                    diffbrew_diff_ui::editor_find::Editor::new(editor)
                         .readonly(true)
                         .aria_label("Captured local document exact source")
                         .h_full()
@@ -1804,7 +1804,7 @@ impl Render for View {
                             .items_center()
                             .gap_2()
                             .p_2()
-                            .child(gitturtle_ui::a11y::text(
+                            .child(diffbrew_ui::a11y::text(
                                 SharedString::from(format!("markdown-heading-{side}")),
                                 format!("{label} · {kind}"),
                             ))
@@ -2047,8 +2047,8 @@ mod tests {
             .args(args)
             .current_dir(path)
             .env(
-                gitturtle_core::test_fixture::FSYNC_NONE_ENV.0,
-                gitturtle_core::test_fixture::FSYNC_NONE_ENV.1,
+                diffbrew_core::test_fixture::FSYNC_NONE_ENV.0,
+                diffbrew_core::test_fixture::FSYNC_NONE_ENV.1,
             )
             .output()
             .unwrap();
@@ -2093,9 +2093,9 @@ mod tests {
             new_path: Some("docs/readme.md".into()),
             old_mode: "100644".into(),
             new_mode: "100644".into(),
-            status: gitturtle_core::ChangeStatus::Modified,
+            status: diffbrew_core::ChangeStatus::Modified,
         };
-        let control = gitturtle_core::HistoryCancellation::default();
+        let control = diffbrew_core::HistoryCancellation::default();
         let mut comparison = prepare(source, source, &file, [None; 2], [false; 2], || Ok(()))
             .unwrap()
             .unwrap();
@@ -2113,8 +2113,8 @@ mod tests {
         assert_eq!(pixel(&comparison.old), [0, 0, 255, 255]);
         assert_eq!(pixel(&comparison.new), [255, 0, 0, 255]);
         let origins = Origins {
-            old: Some(gitturtle_core::PreviewAssetScope::Index),
-            new: Some(gitturtle_core::PreviewAssetScope::Worktree),
+            old: Some(diffbrew_core::PreviewAssetScope::Index),
+            new: Some(diffbrew_core::PreviewAssetScope::Worktree),
         };
         let mut first = prepare(source, source, &file, [None; 2], [false; 2], || Ok(()))
             .unwrap()
@@ -2200,9 +2200,9 @@ mod tests {
             new_path: Some("docs/readme.md".into()),
             old_mode: "000000".into(),
             new_mode: "100644".into(),
-            status: gitturtle_core::ChangeStatus::Added,
+            status: diffbrew_core::ChangeStatus::Added,
         };
-        let control = gitturtle_core::HistoryCancellation::default();
+        let control = diffbrew_core::HistoryCancellation::default();
         let mut comparison = prepare(&source, &source, &file, [None; 2], [false; 2], || Ok(()))
             .unwrap()
             .unwrap();
@@ -2260,7 +2260,7 @@ mod tests {
         let decodes = std::cell::Cell::new(0);
         let large = || {
             decodes.set(decodes.get() + 1);
-            Ok(gitturtle_preview::ImagePreview {
+            Ok(diffbrew_preview::ImagePreview {
                 width: 1000,
                 height: 1000,
                 original_width: 1000,
@@ -2298,7 +2298,7 @@ mod tests {
         let decodes = std::cell::Cell::new(0);
         let decoded = decode_within(300_000, &codestream_declaring(4000, 1000, (1, 4)), || {
             decodes.set(decodes.get() + 1);
-            Ok(gitturtle_preview::ImagePreview {
+            Ok(diffbrew_preview::ImagePreview {
                 width: 1000,
                 height: 63,
                 original_width: 4000,
@@ -2340,12 +2340,9 @@ mod tests {
                 "PATH=/usr/bin:/bin; printf %s $$ > '{}'; exec sleep 30",
                 pids.path().join(name).display()
             );
-            gitturtle_helper::image_helper::named::name(
+            diffbrew_helper::image_helper::named::name(
                 &bytes,
-                gitturtle_helper::pdf_helper::HelperCommand::new(
-                    "/bin/sh",
-                    ["-c", script.as_str()],
-                ),
+                diffbrew_helper::pdf_helper::HelperCommand::new("/bin/sh", ["-c", script.as_str()]),
                 std::time::Duration::from_millis(200),
             );
         }
@@ -2362,9 +2359,9 @@ mod tests {
             new_path: Some("docs/readme.md".into()),
             old_mode: "000000".into(),
             new_mode: "100644".into(),
-            status: gitturtle_core::ChangeStatus::Added,
+            status: diffbrew_core::ChangeStatus::Added,
         };
-        let control = gitturtle_core::HistoryCancellation::default();
+        let control = diffbrew_core::HistoryCancellation::default();
         let mut comparison = prepare(source, source, &file, [None; 2], [false; 2], || Ok(()))
             .unwrap()
             .unwrap();
@@ -2377,7 +2374,7 @@ mod tests {
         )
         .unwrap();
         let images: Vec<_> = comparison.new.image_identities().collect();
-        let stopped = gitturtle_helper::image_helper::AFTER_EARLIER_IMAGES;
+        let stopped = diffbrew_helper::image_helper::AFTER_EARLIER_IMAGES;
         assert_eq!(
             images
                 .iter()
@@ -2458,9 +2455,9 @@ mod tests {
             "PATH=/usr/bin:/bin; printf %s $$ > '{}'; {BLOCKS}",
             started.display()
         );
-        gitturtle_helper::image_helper::named::name(
+        diffbrew_helper::image_helper::named::name(
             &bytes,
-            gitturtle_helper::pdf_helper::HelperCommand::new("/bin/sh", ["-c", script.as_str()]),
+            diffbrew_helper::pdf_helper::HelperCommand::new("/bin/sh", ["-c", script.as_str()]),
             PROMPTLY * 10,
         );
         git(path, &["add", "."]);
@@ -2475,9 +2472,9 @@ mod tests {
             new_path: Some("docs/readme.md".into()),
             old_mode: "000000".into(),
             new_mode: "100644".into(),
-            status: gitturtle_core::ChangeStatus::Added,
+            status: diffbrew_core::ChangeStatus::Added,
         };
-        let control = gitturtle_core::HistoryCancellation::default();
+        let control = diffbrew_core::HistoryCancellation::default();
         let mut comparison = prepare(source, source, &file, [None; 2], [false; 2], || Ok(()))
             .unwrap()
             .unwrap();
@@ -2501,7 +2498,7 @@ mod tests {
             new_path: new.then(|| "README.md".into()),
             old_oid: None,
             new_oid: None,
-            status: gitturtle_core::ChangeStatus::Modified,
+            status: diffbrew_core::ChangeStatus::Modified,
             old_mode: "100644".into(),
             new_mode: "100644".into(),
         }
@@ -2575,7 +2572,7 @@ mod tests {
             regular,
             &pointer,
             &both,
-            [None, Some(gitturtle_core::LfsObjectFailure::Corrupt)],
+            [None, Some(diffbrew_core::LfsObjectFailure::Corrupt)],
         )
         .unwrap();
         assert_eq!(
@@ -2638,7 +2635,7 @@ mod tests {
     /// beside it still is.
     #[gpui::test]
     fn a_pointer_side_is_named_for_what_it_is(cx: &mut TestAppContext) {
-        use gitturtle_ui::a11y::written;
+        use diffbrew_ui::a11y::written;
         crate::test_support::init_app(cx);
         let comparison = Arc::new(
             prepare(
@@ -2775,7 +2772,7 @@ mod tests {
     fn a_mixed_markdown_file_draws_the_regular_side_and_the_literal_pointer(
         cx: &mut TestAppContext,
     ) {
-        use gitturtle_ui::a11y::written;
+        use diffbrew_ui::a11y::written;
         crate::test_support::init_app(cx);
         let comparison = Arc::new(
             prepare(

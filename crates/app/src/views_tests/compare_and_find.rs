@@ -251,7 +251,7 @@ async fn the_scope_toolbar_formats_its_count_and_name_only_when_they_change(
         }
         formatted() - before
     };
-    let change = |what: &str, cx: &mut VisualTestContext, update: &dyn Fn(&mut GitTurtle)| {
+    let change = |what: &str, cx: &mut VisualTestContext, update: &dyn Fn(&mut Diffbrew)| {
         let before = formatted();
         app.update(cx, |app, cx| {
             update(app);
@@ -1032,7 +1032,7 @@ async fn the_sync_counts_stay_whole_in_every_form(cx: &mut TestAppContext) {
 
 /// The chrome controls Tab reaches from History's list, in order, once
 /// round the window.
-fn chrome_tab_order(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) -> Vec<&'static str> {
+fn chrome_tab_order(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) -> Vec<&'static str> {
     cx.update(|window, cx| {
         let focus = app.read(cx).focus.clone();
         window.focus(&focus, cx);
@@ -2212,7 +2212,7 @@ async fn the_chrome_builds_its_text_only_when_what_it_shows_changes(cx: &mut Tes
     };
     // Each change builds the text once, in the frame that draws it, and
     // frames at rest after it build none.
-    let change = |what: &str, cx: &mut VisualTestContext, update: &dyn Fn(&mut GitTurtle)| {
+    let change = |what: &str, cx: &mut VisualTestContext, update: &dyn Fn(&mut Diffbrew)| {
         let before = built();
         app.update(cx, |app, cx| {
             update(app);
@@ -2222,7 +2222,7 @@ async fn the_chrome_builds_its_text_only_when_what_it_shows_changes(cx: &mut Tes
         assert_eq!(built() - before, 1, "{what}: the text is built once");
         assert_eq!(at_rest(cx), (0, 0), "{what}: and not again at rest");
     };
-    fn status(app: &mut GitTurtle) -> &mut gitturtle_core::RepositoryStatus {
+    fn status(app: &mut Diffbrew) -> &mut diffbrew_core::RepositoryStatus {
         Arc::make_mut(app.work_status.as_mut().expect("the status is read"))
     }
     // The width the chrome lays out for `pick`, and `text`'s as its
@@ -2284,7 +2284,7 @@ async fn the_chrome_builds_its_text_only_when_what_it_shows_changes(cx: &mut Tes
         .expect("the profile picker");
     let profile = "Alexandra Montgomery-Fitzgerald";
     change("another profile", cx, &|app| {
-        app.profile = Some(gitturtle_core::GitProfile {
+        app.profile = Some(diffbrew_core::GitProfile {
             name: profile.into(),
             ..app.profile.clone().unwrap_or_default()
         });
@@ -2311,7 +2311,7 @@ async fn the_chrome_builds_its_text_only_when_what_it_shows_changes(cx: &mut Tes
     );
 
     change("a remote", cx, &|app| {
-        app.remotes.push(gitturtle_core::Remote {
+        app.remotes.push(diffbrew_core::Remote {
             name: "origin".into(),
             url: "https://example.invalid/fixture.git".into(),
             push_url: "https://example.invalid/fixture.git".into(),
@@ -2451,7 +2451,7 @@ async fn the_header_draws_the_chrome_s_kept_labels_and_formats_none_at_rest(
     };
     // Each change builds the text once, in the frame that draws it, and
     // frames at rest after it build none.
-    let change = |what: &str, cx: &mut VisualTestContext, update: &dyn Fn(&mut GitTurtle)| {
+    let change = |what: &str, cx: &mut VisualTestContext, update: &dyn Fn(&mut Diffbrew)| {
         let before = CHROME_TEXT_BUILT.get();
         app.update(cx, |app, cx| {
             update(app);
@@ -2500,7 +2500,7 @@ async fn the_header_draws_the_chrome_s_kept_labels_and_formats_none_at_rest(
             CONTROL_TOOLTIPS.with(|tooltips| tooltips.borrow().get("changes-tab").cloned()),
         )
     };
-    fn status(app: &mut GitTurtle) -> &mut gitturtle_core::RepositoryStatus {
+    fn status(app: &mut Diffbrew) -> &mut diffbrew_core::RepositoryStatus {
         Arc::make_mut(app.work_status.as_mut().expect("the status is read"))
     }
 
@@ -2575,9 +2575,9 @@ async fn the_header_draws_the_chrome_s_kept_labels_and_formats_none_at_rest(
 
 /// The header's other text that follows from the window's state is
 /// formatted only when it shows or changes: Back's and Projects'
-/// tooltips only as they show (`GitTurtle::refusing_with_reason`), the
+/// tooltips only as they show (`diffbrew::refusing_with_reason`), the
 /// profile picker's accessible name and tooltip kept for what they read
-/// (`GitTurtle::shown_profile_title`, `GitTurtle::shown_profile_tooltip`)
+/// (`diffbrew::shown_profile_title`, `diffbrew::shown_profile_tooltip`)
 /// and the compact Changes toggle's badge with the chrome's text
 /// ([`ChromeLabels`]), each of which every frame formatted again,
 /// however steady. At 13 pt in History's root and in Changes at
@@ -2663,7 +2663,7 @@ async fn the_header_formats_its_tooltips_names_and_badge_only_when_they_change(
 
     let before = counts();
     app.update(cx, |app, cx| {
-        app.profile = Some(gitturtle_core::GitProfile {
+        app.profile = Some(diffbrew_core::GitProfile {
             name: "Ada Lovelace".into(),
             email: "ada@example.invalid".into(),
             private_worktree: true,
@@ -2750,7 +2750,7 @@ async fn the_header_formats_its_tooltips_names_and_badge_only_when_they_change(
 /// running write's status by its line height too, a frame reads the
 /// window's text style once, as the root render begins, and the chrome,
 /// the header's plan and the status's size read none of their own: each
-/// of `GitTurtle::operation_status_size`, `header_layout` and
+/// of `diffbrew::operation_status_size`, `header_layout` and
 /// `full_actions_height_with` takes the frame's (both forms reach the
 /// status's size with no write running, as they measure its room),
 /// where they read it 13 times a frame at 1,480 × 800, an allocation
@@ -2877,11 +2877,11 @@ async fn the_status_hints_and_settings_back_are_built_only_when_they_change(
         primary_label(),
         shortcuts::ENTER
     );
-    type Page = fn(&mut GitTurtle, &mut Window, &mut Context<GitTurtle>);
+    type Page = fn(&mut Diffbrew, &mut Window, &mut Context<Diffbrew>);
     // What showing `page` builds, its reads landed, in the frame that
     // draws it.
     async fn show(
-        app: &Entity<GitTurtle>,
+        app: &Entity<Diffbrew>,
         page: Page,
         cx: &mut VisualTestContext,
     ) -> (usize, usize) {
@@ -2903,7 +2903,7 @@ async fn the_status_hints_and_settings_back_are_built_only_when_they_change(
     at_rest("History", cx);
     assert_eq!(hints(cx).as_deref(), Some(history.as_str()));
     assert_eq!(
-        show(&app, GitTurtle::show_working, cx).await,
+        show(&app, Diffbrew::show_working, cx).await,
         (1, 0),
         "Changes builds its hints once"
     );
@@ -2913,14 +2913,14 @@ async fn the_status_hints_and_settings_back_are_built_only_when_they_change(
         Some("↑↓ Review files · Esc Back to history")
     );
     assert_eq!(
-        show(&app, GitTurtle::show_history, cx).await,
+        show(&app, Diffbrew::show_history, cx).await,
         (0, 0),
         "History's hints are kept"
     );
     at_rest("History again", cx);
     assert_eq!(hints(cx).as_deref(), Some(history.as_str()));
     assert_eq!(
-        show(&app, GitTurtle::show_settings, cx).await,
+        show(&app, Diffbrew::show_settings, cx).await,
         (1, 1),
         "Settings builds its hints and formats Back's tooltip once each"
     );
@@ -2991,7 +2991,7 @@ async fn the_bars_room_for_cancel_follows_the_width_and_text_size_alone(cx: &mut
         (Some(a), Some(b)) => (a - b).abs() < px(1.),
         (a, b) => a == b,
     };
-    let fit = |app: &Entity<GitTurtle>, width: Pixels, room: bool, cx: &mut VisualTestContext| {
+    let fit = |app: &Entity<Diffbrew>, width: Pixels, room: bool, cx: &mut VisualTestContext| {
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
                 app.fit_status_bar_in(width, room, false, window, cx)
@@ -3059,7 +3059,7 @@ async fn the_bars_room_for_cancel_follows_the_width_and_text_size_alone(cx: &mut
                     };
                     let widths = app.chrome_widths(window);
                     let widest = app.operation_status_size(&widths, window).widest();
-                    GitTurtle::compact_operation_width(widest, name, &widths, window).is_some()
+                    Diffbrew::compact_operation_width(widest, name, &widths, window).is_some()
                 });
                 assert!(holds, "{at}: the row holds the widest status");
             }
@@ -3116,7 +3116,7 @@ async fn the_bars_room_for_cancel_follows_the_width_and_text_size_alone(cx: &mut
                 let mut seen = Vec::new();
                 for name in ["Al", "Alexandra Montgomery-Fitzgerald"] {
                     app.update(cx, |app, cx| {
-                        app.profile = Some(gitturtle_core::GitProfile {
+                        app.profile = Some(diffbrew_core::GitProfile {
                             name: name.into(),
                             ..Default::default()
                         });
@@ -3181,7 +3181,7 @@ async fn the_bars_room_for_cancel_follows_the_width_and_text_size_alone(cx: &mut
     cx.update(|window, cx| appearance::apply_text_sizes(13, 12, window, cx));
 }
 
-/// The bar's room for Cancel ([`GitTurtle::full_bar_room`]) is kept
+/// The bar's room for Cancel ([`diffbrew::full_bar_room`]) is kept
 /// wherever some header's contents send the widest label's status to the
 /// bar, and only there: at 13 and 18 pt, at full-header widths from 461
 /// to 1,480 px, every set of controls with Changes and the profile's

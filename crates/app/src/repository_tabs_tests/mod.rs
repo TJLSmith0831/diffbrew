@@ -13,7 +13,7 @@ mod switching_and_previews;
 #[cfg(test)]
 mod tabs_and_clones;
 
-pub(super) async fn settle_tab_test(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+pub(super) async fn settle_tab_test(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     for _ in 0..8 {
         cx.executor().run_until_parked();
         let tasks = cx.update(|_, cx| {
@@ -55,7 +55,7 @@ pub(super) async fn settle_tab_test(app: &Entity<GitTurtle>, cx: &mut VisualTest
 
 /// Asks for a quiet read as the local watcher does for a change made
 /// outside the app, and waits for it to land.
-pub(super) fn quiet_read_landed(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+pub(super) fn quiet_read_landed(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     quiet_read_of(
         app,
         cx,
@@ -68,7 +68,7 @@ pub(super) fn quiet_read_landed(app: &Entity<GitTurtle>, cx: &mut VisualTestCont
 
 /// As [`quiet_read_landed`], for the watcher's `change`.
 pub(super) fn quiet_read_of(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     change: crate::local_refresh::LocalChange,
 ) {
@@ -83,7 +83,7 @@ pub(super) fn quiet_read_of(
 /// running and any waiting behind it, on the reader's thread they read
 /// on, which neither `run_until_parked` nor a drain of the operation
 /// thread waits for.
-pub(super) fn quiet_reads_landed(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+pub(super) fn quiet_reads_landed(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     for _ in 0..16 {
         cx.executor().run_until_parked();
         if !app.read_with(cx, |app, _| app.automatic.quiet_read_requested()) {
@@ -106,7 +106,7 @@ pub(super) fn enclosing_work_tree(folder: &Path) -> PathBuf {
     std::fs::write(folder.join("enclosing.txt"), "enclosing\n").unwrap();
     fixture_git(folder, &["add", "enclosing.txt"]);
     fixture_git(folder, &["commit", "-qm", "Enclosing commit"]);
-    gitturtle_core::GitRepository::open(folder)
+    diffbrew_core::GitRepository::open(folder)
         .unwrap()
         .path()
         .to_owned()
@@ -124,7 +124,7 @@ pub(super) type FirstTab = (
     Vec<String>,
 );
 
-pub(super) fn first_tab(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) -> FirstTab {
+pub(super) fn first_tab(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) -> FirstTab {
     app.read_with(cx, |app, _| {
         let tab = &app.repository_tabs.tabs[0];
         (
@@ -142,7 +142,7 @@ pub(super) fn first_tab(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) -> 
 }
 
 pub(super) fn assert_gone(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     tab: usize,
     root: &Path,
@@ -190,7 +190,7 @@ pub(super) fn assert_gone(
 /// mark and the window, never that the repository is gone, which is
 /// only for another repository Git finds at its path.
 pub(super) fn assert_not_a_repository(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     root: &Path,
     after: &str,
@@ -220,7 +220,7 @@ pub(super) fn assert_not_a_repository(
 
 /// `operation_error` as the window holds it.
 pub(super) fn operation_error(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
 ) -> Option<String> {
     app.read_with(cx, |app, _| app.operation_error_text())
@@ -229,7 +229,7 @@ pub(super) fn operation_error(
 /// A session saved with `repository`'s tab as it holds it once its
 /// snapshot is accepted, read back from a file as a launch reads it.
 #[cfg(unix)]
-pub(super) fn saved_with_inodes(repository: &gitturtle_core::GitRepository, name: &str) -> Session {
+pub(super) fn saved_with_inodes(repository: &diffbrew_core::GitRepository, name: &str) -> Session {
     let path = repository.path().to_str().expect("UTF-8");
     let older: Session = serde_json::from_value(serde_json::json!({
         "version": 1,
@@ -255,7 +255,7 @@ pub(super) fn saved_with_inodes(repository: &gitturtle_core::GitRepository, name
 }
 
 /// Presses the Projects page's row for `path`, as a person would.
-pub(super) fn press_projects_row(app: &Entity<GitTurtle>, cx: &mut VisualTestContext, path: &Path) {
+pub(super) fn press_projects_row(app: &Entity<Diffbrew>, cx: &mut VisualTestContext, path: &Path) {
     let hub = app.read_with(cx, |app, _| app.hub.clone());
     cx.update(|window, cx| {
         hub.update(cx, |hub, cx| hub.set_recent(vec![path.to_owned()], cx));
@@ -277,7 +277,7 @@ pub(super) fn press_projects_row(app: &Entity<GitTurtle>, cx: &mut VisualTestCon
 /// and the edge. Until it lands the header shows none
 /// ([`assert_a_fresh_capture_shows_nothing_from_before`]).
 pub(super) fn assert_recaptured(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     index: usize,
     root: &Path,
@@ -350,7 +350,7 @@ pub(super) fn assert_recaptured(
 /// the other (security probes W1 and W3, FU39-A4).
 pub(crate) async fn assert_a_fresh_capture_shows_nothing_from_before(
     cx: &mut TestAppContext,
-    route: impl FnOnce(&Entity<GitTurtle>, &mut VisualTestContext, &Path),
+    route: impl FnOnce(&Entity<Diffbrew>, &mut VisualTestContext, &Path),
 ) {
     assert_a_capture_shows_nothing_from_before(cx, Replaced::Marked, route).await;
 }
@@ -378,7 +378,7 @@ pub(super) enum Replaced {
 pub(super) async fn assert_a_capture_shows_nothing_from_before(
     cx: &mut TestAppContext,
     replaced: Replaced,
-    route: impl FnOnce(&Entity<GitTurtle>, &mut VisualTestContext, &Path),
+    route: impl FnOnce(&Entity<Diffbrew>, &mut VisualTestContext, &Path),
 ) {
     use crate::views::tests::{fixture_git, fixture_git_output, fixture_repository};
     let (fixture, app, cx) = crate::views::tests::history_window(cx).await;
@@ -532,7 +532,7 @@ pub(super) async fn assert_a_capture_shows_nothing_from_before(
             third_git.clone()
         }
     };
-    let identity = |app: &GitTurtle| {
+    let identity = |app: &Diffbrew| {
         (app.repository.as_ref()).map(|repo| (repo.git_dir().to_owned(), repo.git_dir_inode()))
     };
     let shown = app.read_with(cx, |app, _| identity(app));
@@ -867,11 +867,11 @@ pub(super) fn open_tab_window(
     saved: Session,
     save_path: PathBuf,
     window_size: Size<Pixels>,
-) -> (Entity<GitTurtle>, VisualTestContext) {
+) -> (Entity<Diffbrew>, VisualTestContext) {
     use gpui_kit::component::Root;
     use std::{cell::RefCell, rc::Rc};
 
-    let captured: Rc<RefCell<Option<Entity<GitTurtle>>>> = Default::default();
+    let captured: Rc<RefCell<Option<Entity<Diffbrew>>>> = Default::default();
     let observed = captured.clone();
     let window = cx
         .update(|cx| {
@@ -885,7 +885,7 @@ pub(super) fn open_tab_window(
                 },
                 move |window, cx| {
                     let app = cx.new(|cx| {
-                        let mut app = GitTurtle::new(
+                        let mut app = Diffbrew::new(
                             Some(initial),
                             Preferences::default(),
                             saved,
@@ -938,7 +938,7 @@ pub(super) fn commit(oid: &str) -> Commit {
 /// The control holding focus, where the last frame drew it inside the
 /// window's root, which itself draws no focus.
 pub(super) fn drawn_focus(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
 ) -> Option<FocusHandle> {
     cx.update(|window, cx| {
@@ -951,7 +951,7 @@ pub(super) fn drawn_focus(
 
 /// Holds the repository reader once it is idle, so its next read waits.
 pub(super) fn hold_reads(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
 ) -> crate::worker::ReaderHeld {
     app.read_with(cx, |app, _| {

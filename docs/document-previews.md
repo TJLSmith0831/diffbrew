@@ -1,6 +1,6 @@
 # Captured document previews
 
-GitTurtle's PDF, Markdown and model views inspect the bytes captured for each
+diffbrew's PDF, Markdown and model views inspect the bytes captured for each
 comparison side. Their native controls retain the Before/After distinction,
 including an absent side. Quick Open uses a single Source side. Repository reads,
 parsing, geometry preparation, decoding and render-pixel conversion run off the
@@ -24,7 +24,7 @@ API is invoked. See Apple's [data initializer](https://developer.apple.com/docum
 and [page text API](https://developer.apple.com/documentation/pdfkit/pdfpage/string).
 
 On Linux (x86-64 and AArch64), [hayro](https://github.com/LaurenzV/hayro)
-renders the page and extracts its text inside GitTurtle's own helper process,
+renders the page and extracts its text inside diffbrew's own helper process,
 never in the app: [`pdf_view::prepare_page`](../crates/app/src/pdf_view.rs)
 starts one helper per page through the client in
 [`pdf_helper.rs`](../crates/helper/src/pdf_helper.rs), writes the captured bytes
@@ -154,7 +154,7 @@ The app requests at most 32 images per side, at most 4 MiB per image and 16 MiB
 of aggregate captured asset bytes. A separate 16 MiB rendered-pixel budget and
 1,000-pixel image edge cap apply to the decoded images. Before an image is
 decoded, the size its header says it decodes to
-(`gitturtle_preview::declared_dimensions`: the raster formats' own header read
+(`diffbrew_preview::declared_dimensions`: the raster formats' own header read
 and, on Linux, the size the confined helper decodes a JPEG 2000 image to, from
 the bounded box and SIZ reader) is scaled to that edge, never more than the
 decode, and an image that would not fit what is left of the
@@ -212,7 +212,7 @@ Geometry, raster samples and retained frame buffers have separate bounds.
 Neither model parsing nor frame preparation resolves material libraries, textures,
 external geometry, scripts or repository-relative resources.
 
-With `GITTURTLE_TRACE`, `model_frame_callback_ms` records dispatch through the
+With `DIFFBREW_TRACE`, `model_frame_callback_ms` records dispatch through the
 next frame callback after a still-current result is published. It includes render
 lane waiting, CPU rasterization, pixel conversion and UI delivery, with edge and
 triangle count. It excludes pointer/key delivery, source decoding and completed
@@ -247,12 +247,12 @@ tolerances.
 
 ## Focused verification
 
-`cargo test --locked -p gitturtle -- pdf_view::tests model_view::tests markdown_view::tests`
+`cargo test --locked -p diffbrew -- pdf_view::tests model_view::tests markdown_view::tests`
 checks native-view state/cache behavior and captured-resource integration.
-`cargo test --locked -p gitturtle-preview native::` checks the macOS raster/text
-decoder fixtures; `cargo test --locked -p gitturtle-preview model3d::tests` checks
+`cargo test --locked -p diffbrew-preview native::` checks the macOS raster/text
+decoder fixtures; `cargo test --locked -p diffbrew-preview model3d::tests` checks
 geometry, coordinates, transformations, raster bounds and cancellation.
-`cargo test --locked -p gitturtle-core --test preview_assets` checks captured
+`cargo test --locked -p diffbrew-core --test preview_assets` checks captured
 commits, index/working scope, literal paths, symlink refusal, budgets and raw reads.
 Use the current [native validation guidance](validation.md#current-validation-guidance)
 for interaction, focus, appearance, package and release evidence.

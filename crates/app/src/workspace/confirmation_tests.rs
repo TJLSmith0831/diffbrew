@@ -12,7 +12,7 @@ use crate::views::tests::{draw, fixture_git, history_window, settle};
 use crate::*;
 // `crate::*` brings GPUI's `test`, which `#[gpui::test]` would expand again.
 use ::core::prelude::v1::test;
-use gitturtle_core::ChangeArea;
+use diffbrew_core::ChangeArea;
 use std::{path::Path, time::Duration};
 
 /// What control `id` drew in the last frame: `Some(false)` its content at
@@ -40,7 +40,7 @@ fn bounds(cx: &mut VisualTestContext, selector: &str) -> Bounds<Pixels> {
 /// only once nothing is pending, so waiting on Git leaves the processor to
 /// the tests beside it.
 fn finish(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     what: &str,
     mut done: impl FnMut(&mut VisualTestContext) -> bool,
@@ -58,7 +58,7 @@ fn finish(
     panic!("{what} never happened");
 }
 
-fn idle(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) -> bool {
+fn idle(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) -> bool {
     app.read_with(cx, |app, _| {
         app.operation_busy.is_none() && app.status_task.is_none()
     })
@@ -70,7 +70,7 @@ async fn working(
     cx: &mut TestAppContext,
 ) -> (
     tempfile::TempDir,
-    Entity<GitTurtle>,
+    Entity<Diffbrew>,
     &mut VisualTestContext,
     Option<std::path::PathBuf>,
 ) {
@@ -84,7 +84,7 @@ async fn working_with(
     extra: usize,
 ) -> (
     tempfile::TempDir,
-    Entity<GitTurtle>,
+    Entity<Diffbrew>,
     &mut VisualTestContext,
     Option<std::path::PathBuf>,
 ) {
@@ -207,7 +207,7 @@ async fn stage_all_confirms_in_its_own_bounds_and_nothing_else_confirms_it(
     assert_eq!(confirms(cx, "stage-all", "staged"), Some(false));
     assert_eq!(announced(cx), None);
 
-    // Unstaged outside GitTurtle: the quiet refresh that reads it confirms
+    // Unstaged outside diffbrew: the quiet refresh that reads it confirms
     // nothing.
     fixture_git(&fixture.path().join("narrow"), &["reset", "--quiet"]);
     cx.update(|window, cx| {
@@ -239,7 +239,7 @@ async fn stage_all_confirms_in_its_own_bounds_and_nothing_else_confirms_it(
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             app.write(
-                gitturtle_core::WriteCommand::StageAll,
+                diffbrew_core::WriteCommand::StageAll,
                 "Staging files…",
                 window,
                 cx,
@@ -331,7 +331,7 @@ async fn a_heading_action_confirms_in_its_resting_colour_then_reads_disabled(
 /// as its upstream, read into the action bar's targets.
 async fn with_remote(
     cx: &mut TestAppContext,
-) -> (tempfile::TempDir, Entity<GitTurtle>, &mut VisualTestContext) {
+) -> (tempfile::TempDir, Entity<Diffbrew>, &mut VisualTestContext) {
     let (fixture, app, cx) = history_window(cx).await;
     let worktree = fixture.path().join("narrow");
     let remote = fixture.path().join("remote.git");
@@ -673,7 +673,7 @@ async fn create_switch_and_the_pickers_switch_confirm_where_they_were_asked(
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             app.write_from(
-                gitturtle_core::WriteCommand::Checkout {
+                diffbrew_core::WriteCommand::Checkout {
                     branch: "feature".into(),
                 },
                 "Switching branch…",
@@ -728,8 +728,8 @@ async fn a_tracking_branch_confirms_on_the_picker_or_in_the_status_line(cx: &mut
         let plan = repo
             .tracking_branch_plan(name, &reference, checkout)
             .unwrap();
-        let command = gitturtle_core::WriteCommand::Branch(
-            gitturtle_core::BranchCommand::CreateTracking { plan }.into(),
+        let command = diffbrew_core::WriteCommand::Branch(
+            diffbrew_core::BranchCommand::CreateTracking { plan }.into(),
         );
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
@@ -756,7 +756,7 @@ async fn a_tracking_branch_confirms_on_the_picker_or_in_the_status_line(cx: &mut
             .with(|icons| icons.borrow().get("current-branch").cloned())
             .unwrap()
     };
-    let outcome = |app: &GitTurtle| {
+    let outcome = |app: &Diffbrew| {
         assert_eq!(app.operation_notice, None);
         assert_eq!(app.operation_error, None);
         app.status_line().to_owned()
@@ -824,9 +824,9 @@ async fn the_tracking_branch_review_closed_with_escape_leaves_the_page_on_the_bu
         .tracking_branch_plan("feature", "refs/remotes/origin/feature", true)
         .unwrap();
     let title = "Create tracking branch feature";
-    let open = move |app: &mut GitTurtle, window: &mut Window, cx: &mut Context<GitTurtle>| {
-        let command = gitturtle_core::WriteCommand::Branch(
-            gitturtle_core::BranchCommand::CreateTracking { plan }.into(),
+    let open = move |app: &mut Diffbrew, window: &mut Window, cx: &mut Context<Diffbrew>| {
+        let command = diffbrew_core::WriteCommand::Branch(
+            diffbrew_core::BranchCommand::CreateTracking { plan }.into(),
         );
         app.confirm_git_write(
             title.into(),
@@ -904,7 +904,7 @@ async fn the_status_line_keeps_a_writes_outcome_over_the_refresh_after_it(cx: &m
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             app.write(
-                gitturtle_core::WriteCommand::Commit {
+                diffbrew_core::WriteCommand::Commit {
                     message: "Record notes".into(),
                 },
                 "Creating commit…",
@@ -967,7 +967,7 @@ async fn stage_all_brings_its_heading_into_view_beside_the_selected_file(cx: &mu
         // The pointer moves onto it before each press, from more than the
         // 5 px within which it has not moved: back where it stood under a
         // pointer that has not moved since the last one, it takes no press
-        // (`GitTurtle::passes_over_press`).
+        // (`diffbrew::passes_over_press`).
         let beside = bounds(cx, "stage-all").center() + point(px(6.), px(0.));
         cx.simulate_mouse_move(beside, None, Modifiers::default());
         click(cx, "stage-all");
@@ -1060,7 +1060,7 @@ async fn stage_all_brings_its_heading_into_view_beside_the_selected_file(cx: &mu
 }
 
 /// Runs the reads a selection asks for and draws the frame they produce.
-fn settle_frames(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+fn settle_frames(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     finish(app, cx, "the selection's reads", |cx| {
         app.read_with(cx, |app, _| app.task.is_none())
     });

@@ -1,4 +1,4 @@
-use gitturtle_core::Commit;
+use diffbrew_core::Commit;
 use std::{
     collections::{HashMap, HashSet},
     sync::Arc,

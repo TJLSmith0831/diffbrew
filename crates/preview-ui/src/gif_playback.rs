@@ -2,7 +2,7 @@
 
 //! Worker-prepared GIF pixels and an explicit, initially paused comparison clock.
 use anyhow::{Result, ensure};
-use gitturtle_preview::animation;
+use diffbrew_preview::animation;
 use gpui_kit::{
     AnyElement, Bounds, Corners, ImageId, IntoElement, RenderImage, Styled, canvas, point, px, size,
 };
@@ -20,7 +20,7 @@ pub fn static_image(image: Arc<RenderImage>) -> AnyElement {
     canvas(
         |_, _, _| (),
         move |bounds, _, window, cx| {
-            gitturtle_ui::image_lifetime::track(&image, window, cx);
+            diffbrew_ui::image_lifetime::track(&image, window, cx);
             let dimensions = image.size(0);
             let width = dimensions.width.0 as f32;
             let height = dimensions.height.0 as f32;
@@ -82,7 +82,7 @@ pub fn prepare(bytes: &[u8], check: impl Fn() -> Result<()>) -> Result<Prepared>
         original_height: first.original_height,
         format: format!(
             "GIF · {}{}",
-            gitturtle_ui::counted(decoded.frames.len(), "frame", "frames"),
+            diffbrew_ui::counted(decoded.frames.len(), "frame", "frames"),
             if decoded.truncated {
                 " · bounded animation segment"
             } else {

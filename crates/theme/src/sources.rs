@@ -4,7 +4,7 @@
 //! Every value is copied from `crates/app/tests/fixtures/2026-09-17-theme-palettes.md` ("Source values for
 //! the chosen palettes"), which records it from the upstream file at the pinned revision named in
 //! each family module. Constants keep the upstream name so a reviewer can diff them against the
-//! note and the source. Semantic mapping to GitTurtle's palette tokens, and any tuning needed to
+//! note and the source. Semantic mapping to diffbrew's palette tokens, and any tuning needed to
 //! reach the readability thresholds, belongs to the themes that use these values, not here.
 //! License notices are preserved under `docs/licenses/assets/` and named in
 //! `THIRD_PARTY_NOTICES.md`.

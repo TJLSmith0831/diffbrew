@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deterministic release benchmark comparison driver for GitTurtle.
+"""Deterministic release benchmark comparison driver for diffbrew.
 
 Runs alternating baseline vs candidate benchmark rounds, optionally acquiring
 `build_slot.py quiet-on`/`quiet-off` and pinning to P-cores via `taskset`,

@@ -4,8 +4,8 @@
 //! not a second message store or a repository reader. Only a newly selected
 //! immutable OID prepares text pieces; paints clone shared bounded pieces.
 
-use gitturtle_core::{Commit, FileChange, FileHistoryEntry};
-use gitturtle_ui::{
+use diffbrew_core::{Commit, FileChange, FileHistoryEntry};
+use diffbrew_ui::{
     LineKey,
     a11y::static_text,
     appearance::{self, palette},
@@ -68,7 +68,7 @@ pub struct Presentation<S> {
     pub selection: S,
     pub scale: f32,
     /// The message and metadata's height as last measured
-    /// (`GitTurtle::message_extent`), with the width, the bound, the font
+    /// (`diffbrew::message_extent`), with the width, the bound, the font
     /// and the display scale it was measured for.
     pub extent: Option<Extent>,
 }
@@ -262,7 +262,7 @@ pub struct Toolbar {
     pub viewport: Pixels,
     /// The most the message panel takes, its share of the inspector's
     /// height, past which its message and metadata are not measured
-    /// (`GitTurtle::message_extent`).
+    /// (`diffbrew::message_extent`).
     pub cap: Pixels,
 }
 
@@ -384,14 +384,14 @@ impl Toolbar {
 
     /// The width inside the inspector's left border and the `px_3` that the
     /// toolbar and the metadata below it share, which File History's header
-    /// and footer lay their rows out in (`GitTurtle::message_toolbar`).
+    /// and footer lay their rows out in (`diffbrew::message_toolbar`).
     pub fn room(&self) -> Pixels {
         self.room
     }
 
     /// The least height File History's message panel keeps with this
     /// toolbar: its rows and the message's first line
-    /// (`GitTurtle::render_commit_message`).
+    /// (`diffbrew::render_commit_message`).
     pub fn revision_message_least(&self) -> Pixels {
         self.plain.height + first_line()
     }

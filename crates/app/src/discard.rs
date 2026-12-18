@@ -1,7 +1,7 @@
 //! Contextual single-file discard: review the exact entry, then revert it to
 //! HEAD or delete the reviewed untracked file through the operation executor.
 use crate::*;
-use gitturtle_core::{
+use diffbrew_core::{
     ChangeStatus, DiscardPlan, MultiDiscardPlan, PartialDiff, PartialSelection, RestoreFilePlan,
     StatusEntry, WriteCommand,
 };
@@ -16,7 +16,7 @@ pub(super) struct State {
     task: Option<Task<()>>,
 }
 
-impl GitTurtle {
+impl Diffbrew {
     pub(super) fn cancel_discard_action(&mut self) {
         self.discard_actions.generation = self.discard_actions.generation.wrapping_add(1);
         self.discard_actions.task = None;

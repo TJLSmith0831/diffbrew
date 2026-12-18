@@ -148,7 +148,7 @@ fn compose_decorations(
     Some(combine_highlights(styles, visible_decorations))
 }
 
-/// Compose the collections' styles, and (a GitTurtle patch) put their row
+/// Compose the collections' styles, and (a diffbrew patch) put their row
 /// backgrounds that reach the visible lines in `rows` ([`read_row_background`])
 /// in the same pass, so a frame walks each decoration once.
 fn compose_decoration_collections<'a>(
@@ -243,7 +243,7 @@ fn compose_decoration_layers(
 /// Compose the collections' styles as [`compose_decoration_collections`]
 /// does, and put their visible bottom rules ([`TextDecoration::bottom_rule`])
 /// in `rules`, ascending by start. A rule is left out where an earlier
-/// collection draws an underline, as GitTurtle's Find marks its current
+/// collection draws an underline, as diffbrew's Find marks its current
 /// match, so two strokes never run one above the other; under an earlier
 /// collection's background alone it is kept. The rules are read in the pass
 /// that composes the styles, so a frame walks each decoration once, and each
@@ -1356,7 +1356,7 @@ impl<M: InputModeKind> TextElement<M> {
                     // Vertical cursor-follow is suppressed while auto-scroll manages the y axis,
                     // to prevent fighting the background scroll task.
                     if !auto_scrolling {
-                        // GitTurtle patch: a viewport resize that did not move the selection only
+                        // diffbrew patch: a viewport resize that did not move the selection only
                         // scrolls when the caret itself is clipped, without re-imposing
                         // `top_bottom_margin`, so opening a toolbar above or below a caret already
                         // in view does not jump the viewport.
@@ -3514,7 +3514,7 @@ impl<M: InputModeKind> Element for TextElement<M> {
             style.size.height = relative(1.).into();
             // At least `rows` tall (auto grow: the content's rows, capped at
             // `max_rows`); a taller parent still fills it.
-            // GitTurtle patch: code editors fill constrained flex panes (such as
+            // diffbrew patch: code editors fill constrained flex panes (such as
             // narrow diff views with a wrapped toolbar) and may shrink down to a
             // single line instead of forcing the default 2-row minimum.
             let rows = if matches!(state.mode, LayoutMode::CodeEditor { .. }) {
@@ -3570,7 +3570,7 @@ impl<M: InputModeKind> Element for TextElement<M> {
             state.overscroll.offset()
         });
 
-        // GitTurtle patch: a placeholder fitted to the width the text is laid
+        // diffbrew patch: a placeholder fitted to the width the text is laid
         // out at in this frame, kept as the field's own
         // (`InputBaseState::set_placeholder_fit`).
         let placeholder = match self.state.read(cx).placeholder_fit.clone() {

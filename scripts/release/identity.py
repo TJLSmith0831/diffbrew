@@ -34,25 +34,25 @@ from collections.abc import Sequence
 
 SUPPORTED_PLATFORMS = ("aarch64-apple-darwin", "aarch64-unknown-linux-gnu", "x86_64-unknown-linux-gnu")
 MEMBERS = {
-    "crates/app": "gitturtle",
-    "crates/diff-model": "gitturtle-diff-model",
-    "crates/diff-ui": "gitturtle-diff-ui",
-    "crates/git-core": "gitturtle-core",
-    "crates/github": "gitturtle-github",
-    "crates/github-ui": "gitturtle-github-ui",
-    "crates/helper": "gitturtle-helper",
-    "crates/history-ui": "gitturtle-history-ui",
-    "crates/prefs": "gitturtle-prefs",
-    "crates/preview": "gitturtle-preview",
-    "crates/preview-ui": "gitturtle-preview-ui",
-    "crates/projects-ui": "gitturtle-projects-ui",
-    "crates/recovery-ui": "gitturtle-recovery-ui",
-    "crates/settings-ui": "gitturtle-settings-ui",
-    "crates/theme": "gitturtle-theme",
-    "crates/ui": "gitturtle-ui",
-    "crates/updater": "gitturtle-updater",
-    "crates/updater-ui": "gitturtle-updater-ui",
-    "crates/worker": "gitturtle-worker",
+    "crates/app": "diffbrew",
+    "crates/diff-model": "diffbrew-diff-model",
+    "crates/diff-ui": "diffbrew-diff-ui",
+    "crates/git-core": "diffbrew-core",
+    "crates/github": "diffbrew-github",
+    "crates/github-ui": "diffbrew-github-ui",
+    "crates/helper": "diffbrew-helper",
+    "crates/history-ui": "diffbrew-history-ui",
+    "crates/prefs": "diffbrew-prefs",
+    "crates/preview": "diffbrew-preview",
+    "crates/preview-ui": "diffbrew-preview-ui",
+    "crates/projects-ui": "diffbrew-projects-ui",
+    "crates/recovery-ui": "diffbrew-recovery-ui",
+    "crates/settings-ui": "diffbrew-settings-ui",
+    "crates/theme": "diffbrew-theme",
+    "crates/ui": "diffbrew-ui",
+    "crates/updater": "diffbrew-updater",
+    "crates/updater-ui": "diffbrew-updater-ui",
+    "crates/worker": "diffbrew-worker",
 }
 MAX_OUTPUT_BYTES = 4 * 1024 * 1024
 GIT_TIMEOUT_SECONDS = 15
@@ -318,7 +318,7 @@ def _versions(git: _Git, commit: str, expected: str) -> str:
     workspace = _table(root.get("workspace"), "workspace")
     members = workspace.get("members")
     if "package" in root or not isinstance(members, list) or sorted(members, key=str) != sorted(MEMBERS):
-        raise IdentityError("unsupported workspace membership; expected GitTurtle's explicit workspace members")
+        raise IdentityError("unsupported workspace membership; expected diffbrew's explicit workspace members")
     package = _table(workspace.get("package"), "workspace.package")
     if package.get("version") != expected:
         raise IdentityError("workspace version does not match the explicit release version")

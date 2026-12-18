@@ -433,7 +433,7 @@ impl Bus {
     }
 }
 
-// GitTurtle patch (GITTURTLE-PATCH.md): AccessKit #819 (`bffadacde`), with
+// diffbrew patch (DIFFBREW-PATCH.md): AccessKit #819 (`bffadacde`), with
 // the connection passed in so a test can emit on a peer-to-peer one. A cache
 // signal carries its structure as its one argument: zbus sends a structure
 // body's fields as the message's arguments, so the structure goes in a
@@ -479,7 +479,7 @@ where
     }
 }
 
-// GitTurtle patch (GITTURTLE-PATCH.md): the cache signals as a client on the
+// diffbrew patch (DIFFBREW-PATCH.md): the cache signals as a client on the
 // other end of the connection receives them.
 #[cfg(test)]
 mod tests {

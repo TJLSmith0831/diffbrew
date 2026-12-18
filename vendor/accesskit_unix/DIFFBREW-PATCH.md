@@ -1,4 +1,4 @@
-# GitTurtle patch to accesskit_unix 0.22.1
+# diffbrew patch to accesskit_unix 0.22.1
 
 This directory contains the crates.io `accesskit_unix` 0.22.1 source,
 licensed MIT OR Apache-2.0. The registry archive checksum is
@@ -45,7 +45,7 @@ and `AddAccessible` as `(so)(so)(so)iiassusau`. libatspi 2.60.6
 drops anything else with a warning: Orca's stderr in the 2026-11-04 QA run
 held 257 "Unknown signature so for RemoveAccessible" and 318 "AddAccessible
 with unknown signature" lines. libatspi's cache therefore never learned of an
-object GitTurtle added or removed.
+object diffbrew added or removed.
 
 With the backport libatspi takes both. On `AddAccessible` it caches the
 object's name, role, description, parent, index in its parent, child count,
@@ -56,7 +56,7 @@ answers nothing about it from its cache (`atspi/atspi-accessible.c:1876-1881`)
 and fails every call with "The application no longer exists"
 (`atspi/atspi-misc.c:1227-1234`), which Orca 51.1 takes as dead.
 
-A GitTurtle adjustment: `emit_cache_signal` is a free function that takes
+A diffbrew adjustment: `emit_cache_signal` is a free function that takes
 the connection, called with `&self.conn` by `emit_cache_add` and
 `emit_cache_remove`, so a test can emit on a peer-to-peer connection.
 
@@ -77,7 +77,7 @@ for such an item would dispose libatspi's proxy, Orca would take the item as
 dead and read the dialog and the list from the window down. That crate
 therefore withholds the cache's `RemoveAccessible` for an item it keeps and
 sends it once the item leaves the bus
-([its patch note](../accesskit_atspi_common/GITTURTLE-PATCH.md)).
+([its patch note](../accesskit_atspi_common/DIFFBREW-PATCH.md)).
 
 ## Consumer and coverage
 
@@ -103,7 +103,7 @@ its check goes to `docs/validation.md`.
 ## Removal
 
 Remove this directory, its `[patch.crates-io]` entry, its workspace
-exclusion, its `THIRD_PARTY_NOTICES.md` row and its `vendor/AGENTS.md` row when GitTurtle's GPUI Linux backend
+exclusion, its `THIRD_PARTY_NOTICES.md` row and its `vendor/AGENTS.md` row when diffbrew's GPUI Linux backend
 depends on `accesskit_unix` 0.24.1 or later, which carries #819. That
 release requires `accesskit_atspi_common` 0.21 or later, so check the
 vendored `accesskit_atspi_common` changes against it in the same upgrade.

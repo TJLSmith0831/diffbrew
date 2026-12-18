@@ -100,14 +100,14 @@ def build_sbom(
     metadata: dict[str, object] = {
         "component": {
             "type": "application",
-            "name": "gitturtle",
+            "name": "diffbrew",
             "version": version,
-            "purl": f"pkg:cargo/gitturtle@{version}",
+            "purl": f"pkg:cargo/diffbrew@{version}",
         },
         "tools": [{"name": "scripts/generate-sbom.py", "version": "1"}],
     }
     if commit:
-        metadata["properties"] = [{"name": "gitturtle:commit", "value": commit}]
+        metadata["properties"] = [{"name": "diffbrew:commit", "value": commit}]
 
     return {
         "bomFormat": BOM_FORMAT,

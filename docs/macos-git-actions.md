@@ -26,7 +26,7 @@ latter requires a message. Review resolves the target to an immutable commit ID
 and shows the exact local consequence before Create tag. Tag naming and signing
 configuration are checked again when the accepted write executes. Git's configured
 identity and signing program remain in control. `tag.gpgSign=true` requires an
-annotated tag; GitTurtle does not silently disable signing. A signing failure
+annotated tag; diffbrew does not silently disable signing. A signing failure
 retains the edited form for reopening and reports Git's diagnostics. Successful
 creation clears only the matching retained form.
 
@@ -48,7 +48,7 @@ Select an untracked item and choose **Actions → Ignore selected untracked file
 or right-click its row and choose **Ignore…**. On a tracked row Ignore… is
 unavailable, with its condition, Untracked files only, beside it. Before the form
 opens, Ignore… reads the file's status again off the UI thread, as Discard… reviews
-its row: a file staged or removed outside GitTurtle since Changes last read it opens
+its row: a file staged or removed outside diffbrew since Changes last read it opens
 no form, and the window's error says why. The form distinguishes **Shared .gitignore** from
 **Local excludes** and optionally offers the selected file's containing directory.
 The repository root cannot be selected as a directory rule.
@@ -75,12 +75,12 @@ directory identity. Execution rereads the selection and destination, opens every
 directory without following symlinks, prepares a new file under an exclusive lock,
 rechecks the original and atomically replaces it. Stale changes require a new
 preview, and a file staged after its form opened is refused by Preview rule and by
-the write. This protects GitTurtle writes and catches external changes during review;
-uncooperative external writers are not participants in GitTurtle's lock protocol.
+the write. This protects diffbrew writes and catches external changes during review;
+uncooperative external writers are not participants in diffbrew's lock protocol.
 
 ## Behavioral evidence
 
-`cargo test --locked -p gitturtle-core --test tags_ignore` uses only disposable
+`cargo test --locked -p diffbrew-core --test tags_ignore` uses only disposable
 working repositories and local bare remotes. It checks captured tag commits,
 annotation bytes, signing failures, changed signing configuration, moved-tag
 deletion refusal, exact remote refs with hostile mirror/follow-tags settings,

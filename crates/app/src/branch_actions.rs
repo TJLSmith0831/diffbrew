@@ -1,12 +1,10 @@
 //! Transient native branch and remote workflows. All Git preparation runs on
 //! the serialized worker; confirmations retain the exact repository and plan.
 use crate::*;
-#[cfg(test)]
-use focus_reveal::FocusReveal;
-use gitturtle_core::{
+use diffbrew_core::{
     BranchCommand, BranchPlan, DeleteRemoteBranchPlan, RemoteConfig, WriteCommand,
 };
-pub(crate) use gitturtle_recovery_ui::branch_actions::{
+pub(crate) use diffbrew_recovery_ui::branch_actions::{
     BranchActionsHost, BranchChoice, BranchChooser, BranchForm, BranchFormMode,
     BranchPreparationFailure, BranchPrepare, CHOICE_LIMIT, ChoicePurpose, DETACHED, ELSEWHERE,
     NOT_READ, NOT_READ_SUBJECT, NOT_READ_WAY_BACK, OCCUPIED_REMEDY, PREPARING, Prepared, READING,
@@ -15,7 +13,9 @@ pub(crate) use gitturtle_recovery_ui::branch_actions::{
     show_branch_form, show_remote_form, show_remote_manager_dialog,
 };
 #[cfg(test)]
-pub(crate) use gitturtle_recovery_ui::branch_actions::{PICKER_ITEMS, PICKER_LABEL, PickerItem};
+pub(crate) use diffbrew_recovery_ui::branch_actions::{PICKER_ITEMS, PICKER_LABEL, PickerItem};
+#[cfg(test)]
+use focus_reveal::FocusReveal;
 use gpui_kit::component::{
     WindowExt,
     dialog::{Cancel, Confirm},
@@ -27,7 +27,7 @@ use std::rc::Rc;
 type PreparationFailure = BranchPreparationFailure;
 
 #[derive(Clone)]
-pub(super) struct AppBranchActionsHost(WeakEntity<GitTurtle>);
+pub(super) struct AppBranchActionsHost(WeakEntity<Diffbrew>);
 
 impl BranchActionsHost for AppBranchActionsHost {
     fn is_active_repository_idle(&self, path: Option<&std::path::Path>, cx: &App) -> bool {
@@ -137,7 +137,7 @@ impl BranchActionsHost for AppBranchActionsHost {
 /// built from without building anything: the picker cloned the branch's
 /// name and formatted its label, accessible name and tooltip in every
 /// frame, only to draw the same text. The text is built again only when one
-/// of these changes ([`GitTurtle::branch_picker`]); it holds every form the
+/// of these changes ([`diffbrew::branch_picker`]); it holds every form the
 /// bars draw ([`PickerForm`]), so a resize, a text size or the compact bar
 /// builds nothing. These are everything [`PickerText::build`] reads: a
 /// detached HEAD's commit decides the picker's edge, as
@@ -146,15 +146,15 @@ impl BranchActionsHost for AppBranchActionsHost {
 #[derive(PartialEq)]
 struct PickerInputs<'a> {
     /// Whether the shown tab is marked, where the picker says so in place of
-    /// a branch from before (`GitTurtle::header_status`).
+    /// a branch from before (`diffbrew::header_status`).
     unavailable: bool,
     /// Whether the working status is not read yet, where the branch is the
     /// one the accepted snapshot found checked out, if any
-    /// (`GitTurtle::working_status_unread`).
+    /// (`diffbrew::working_status_unread`).
     reading: bool,
     /// Where the working status is not read and no read of it runs, what
     /// its last read failed with, which the picker says in place of a
-    /// branch or a detached HEAD (`GitTurtle::working_status_not_read`).
+    /// branch or a detached HEAD (`diffbrew::working_status_not_read`).
     not_read: Option<Cow<'a, str>>,
     /// The branch checked out, if any.
     branch: Option<Cow<'a, str>>,
@@ -162,7 +162,7 @@ struct PickerInputs<'a> {
     detached: Option<Cow<'a, str>>,
     /// The word a switch chosen from the menu, or a tracking branch created
     /// from it, confirms with while it confirms
-    /// ([`GitTurtle::picker_confirmation`]).
+    /// ([`diffbrew::picker_confirmation`]).
     done: Option<&'static str>,
 }
 
@@ -304,7 +304,7 @@ type PickerTexts = std::cell::RefCell<crate::views::Measured<PickerInputs<'stati
 
 thread_local! {
     /// The branch picker's text as drawn lately, by what it is made of
-    /// ([`GitTurtle::branch_picker`]).
+    /// ([`diffbrew::branch_picker`]).
     static PICKER_TEXTS: PickerTexts = const { std::cell::RefCell::new(crate::views::Measured::new()) };
 }
 
@@ -320,11 +320,11 @@ pub(super) struct State {
     generation: u64,
     task: Option<Task<()>>,
     /// Whether the running preparation's outcome is no longer wanted
-    /// ([`GitTurtle::dismiss_branch_action`]).
+    /// ([`diffbrew::dismiss_branch_action`]).
     dismissed: bool,
     /// Whether Changes asked for the running preparation, which History
     /// shown again drops rather than wants again
-    /// ([`GitTurtle::branch_action_asked_in_changes`]).
+    /// ([`diffbrew::branch_action_asked_in_changes`]).
     asked_in_changes: bool,
     /// The list of the chooser or remote manager opened last, for tests.
     #[cfg(test)]
@@ -355,7 +355,7 @@ enum MenuAction {
     Reflog,
 }
 
-impl GitTurtle {
+impl Diffbrew {
     pub(super) fn cancel_branch_action(&mut self) {
         self.branch_actions.generation = self.branch_actions.generation.wrapping_add(1);
         self.branch_actions.task = None;
@@ -387,7 +387,7 @@ impl GitTurtle {
     /// action bar's compact row, it is a 28 px control that gives up its
     /// width, truncating the branch name, before its row wraps, and at most
     /// `most` wide where given: the room the ahead and behind counts leave
-    /// it (`GitTurtle::sync_fit`). `narrow` where the bar's repository edge
+    /// it (`diffbrew::sync_fit`). `narrow` where the bar's repository edge
     /// has no room for its line (`empty_state::EdgeForm::glyph`).
     pub(crate) fn branch_picker(
         &self,
@@ -713,7 +713,7 @@ impl GitTurtle {
                 );
                 menu = add_menu_action(
                     menu,
-                    "GitTurtle activity…",
+                    "diffbrew activity…",
                     MenuAction::Activity,
                     &owner,
                     &path,
@@ -1877,7 +1877,7 @@ fn add_menu_action(
     mut menu: PopupMenu,
     label: &'static str,
     action: MenuAction,
-    owner: &WeakEntity<GitTurtle>,
+    owner: &WeakEntity<Diffbrew>,
     path: &Option<PathBuf>,
     wait: Option<native_accessibility::MenuWait>,
 ) -> PopupMenu {
@@ -1900,14 +1900,14 @@ fn add_menu_action(
 fn dialog_action(
     id: &'static str,
     label: &'static str,
-    owner: &WeakEntity<GitTurtle>,
+    owner: &WeakEntity<Diffbrew>,
     path: &Option<PathBuf>,
     refused: Option<String>,
-    action: impl Fn(&mut GitTurtle, &mut Window, &mut Context<GitTurtle>) + 'static,
+    action: impl Fn(&mut Diffbrew, &mut Window, &mut Context<Diffbrew>) + 'static,
 ) -> impl IntoElement {
     let host: Rc<dyn BranchActionsHost> = Rc::new(AppBranchActionsHost(owner.clone()));
     let owner = owner.clone();
-    gitturtle_recovery_ui::branch_actions::dialog_action(
+    diffbrew_recovery_ui::branch_actions::dialog_action(
         id,
         label,
         &host,
@@ -1924,9 +1924,9 @@ fn dialog_action(
 /// `views::tests`.
 #[cfg(test)]
 pub(crate) fn open_remote_lists(
-    app: &mut GitTurtle,
+    app: &mut Diffbrew,
     window: &mut Window,
-    cx: &mut Context<GitTurtle>,
+    cx: &mut Context<Diffbrew>,
 ) -> [(&'static str, Entity<TextareaState>); 3] {
     let host: Rc<dyn BranchActionsHost> = Rc::new(AppBranchActionsHost(cx.entity().downgrade()));
     let path = app.path.clone();

@@ -5,10 +5,10 @@ use crate::test_support::{
     TestHostView, draw as shared_draw, hold_quiet_reads_for_test, interface_size, prepare_window,
 };
 use core::prelude::v1::test;
-use gitturtle_core::OperationControl;
-use gitturtle_github::{self as github, Client, PullRequest, Repository, review::UiTransport};
-use gitturtle_ui::appearance::{self, palette};
-use gitturtle_ui::focus_ring::{self};
+use diffbrew_core::OperationControl;
+use diffbrew_github::{self as github, Client, PullRequest, Repository, review::UiTransport};
+use diffbrew_ui::appearance::{self, palette};
+use diffbrew_ui::focus_ring::{self};
 use gpui_kit::component::WindowExt;
 use gpui_kit::*;
 
@@ -28,7 +28,7 @@ use gpui_kit::*;
 async fn closing_a_focused_pane_focuses_the_control_that_closed_it(cx: &mut TestAppContext) {
     let (_fixture, app, panel, pull, cx) = fixture_panel(cx).await;
     hold_quiet_reads_for_test();
-    let captured = pull.capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+    let captured = pull.capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let files = Client(UiTransport::Fixture { moved: false })
         .files(&captured, 1, &OperationControl::default())
         .unwrap()
@@ -207,7 +207,7 @@ async fn closing_a_focused_pane_focuses_the_control_that_closed_it(cx: &mut Test
 async fn a_press_that_takes_no_pane_away_leaves_no_closer_for_later(cx: &mut TestAppContext) {
     let (_fixture, app, panel, pull, cx) = fixture_panel(cx).await;
     hold_quiet_reads_for_test();
-    let captured = pull.capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+    let captured = pull.capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let page = Client(UiTransport::Fixture { moved: false })
         .files(&captured, 1, &OperationControl::default())
         .unwrap();
@@ -278,7 +278,7 @@ async fn a_new_pr_or_a_page_of_files_hands_on_the_focus_of_the_pane_it_replaces(
 ) {
     let (_fixture, app, panel, pull, cx) = fixture_panel(cx).await;
     hold_quiet_reads_for_test();
-    let captured = pull.capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+    let captured = pull.capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let files = Client(UiTransport::Fixture { moved: false })
         .files(&captured, 1, &OperationControl::default())
         .unwrap()
@@ -437,7 +437,7 @@ async fn tab_onto_the_destination_field_draws_its_ring_whole(cx: &mut TestAppCon
 async fn a_row_a_list_cuts_is_a_line_of_the_body_where_the_list_shows_it(cx: &mut TestAppContext) {
     let (_fixture, app, panel, pull, cx) = fixture_panel(cx).await;
     hold_quiet_reads_for_test();
-    let captured = pull.capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+    let captured = pull.capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let files = Client(UiTransport::Fixture { moved: false })
         .files(&captured, 1, &OperationControl::default())
         .unwrap()
@@ -980,7 +980,7 @@ async fn reopening_onto_a_whole_field_keeps_the_body_at_its_top(cx: &mut TestApp
 #[gpui::test]
 async fn switching_a_prs_section_moves_nothing(cx: &mut TestAppContext) {
     let (_fixture, app, panel, pull, cx) = fixture_panel(cx).await;
-    let captured = pull.capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+    let captured = pull.capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let files = Client(UiTransport::Fixture { moved: false })
         .files(&captured, 1, &OperationControl::default())
         .unwrap()
@@ -1156,10 +1156,10 @@ const SURFACES: [Surface; 7] = [
 /// taller than the body, at its top, the patch's foot and its ring below the body's.
 #[gpui::test]
 async fn reveals_draw_the_pr_rows_and_the_files_boxes_rings_whole(cx: &mut TestAppContext) {
-    use gitturtle_ui::test_support::sweep;
+    use diffbrew_ui::test_support::sweep;
     let (_fixture, app, panel, pull, cx) = fixture_panel(cx).await;
     hold_quiet_reads_for_test();
-    let captured = pull.capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+    let captured = pull.capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let files = Client(UiTransport::Fixture { moved: false })
         .files(&captured, 1, &OperationControl::default())
         .unwrap()
@@ -1251,7 +1251,7 @@ async fn a_pr_rows_reveal_leaves_no_line_cut_at_17_pt(cx: &mut TestAppContext) {
             &mut each,
         );
         assert_eq!(rows, 1, "{key} reaches the PR row once");
-        gitturtle_ui::test_support::sweep::assert_whole(walked);
+        diffbrew_ui::test_support::sweep::assert_whole(walked);
     }
 }
 
@@ -1363,7 +1363,7 @@ async fn a_pr_row_below_the_lists_fold_is_revealed_in_the_list_then_the_body_at(
                 12,
                 "{size:?} by {key}: every row takes focus"
             );
-            gitturtle_ui::test_support::sweep::assert_whole(walked);
+            diffbrew_ui::test_support::sweep::assert_whole(walked);
             assert_eq!(findings, Vec::<String>::new(), "{size:?} by {key}");
         }
     }
@@ -1565,7 +1565,7 @@ async fn the_reveal_sweep_finds_every_line_whole_and_every_ring_drawn(cx: &mut T
 /// shows its top edge there, its bottom below the fold.
 #[gpui::test]
 async fn tab_reveals_land_on_whole_lines_and_wrap_to_the_body_top(cx: &mut TestAppContext) {
-    use gitturtle_ui::test_support::sweep;
+    use diffbrew_ui::test_support::sweep;
     let (_fixture, app, panel, pull, cx) = fixture_panel(cx).await;
     let (body_scroll, list_scroll) = cx.read(|cx| {
         let panel = panel.read(cx);
@@ -1886,7 +1886,7 @@ async fn reopening_onto_a_held_button_with_no_pr_keeps_the_body_where_it_closed(
             draw(cx);
             open_panel(&app, cx).await;
             if !panel.read_with(cx, |panel, _| panel.review.connection_open) {
-                gitturtle_ui::copy_feedback::test_probes::click(cx, "github-account-options");
+                diffbrew_ui::copy_feedback::test_probes::click(cx, "github-account-options");
                 cx.run_until_parked();
             }
             // Tab from the destination field, the body at its top.

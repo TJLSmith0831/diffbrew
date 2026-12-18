@@ -203,10 +203,10 @@ impl OverviewRulerDecoration {
 pub struct TextDecoration {
     pub range: Range<usize>,
     pub style: HighlightStyle,
-    /// GitTurtle patch: a 1 px rule inside the bottom edge of the box the
+    /// diffbrew patch: a 1 px rule inside the bottom edge of the box the
     /// range's text occupies on each visual line, on whole device pixels.
     pub bottom_rule: Option<Hsla>,
-    /// GitTurtle patch: a fill across the whole row of each buffer line the
+    /// diffbrew patch: a fill across the whole row of each buffer line the
     /// range reaches, painted first in the background pass.
     pub row_background: Option<Hsla>,
 }
@@ -658,7 +658,7 @@ impl DecorationIndex {
 struct DecorationEntries<T> {
     decorations: Vec<T>,
     index: DecorationIndex,
-    /// GitTurtle patch: whether any entry in this collection carries a bottom rule.
+    /// diffbrew patch: whether any entry in this collection carries a bottom rule.
     has_bottom_rule: bool,
 }
 
@@ -725,7 +725,7 @@ impl<T: TrackedDecoration> DecorationCollections<T> {
         true
     }
 
-    /// GitTurtle patch: whether any collection holds a decoration with a bottom rule.
+    /// diffbrew patch: whether any collection holds a decoration with a bottom rule.
     pub(crate) fn has_bottom_rules(&self) -> bool {
         self.entries.values().any(|entry| entry.has_bottom_rule)
     }

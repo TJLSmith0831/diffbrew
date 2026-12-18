@@ -8,7 +8,7 @@ pub mod project_pane;
 pub mod projects;
 pub mod worktrees;
 
-/// Default gap above a dialog footer, matching `gitturtle_ui` dialog spacing.
+/// Default gap above a dialog footer, matching `diffbrew_ui` dialog spacing.
 pub(crate) const DIALOG_FOOTER_GAP: gpui_kit::Pixels = gpui_kit::px(16.);
 
 pub(crate) fn set_error_line(
@@ -18,14 +18,14 @@ pub(crate) fn set_error_line(
     cx: &mut gpui_kit::App,
 ) {
     let text = text.into();
-    let text = match gitturtle_core::strip_bidi_controls(&text) {
+    let text = match diffbrew_core::strip_bidi_controls(&text) {
         std::borrow::Cow::Borrowed(_) => text,
         std::borrow::Cow::Owned(stripped) => stripped,
     };
-    let _ = gitturtle_ui::copy_feedback::alert(
+    let _ = diffbrew_ui::copy_feedback::alert(
         window,
         cx,
-        gitturtle_ui::a11y::bounded_accessible_text(text.as_str()),
+        diffbrew_ui::a11y::bounded_accessible_text(text.as_str()),
     );
     *slot = Some(text);
 }
@@ -36,11 +36,11 @@ pub(crate) fn error_line(
     text_size: Option<gpui_kit::Pixels>,
     _window: &mut gpui_kit::Window,
     _cx: &mut gpui_kit::App,
-) -> gitturtle_ui::a11y::StaticText<gpui_kit::Stateful<gpui_kit::Div>> {
+) -> diffbrew_ui::a11y::StaticText<gpui_kit::Stateful<gpui_kit::Div>> {
     use gpui_kit::*;
-    let text_size = text_size.unwrap_or_else(|| gitturtle_ui::appearance::ui_text(13.));
+    let text_size = text_size.unwrap_or_else(|| diffbrew_ui::appearance::ui_text(13.));
     let text = text.to_owned();
-    gitturtle_ui::a11y::static_text(
+    diffbrew_ui::a11y::static_text(
         div()
             .id(id)
             .debug_selector(move || id.into())

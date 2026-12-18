@@ -3,7 +3,7 @@
 Please do not report vulnerabilities in public issues, pull requests, or
 discussions, and do not attach credentials or a private repository.
 
-Use [GitHub private vulnerability reporting](https://github.com/FernandoX7/GitTurtle/security/advisories/new)
+Use [GitHub private vulnerability reporting](https://github.com/TJLSmith0831/diffbrew/security/advisories/new)
 to contact the maintainer confidentially. You can also choose **Report a
 vulnerability** on the repository's Security → Advisories page. This route is
 enabled; no separate security email address is needed.

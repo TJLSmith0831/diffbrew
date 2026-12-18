@@ -1,5 +1,5 @@
 //! Every mutation is confined to a disposable local repository.
-use gitturtle_core::{
+use diffbrew_core::{
     GitRepository, IntegrationCommand, InteractiveRebaseCommand, OperationControl, RebaseAction,
     WriteCommand, run_controlled,
 };
@@ -97,7 +97,7 @@ impl Fixture {
     fn repo(&self) -> GitRepository {
         GitRepository::open(&self.root).unwrap()
     }
-    fn start(&self, actions: &[RebaseAction]) -> anyhow::Result<gitturtle_core::WriteOutcome> {
+    fn start(&self, actions: &[RebaseAction]) -> anyhow::Result<diffbrew_core::WriteOutcome> {
         let repo = self.repo();
         let plan = repo.interactive_rebase_plan(&format!("HEAD~{}", actions.len()))?;
         let mut steps = plan.steps();
@@ -112,7 +112,7 @@ impl Fixture {
             },
         )))
     }
-    fn resume(&self, message: Option<&str>) -> anyhow::Result<gitturtle_core::WriteOutcome> {
+    fn resume(&self, message: Option<&str>) -> anyhow::Result<diffbrew_core::WriteOutcome> {
         let repo = self.repo();
         let expected = repo.interactive_rebase_resume()?;
         let message = message

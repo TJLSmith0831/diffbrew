@@ -4337,7 +4337,7 @@ mod tests {
         assert!(!root.join(".git").exists(), "the hook removed the `.git`");
         // The write's own message, as before the type: redacted, then as a
         // terminal leaves it.
-        let failed = "Git operation failed: password=[redacted]\nb/.git/worktrees/x\n\nReview Git's output and the current repository state. For a commit, check the configured hooks, identity and signing program. GitTurtle preserves that configuration and does not bypass failures or retry automatically.";
+        let failed = "Git operation failed: password=[redacted]\nb/.git/worktrees/x\n\nReview Git's output and the current repository state. For a commit, check the configured hooks, identity and signing program. diffbrew preserves that configuration and does not bypass failures or retry automatically.";
         assert_eq!(error.root_cause().to_string(), failed);
         assert!(
             matches!(
@@ -4414,7 +4414,7 @@ mod tests {
         let error = run_controlled(control, || {
             inside.cancel();
             bounded_write_output(
-                Command::new("/nonexistent/gitturtle-fixture"),
+                Command::new("/nonexistent/diffbrew-fixture"),
                 None,
                 WRITE_TIMEOUT,
             )

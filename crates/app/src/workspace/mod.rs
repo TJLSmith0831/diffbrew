@@ -1,11 +1,11 @@
 use crate::*;
-use gitturtle_core::ChangeArea;
-pub(crate) use gitturtle_ui::{
+use diffbrew_core::ChangeArea;
+pub(crate) use diffbrew_ui::{
     BUSY_REASON, PlaceholderFit, WaitingTooltip, placeholder_fit, refusing, refusing_input,
     text_tooltip, waiting_tooltip,
 };
 #[cfg(test)]
-pub(crate) use gitturtle_ui::{WAITING_TEXTS_FORMATTED, cut_to_fit, refusals};
+pub(crate) use diffbrew_ui::{WAITING_TEXTS_FORMATTED, cut_to_fit, refusals};
 use gpui_kit::base::ElementExt as _;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -36,7 +36,7 @@ pub(crate) struct WorkingInspectorLayout {
     /// Where the composer's stops lay below the body's top, as far as the
     /// list's floor and the composer's rows place them, in the last frame
     /// where the list and the composer scrolled together
-    /// (`GitTurtle::render_working_body`): the title, the description,
+    /// (`diffbrew::render_working_body`): the title, the description,
     /// Retry, Set your commit identity and Commit.
     pub(in crate::workspace) scrolled_stops: Option<[f32; 5]>,
     /// The focus handles of the controls in the file list's rows, and where
@@ -46,22 +46,22 @@ pub(crate) struct WorkingInspectorLayout {
 
 // Tab and Shift+Tab on the Working page, while the list's rows' controls take
 // their turn before the toolkit's own order goes on
-// (`GitTurtle::tab_working_row_stops`). The toolkit's own Tab actions are
+// (`diffbrew::tab_working_row_stops`). The toolkit's own Tab actions are
 // private to it, so the window's root binds its own in a deeper key context,
 // which a press tries first, and passes on what it does not move. The stop
 // after the list is the composer's first only where the composer is drawn:
 // with an operation in progress it lies outside the Working body, and a
 // binding there left its Shift+Tab to the window's own order, which goes
 // straight to the list. Only the window's root holds every such stop.
-gpui_kit::actions!(gitturtle_working, [NextWorkingStop, PreviousWorkingStop]);
+gpui_kit::actions!(diffbrew_working, [NextWorkingStop, PreviousWorkingStop]);
 
 /// The key context the window's root adds while Working Changes shows, in
 /// which Tab and Shift+Tab reach [`NextWorkingStop`] and
 /// [`PreviousWorkingStop`] before the window's own.
-const WORKING_PAGE: &str = "GitTurtleWorkingPage";
+const WORKING_PAGE: &str = "diffbrewWorkingPage";
 
 /// The window root's key context while Working Changes shows.
-pub(crate) const WORKING_ROOT: &str = "GitTurtle GitTurtleWorkingPage";
+pub(crate) const WORKING_ROOT: &str = "diffbrew diffbrewWorkingPage";
 
 /// Marks an application whose keymap holds the Working page's bindings.
 struct WorkingKeysBound;
@@ -87,7 +87,7 @@ pub(in crate::workspace) fn bind_working_keys(cx: &mut App) {
 /// focus lies in the frame being painted, which the floor's fades stop
 /// short of (`floor_fades`). None is in GPUI's own Tab order: the list is
 /// one stop, and Tab from it walks the selected row's control and the
-/// headings' in the order `GitTurtle::tab_working_row_stops` gives them.
+/// headings' in the order `diffbrew::tab_working_row_stops` gives them.
 /// Keyed by the kit inside each Button, a
 /// control's handle was out of the list's reach, so the floor's fades lay
 /// over a focused Stage's ring at the floor's edge. A handle whose row the
@@ -101,7 +101,7 @@ pub(in crate::workspace) fn bind_working_keys(cx: &mut App) {
 /// Enter staged the file again. Rows that land from the path filter, and a
 /// failed status read or a failed preparation of the rows that takes every
 /// row away, hand that focus on before the frame that draws the list without
-/// that row (`GitTurtle::release_departed_row_control`); the list's render
+/// that row (`diffbrew::release_departed_row_control`); the list's render
 /// hands it on in that frame's deferred work only where the rows go
 /// otherwise, as a tab's rows replaced as another repository opens, and that
 /// one frame draws no ring.
@@ -118,7 +118,7 @@ pub(in crate::workspace) enum RowControl {
 }
 
 /// A stop past the Working list itself in Tab's order
-/// (`GitTurtle::working_row_stops`): its control's key among the
+/// (`diffbrew::working_row_stops`): its control's key among the
 /// [`RowControls`], the row it stands in, and that row's place in the list.
 pub(in crate::workspace) struct RowStop {
     pub(in crate::workspace) id: ElementId,
@@ -346,12 +346,12 @@ pub(in crate::workspace) fn short_body(height: Pixels) -> bool {
 /// The Working inspector's list/composer body. It takes the height the
 /// controls above it leave, at least `min`, and builds its list and composer
 /// as it is prepainted, for the height it has in that frame
-/// (`GitTurtle::render_working_body`), as `uniform_list` builds its rows: a
+/// (`diffbrew::render_working_body`), as `uniform_list` builds its rows: a
 /// line that comes or goes above it moves nothing in it a frame late. Sized
 /// from the frame before, the composer was 23 px taller for one frame after
 /// "Filtering working paths…" left the controls.
 pub(in crate::workspace) struct WorkingBody {
-    pub(in crate::workspace) app: Entity<GitTurtle>,
+    pub(in crate::workspace) app: Entity<Diffbrew>,
     pub(in crate::workspace) min: Pixels,
     pub(in crate::workspace) parts: Option<WorkingBodyParts>,
 }
@@ -372,14 +372,14 @@ pub(in crate::workspace) struct WorkingBodyParts {
     pub(in crate::workspace) gutter: Pixels,
     pub(in crate::workspace) metrics: ComposerMetrics,
     /// The composer's fields' rows but the description's field
-    /// (`GitTurtle::composer_rows`).
+    /// (`diffbrew::composer_rows`).
     pub(in crate::workspace) rows: Pixels,
     /// Where its stops below the title begin among those rows.
     pub(in crate::workspace) stops: ComposerStops,
     /// The Description section's own rows
-    /// (`GitTurtle::description_section`).
+    /// (`diffbrew::description_section`).
     pub(in crate::workspace) section: Pixels,
-    /// The commit title's committed length (`GitTurtle::title_length`).
+    /// The commit title's committed length (`diffbrew::title_length`).
     pub(in crate::workspace) title_length: usize,
     /// The file list's least height.
     pub(in crate::workspace) floor: f32,
@@ -486,7 +486,7 @@ impl Element for WorkingBody {
 /// Test-only: a 21 px line drawn above the Working inspector's list/composer
 /// body, as "Filtering working paths…" was while a write's rows were
 /// prepared, and a record of where each frame the window draws lays the list
-/// and the composer out (`GitTurtle::working_probe`), so a test can check
+/// and the composer out (`diffbrew::working_probe`), so a test can check
 /// that nothing in the body is laid out for the height it had a frame
 /// before. A test window draws a frame that a layout asks for at once,
 /// inside the update that asked, so `debug_bounds` read after that update
@@ -607,7 +607,7 @@ impl WorkingProbe {
     }
 }
 
-/// A Git write's outcome in the status line ([`GitTurtle::record_outcome`]),
+/// A Git write's outcome in the status line ([`diffbrew::record_outcome`]),
 /// held while the control that asked confirms it. Window-lived and never
 /// retained by a tab: it is drawn only while its repository is shown, and
 /// its timer ends it.
@@ -633,7 +633,7 @@ pub(in crate::workspace) const CLEAR_FILTER: &str = "Clear filter";
 /// What follows core's refusal of a write whose repository is no longer the
 /// one at its path ("… Git now finds the repository at …. Git was not
 /// started."): the window reads the repository again
-/// ([`GitTurtle::read_after_write`]), so the person need not find Refresh.
+/// ([`diffbrew::read_after_write`]), so the person need not find Refresh.
 /// It says what is true once that read lands, a frame or two later, since
 /// the banner stays until dismissed: "…, and the tab reads the repository
 /// again." stayed long after the read had finished.
@@ -742,10 +742,10 @@ impl ComposerMetrics {
     }
 
     /// The composer drawn with its rows whole and nothing more: its chrome,
-    /// the fields' `rows` (`GitTurtle::composer_rows`) and the description's
+    /// the fields' `rows` (`diffbrew::composer_rows`) and the description's
     /// `field`, or, without one, as where an operation's banner stands in
     /// the composer's place, those rows less the Description section's own
-    /// (`GitTurtle::description_section`): the section never leaves for
+    /// (`diffbrew::description_section`): the section never leaves for
     /// room.
     pub(in crate::workspace) fn content(
         &self,
@@ -794,12 +794,12 @@ impl ComposerMetrics {
 
     /// The composer's least height: drawn with its rows whole and one line
     /// of its description, whose label and wrapped hint count with it, for
-    /// fields' `rows` (`GitTurtle::composer_rows`) and a Description section
+    /// fields' `rows` (`diffbrew::composer_rows`) and a Description section
     /// of `section`. The list/composer body keeps it beside the file list's
     /// floor (`working_list_floor`) where it can, so the controls above the
     /// list give way first, then the composer's heading (`WorkingFit`), and
     /// only then do the list and the composer scroll together, below the
-    /// same height (`GitTurtle::render_working_body`), so no form keeps the
+    /// same height (`diffbrew::render_working_body`), so no form keeps the
     /// heading and scrolls. Counted without the description, it let the
     /// heading scroll with the composer at 13 pt in a 461 × 490 window.
     pub(in crate::workspace) fn least(&self, rows: Pixels, section: Pixels) -> Pixels {
@@ -807,12 +807,12 @@ impl ComposerMetrics {
     }
 
     /// The description's field in a composer `height` tall whose fields'
-    /// other rows take `rows` (`GitTurtle::composer_rows`): `preferred`
+    /// other rows take `rows` (`diffbrew::composer_rows`): `preferred`
     /// where it fits, else the whole lines that fit, so its Description
     /// section is whole. `None` where not even one line fits: the section
     /// never leaves for room, so the list gives up rows down to its floor,
     /// and where that is not enough the list and the composer scroll
-    /// together (`GitTurtle::render_working_body`), rather than show the
+    /// together (`diffbrew::render_working_body`), rather than show the
     /// section's label cut at the commit action or a field drawn past it.
     pub(in crate::workspace) fn description_field(
         &self,
@@ -837,8 +837,8 @@ impl ComposerMetrics {
 
 /// Where the composer's stops below the title begin among its fields' rows,
 /// from the fields' top, but for the description's field
-/// (`GitTurtle::composer_rows`): what a change of those rows moves each
-/// stop by is known before layout (`GitTurtle::render_working_body`).
+/// (`diffbrew::composer_rows`): what a change of those rows moves each
+/// stop by is known before layout (`diffbrew::render_working_body`).
 #[derive(Clone, Copy, Debug, Default)]
 pub(in crate::workspace) struct ComposerStops {
     /// The Description section, below the title's rows and any note.
@@ -864,7 +864,7 @@ pub(in crate::workspace) fn working_floor_rows(rows: &[WorkingRow]) -> usize {
 /// technology only what it shows, where they scroll on their own. Where the
 /// list and the composer scroll together (`scrolls`), they scroll nothing,
 /// and the body is the scroll view that reports what it shows
-/// (`GitTurtle::render_working_body`): reported there too, the fields were
+/// (`diffbrew::render_working_body`): reported there too, the fields were
 /// a second scroll view around the composer's stops.
 pub(in crate::workspace) fn composer_fields(scrolls: bool, fields: impl IntoElement) -> AnyElement {
     if scrolls {
@@ -1105,7 +1105,7 @@ pub(crate) struct WorkingForms {
     /// What the rows in the body keep at their right beyond their `px_3`
     /// inset while the body keeps the scroll cue's gutter: the gutter less
     /// that inset, since the cue's track lies over their trailing inset
-    /// (`GitTurtle::render_working_inspector`); nothing otherwise.
+    /// (`diffbrew::render_working_inspector`); nothing otherwise.
     pub(in crate::workspace) trailing: Pixels,
     /// The short composer heading's icon, then its staged badge, leave where
     /// the heading beside them could not keep "Commit to" and the branch's
@@ -1194,14 +1194,14 @@ pub(crate) const TITLE_SHORTEST_PLACEHOLDER: &str = "Summary";
 pub(crate) const DESCRIPTION_PLACEHOLDER: &str = "Explain why this change is needed…";
 
 /// The composer's texts below its title, whose wrapped lines the
-/// composer's rows count (`GitTurtle::composer_rows`).
+/// composer's rows count (`diffbrew::composer_rows`).
 pub(in crate::workspace) const LONG_TITLE_NOTE: &str =
     "A shorter title is easier to scan. This title is still valid.";
-/// How long a busy spell runs before it looks busy (`GitTurtle::busy_shown`).
+/// How long a busy spell runs before it looks busy (`diffbrew::busy_shown`).
 pub(crate) const BUSY_LOOK_DELAY: std::time::Duration = std::time::Duration::from_millis(200);
 /// How long a save the person did not ask for waits, refused by the
 /// preference writer's full queue, before it asks again
-/// (`GitTurtle::retry_refused_save`). Asking costs one attempt to queue, so
+/// (`diffbrew::retry_refused_save`). Asking costs one attempt to queue, so
 /// it keeps asking for as long as the writer stays behind.
 pub(crate) const REFUSED_SAVE_RETRY: std::time::Duration = std::time::Duration::from_millis(250);
 
@@ -1225,7 +1225,7 @@ pub(crate) type LfsView = (FileChange, WorkspaceMode, u64);
 
 /// What the Diff view's place says under "Preview unavailable" when the read
 /// of its diff after a partial write is dropped unanswered
-/// ([`GitTurtle::end_partial_landing`]): the view goes, as for a failed read,
+/// ([`diffbrew::end_partial_landing`]): the view goes, as for a failed read,
 /// and once went with nothing said; "File preview was interrupted" repeated
 /// the heading's "preview".
 pub(crate) const LANDING_INTERRUPTED: &str = "The diff could not be read again. Refresh to retry.";

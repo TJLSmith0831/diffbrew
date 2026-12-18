@@ -1,7 +1,7 @@
 //! Captured-file corpus inspection: decoding and each requested raster outcome
 //! are separate. Input paths are explicit CLI data; no model resources resolve.
 use anyhow::{Context, Result, ensure};
-use gitturtle_preview::{MAX_INPUT_BYTES, model3d};
+use diffbrew_preview::{MAX_INPUT_BYTES, model3d};
 use serde_json::json;
 use std::{io::Read, path::PathBuf, time::Instant};
 

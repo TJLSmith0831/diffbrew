@@ -1,6 +1,6 @@
 //! Filesystem identity for worker-owned retained repository processes.
 use anyhow::{Result, ensure};
-use gitturtle_core::GitRepository;
+use diffbrew_core::GitRepository;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 

@@ -1,4 +1,4 @@
-use gitturtle_core::{BranchCommand, GitRepository, RemoteConfig, WriteCommand};
+use diffbrew_core::{BranchCommand, GitRepository, RemoteConfig, WriteCommand};
 use std::{fs, path::PathBuf, process::Command};
 use tempfile::TempDir;
 

@@ -48,7 +48,7 @@ fn parallel_test_applications_keep_their_own_text_geometry() {
             let barrier = &barrier;
             scope.spawn(move || {
                 store_text_sizes(interface, code);
-                gitturtle_theme::store_desktop_text_scale(desktop);
+                diffbrew_theme::store_desktop_text_scale(desktop);
                 // Both applications have set their sizes before either
                 // consumes geometry, exposing shared global storage reliably.
                 barrier.wait();
@@ -641,7 +641,7 @@ fn adapted_family_themes_keep_their_storage_names_labels_and_lightness() {
 fn saved_daylight_remains_braden_without_changing_its_storage_or_light_mapping() {
     let saved =
         r#"{"theme":"daylight","follow_system":false,"density":"compact","code_text_size":19}"#;
-    let mut settings: gitturtle_prefs::preferences::AppSettings =
+    let mut settings: diffbrew_prefs::preferences::AppSettings =
         serde_json::from_str(saved).unwrap();
     assert_eq!(
         settings.theme,
@@ -654,7 +654,7 @@ fn saved_daylight_remains_braden_without_changing_its_storage_or_light_mapping()
     );
     assert_eq!(settings.density, Density::Compact);
     assert_eq!(settings.code_text_size, 19);
-    let resolved = |settings: &gitturtle_prefs::preferences::AppSettings, appearance| {
+    let resolved = |settings: &diffbrew_prefs::preferences::AppSettings, appearance| {
         settings.resolved_theme(appearance, &[]).selection
     };
     let built_in = custom::ThemeSelection::BuiltIn;

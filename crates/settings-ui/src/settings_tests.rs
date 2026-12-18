@@ -3,8 +3,8 @@ use crate::settings_widgets::{
     SWITCHES, beside_title, page_shows, rem, segment_built, shown, switch_built, title_line,
 };
 #[cfg(target_os = "linux")]
-use gitturtle_ui::appearance::PaletteExt as _;
-use gitturtle_ui::{
+use diffbrew_ui::appearance::PaletteExt as _;
+use diffbrew_ui::{
     a11y::written,
     appearance::{AppSettingsExt as _, ResolvedThemeExt as _, ThemeChoiceExt as _},
     test_support::draw,
@@ -43,7 +43,7 @@ use std::cell::RefCell;
 
 fn init_test_env(cx: &mut TestAppContext) {
     cx.update(|cx| {
-        gitturtle_ui::desktop_text::register_bundled_fonts(cx);
+        diffbrew_ui::desktop_text::register_bundled_fonts(cx);
         gpui_kit::init(cx);
         theme_editor::init(cx);
         crate::shortcuts::bind_keys(cx);
@@ -281,7 +281,7 @@ impl Render for TestSettingsHost {
         let ui = self.settings_ui.as_ref().expect("settings_ui initialized");
         let page = settings_page_element(ui, &self.picker_cards, window);
         div()
-            .id("gitturtle-page")
+            .id("diffbrew-page")
             .track_focus(&self.app_focus)
             .size_full()
             .flex()
@@ -382,7 +382,7 @@ impl SettingsHost for HostHandle {
             if host.settings.system_code_font != checked {
                 host.settings.system_code_font = checked;
                 #[cfg(target_os = "linux")]
-                gitturtle_ui::desktop_text::set_system_code_font(checked, cx);
+                diffbrew_ui::desktop_text::set_system_code_font(checked, cx);
                 host.notify_settings_page(cx);
                 cx.notify();
             }
@@ -1732,8 +1732,8 @@ mod picker_tests {
             let parent = if tree.has("settings-scroll") {
                 "settings-scroll"
             } else {
-                tree = tree.written("gitturtle-page", None);
-                "gitturtle-page"
+                tree = tree.written("diffbrew-page", None);
+                "diffbrew-page"
             };
             for (selector, bounds) in &controls {
                 let mut control = Node::new(Role::Button);
@@ -1952,7 +1952,7 @@ mod picker_tests {
     #[cfg(target_os = "linux")]
     #[gpui::test]
     fn the_code_font_switch_saves_the_choice_and_starts_the_lookup(cx: &mut TestAppContext) {
-        use gitturtle_ui::desktop_text::{self, SystemCodeFont};
+        use diffbrew_ui::desktop_text::{self, SystemCodeFont};
 
         let (app, cx) = open_app(cx);
         let state = |cx: &mut VisualTestContext| {
@@ -1971,7 +1971,7 @@ mod picker_tests {
             cx.simulate_click(switch.center(), Modifiers::default());
             settle(cx);
         };
-        let bundled = gitturtle_ui::mono().to_string();
+        let bundled = diffbrew_ui::mono().to_string();
         assert_eq!(state(cx), (false, SystemCodeFont::Off, bundled.clone()));
         toggle(cx);
         assert_eq!(state(cx), (true, SystemCodeFont::Pending, bundled.clone()));
@@ -1982,7 +1982,7 @@ mod picker_tests {
     #[cfg(target_os = "linux")]
     #[gpui::test]
     fn the_code_font_row_describes_off_pending_and_on(cx: &mut TestAppContext) {
-        use gitturtle_ui::desktop_text;
+        use diffbrew_ui::desktop_text;
 
         let (_app, cx) = open_app(cx);
         let describes = |cx: &mut VisualTestContext, description: &str| {
@@ -2010,7 +2010,7 @@ mod picker_tests {
                 settle(cx);
                 changed
             };
-        let bundled = gitturtle_ui::mono();
+        let bundled = diffbrew_ui::mono();
         let off = format!(
             "Code uses the bundled {bundled}. Turn on to use fontconfig's monospace font when it is fixed-width."
         );
@@ -2093,7 +2093,7 @@ rmdir "$d/running""#;
         fn reaped(&self) -> bool {
             self.queries()
                 .iter()
-                .all(|(pid, _)| gitturtle_ui::desktop_text::reaped(*pid))
+                .all(|(pid, _)| diffbrew_ui::desktop_text::reaped(*pid))
         }
     }
 
@@ -2105,9 +2105,9 @@ rmdir "$d/running""#;
         let text = gpui_kit::TextSystem::new(std::sync::Arc::new(
             gpui_wgpu::CosmicTextSystem::new_without_system_fonts("IBM Plex Sans"),
         ));
-        text.add_fonts(gitturtle_ui::desktop_text::code_font_faces())
+        text.add_fonts(diffbrew_ui::desktop_text::code_font_faces())
             .unwrap();
-        gitturtle_ui::desktop_text::run_code_font_lookup_with_text(
+        diffbrew_ui::desktop_text::run_code_font_lookup_with_text(
             program,
             std::sync::Arc::new(text),
             cx,
@@ -2117,7 +2117,7 @@ rmdir "$d/running""#;
     #[cfg(target_os = "linux")]
     #[gpui::test]
     fn the_code_font_row_stays_pending_through_a_slow_lookup(cx: &mut TestAppContext) {
-        use gitturtle_ui::desktop_text::{self, CODE_FONT_WAIT, SystemCodeFont};
+        use diffbrew_ui::desktop_text::{self, CODE_FONT_WAIT, SystemCodeFont};
         use std::time::Duration;
 
         let (_app, cx) = open_app(cx);
@@ -2167,7 +2167,7 @@ rmdir "$d/running""#;
                     .to_string()
             })
         };
-        let bundled = gitturtle_ui::mono();
+        let bundled = diffbrew_ui::mono();
         let pending = "Looking up the desktop's monospace font…";
 
         toggle(cx);
@@ -2558,7 +2558,7 @@ rmdir "$d/running""#;
             "Use the desktop's monospace font",
             format!(
                 "Code uses the bundled {}. Turn on to use fontconfig's monospace font when it is fixed-width.",
-                gitturtle_ui::mono()
+                diffbrew_ui::mono()
             ),
             "code-font-switch",
         ));

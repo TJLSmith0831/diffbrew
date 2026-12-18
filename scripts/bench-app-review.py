@@ -69,14 +69,14 @@ def main():
     output = args.output.resolve()
     output.parent.mkdir(parents=True, exist_ok=True)
     before = compiled_inputs()
-    build = run(["cargo", "test", "--locked", "--release", "-p", "gitturtle", "--no-run", "--message-format=json"])
+    build = run(["cargo", "test", "--locked", "--release", "-p", "diffbrew", "--no-run", "--message-format=json"])
     binary = None
     for line in build.stdout.splitlines():
         try:
             message = json.loads(line)
         except json.JSONDecodeError:
             continue
-        if message.get("reason") == "compiler-artifact" and message.get("target", {}).get("name") == "gitturtle" and message.get("profile", {}).get("test") and message.get("executable"):
+        if message.get("reason") == "compiler-artifact" and message.get("target", {}).get("name") == "diffbrew" and message.get("profile", {}).get("test") and message.get("executable"):
             binary = Path(message["executable"])
     if binary is None:
         raise RuntimeError("Cargo did not identify the release test executable")
@@ -90,7 +90,7 @@ def main():
         environment.pop(key, None)
     start = observation()
     started = time.monotonic()
-    with tempfile.TemporaryDirectory(prefix="gitturtle-app-review-bench-") as temporary:
+    with tempfile.TemporaryDirectory(prefix="diffbrew-app-review-bench-") as temporary:
         temporary = Path(temporary)
         fixture = temporary / "seed"
         fixture.mkdir()
@@ -98,7 +98,7 @@ def main():
         (fixture / "untracked.txt").write_text("Disposable status seed\n")
         fixture_index_before = (fixture / ".git/index").exists()
         result_path = temporary / "samples.json"
-        environment.update(GITTURTLE_REVIEW_BENCH_OUTPUT=str(result_path), GITTURTLE_REVIEW_BENCH_FIXTURE=str(fixture))
+        environment.update(DIFFBREW_REVIEW_BENCH_OUTPUT=str(result_path), DIFFBREW_REVIEW_BENCH_FIXTURE=str(fixture))
         command = [str(binary), "--ignored", "--exact", TEST, "--test-threads=1", "--nocapture"]
         # /usr/bin/time observes the already-built process, so compiler RSS is
         # excluded. macOS reports max RSS in bytes; Linux reports KiB.
@@ -125,7 +125,7 @@ def main():
     for name in ["rustc", "cargo", "git"]:
         machine[name] = run([name, "--version"]).stdout.strip()
     data.update({
-        "build": {"command": "cargo test --locked --release -p gitturtle --no-run --message-format=json", "git_head": run(["git", "rev-parse", "HEAD"]).stdout.strip(), "compiled_input_sha256": before, "compiled_input_map_sha256": hashlib.sha256(json.dumps(before, sort_keys=True, separators=(",", ":")).encode()).hexdigest(), "input_maps_equal_before_build_after_build_after_run": True, "binary_sha256": digest(binary), "binary_name": binary.name, "runner_sha256": digest(Path(__file__)), "harness_sha256": digest(ROOT / "crates/app/src/review_bench.rs")},
+        "build": {"command": "cargo test --locked --release -p diffbrew --no-run --message-format=json", "git_head": run(["git", "rev-parse", "HEAD"]).stdout.strip(), "compiled_input_sha256": before, "compiled_input_map_sha256": hashlib.sha256(json.dumps(before, sort_keys=True, separators=(",", ":")).encode()).hexdigest(), "input_maps_equal_before_build_after_build_after_run": True, "binary_sha256": digest(binary), "binary_name": binary.name, "runner_sha256": digest(Path(__file__)), "harness_sha256": digest(ROOT / "crates/app/src/review_bench.rs")},
         "hardware_software": machine, "observations": {"before": start, "after": end}, "elapsed_seconds_including_seed_setup": elapsed,
     })
     for series in data["series"]:

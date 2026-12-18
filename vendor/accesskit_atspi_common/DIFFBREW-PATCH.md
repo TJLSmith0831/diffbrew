@@ -1,4 +1,4 @@
-# GitTurtle patch to accesskit_atspi_common 0.19.1
+# diffbrew patch to accesskit_atspi_common 0.19.1
 
 This directory contains the crates.io `accesskit_atspi_common` 0.19.1 source,
 licensed MIT OR Apache-2.0. The registry archive checksum is
@@ -36,16 +36,16 @@ in the locked `accesskit_consumer` 0.38.0.
 
 ### Off-screen nodes (`src/node.rs`)
 
-A GitTurtle change, not a backport: upstream `NodeWrapper::state` inserts
+A diffbrew change, not a backport: upstream `NodeWrapper::state` inserts
 `Visible | Showing` for every node AccessKit's filter includes, and AccessKit
 0.24 has no off-screen property an application could set instead. The
 filter keeps a clipped node's first child past each edge, for an assistive
-technology to move into, and any focused node wherever it lies. GitTurtle
+technology to move into, and any focused node wherever it lies. diffbrew
 reports such a node where it lies (`native_accessibility::drawn_part`
 reports the layout of text the window draws none of), so without this
 change AT-SPI read the GitHub panel's notice, below its body's fold at 18 pt
 in a 461 x 490 window, as shown over the dialog's Back to repository
-button. Before that, GitTurtle reported such text as an empty rectangle on
+button. Before that, diffbrew reported such text as an empty rectangle on
 the clip's edge, which AT-SPI listed 0 px tall at y 557.
 
 `NodeWrapper::state` now inserts `Visible` for an included node and
@@ -53,7 +53,7 @@ the clip's edge, which AT-SPI listed 0 px tall at y 557.
 bounding box of none of its ancestors that clip their children
 (`clipped_out`): off screen, as browsers report a scrolled-away element. A
 partly drawn node, a node without bounds and a node with no clipping
-ancestor keep `Showing`. GitTurtle's clipping nodes report the part of
+ancestor keep `Showing`. diffbrew's clipping nodes report the part of
 themselves the window draws (`native_accessibility::clips_children`), and
 one the window draws none of reports a pixel beyond one of its corners,
 outside its extent along both axes and, wherever a corner allows, outside
@@ -78,7 +78,7 @@ node's new state when it next reads it. That is an open item for the Orca
 check (`docs/native-accessibility.md`). macOS has no showing state; matching
 clip bounds (`NSRect::ZERO` when wholly outside any clipping ancestor) and
 clipped hit-testing are maintained in `vendor/accesskit_macos`
-(`vendor/accesskit_macos/GITTURTLE-PATCH.md`).
+(`vendor/accesskit_macos/DIFFBREW-PATCH.md`).
 
 Upstream status: not proposed upstream. The published 0.19.1 source inserts
 both states for every included node; whether a later release tells an
@@ -86,7 +86,7 @@ off-screen node apart has not been checked.
 
 ### Expanded/Busy states, `"level"` attribute, and `LabelledBy` relation (`src/node.rs`)
 
-A GitTurtle change, not a backport: upstream `accesskit_atspi_common` 0.19.1
+A diffbrew change, not a backport: upstream `accesskit_atspi_common` 0.19.1
 omits `State::Expandable` / `State::Expanded` (even though `NodeData::is_expanded`
 exists in `accesskit_consumer` 0.38), `State::Busy` (even though `Node::is_busy`
 exists), the AT-SPI `"level"` object attribute (even though `Node::level` exists),
@@ -104,7 +104,7 @@ Upstream status: PR-ready parity additions; retire each once the upgraded
 
 ### Point queries past a clip (`src/node.rs`)
 
-A GitTurtle change, not a backport. `PlatformNode::accessible_at_point`
+A diffbrew change, not a backport. `PlatformNode::accessible_at_point`
 answers AT-SPI's `Component.GetAccessibleAtPoint` with `accesskit_consumer`'s
 hit test, which ignores clips and tries later siblings first, so a node kept
 past a scrolling body's top fold, reported where it lies under the dialog's
@@ -124,12 +124,12 @@ ancestor walk (`clips`), which stays while either change does.
 
 ### A page shown again after a modal dialog (`src/adapter.rs`)
 
-A GitTurtle change, not a backport: AccessKit `main` at `58412b89d`
+A diffbrew change, not a backport: AccessKit `main` at `58412b89d`
 (2026-08-26) has the same `node_updated`. `accesskit_unix` keeps one D-Bus
 object for each node that AccessKit's filter includes, registered and
 unregistered by this crate's `AdapterChangeHandler`; a path with none answers
 every AT-SPI call with "Unknown object". `node_updated` acted on a node's
-filter change only when its old or new result was `Include`. GitTurtle's page
+filter change only when its old or new result was `Include`. diffbrew's page
 (`native_accessibility::beneath_modal`) is a generic container, which the
 filter passes over (`ExcludeNode`), and is hidden while any dialog is open
 (`ExcludeSubtree`), and nothing happened between those two results. A page
@@ -155,7 +155,7 @@ technology is active.
 
 ### A removed list row answers its list (`src/adapter.rs`, `src/context.rs`, `src/node.rs`)
 
-A GitTurtle change, not a backport. When a search takes the row Orca last
+A diffbrew change, not a backport. When a search takes the row Orca last
 spoke out of a list, Orca asks that row for its parent at the next move. It
 speaks the ancestors the new row does not share with the old one
 (`speech_generator.py`, `_generate_ancestors`, Orca 51.1), so with no answer
@@ -196,7 +196,7 @@ for one whose parent did not stay, in the update that took it out or a
 later one, and for each beyond `Removed::KEPT`, as `forget_removed` does
 for one that came back excluded. The vendored
 `accesskit_unix` sends the cache signals with the signatures libatspi accepts
-(AccessKit #819, [patch note](../accesskit_unix/GITTURTLE-PATCH.md)), and a
+(AccessKit #819, [patch note](../accesskit_unix/DIFFBREW-PATCH.md)), and a
 `RemoveAccessible` libatspi accepts disposes the object's proxy. A disposed
 proxy fails every call with "The application no longer exists", so Orca
 takes the item as dead, drops it as the prior object (`focus_manager.py`,
@@ -216,7 +216,7 @@ source.
 
 ### Cache and interface teardown on window close (`src/adapter.rs`, `src/context.rs`)
 
-A GitTurtle change, not a backport. Upstream `impl Drop for Adapter` only
+A diffbrew change, not a backport. Upstream `impl Drop for Adapter` only
 emitted `window_destroyed(root_id)` and removed the adapter from `AppContext`,
 leaving every live node and every kept removed row registered in AT-SPI's
 cache and on D-Bus without `RemoveAccessible` or interface teardown. `Drop`
@@ -237,7 +237,7 @@ adapter for each X11 or Wayland window; `accesskit_unix` serves AT-SPI
 `gpui-base` patch already sets the AccessKit disabled property on disabled
 Buttons; this patch lets that property reach AT-SPI. macOS uses
 `accesskit_macos`, which carries its own clipping parity patch in
-`vendor/accesskit_macos/GITTURTLE-PATCH.md`.
+`vendor/accesskit_macos/DIFFBREW-PATCH.md`.
 
 The Linux-only application test
 `native_accessibility::atspi_state_tests` maps an AccessKit tree with enabled,
@@ -287,20 +287,20 @@ cache's `RemoveAccessible` and Orca's ancestor presentation
 (`atspi_state_tests::Bus::heard_by_orca_from`). With #819 in and the
 removed-row change reverted, or with the removal not withheld, both hear
 the context before the row Down reaches. Run
-`cargo test --locked -p gitturtle --bin gitturtle native_accessibility::atspi_state_tests`
+`cargo test --locked -p diffbrew --bin diffbrew native_accessibility::atspi_state_tests`
 on Linux. Native AT-SPI reads are recorded in `docs/validation.md`.
 
 ## Removal
 
-The disabled-controls change can go when GitTurtle moves to a GPUI Kit and
+The disabled-controls change can go when diffbrew moves to a GPUI Kit and
 `gpui-pre` release whose Linux backend depends on `accesskit_unix` 0.24 or
 later (which requires `accesskit_atspi_common` 0.21 or later), or when an
 upstream 0.19.x release carries #788. The `src/adapter.rs` change can go once
-the adapter GitTurtle uses handles a node that moves between `ExcludeNode` and
+the adapter diffbrew uses handles a node that moves between `ExcludeNode` and
 `ExcludeSubtree`; until then carry it onto the newer source. The off-screen
-change can go once the adapter GitTurtle uses withholds `Showing` from a node
+change can go once the adapter diffbrew uses withholds `Showing` from a node
 wholly outside a clipping ancestor, or AccessKit offers an off-screen
-property that GitTurtle sets instead; until then carry it too. The
+property that diffbrew sets instead; until then carry it too. The
 point-query change can go only once AccessKit's own hit test passes over a
 node its clips leave out at the queried point, not with the off-screen
 change: an adapter that withholds `Showing` can still answer a point query

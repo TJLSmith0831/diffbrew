@@ -1,7 +1,7 @@
 //! Pure bounded in-memory path normalization and substring matching.
 
 use anyhow::{Result, ensure};
-use gitturtle_core::FileChange;
+use diffbrew_core::FileChange;
 use std::sync::{
     Arc,
     atomic::{AtomicU64, Ordering},

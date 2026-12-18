@@ -3,7 +3,7 @@ use crate::native_accessibility::LiveRegion as _;
 use gpui_kit::prelude::FluentBuilder;
 use std::cell::RefCell;
 
-impl GitTurtle {
+impl Diffbrew {
     /// The page's one return action: Projects at root History, otherwise a
     /// Back arrow naming its destination in its accessible name and tooltip.
     /// `labelled`, in the full header's slot, it reads "Projects" or "Back"
@@ -62,7 +62,7 @@ impl GitTurtle {
         self.repository
             .as_ref()
             .map(|repo| self.project_name(repo.path()))
-            .unwrap_or("GitTurtle".into())
+            .unwrap_or("diffbrew".into())
     }
 
     /// The repository's path as the header's identity reads it, or the
@@ -88,7 +88,7 @@ impl GitTurtle {
     /// borrowed, so it allocates nothing either: built as owned strings to
     /// look up, the name and the path line were two allocations a frame.
     /// (Decided 2026-11-02: both ended in an ellipsis,
-    /// "/tmp/gitturtle-evi…" and "sysprev…" for "sysprev-mod", cutting
+    /// "/tmp/diffbrew-evi…" and "sysprev…" for "sysprev-mod", cutting
     /// what told two tabs apart.)
     pub(super) fn shown_identity(&self, room: Pixels, window: &Window) -> ShownIdentity {
         #[cfg(test)]
@@ -197,7 +197,7 @@ impl GitTurtle {
             .path
             .as_ref()
             .map(|path| format!("{}\n{}", self.project_name(path), path.display()))
-            .unwrap_or_else(|| "GitTurtle".into());
+            .unwrap_or_else(|| "diffbrew".into());
         (heading, tooltip)
     }
 
@@ -277,7 +277,7 @@ impl GitTurtle {
 
     /// A running write's status in the header: its progress label and
     /// Cancel, drawn at `place` in its form, in the room
-    /// [`GitTurtle::operation_status_size`] gives it, the label giving way to
+    /// [`diffbrew::operation_status_size`] gives it, the label giving way to
     /// Cancel. In the spacer, the whole spacer up to the form's most, or the
     /// compact row's `width`, they end at its trailing edge, beside the
     /// trailing controls; after those controls the status takes the row's
@@ -371,7 +371,7 @@ impl GitTurtle {
     /// rule: the action bar's compact row follows it on the same surface. A
     /// running write's status goes before the trailing controls where the
     /// name leaves it room, and to the status bar elsewhere, as the frame's
-    /// `plan` has it ([`GitTurtle::compact_operation_place`]), so nothing on
+    /// `plan` has it ([`diffbrew::compact_operation_place`]), so nothing on
     /// the row moves.
     pub(super) fn render_compact_header(
         &self,
@@ -522,7 +522,7 @@ impl GitTurtle {
                         // Refused while the panel cannot open, saying why
                         // and still answering a press; a cancelled read
                         // still draining does not stop it
-                        // (`GitTurtle::github_open_refusal`).
+                        // (`diffbrew::github_open_refusal`).
                         .map(|open| self.refusing_pull_requests(open, true, cx))
                         .on_click(cx.listener(|this, _, window, cx| {
                             this.open_github_from_header(window, cx)
@@ -554,7 +554,7 @@ impl GitTurtle {
     /// controls take a row of their own ([`Trailing::OwnRow`]) the profile
     /// and Settings lead it in every mode and Projects follows them. A
     /// Repository frame brings the `plan` it worked out for its header
-    /// ([`GitTurtle::header_plan`]).
+    /// ([`diffbrew::header_plan`]).
     pub(super) fn render_header(
         &self,
         chrome: Chrome,
@@ -735,7 +735,7 @@ impl GitTurtle {
                             // Refused while the panel cannot open, saying
                             // why and still answering a press; a cancelled
                             // read still draining does not stop it
-                            // (`GitTurtle::github_open_refusal`).
+                            // (`diffbrew::github_open_refusal`).
                             .map(|open| self.refusing_pull_requests(open, false, cx))
                             .on_click(cx.listener(|this, _, window, cx| {
                                 this.open_github_from_header(window, cx)
@@ -794,7 +794,7 @@ pub(crate) enum Chrome {
     Full { narrow: bool },
     /// One row each of 28 px controls, where the full forms would leave
     /// History less than its toolbars and three rows, or Compare less than
-    /// its toolbars and three diff lines (`GitTurtle::chrome`). `app_icon` is
+    /// its toolbars and three diff lines (`diffbrew::chrome`). `app_icon` is
     /// whether the turtle fits beside the repository name, and `name` the
     /// most the name takes, the same in every mode.
     Compact { app_icon: bool, name: Pixels },
@@ -808,7 +808,7 @@ impl Chrome {
 
 /// How the Git action bar draws the ahead and behind counts, whole, and the
 /// width the compact branch picker gives up to beside them
-/// (`GitTurtle::sync_fit`).
+/// (`diffbrew::sync_fit`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct SyncFit {
     pub(crate) form: SyncForm,
@@ -860,7 +860,7 @@ pub(super) struct ChromeText {
 }
 
 /// The part of [`ChromeText`] the header draws, kept with the chrome's
-/// widths for what it was made of (`GitTurtle::kept_chrome`), so a frame at
+/// widths for what it was made of (`diffbrew::kept_chrome`), so a frame at
 /// rest draws them as they were built, each cloned without allocating (a
 /// short one held inline, a longer one shared), and formats none of them:
 /// the header formatted the Changes label, the compact toggle's tooltip
@@ -869,7 +869,7 @@ pub(super) struct ChromeText {
 #[derive(Clone)]
 pub(super) struct ChromeLabels {
     /// The Changes mode's name with its working-file count
-    /// (`GitTurtle::changes_label`): the full tab's label and the compact
+    /// (`diffbrew::changes_label`): the full tab's label and the compact
     /// toggle's accessible name.
     pub(super) changes: SharedString,
     /// The compact Changes toggle's tooltip: that name, then its shortcut.
@@ -879,7 +879,7 @@ pub(super) struct ChromeLabels {
     /// is drawn.
     pub(super) changes_badge: SharedString,
     /// The repository heading's accessible name and its tooltip
-    /// (`GitTurtle::repository_heading`).
+    /// (`diffbrew::repository_heading`).
     pub(super) heading: SharedString,
     pub(super) heading_tooltip: SharedString,
 }
@@ -890,34 +890,34 @@ pub(super) struct ChromeLabels {
 /// every lookup, ten a frame on the repository page, only to find them
 /// unchanged. The text is built and measured again only when one of these
 /// changes, or the font, the sizes or the scale do
-/// (`GitTurtle::chrome_widths`). Each field is everything one of the text's
+/// (`diffbrew::chrome_widths`). Each field is everything one of the text's
 /// builders reads, so a change any of them would show changes this.
 #[derive(PartialEq)]
 pub(super) struct ChromeInputs<'a> {
     /// The working status, once read: the count `changes_label` reads, the
     /// branch, HEAD and upstream the branch, its compact label and the
     /// edge read, the counts and the operation in progress. None on a marked
-    /// tab, as `GitTurtle::header_status` reads it.
+    /// tab, as `diffbrew::header_status` reads it.
     status: Option<StatusInputs<'a>>,
     /// Whether the shown tab is marked, whose branch reads as the mark does.
     unavailable: bool,
     /// Whether the working status is not read yet, and the branch the
     /// accepted snapshot found checked out then, if any, which the branch
-    /// picker names (`GitTurtle::working_status_unread`).
+    /// picker names (`diffbrew::working_status_unread`).
     reading: bool,
     unread_branch: Option<Cow<'a, str>>,
     /// Whether it is not read and no read of it runs, where the branch
     /// reads as the branch picker's does
-    /// (`GitTurtle::working_status_not_read`).
+    /// (`diffbrew::working_status_not_read`).
     not_read: bool,
     /// Whether a remote is configured, which decides the edge with them
     /// (`RepositoryEdge::of`).
     remotes: bool,
     /// What the profile picker's label is made of
-    /// (`GitTurtle::profile_label`).
+    /// (`diffbrew::profile_label`).
     profile: crate::profiles::ProfileLabel<'a>,
     /// The repository and the running write's repository, each with the
-    /// name it was given, if any (`GitTurtle::project_name`).
+    /// name it was given, if any (`diffbrew::project_name`).
     repository: Option<NamedPath<'a>>,
     operation_repository: Option<NamedPath<'a>>,
     /// The window's path, with the name it was given, if any, which the
@@ -942,7 +942,7 @@ pub(super) struct StatusInputs<'a> {
 }
 
 /// A repository's path and the name it was given, if any, of which
-/// `GitTurtle::project_name` makes the name it shows.
+/// `diffbrew::project_name` makes the name it shows.
 #[derive(PartialEq)]
 pub(super) struct NamedPath<'a> {
     path: Cow<'a, std::path::Path>,
@@ -1017,14 +1017,14 @@ pub(super) struct ChromeWidths {
     pub(super) pull: Pixels,
     pub(super) push: Pixels,
     pub(super) targets: Pixels,
-    /// The tab strip's labelled actions (`GitTurtle::tab_strip_labels`).
+    /// The tab strip's labelled actions (`diffbrew::tab_strip_labels`).
     pub(super) menu: Pixels,
     pub(super) workspaces: Pixels,
     /// The wider of Cancel's two labels, which a running write's status
     /// reserves in the header ([`OperationPlace`]).
     pub(super) cancel: Pixels,
     /// The repository's name in the compact header, whose room beside it a
-    /// running write's status may take ([`GitTurtle::compact_operation_place`]).
+    /// running write's status may take ([`diffbrew::compact_operation_place`]).
     pub(super) name: Pixels,
     /// The running write's own label, and the label with its repository.
     pub(super) busy: Pixels,
@@ -1092,14 +1092,14 @@ thread_local! {
     /// to the window's device pixels.
     pub(super) static CHROME_WIDTHS: ChromeWidthsCache = const { RefCell::new(Measured::new()) };
     /// The header's repository name and path as they show in their room
-    /// (`GitTurtle::shown_identity`), for each text, room, font, size and
+    /// (`diffbrew::shown_identity`), for each text, room, font, size and
     /// scale factor drawn lately.
     static HEADER_IDENTITY: RefCell<Measured<IdentityKey, ShownIdentity>> =
         const { RefCell::new(Measured::new()) };
 }
 
 /// What the header's repository name and path were measured from
-/// (`GitTurtle::shown_identity`): the line's font and size, the scale
+/// (`diffbrew::shown_identity`): the line's font and size, the scale
 /// factor and the room, with the repository, the name it was given, if
 /// any, and the path line's path, of which the texts are made.
 #[derive(PartialEq)]
@@ -1113,7 +1113,7 @@ struct IdentityKey {
 }
 
 /// The header's repository name and path as they show in their room
-/// (`GitTurtle::shown_identity`), and whether the name was elided there.
+/// (`diffbrew::shown_identity`), and whether the name was elided there.
 #[derive(Clone)]
 pub(super) struct ShownIdentity {
     name: SharedString,
@@ -1137,7 +1137,7 @@ pub(super) enum Trailing {
 }
 
 /// Where the header draws a running write's status, its progress label and
-/// Cancel in one group ([`GitTurtle::render_operation_status`],
+/// Cancel in one group ([`diffbrew::render_operation_status`],
 /// [`OperationStatus`]), so every control keeps its place when it appears
 /// and goes: nothing it brings moves under the pointer (DESIGN.md,
 /// "Selection, focus, and feedback").
@@ -1162,7 +1162,7 @@ pub(super) enum OperationPlace {
 }
 
 /// Which of the repository tab strip's labelled actions keep their labels
-/// ([`GitTurtle::tab_strip_labels`]); each gives way to its 28 px icon on
+/// ([`diffbrew::tab_strip_labels`]); each gives way to its 28 px icon on
 /// its own. Menu stands in the strip on Linux only; elsewhere `menu` stays
 /// false.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
@@ -1282,7 +1282,7 @@ fn identity_width(
 }
 
 /// The room a running write's status takes in the header
-/// ([`GitTurtle::operation_status_size`]): the progress label as it starts,
+/// ([`diffbrew::operation_status_size`]): the progress label as it starts,
 /// the write's own label (`own`) or that label with its repository after it
 /// (`named`), at most its `limit`, then Cancel, labelled (`labelled`) or its
 /// 28 px icon (`icon`), each with the gap before it. Within its form the
@@ -1403,7 +1403,7 @@ pub(super) struct OperationLayout {
 }
 
 /// How a Repository frame's header is arranged, worked out once per frame
-/// before layout ([`GitTurtle::header_plan`]): the header, the status bar's
+/// before layout ([`diffbrew::header_plan`]): the header, the status bar's
 /// room and a running write's status all read it.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct HeaderPlan {
@@ -1414,19 +1414,19 @@ pub(super) struct HeaderPlan {
     /// Where a running write's status goes, for its label, and its form.
     pub(super) operation: OperationLayout,
     /// The width the compact row gives the status where it goes there
-    /// ([`GitTurtle::compact_operation_width`]).
+    /// ([`diffbrew::compact_operation_width`]).
     pub(super) width: Option<Pixels>,
     /// The width the repository's name and path take: the full header's
     /// identity on its line ([`identity_width`]), or the most the compact
     /// row's name takes. Each line is elided in its middle to it
-    /// ([`GitTurtle::shown_identity`]).
+    /// ([`diffbrew::shown_identity`]).
     pub(super) identity: Pixels,
     /// Whether the status bar keeps Cancel's room beside its line
-    /// ([`GitTurtle::fit_status_bar`]): wherever, at the window's width and
+    /// ([`diffbrew::fit_status_bar`]): wherever, at the window's width and
     /// text size, a write's status could come to the bar with any header
     /// contents, the widest label's barest form ([`OperationStatus::widest`])
     /// finding no room in the header's rows; decided from the width and
-    /// text size alone ([`GitTurtle::full_bar_room`], and in every compact
+    /// text size alone ([`diffbrew::full_bar_room`], and in every compact
     /// row, whose name can take all its room), so the bar's idle hints never
     /// change form as a label changes. Elsewhere every write's status stays
     /// in the header, and the bar's hints and Details… keep that room.
@@ -1434,7 +1434,7 @@ pub(super) struct HeaderPlan {
 }
 
 /// Which of the full header's controls that come and go a layout counts
-/// ([`GitTurtle::header_layout`]): Projects or its slot among the trailing
+/// ([`diffbrew::header_layout`]): Projects or its slot among the trailing
 /// controls, and History, Changes and Pull requests, which a repository
 /// brings.
 #[derive(Clone, Copy, Debug)]
@@ -1444,7 +1444,7 @@ pub(super) struct HeaderControls {
 }
 
 /// The full header's controls laid out in a window as `render_header` lays
-/// them out ([`GitTurtle::full_header_layout`]).
+/// them out ([`diffbrew::full_header_layout`]).
 pub(super) struct HeaderLayout {
     /// Each control's width and height, in order.
     pub(super) items: Vec<(Pixels, Pixels)>,
@@ -1454,7 +1454,7 @@ pub(super) struct HeaderLayout {
     /// Where a running write's status goes, whether or not one runs.
     pub(super) operation: OperationLayout,
     /// Whether the widest label's barest form goes to the status bar with
-    /// these controls and labels ([`GitTurtle::full_bar_room`]).
+    /// these controls and labels ([`diffbrew::full_bar_room`]).
     pub(super) widest_to_bar: bool,
     /// How much History and Changes, where a repository brings them, and
     /// the profile can each grow before the controls' arrangement changes
@@ -1588,7 +1588,7 @@ pub(super) fn body_width(viewport: Pixels, window: &Window) -> Pixels {
     .width
 }
 
-impl GitTurtle {
+impl Diffbrew {
     /// The chrome a Repository frame draws, decided before layout so no
     /// frame shows the other form first. The full forms' heights are
     /// predicted for this window: each control's width from the interface
@@ -1766,7 +1766,7 @@ impl GitTurtle {
     }
 }
 
-impl GitTurtle {
+impl Diffbrew {
     /// `ChromeWidths` for the chrome's current text ([`Self::kept_chrome`]).
     pub(super) fn chrome_widths(&self, window: &Window) -> ChromeWidths {
         self.kept_chrome(window, |widths, _| *widths)
@@ -2628,7 +2628,7 @@ pub(crate) fn forget_chrome_text() {
 }
 
 /// What the status bar's room for Cancel is kept by
-/// (`GitTurtle::full_bar_room`): the font and sizes, the window's scale
+/// (`diffbrew::full_bar_room`): the font and sizes, the window's scale
 /// factor, the header's width, whether it is narrow, and the widest
 /// Changes. Without the scale factor a window moved to a monitor of another
 /// scale, or two windows on two, read each other's answer at one logical
@@ -2637,11 +2637,11 @@ pub(super) type BarRoomKey = (LineKey, u32, u32, bool, u32);
 
 thread_local! {
     /// The changes toggle's label without a count and its widest with one
-    /// of six digits (`GitTurtle::full_bar_room`).
+    /// of six digits (`diffbrew::full_bar_room`).
     static CHANGES_LABELS: RefCell<Option<(LineKey, (Pixels, Pixels))>> =
         const { RefCell::new(None) };
     /// Whether the status bar keeps Cancel's room, for each width and text
-    /// size asked lately (`GitTurtle::full_bar_room`, [`BarRoomKey`]).
+    /// size asked lately (`diffbrew::full_bar_room`, [`BarRoomKey`]).
     pub(super) static BAR_ROOM: RefCell<Measured<BarRoomKey, bool>> =
         const { RefCell::new(Measured::new()) };
 }
@@ -2649,24 +2649,24 @@ thread_local! {
 #[cfg(test)]
 thread_local! {
     /// What the header's repository name and path showed in the last frame
-    /// drawn (`GitTurtle::shown_identity`); the compact row shows no path.
+    /// drawn (`diffbrew::shown_identity`); the compact row shows no path.
     pub(crate) static HEADER_SHOWN: RefCell<Option<(SharedString, SharedString)>> =
         const { RefCell::new(None) };
     /// How many times the header's identity was looked up, how many of
     /// those measured it, and what the lookups allocated
-    /// (`GitTurtle::shown_identity`).
+    /// (`diffbrew::shown_identity`).
     pub(super) static IDENTITY_LOOKUPS: std::cell::Cell<(usize, usize, u64)> =
         const { std::cell::Cell::new((0, 0, 0)) };
     /// How many times [`ChromeWidths`] and [`StatusWidths`] were measured,
     /// for a test.
     pub(super) static CHROME_MEASURED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
-    /// The chrome's lookups (`GitTurtle::kept_chrome`), and the allocations
+    /// The chrome's lookups (`diffbrew::kept_chrome`), and the allocations
     /// they made, those that built its text among them, for a test.
     pub(super) static CHROME_LOOKUPS: std::cell::Cell<(usize, u64)> = const { std::cell::Cell::new((0, 0)) };
     /// How many times the labels the header draws were formatted
-    /// (`GitTurtle::changes_label`, `GitTurtle::heading_text`), for a test.
+    /// (`diffbrew::changes_label`, `diffbrew::heading_text`), for a test.
     pub(super) static CHROME_LABELS_FORMATTED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
-    /// How many times the chrome's text was built (`GitTurtle::chrome_text`),
+    /// How many times the chrome's text was built (`diffbrew::chrome_text`),
     /// for a test.
     pub(super) static CHROME_TEXT_BUILT: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }

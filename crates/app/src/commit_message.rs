@@ -8,8 +8,8 @@
 mod selection;
 
 #[cfg(test)]
-pub(crate) use gitturtle_recovery_ui::commit_message::append_pieces;
-pub(crate) use gitturtle_recovery_ui::commit_message::{
+pub(crate) use diffbrew_recovery_ui::commit_message::append_pieces;
+pub(crate) use diffbrew_recovery_ui::commit_message::{
     MESSAGE_SHARE, Piece, SelectionParticipant, Toolbar, first_line, full_message, message_cue,
     render_piece, summary,
 };
@@ -17,11 +17,11 @@ pub(crate) use selection::Selection;
 
 use crate::views::{LineKey, compact_control_name};
 use crate::*;
-use gitturtle_core::FileHistoryEntry;
+use diffbrew_core::FileHistoryEntry;
 use gpui_kit::prelude::FluentBuilder;
 use std::sync::Arc;
 
-pub(crate) type State = gitturtle_recovery_ui::commit_message::State<Selection>;
+pub(crate) type State = diffbrew_recovery_ui::commit_message::State<Selection>;
 
 impl SelectionParticipant for Selection {
     fn new_selection(
@@ -50,7 +50,7 @@ impl SelectionParticipant for Selection {
     }
 }
 
-impl GitTurtle {
+impl Diffbrew {
     fn message_commit(&self, file_history: bool) -> Option<&Commit> {
         if file_history {
             self.file_history_entry().map(|entry| &entry.commit)
@@ -273,7 +273,7 @@ impl GitTurtle {
                 .role(Role::Document)
                 .aria_label("Commit message. Use arrow keys, Page Up, Page Down, Home or End to scroll.")
                 .tab_stop(true)
-                .key_context("GitTurtleText")
+                .key_context("diffbrewText")
                 .track_focus(&focus)
                 .on_mouse_down(MouseButton::Left, move |_, window, cx| click_focus.focus(window, cx))
                 // Selected text copies byte for byte; without a selection,
@@ -339,14 +339,14 @@ pub(crate) mod tests {
     }
 
     pub(crate) struct Probe {
-        pub(crate) app: Entity<GitTurtle>,
+        pub(crate) app: Entity<Diffbrew>,
         width: f32,
         height: f32,
         /// Also render the History list, left of the inspector.
         history: bool,
         /// Lay the message toolbar out for the inspector, pinned, as the
         /// window does before it draws one, so the panel shrinks to its
-        /// measured message (`GitTurtle::message_extent`).
+        /// measured message (`diffbrew::message_extent`).
         toolbar: bool,
     }
     impl Render for Probe {
@@ -385,7 +385,7 @@ pub(crate) mod tests {
     pub(crate) fn fixture(
         cx: &mut TestAppContext,
         commits: Vec<Commit>,
-    ) -> (Entity<Probe>, Entity<GitTurtle>, &mut VisualTestContext) {
+    ) -> (Entity<Probe>, Entity<Diffbrew>, &mut VisualTestContext) {
         crate::views::tests::init_app(cx);
         let app_holder = Rc::new(RefCell::new(None));
         let probe_holder = Rc::new(RefCell::new(None));
@@ -393,7 +393,7 @@ pub(crate) mod tests {
         let captured_probe = probe_holder.clone();
         let (_, cx) = cx.add_window_view(move |window, cx| {
             let app = cx.new(|cx| {
-                let mut app = GitTurtle::new(
+                let mut app = Diffbrew::new(
                     None,
                     Preferences::default(),
                     repository_tabs::Session::default(),
@@ -556,7 +556,7 @@ pub(crate) mod tests {
                         new_oid: Some("b".repeat(40)),
                         old_mode: "100644".into(),
                         new_mode: "100644".into(),
-                        status: gitturtle_core::ChangeStatus::Modified,
+                        status: diffbrew_core::ChangeStatus::Modified,
                     })
                     .collect();
                 app.selected_file = Some(80);
@@ -662,12 +662,12 @@ pub(crate) mod tests {
         let (_, app, cx) = fixture(cx, vec![commit("a", "First", "Body")]);
         let revision = |path: &str, parent: &str| FileHistoryEntry {
             commit: commit("a", "First", "Body"),
-            change: gitturtle_core::FileChange {
+            change: diffbrew_core::FileChange {
                 old_path: Some(path.into()),
                 new_path: Some(path.into()),
                 old_oid: Some("c".repeat(40)),
                 new_oid: Some("d".repeat(40)),
-                status: gitturtle_core::ChangeStatus::Modified,
+                status: diffbrew_core::ChangeStatus::Modified,
                 old_mode: "100644".into(),
                 new_mode: "100644".into(),
             },
@@ -793,7 +793,7 @@ pub(crate) mod tests {
     }
 
     pub(crate) fn message_selection(
-        app: &Entity<GitTurtle>,
+        app: &Entity<Diffbrew>,
         cx: &mut VisualTestContext,
     ) -> Selection {
         cx.read(|cx| {
@@ -803,7 +803,7 @@ pub(crate) mod tests {
     }
 
     /// Each piece's document offset and displayed length.
-    fn piece_spans(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) -> Vec<(usize, usize)> {
+    fn piece_spans(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) -> Vec<(usize, usize)> {
         cx.read(|cx| {
             let state = app.read(cx).inspector_message.0.borrow();
             let state = state.as_ref().unwrap();
@@ -815,7 +815,7 @@ pub(crate) mod tests {
         })
     }
 
-    fn message_focused(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) -> bool {
+    fn message_focused(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) -> bool {
         let focus = cx.read(|cx| {
             let state = app.read(cx).inspector_message.0.borrow();
             state.as_ref().unwrap().focus.clone()
@@ -1263,7 +1263,7 @@ pub(crate) mod tests {
                         new_oid: Some("b".repeat(40)),
                         old_mode: "100644".into(),
                         new_mode: "100644".into(),
-                        status: gitturtle_core::ChangeStatus::Modified,
+                        status: diffbrew_core::ChangeStatus::Modified,
                     })
                     .collect();
                 app.selected_file = Some(1);
@@ -1546,7 +1546,7 @@ pub(crate) mod tests {
     /// most; nothing in a shorter sliver. Returns the cue and the viewport.
     fn drawn_cue(
         cx: &mut VisualTestContext,
-        app: &Entity<GitTurtle>,
+        app: &Entity<Diffbrew>,
         at: &str,
     ) -> (Cue, Bounds<Pixels>) {
         let panel = cx.debug_bounds("commit-message-panel").unwrap();

@@ -2,10 +2,10 @@
 
 //! Captured-byte document and media information, with a PDF's first page
 //! prepared through `pdf_view::prepare_page`.
-use gitturtle_preview::{MAX_INPUT_BYTES, metadata};
-use gitturtle_ui::a11y::{self as native_accessibility, DrawnButton as _};
-use gitturtle_ui::appearance::{self, CodeFont, palette};
-use gitturtle_ui::{self, controls::*, copy_feedback};
+use diffbrew_preview::{MAX_INPUT_BYTES, metadata};
+use diffbrew_ui::a11y::{self as native_accessibility, DrawnButton as _};
+use diffbrew_ui::appearance::{self, CodeFont, palette};
+use diffbrew_ui::{self, controls::*, copy_feedback};
 use gpui_kit::component::Disableable;
 use gpui_kit::{self, prelude::*, *};
 use std::{
@@ -32,7 +32,7 @@ impl ExternalPreviewSlot {
                 anyhow::anyhow!(if cfg!(target_os = "macos") {
                     "Close an existing system preview before opening another (four-viewer limit)."
                 } else {
-                    "Close a file GitTurtle opened before opening another (four at a time)."
+                    "Close a file diffbrew opened before opening another (four at a time)."
                 })
             })?;
         Ok(Self)
@@ -113,7 +113,7 @@ impl Side {
         bytes: Arc<[u8]>,
         check: &impl Fn() -> anyhow::Result<()>,
     ) -> anyhow::Result<()> {
-        self.system_preview = if gitturtle_preview::detect_lfs_pointer(&bytes).is_some() {
+        self.system_preview = if diffbrew_preview::detect_lfs_pointer(&bytes).is_some() {
             check()?;
             None
         } else {
@@ -149,7 +149,7 @@ impl Side {
             selected_page: AtomicUsize::new(0),
         };
         if side.metadata.source.is_none()
-            && bytes.len() <= gitturtle_core::MAX_DIFF_BYTES
+            && bytes.len() <= diffbrew_core::MAX_DIFF_BYTES
             && metadata::is_literal_text(&bytes)
         {
             side.metadata.source = std::str::from_utf8(&bytes).ok().map(Arc::from);
@@ -165,10 +165,10 @@ impl Side {
                 }
                 Err(error) => side.error = Some(format!("{error:#}")),
             }
-        } else if gitturtle_preview::model3d::is_model_path(name) {
+        } else if diffbrew_preview::model3d::is_model_path(name) {
             side.page_kind = "View";
             side.metadata.format = "3D model".into();
-            match gitturtle_helper::mesh_helper::decode_geometry(
+            match diffbrew_helper::mesh_helper::decode_geometry(
                 &bytes,
                 &name.to_string_lossy(),
                 &check,
@@ -277,7 +277,7 @@ impl Literal {
     pub fn of(mode: &str, text: &str) -> Option<Self> {
         if mode == "120000" {
             Some(Self::Link)
-        } else if gitturtle_preview::detect_lfs_pointer(text.as_bytes()).is_some() {
+        } else if diffbrew_preview::detect_lfs_pointer(text.as_bytes()).is_some() {
             Some(Self::LfsPointer)
         } else {
             None
@@ -293,7 +293,7 @@ impl Literal {
     /// What the side says in the place of diagrams: why it stays literal,
     /// and for a pointer whose object could not be used, what is wrong with
     /// that object rather than that it is absent.
-    pub fn reason(self, failure: Option<gitturtle_core::LfsObjectFailure>) -> String {
+    pub fn reason(self, failure: Option<diffbrew_core::LfsObjectFailure>) -> String {
         match (self, failure) {
             (Self::Link, _) => {
                 "This side is stored as a link, which Diagrams never follows; its stored text is \
@@ -321,8 +321,8 @@ const STATIC_MERMAID: &str = "Static Mermaid: flowchart, sequence, class, state,
 pub fn prepare_mermaid(
     old: &str,
     new: &str,
-    file: &gitturtle_core::FileChange,
-    lfs_failed: [Option<gitturtle_core::LfsObjectFailure>; 2],
+    file: &diffbrew_core::FileChange,
+    lfs_failed: [Option<diffbrew_core::LfsObjectFailure>; 2],
     check: impl Fn() -> anyhow::Result<()>,
 ) -> anyhow::Result<Option<Comparison>> {
     prepare_mermaid_with_theme(
@@ -330,7 +330,7 @@ pub fn prepare_mermaid(
         new,
         file,
         lfs_failed,
-        gitturtle_preview::mermaid::MermaidTheme::Light,
+        diffbrew_preview::mermaid::MermaidTheme::Light,
         check,
     )
 }
@@ -338,9 +338,9 @@ pub fn prepare_mermaid(
 pub fn prepare_mermaid_with_theme(
     old: &str,
     new: &str,
-    file: &gitturtle_core::FileChange,
-    lfs_failed: [Option<gitturtle_core::LfsObjectFailure>; 2],
-    theme: gitturtle_preview::mermaid::MermaidTheme,
+    file: &diffbrew_core::FileChange,
+    lfs_failed: [Option<diffbrew_core::LfsObjectFailure>; 2],
+    theme: diffbrew_preview::mermaid::MermaidTheme,
     check: impl Fn() -> anyhow::Result<()>,
 ) -> anyhow::Result<Option<Comparison>> {
     // Symlinks and unresolved LFS pointers remain literal identities, including
@@ -351,12 +351,12 @@ pub fn prepare_mermaid_with_theme(
     let old_name = file.old_path.as_deref().unwrap_or_else(|| file.path());
     let new_name = file.new_path.as_deref().unwrap_or_else(|| file.path());
     let old_document = if file.old_path.is_some() && old_literal.is_none() {
-        gitturtle_preview::mermaid::preview_with_theme(old, old_name, 1600, theme, &check)?
+        diffbrew_preview::mermaid::preview_with_theme(old, old_name, 1600, theme, &check)?
     } else {
         None
     };
     let new_document = if file.new_path.is_some() && new_literal.is_none() {
-        gitturtle_preview::mermaid::preview_with_theme(new, new_name, 1600, theme, &check)?
+        diffbrew_preview::mermaid::preview_with_theme(new, new_name, 1600, theme, &check)?
     } else {
         None
     };
@@ -366,7 +366,7 @@ pub fn prepare_mermaid_with_theme(
     // What Diagrams draws is said once, by the first side that draws a
     // diagram: on both sides it was read twice. Where neither draws one,
     // only errors stand in their place, the first side with any says it.
-    let draws = |document: &Option<gitturtle_preview::mermaid::Document>| {
+    let draws = |document: &Option<diffbrew_preview::mermaid::Document>| {
         document
             .as_ref()
             .is_some_and(|document| document.diagrams.iter().any(|page| page.image.is_some()))
@@ -454,8 +454,8 @@ pub fn prepare_mermaid_with_theme(
 
 thread_local! {
     /// Each side header's heading and format, laid out.
-    static BEFORE_HEADING: gitturtle_ui::TextWidth = const { std::cell::RefCell::new(None) };
-    static AFTER_HEADING: gitturtle_ui::TextWidth = const { std::cell::RefCell::new(None) };
+    static BEFORE_HEADING: diffbrew_ui::TextWidth = const { std::cell::RefCell::new(None) };
+    static AFTER_HEADING: diffbrew_ui::TextWidth = const { std::cell::RefCell::new(None) };
 }
 
 /// The room the first line of side `index`'s header leaves its open control
@@ -469,15 +469,15 @@ fn header_room(index: usize, side: Pixels, heading: &str, format: &str, window: 
         &AFTER_HEADING
     };
     let texts =
-        gitturtle_ui::cached_text_width(cache, &format!("{heading}\n{format}"), window, || {
-            gitturtle_ui::shaped_width(
+        diffbrew_ui::cached_text_width(cache, &format!("{heading}\n{format}"), window, || {
+            diffbrew_ui::shaped_width(
                 heading,
                 appearance::ui_text(12.),
                 FontWeight::SEMIBOLD,
                 window,
             )
             .ceil()
-                + gitturtle_ui::line_widths(&[(format, appearance::ui_text(11.))], window)
+                + diffbrew_ui::line_widths(&[(format, appearance::ui_text(11.))], window)
         });
     side - px(1.) - window.rem_size() * (0.75 * 2. + 0.5 * 2.) - texts
 }
@@ -509,12 +509,12 @@ pub fn format_caption(
 
 /// The width [`format_caption`] lays `format` out at, cached in `cache`.
 pub fn format_caption_width(
-    cache: &'static std::thread::LocalKey<gitturtle_ui::TextWidth>,
+    cache: &'static std::thread::LocalKey<diffbrew_ui::TextWidth>,
     format: &str,
     window: &Window,
 ) -> Pixels {
-    gitturtle_ui::cached_text_width(cache, format, window, || {
-        gitturtle_ui::line_widths(&[(format, appearance::ui_text(11.))], window)
+    diffbrew_ui::cached_text_width(cache, format, window, || {
+        diffbrew_ui::line_widths(&[(format, appearance::ui_text(11.))], window)
     })
 }
 
@@ -538,7 +538,7 @@ pub fn render_comparison<T: 'static>(
     }
     if [&preview.old, &preview.new]
         .into_iter()
-        .any(|side| side.model.is_some() || gitturtle_preview::model3d::is_model_path(&side.name))
+        .any(|side| side.model.is_some() || diffbrew_preview::model3d::is_model_path(&side.name))
     {
         return crate::model_view::render_comparison(preview, quick, opener, width, window, cx);
     }
@@ -896,13 +896,13 @@ fn decoded_source(excerpt: impl Into<SharedString>, cx: &App) -> Div {
 /// The key context [`render_comparison`] draws its own sides in, a PDF's or
 /// a model's aside, found on the focused element's path by
 /// [`holds_focus`].
-pub const SIDES_CONTEXT: &str = "GitTurtleRichSides";
+pub const SIDES_CONTEXT: &str = "diffbrewRichSides";
 
 /// Whether focus is on a control [`render_comparison`] drew in its own sides
 /// in the last frame, as Diagrams draws a diagram's Previous and Next, its
 /// open control and Copy source: each keeps a focus of its own, so Quick
 /// source's text pane, which counts focus drawn inside it as its own as its
-/// mode changes (`GitTurtle::quick_source_text_pane_is_focused`), asks
+/// mode changes (`diffbrew::quick_source_text_pane_is_focused`), asks
 /// this. Uncounted, Source chosen from Next diagram left focus on a button
 /// no frame drew.
 pub fn holds_focus(window: &Window) -> bool {
@@ -981,7 +981,7 @@ fn quick_look_display_title(name: &Path) -> String {
         .file_name()
         .map(|part| part.to_string_lossy().into_owned())
         .unwrap_or_default();
-    let cleaned = gitturtle_ui::sanitize_single_line_display(&raw, 180);
+    let cleaned = diffbrew_ui::sanitize_single_line_display(&raw, 180);
     if cleaned.is_empty() {
         "Captured revision".into()
     } else {
@@ -1096,7 +1096,7 @@ fn captured_copy(bytes: &[u8], name: &Path) -> anyhow::Result<(tempfile::TempDir
         "bin"
     };
     let directory = tempfile::Builder::new()
-        .prefix("gitturtle-captured-")
+        .prefix("diffbrew-captured-")
         .tempdir()?;
     #[cfg(unix)]
     {
@@ -1307,13 +1307,13 @@ mod tests {
     /// never that it is absent, and the regular side still draws.
     #[test]
     fn a_failed_pointer_side_says_what_is_wrong_in_diagrams() {
-        use gitturtle_core::LfsObjectFailure::{Corrupt, StoreUnreadable, TooLarge};
-        let file = gitturtle_core::FileChange {
+        use diffbrew_core::LfsObjectFailure::{Corrupt, StoreUnreadable, TooLarge};
+        let file = diffbrew_core::FileChange {
             old_path: Some("a.mmd".into()),
             new_path: Some("a.mmd".into()),
             old_oid: None,
             new_oid: None,
-            status: gitturtle_core::ChangeStatus::Modified,
+            status: diffbrew_core::ChangeStatus::Modified,
             old_mode: "100644".into(),
             new_mode: "100644".into(),
         };
@@ -1352,12 +1352,12 @@ mod tests {
     /// Where no side is left to draw, there is no comparison.
     #[test]
     fn prepare_mermaid_keeps_only_the_literal_side_literal() {
-        let file = |old_mode: &str, new_mode: &str| gitturtle_core::FileChange {
+        let file = |old_mode: &str, new_mode: &str| diffbrew_core::FileChange {
             old_path: Some("a.mmd".into()),
             new_path: Some("a.mmd".into()),
             old_oid: None,
             new_oid: None,
-            status: gitturtle_core::ChangeStatus::Modified,
+            status: diffbrew_core::ChangeStatus::Modified,
             old_mode: old_mode.into(),
             new_mode: new_mode.into(),
         };
@@ -1480,12 +1480,12 @@ mod tests {
     /// drew an error page and used one of the four slots.
     #[test]
     fn prepare_mermaid_leaves_out_a_markdown_files_blank_fence() {
-        let file = gitturtle_core::FileChange {
+        let file = diffbrew_core::FileChange {
             old_path: Some("a.md".into()),
             new_path: Some("a.md".into()),
             old_oid: None,
             new_oid: None,
-            status: gitturtle_core::ChangeStatus::Modified,
+            status: diffbrew_core::ChangeStatus::Modified,
             old_mode: "120000".into(),
             new_mode: "100644".into(),
         };
@@ -1508,16 +1508,13 @@ mod tests {
     }
 
     /// A file at `old_path` and `new_path`, each a regular file where present.
-    fn mermaid_change(
-        old_path: Option<&str>,
-        new_path: Option<&str>,
-    ) -> gitturtle_core::FileChange {
-        gitturtle_core::FileChange {
+    fn mermaid_change(old_path: Option<&str>, new_path: Option<&str>) -> diffbrew_core::FileChange {
+        diffbrew_core::FileChange {
             old_path: old_path.map(Into::into),
             new_path: new_path.map(Into::into),
             old_oid: None,
             new_oid: None,
-            status: gitturtle_core::ChangeStatus::Modified,
+            status: diffbrew_core::ChangeStatus::Modified,
             old_mode: "100644".into(),
             new_mode: "100644".into(),
         }
@@ -1541,7 +1538,7 @@ mod tests {
             }
         }
         cx.update(gpui_kit::init);
-        cx.update(gitturtle_ui::image_lifetime::init);
+        cx.update(diffbrew_ui::image_lifetime::init);
         native_accessibility::written::forget();
         let (_, cx) = cx.add_window_view(move |_, _| Probe(comparison, quick));
         for _ in 0..3 {

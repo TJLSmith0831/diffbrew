@@ -1,4 +1,4 @@
-use gitturtle_core::{
+use diffbrew_core::{
     BisectCommand, ChangeArea, CloneOptions, DiffAlgorithm, GitRepository, HistoryCancellation,
     IntegrationCommand, InteractiveRebaseCommand, MergeMode, PullStrategy, RebaseAction,
     RebaseStep, RecoveryCommand, SubmoduleState, TextPreview, WriteCommand,

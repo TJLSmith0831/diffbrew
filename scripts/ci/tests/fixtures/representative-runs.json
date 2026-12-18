@@ -2,7 +2,7 @@
   "schema_version": 1,
   "runs": [
     {
-      "repository": "example/gitturtle",
+      "repository": "example/diffbrew",
       "run": {
         "id": 101,
         "workflow_id": 500,
@@ -53,7 +53,7 @@
               "conclusion": "success",
               "started_at": "2026-09-15T10:00:30Z",
               "completed_at": "2026-09-15T10:01:50Z",
-              "log": "2026-09-15T10:00:30.000Z    Compiling gitturtle-core v0.1.0\n2026-09-15T10:01:30.000Z     Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 00s\n2026-09-15T10:01:31.000Z      Running unittests src/lib.rs\n2026-09-15T10:01:49.000Z test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.00s\n"
+              "log": "2026-09-15T10:00:30.000Z    Compiling diffbrew-core v0.1.0\n2026-09-15T10:01:30.000Z     Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 00s\n2026-09-15T10:01:31.000Z      Running unittests src/lib.rs\n2026-09-15T10:01:49.000Z test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.00s\n"
             },
             {
               "number": 3,
@@ -109,7 +109,7 @@
       ]
     },
     {
-      "repository": "example/gitturtle",
+      "repository": "example/diffbrew",
       "run": {
         "id": 102,
         "workflow_id": 500,
@@ -154,7 +154,7 @@
       ]
     },
     {
-      "repository": "example/gitturtle",
+      "repository": "example/diffbrew",
       "run": {
         "id": 103,
         "run_attempt": 1,
@@ -189,7 +189,7 @@
               "conclusion": "failure",
               "started_at": "2026-09-15T11:00:30Z",
               "completed_at": "2026-09-15T11:01:45Z",
-              "log": "2026-09-15T11:00:30.000Z    Compiling gitturtle-core v0.1.0\n2026-09-15T11:01:30.000Z     Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 00s\n2026-09-15T11:01:31.000Z      Running unittests src/lib.rs\n2026-09-15T11:01:44.000Z error: test failed\n"
+              "log": "2026-09-15T11:00:30.000Z    Compiling diffbrew-core v0.1.0\n2026-09-15T11:01:30.000Z     Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 00s\n2026-09-15T11:01:31.000Z      Running unittests src/lib.rs\n2026-09-15T11:01:44.000Z error: test failed\n"
             },
             {
               "number": 2,
@@ -204,7 +204,7 @@
       ]
     },
     {
-      "repository": "example/gitturtle",
+      "repository": "example/diffbrew",
       "run": {
         "id": 104,
         "run_attempt": 1,
@@ -239,14 +239,14 @@
               "conclusion": "cancelled",
               "started_at": "2026-09-15T12:00:10Z",
               "completed_at": null,
-              "log": "Compiling gitturtle-core v0.1.0\nThe operation was canceled.\n"
+              "log": "Compiling diffbrew-core v0.1.0\nThe operation was canceled.\n"
             }
           ]
         }
       ]
     },
     {
-      "repository": "example/gitturtle",
+      "repository": "example/diffbrew",
       "run": {
         "id": 105,
         "run_attempt": 1,
@@ -262,7 +262,7 @@
       "jobs": []
     },
     {
-      "repository": "example/gitturtle",
+      "repository": "example/diffbrew",
       "run": {
         "id": 106,
         "run_attempt": 2,

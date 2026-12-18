@@ -1,6 +1,6 @@
 //! Publication fixtures use local disposable remotes only.
-use gitturtle_core::PublicationInspection;
-use gitturtle_core::{
+use diffbrew_core::PublicationInspection;
+use diffbrew_core::{
     GitRepository, InteractiveRebaseCommand, LeasedPublishPlan, OperationControl, RebaseAction,
     RewriteReview, SeriesChange, WriteCommand, run_controlled,
 };

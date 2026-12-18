@@ -1,16 +1,16 @@
-use futures::channel::oneshot;
-use gitturtle_core::{
+use diffbrew_core::{
     CommitRecoveryPlan, FileChange, GitRepository, LfsDownloadTarget, OperationControl,
     RemoteConfig, RewriteReview, StashEntry, Tag, WriteCommand,
 };
-use gitturtle_diff_model::patch::PatchPresentation;
-use gitturtle_preview_ui::{
+use diffbrew_diff_model::patch::PatchPresentation;
+use diffbrew_preview_ui::{
     PreviewHost,
     lfs_download::{Asker, RunningCancel},
     rich_preview,
     types::ImageSide,
 };
-use gitturtle_ui::{appearance, focus_ring::FocusRing, operations::SerialExecutor};
+use diffbrew_ui::{appearance, focus_ring::FocusRing, operations::SerialExecutor};
+use futures::channel::oneshot;
 use gpui_kit::*;
 #[cfg(any(test, feature = "test-support"))]
 use std::any::Any;
@@ -35,7 +35,7 @@ pub enum ReviewContent {
         new: String,
         presentation: Arc<PatchPresentation>,
         lfs_missing: [bool; 2],
-        lfs_failed: [Option<gitturtle_core::LfsObjectFailure>; 2],
+        lfs_failed: [Option<diffbrew_core::LfsObjectFailure>; 2],
     },
     Images {
         old: Box<ImageSide>,
@@ -72,7 +72,7 @@ impl ReviewContent {
                     || lfs_failed
                         .iter()
                         .flatten()
-                        .any(|failure| *failure != gitturtle_core::LfsObjectFailure::TooLarge)
+                        .any(|failure| *failure != diffbrew_core::LfsObjectFailure::TooLarge)
             }
             Self::Notice(_) => false,
         }
@@ -128,7 +128,7 @@ impl ReviewContent {
 /// Pauses playback/animation resources attached to `content`, if any.
 pub fn pause_review_content(content: Option<&ReviewContent>) {
     if let Some(ReviewContent::Rich(comparison)) = content {
-        gitturtle_preview_ui::model_view::pause_comparison(comparison);
+        diffbrew_preview_ui::model_view::pause_comparison(comparison);
     }
 }
 
@@ -151,7 +151,7 @@ pub fn preview_targets(
                 .then(|| side.captured.as_deref())
                 .flatten()
                 .and_then(|bytes| {
-                    gitturtle_preview::detect_lfs_pointer(bytes).map(|_| bytes.to_vec())
+                    diffbrew_preview::detect_lfs_pointer(bytes).map(|_| bytes.to_vec())
                 })
         }),
         ReviewContent::Notice(_) => [None, None],
@@ -235,7 +235,7 @@ impl LfsDownloadHostStatus {
     }
 }
 
-/// Host boundary connecting `gitturtle-recovery-ui` dialogs and browsers to the
+/// Host boundary connecting `diffbrew-recovery-ui` dialogs and browsers to the
 /// owning application (`AppRecoveryHost` in `crates/app` or `TestRecoveryHost`
 /// in tests).
 pub trait RecoveryHost: 'static {
@@ -438,7 +438,7 @@ pub(crate) fn short_oid(oid: &str) -> String {
 }
 
 pub(crate) fn dialog_max_height(window: &Window) -> Pixels {
-    appearance::dialog_max_height(window, gitturtle_ui::text_layout::status_bar_top(window))
+    appearance::dialog_max_height(window, diffbrew_ui::text_layout::status_bar_top(window))
 }
 
 pub(crate) fn tab_leaves(field: impl IntoElement) -> Div {
@@ -500,7 +500,7 @@ impl RenderOnce for DialogRefusing {
 }
 
 pub fn display_remote_url(url: &str) -> String {
-    let cleaned = gitturtle_core::strip_bidi_controls(url);
+    let cleaned = diffbrew_core::strip_bidi_controls(url);
     let without_query = cleaned.split(['?', '#']).next().unwrap_or(cleaned.as_ref());
     if let Some((scheme, remainder)) = without_query.split_once("://") {
         let (authority, path) = remainder

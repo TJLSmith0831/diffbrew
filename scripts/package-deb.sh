@@ -5,7 +5,7 @@ usage() {
   cat <<'EOF'
 Usage: scripts/package-deb.sh --bundle <linux-bundle-dir> [--output <path.deb>]
 
-Repackages a verified GitTurtle Linux release bundle (produced by
+Repackages a verified diffbrew Linux release bundle (produced by
 scripts/package-linux.sh) into a Debian/Ubuntu .deb package using dpkg-deb.
 EOF
 }
@@ -53,7 +53,7 @@ if [[ ! -d "$bundle" ]]; then
 fi
 bundle="$(cd "$bundle" && pwd)"
 
-for required in "bin/gitturtle" "build-info.json" "README.md" "licenses/LICENSE"; do
+for required in "bin/diffbrew" "build-info.json" "README.md" "licenses/LICENSE"; do
   if [[ ! -f "$bundle/$required" || -L "$bundle/$required" ]]; then
     echo "Bundle is missing required regular file: $required" >&2
     exit 1
@@ -65,7 +65,7 @@ if [[ ! -d "$bundle/icons/hicolor" ]]; then
   exit 1
 fi
 
-meta_out="$(python3 - "$bundle/build-info.json" "$bundle/bin/gitturtle" <<'PY'
+meta_out="$(python3 - "$bundle/build-info.json" "$bundle/bin/diffbrew" <<'PY'
 import json, os, re, shutil, subprocess, sys
 
 def read_str(obj, key, label):
@@ -162,7 +162,7 @@ if [[ -z "$version" || -z "$deb_arch" || -z "$libc_min" || "$extra_meta" -ne 0 ]
 fi
 
 if [[ -z "$output" ]]; then
-  output="$(dirname "$bundle")/gitturtle_${version}_${deb_arch}.deb"
+  output="$(dirname "$bundle")/diffbrew_${version}_${deb_arch}.deb"
 fi
 
 if [[ -e "$output" || -L "$output" ]]; then
@@ -175,11 +175,11 @@ mkdir -p "$out_parent"
 out_parent="$(cd "$out_parent" && pwd)"
 output="$out_parent/$(basename "$output")"
 
-staging="$(mktemp -d "$out_parent/.gitturtle-deb.XXXXXX")"
+staging="$(mktemp -d "$out_parent/.diffbrew-deb.XXXXXX")"
 trap 'rm -rf "$staging"' EXIT
 
 pkg="$staging/pkg"
-app_id="com.gitturtle.GitTurtle"
+app_id="com.diffbrew.diffbrew"
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 metainfo_src="$repo_root/packaging/flatpak/${app_id}.metainfo.xml"
 if [[ ! -f "$metainfo_src" || -L "$metainfo_src" ]]; then
@@ -196,16 +196,16 @@ mkdir -p \
   "$pkg/usr/bin" \
   "$pkg/usr/share/applications" \
   "$pkg/usr/share/metainfo" \
-  "$pkg/usr/share/doc/gitturtle/licenses"
+  "$pkg/usr/share/doc/diffbrew/licenses"
 
-install -m755 "$bundle/bin/gitturtle" "$pkg/usr/bin/gitturtle"
-install -m644 "$bundle/README.md" "$pkg/usr/share/doc/gitturtle/README.md"
-install -m644 "$bundle/licenses/LICENSE" "$pkg/usr/share/doc/gitturtle/copyright"
+install -m755 "$bundle/bin/diffbrew" "$pkg/usr/bin/diffbrew"
+install -m644 "$bundle/README.md" "$pkg/usr/share/doc/diffbrew/README.md"
+install -m644 "$bundle/licenses/LICENSE" "$pkg/usr/share/doc/diffbrew/copyright"
 install -m644 "$metainfo_src" "$pkg/usr/share/metainfo/${app_id}.metainfo.xml"
 
 while IFS= read -r -d '' rel; do
   rel="${rel#./}"
-  dest="$pkg/usr/share/doc/gitturtle/licenses/$rel"
+  dest="$pkg/usr/share/doc/diffbrew/licenses/$rel"
   mkdir -p "$(dirname "$dest")"
   install -m644 "$bundle/licenses/$rel" "$dest"
 done < <(cd "$bundle/licenses" && find . -type f -print0)
@@ -223,9 +223,9 @@ done
 cat > "$pkg/usr/share/applications/${app_id}.desktop" <<EOF
 [Desktop Entry]
 Type=Application
-Name=GitTurtle
+Name=diffbrew
 Comment=Browse Git history and manage local repositories
-Exec=gitturtle %f
+Exec=diffbrew %f
 Icon=${app_id}
 Terminal=false
 Categories=Development;RevisionControl;
@@ -242,19 +242,19 @@ fi
 installed_kb="$(du -sk "$pkg/usr" | awk '{print $1}')"
 
 cat > "$pkg/DEBIAN/control" <<EOF
-Package: gitturtle
+Package: diffbrew
 Version: ${version}
 Section: vcs
 Priority: optional
 Architecture: ${deb_arch}
 Installed-Size: ${installed_kb}
-Maintainer: GitTurtle Contributors <gitturtle@users.noreply.github.com>
+Maintainer: diffbrew Contributors <diffbrew@users.noreply.github.com>
 Homepage: https://gitturtle.com
 Depends: libc6 (>= ${libc_min}), libgcc-s1, libxcb1, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libwayland-egl1, libvulkan1, libegl1, git, hicolor-icon-theme
 Recommends: libdav1d7, curl, mesa-vulkan-drivers, libwayland-cursor0, gnome-keyring | kwallet6 | keepassxc, xdg-desktop-portal, xdg-utils, libglib2.0-0t64 | libglib2.0-0, fontconfig, openssh-client
 Suggests: git-lfs, gh
 Description: Fast native Git client for history inspection and everyday Git work
- GitTurtle is a fast native Rust/GPUI Git client built for clear history
+ diffbrew is a fast native Rust/GPUI Git client built for clear history
  inspection, diff review, and everyday repository work.
 EOF
 chmod 644 "$pkg/DEBIAN/control"
@@ -283,7 +283,7 @@ fi
 EOF
 chmod 755 "$pkg/DEBIAN/postrm"
 
-staged_deb="$staging/gitturtle.deb"
+staged_deb="$staging/diffbrew.deb"
 dpkg-deb --build --root-owner-group "$pkg" "$staged_deb"
 mv "$staged_deb" "$output"
 echo "Packaged $output"

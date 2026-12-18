@@ -1,6 +1,6 @@
 //! Custom theme editor: the form behind Settings → Your themes.
 //!
-//! `State` belongs to the window's host (such as `GitTurtle`), like
+//! `State` belongs to the window's host (such as `diffbrew`), like
 //! `profiles::State`. While the editor is open, `State::preview` holds the
 //! draft palette and the host's `apply_appearance` applies it instead of the
 //! saved selection, so the draft uses the one application path
@@ -23,9 +23,9 @@ use crate::settings_widgets::{
     self, ROW_RADIUS, planned_rows_top, reveal_in_page, row_hovered, rows_off_boundary,
     setting_description, swatch_run, wrapping_row,
 };
-use gitturtle_prefs::{self as preferences, MAX_CUSTOM_THEMES};
-use gitturtle_theme::text_cut;
-use gitturtle_ui::{
+use diffbrew_prefs::{self as preferences, MAX_CUSTOM_THEMES};
+use diffbrew_theme::text_cut;
+use diffbrew_ui::{
     LABEL_INSET, a11y as native_accessibility,
     appearance::{
         self, Palette, ThemeChoice,
@@ -61,7 +61,7 @@ use std::{
     time::Instant,
 };
 
-pub use gitturtle_ui::text_layout::{STATUS_BAR_HEIGHT, status_bar_top};
+pub use diffbrew_ui::text_layout::{STATUS_BAR_HEIGHT, status_bar_top};
 
 /// Space kept between the dialog's body/footer and its bottom panel edge.
 pub const DIALOG_FOOTER_GAP: Pixels = px(16.);
@@ -69,7 +69,7 @@ pub const DIALOG_FOOTER_GAP: Pixels = px(16.);
 pub type BaseMenuBuilder = Rc<dyn Fn(PopupMenu, &mut Window, &mut Context<PopupMenu>) -> PopupMenu>;
 
 /// Host capabilities required by [`YourThemesCard`], [`ThemeForm`], and the
-/// custom-theme editor/import/export workflows. Implemented by `WeakEntity<GitTurtle>`
+/// custom-theme editor/import/export workflows. Implemented by `WeakEntity<diffbrew>`
 /// in `crates/app` and by `TestThemeEditorHost` in standalone `crates/settings-ui` tests.
 pub trait ThemeEditorHost: 'static {
     fn custom_themes(&self, cx: &App) -> Vec<CustomTheme>;
@@ -148,7 +148,7 @@ pub trait ThemeEditorHost: 'static {
 }
 
 /// Synchronous host access used when the caller already holds `&mut Host` (such
-/// as `GitTurtle` methods) and cannot re-entrantly borrow `Entity<Host>`.
+/// as `diffbrew` methods) and cannot re-entrantly borrow `Entity<Host>`.
 pub trait ThemeEditorSync {
     fn app_cx(&mut self) -> &mut App;
     fn custom_themes(&self) -> Vec<CustomTheme>;
@@ -335,8 +335,8 @@ pub struct State {
     rows_anchor: std::rc::Rc<std::cell::Cell<Option<Pixels>>>,
     /// The first live-preview edit, or the open, since the last traced frame,
     /// stamped at its handler's entry. The root render takes it into the
-    /// probe that ends `gitturtle.theme_edit_frame_ms`
-    /// (`GitTurtle::edit_trace_probe`); later edits before that frame join
+    /// probe that ends `diffbrew.theme_edit_frame_ms`
+    /// (`diffbrew::edit_trace_probe`); later edits before that frame join
     /// the same burst.
     pub edit_started: Option<Instant>,
     /// Test-only: every probe paint, with the draw it belonged to.
@@ -611,9 +611,9 @@ pub enum RowFocus {
 pub struct EditTrace {
     /// The handler's entry.
     pub started: Instant,
-    /// The probe's paint: the end of `gitturtle.theme_edit_frame_ms`.
+    /// The probe's paint: the end of `diffbrew.theme_edit_frame_ms`.
     pub ended: Instant,
-    /// The root draw that painted it (`GitTurtle::draws.len()` at the time).
+    /// The root draw that painted it (`diffbrew::draws.len()` at the time).
     pub draw: usize,
 }
 
@@ -634,11 +634,11 @@ gpui_kit::actions!(
 /// The Settings page's key context, deeper than the toolkit root's, so the
 /// bindings of [`init`] are tried first and fall through when they do not
 /// apply.
-pub const SETTINGS_CONTEXT: &str = "GitTurtleSettings";
+pub const SETTINGS_CONTEXT: &str = "diffbrewSettings";
 
 /// The key context around a row's colour picker, its trigger and its
 /// popover ([`step_in_picker`]).
-pub const PICKER_CONTEXT: &str = "GitTurtleColorPicker";
+pub const PICKER_CONTEXT: &str = "diffbrewColorPicker";
 
 /// Tab and Shift-Tab inside Settings walk the Your themes rows through
 /// [`tab_theme_rows`] before the toolkit's own tab order, which knows only the
@@ -653,21 +653,17 @@ pub fn init(cx: &mut App) {
     cx.bind_keys([
         KeyBinding::new("tab", NextThemeAction, Some(SETTINGS_CONTEXT)),
         KeyBinding::new("shift-tab", PreviousThemeAction, Some(SETTINGS_CONTEXT)),
-        KeyBinding::new("pageup", PageUpAction, Some("GitTurtle")),
-        KeyBinding::new("pagedown", PageDownAction, Some("GitTurtle")),
-        KeyBinding::new("home", PageTopAction, Some("GitTurtle")),
-        KeyBinding::new("end", PageBottomAction, Some("GitTurtle")),
+        KeyBinding::new("pageup", PageUpAction, Some("diffbrew")),
+        KeyBinding::new("pagedown", PageDownAction, Some("diffbrew")),
+        KeyBinding::new("home", PageTopAction, Some("diffbrew")),
+        KeyBinding::new("end", PageBottomAction, Some("diffbrew")),
         // In the kit popover's context inside a row's picker, deeper than the
         // dialog's Tab and below a text field's, which passes Tab on.
-        KeyBinding::new(
-            "tab",
-            NextPickerStop,
-            Some("GitTurtleColorPicker > Popover"),
-        ),
+        KeyBinding::new("tab", NextPickerStop, Some("diffbrewColorPicker > Popover")),
         KeyBinding::new(
             "shift-tab",
             PreviousPickerStop,
-            Some("GitTurtleColorPicker > Popover"),
+            Some("diffbrewColorPicker > Popover"),
         ),
     ]);
 }
@@ -706,7 +702,7 @@ fn step_in_picker(trigger: &FocusHandle, forward: bool, window: &mut Window, cx:
     window.focus(&start, cx);
 }
 
-/// `Instant::now()` when the edit-frame trace runs: under `GITTURTLE_TRACE`,
+/// `Instant::now()` when the edit-frame trace runs: under `DIFFBREW_TRACE`,
 /// and in tests, where the probe records instead of printing.
 fn trace_stamp() -> Option<Instant> {
     (cfg!(any(test, feature = "test-support")) || trace_enabled()).then(Instant::now)
@@ -897,7 +893,7 @@ pub fn read_theme_document(path: &Path) -> Result<Vec<u8>, String> {
             }
             Some(_) if oversized => {
                 format!(
-                    "This theme file is larger than {LIMIT_KIB} KiB, the most GitTurtle imports."
+                    "This theme file is larger than {LIMIT_KIB} KiB, the most diffbrew imports."
                 )
             }
             Some(kind) if !kind.is_file() => "A theme file must be a regular file.".into(),
@@ -1066,7 +1062,7 @@ pub fn open_theme_editor_with(
 ///
 /// `started` is the edit's or the open's handler entry. The first of a
 /// burst is kept for the root render, whose probe ends
-/// `gitturtle.theme_edit_frame_ms` in the paint of the next draw; later edits
+/// `diffbrew.theme_edit_frame_ms` in the paint of the next draw; later edits
 /// join the burst.
 pub fn preview_theme_draft(
     host: &Rc<dyn ThemeEditorHost>,
@@ -2634,7 +2630,7 @@ fn render_custom_theme_row(
         .child(div().flex_1())
         .when(warnings > 0, |row| {
             let text =
-                gitturtle_ui::counted(warnings, "readability warning", "readability warnings");
+                diffbrew_ui::counted(warnings, "readability warning", "readability warnings");
             row.child(
                 native_accessibility::static_text(
                     div().id(("custom-theme-warnings", id as usize)),
@@ -3263,7 +3259,7 @@ impl ThemeForm {
     /// Typing in a hex field: a valid value updates the draft; anything else
     /// marks the field and keeps the last valid draft.
     fn hex_changed(&mut self, kind: TokenKind, window: &mut Window, cx: &mut Context<Self>) {
-        // `gitturtle.theme_edit_frame_ms` starts here, before the parse.
+        // `diffbrew.theme_edit_frame_ms` starts here, before the parse.
         let started = trace_stamp();
         let value = self.row(kind).hex.read(cx).value().to_string();
         match custom::parse_hex(value.trim()) {
@@ -3870,7 +3866,7 @@ impl ThemeForm {
                 .role(Role::Group)
                 .aria_label(format!(
                     "Readability, {}",
-                    gitturtle_ui::counted(count, "warning", "warnings")
+                    diffbrew_ui::counted(count, "warning", "warnings")
                 ))
                 .rounded(px(8.))
                 .border_1()
@@ -3894,7 +3890,7 @@ impl ThemeForm {
                                 div()
                                     .text_color(rgb(p.muted))
                                     .font_weight(FontWeight::NORMAL)
-                                    .child(gitturtle_ui::counted(count, "warning", "warnings")),
+                                    .child(diffbrew_ui::counted(count, "warning", "warnings")),
                             )
                         }),
                 )

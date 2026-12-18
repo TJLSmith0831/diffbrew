@@ -16,7 +16,7 @@ use std::{
     rc::Rc,
 };
 
-/// One window's keyboard focus ring, owned by its `GitTurtle`. A clone
+/// One window's keyboard focus ring, owned by its `diffbrew`. A clone
 /// shares it, so a dialog built while the window draws, which cannot read its
 /// owner then, keeps one to ask.
 #[derive(Clone, Default)]

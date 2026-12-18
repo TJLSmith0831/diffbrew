@@ -621,7 +621,7 @@ impl Palette {
 
 /// Theme documents larger than this are refused before parsing.
 pub const MAX_THEME_DOCUMENT_BYTES: usize = 64 * 1024;
-pub const THEME_DOCUMENT_FORMAT: &str = "gitturtle-theme";
+pub const THEME_DOCUMENT_FORMAT: &str = "diffbrew-theme";
 pub const THEME_DOCUMENT_VERSION: u64 = 1;
 
 /// The longest run of document-derived text a refusal or notice may quote.
@@ -678,7 +678,7 @@ pub const MIN_MESSAGE_FRAGMENT_CHARS: usize = 8;
 /// A base key has no spaces, so the quoted base is one unbreakable token: when
 /// it does not fit after "The base theme" on the first line it wraps whole,
 /// and the second line then has to hold it and its fixed 78-character tail
-/// ("” is not available in this version of GitTurtle; Midnight is used as
+/// ("” is not available in this version of diffbrew; Midnight is used as
 /// the base."). Measured at 1440x900 the second line of this notice holds
 /// about 144 characters (the same re-check's unknown-base capture): a 64-character base
 /// with its ellipsis and quotes is 64 + 2 + 78 = 144, exactly at the edge,
@@ -724,7 +724,7 @@ pub fn import_notice(
             " The base theme “",
             unknown_base,
             format!(
-                "” is not available in this version of GitTurtle; {} is used as the base.",
+                "” is not available in this version of diffbrew; {} is used as the base.",
                 base.label()
             ),
             MAX_BASE_FRAGMENT_CHARS,
@@ -1164,13 +1164,13 @@ impl CustomTheme {
         const LIMIT_KIB: usize = MAX_THEME_DOCUMENT_BYTES / 1024;
         if bytes.len() > MAX_THEME_DOCUMENT_BYTES {
             return Err(format!(
-                "This theme file is larger than {LIMIT_KIB} KiB, the most GitTurtle imports."
+                "This theme file is larger than {LIMIT_KIB} KiB, the most diffbrew imports."
             ));
         }
         let Members(members) =
             serde_json::from_slice::<Members<Member>>(bytes).map_err(|error| {
                 format!(
-                    "This file is not a GitTurtle theme: {}.",
+                    "This file is not a diffbrew theme: {}.",
                     fragment(&error.to_string())
                 )
             })?;
@@ -1187,7 +1187,7 @@ impl CustomTheme {
 
         if string("format") != Some(THEME_DOCUMENT_FORMAT) {
             return Err(format!(
-                "This file is not a GitTurtle theme: “format” must be “{THEME_DOCUMENT_FORMAT}”."
+                "This file is not a diffbrew theme: “format” must be “{THEME_DOCUMENT_FORMAT}”."
             ));
         }
         match value("version") {
@@ -1195,7 +1195,7 @@ impl CustomTheme {
                 Some(THEME_DOCUMENT_VERSION) => {}
                 Some(version) if version > THEME_DOCUMENT_VERSION => {
                     return Err(format!(
-                        "This theme was exported by a newer GitTurtle (format version {version}). Update GitTurtle to import it."
+                        "This theme was exported by a newer diffbrew (format version {version}). Update diffbrew to import it."
                     ));
                 }
                 _ => {
@@ -1889,7 +1889,7 @@ mod tests {
         let bytes = theme.to_document();
         let text = String::from_utf8(bytes.clone()).unwrap();
         assert!(text.starts_with(
-            "{\n  \"format\": \"gitturtle-theme\",\n  \"version\": 1,\n  \"name\": \"Sunset\",\n  \"base\": \"nord\",\n  \"tokens\": {\n    \"canvas\": \"#"
+            "{\n  \"format\": \"diffbrew-theme\",\n  \"version\": 1,\n  \"name\": \"Sunset\",\n  \"base\": \"nord\",\n  \"tokens\": {\n    \"canvas\": \"#"
         ));
         assert!(text.ends_with("}\n"));
         let document: Value = serde_json::from_slice(&bytes).unwrap();
@@ -1975,7 +1975,7 @@ mod tests {
                     // A newer document may carry keys this version does not know.
                     document.insert("variables".into(), Value::Null);
                 }),
-                "This theme was exported by a newer GitTurtle (format version 2). Update GitTurtle to import it.",
+                "This theme was exported by a newer diffbrew (format version 2). Update diffbrew to import it.",
             ),
             (
                 "version zero",
@@ -1996,7 +1996,7 @@ mod tests {
                 document_with(|document| {
                     document.insert("format".into(), "vscode-theme".into());
                 }),
-                "This file is not a GitTurtle theme: “format” must be “gitturtle-theme”.",
+                "This file is not a diffbrew theme: “format” must be “diffbrew-theme”.",
             ),
             (
                 "non-hex value",
@@ -2064,15 +2064,15 @@ mod tests {
             refused(repeated_key.as_bytes()),
             "The theme file repeats the key “name”."
         );
-        assert!(refused(b"not json").starts_with("This file is not a GitTurtle theme: "));
-        assert!(refused(b"[]").starts_with("This file is not a GitTurtle theme: "));
+        assert!(refused(b"not json").starts_with("This file is not a diffbrew theme: "));
+        assert!(refused(b"[]").starts_with("This file is not a diffbrew theme: "));
 
         // A document over 64 KiB is refused before parsing, even when otherwise valid.
         let mut padded = sunset().to_document();
         padded.resize(65 * 1024, b' ');
         assert_eq!(
             refused(&padded),
-            "This theme file is larger than 64 KiB, the most GitTurtle imports."
+            "This theme file is larger than 64 KiB, the most diffbrew imports."
         );
         padded.truncate(MAX_THEME_DOCUMENT_BYTES);
         assert!(CustomTheme::from_document(&padded).is_ok());
@@ -2089,7 +2089,7 @@ mod tests {
         assert_eq!(imported.unknown_base.as_deref(), Some("future_theme"));
         assert_eq!(
             import_notice("Sunset", "Sunset", Some("future_theme"), imported.base),
-            "Imported “Sunset”. The base theme “future_theme” is not available in this version of GitTurtle; Midnight is used as the base."
+            "Imported “Sunset”. The base theme “future_theme” is not available in this version of diffbrew; Midnight is used as the base."
         );
 
         let mut light = CustomTheme::from_base(1, "Paper", ThemeChoice::Porcelain).to_document();
@@ -2177,7 +2177,7 @@ mod tests {
         // repeat, so this repeats a known key; the clamp there guards the
         // same way.
         let repeated =
-            "{\"format\":\"gitturtle-theme\",\"version\":1,\"name\":\"S\",\"name\":\"S\"}";
+            "{\"format\":\"diffbrew-theme\",\"version\":1,\"name\":\"S\",\"name\":\"S\"}";
         assert_eq!(
             CustomTheme::from_document(repeated.as_bytes()).unwrap_err(),
             "The theme file repeats the key “name”."
@@ -2211,7 +2211,7 @@ mod tests {
         assert_eq!(
             import_notice("Sunset", "Sunset", Some(&long_base), imported.base),
             format!(
-                "Imported “Sunset”. The base theme “{}…” is not available in this version of GitTurtle; Midnight is used as the base.",
+                "Imported “Sunset”. The base theme “{}…” is not available in this version of diffbrew; Midnight is used as the base.",
                 long_base
                     .chars()
                     .take(MAX_BASE_FRAGMENT_CHARS)
@@ -2258,7 +2258,7 @@ mod tests {
             );
             assert!(
                 notice.ends_with(&format!(
-                    "” is not available in this version of GitTurtle; {} is used as the base.",
+                    "” is not available in this version of diffbrew; {} is used as the base.",
                     base.label()
                 )),
                 "{notice}"
@@ -2306,7 +2306,7 @@ mod tests {
                 ThemeChoice::Midnight
             ),
             format!(
-                "Imported “{}”. The base theme “{}” is not available in this version of GitTurtle; Midnight is used as the base.",
+                "Imported “{}”. The base theme “{}” is not available in this version of diffbrew; Midnight is used as the base.",
                 clamped(&document_name),
                 clamped_to(&unknown_base, MAX_BASE_FRAGMENT_CHARS)
             )
@@ -2327,7 +2327,7 @@ mod tests {
         );
         assert!(
             notice.ends_with(
-                "u…” is not available in this version of GitTurtle; Braden is used as the base."
+                "u…” is not available in this version of diffbrew; Braden is used as the base."
             ),
             "{notice}"
         );
@@ -2343,7 +2343,7 @@ mod tests {
                 Some("aurora-9"),
                 ThemeChoice::Daylight
             ),
-            "Imported “Aurora Light (imported)”. A theme named “Aurora Light” already exists, so the imported one was renamed. The base theme “aurora-9” is not available in this version of GitTurtle; Braden is used as the base."
+            "Imported “Aurora Light (imported)”. A theme named “Aurora Light” already exists, so the imported one was renamed. The base theme “aurora-9” is not available in this version of diffbrew; Braden is used as the base."
         );
     }
 
@@ -2394,7 +2394,7 @@ mod tests {
                 Some("future_theme"),
                 ThemeChoice::Midnight
             ),
-            "Imported “Aurora”. The base theme “future_theme” is not available in this version of GitTurtle; Midnight is used as the base."
+            "Imported “Aurora”. The base theme “future_theme” is not available in this version of diffbrew; Midnight is used as the base."
         );
     }
 
@@ -2628,11 +2628,11 @@ mod tests {
     fn suggested_file_names_slug_the_theme_name() {
         let named =
             |name: &str| CustomTheme::from_base(1, name, ThemeChoice::Nord).suggested_file_name();
-        assert_eq!(named("Sunset"), "sunset.gitturtle-theme.json");
-        assert_eq!(named("Deep Sea 2"), "deep-sea-2.gitturtle-theme.json");
-        assert_eq!(named("  Rosé //Pine  "), "ros-pine.gitturtle-theme.json");
+        assert_eq!(named("Sunset"), "sunset.diffbrew-theme.json");
+        assert_eq!(named("Deep Sea 2"), "deep-sea-2.diffbrew-theme.json");
+        assert_eq!(named("  Rosé //Pine  "), "ros-pine.diffbrew-theme.json");
         // A name with nothing usable still has a file name, and no path separator survives.
-        assert_eq!(named("…"), "theme.gitturtle-theme.json");
-        assert_eq!(named("../etc"), "etc.gitturtle-theme.json");
+        assert_eq!(named("…"), "theme.diffbrew-theme.json");
+        assert_eq!(named("../etc"), "etc.diffbrew-theme.json");
     }
 }

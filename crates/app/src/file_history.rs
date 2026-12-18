@@ -2,18 +2,18 @@
 //! Git history and preview preparation use the existing replaceable worker.
 
 use crate::*;
-use gitturtle_core::FileHistoryEntry;
-pub(crate) use gitturtle_history_ui::file_history::Position;
-pub(crate) use gitturtle_history_ui::file_history::*;
+use diffbrew_core::FileHistoryEntry;
+pub(crate) use diffbrew_history_ui::file_history::Position;
+pub(crate) use diffbrew_history_ui::file_history::*;
 use std::ops::{Deref, DerefMut};
 use std::rc::Rc;
 
 #[cfg(test)]
 mod panel_bench;
 
-struct AppFileHistoryHost(WeakEntity<GitTurtle>);
+struct AppFileHistoryHost(WeakEntity<Diffbrew>);
 
-impl gitturtle_history_ui::host::FileHistoryHost for AppFileHistoryHost {
+impl diffbrew_history_ui::host::FileHistoryHost for AppFileHistoryHost {
     fn back_to_history(&self, window: &mut Window, cx: &mut App) {
         let _ = self.0.update(cx, |this, cx| {
             this.back_to_history(window, cx);
@@ -95,13 +95,13 @@ pub(super) struct ReturnContext {
 
 #[derive(Default)]
 pub(super) struct State {
-    pub(super) ui: gitturtle_history_ui::file_history::State,
+    pub(super) ui: diffbrew_history_ui::file_history::State,
     pub(super) retained: Option<Box<ReturnContext>>,
     pub(super) previous: Option<Box<State>>,
 }
 
 impl Deref for State {
-    type Target = gitturtle_history_ui::file_history::State;
+    type Target = diffbrew_history_ui::file_history::State;
 
     fn deref(&self) -> &Self::Target {
         &self.ui
@@ -267,7 +267,7 @@ impl ReturnContext {
     }
 }
 
-impl GitTurtle {
+impl Diffbrew {
     pub(super) fn file_history_entry(&self) -> Option<&FileHistoryEntry> {
         self.file_history.lineage.as_ref()?.entry()
     }
@@ -392,7 +392,7 @@ impl GitTurtle {
 
     #[cfg(test)]
     fn file_history_header_room(&self, gutter: Pixels, window: &Window) -> Option<Pixels> {
-        gitturtle_history_ui::file_history::header_room(
+        diffbrew_history_ui::file_history::header_room(
             self.inspector_message.details_room(),
             gutter,
             window,
@@ -624,9 +624,9 @@ impl GitTurtle {
         self.open_file_history_at(anchor, path, window, cx);
     }
 
-    pub(super) fn file_history_blame_target(&self) -> Option<gitturtle_core::BlameTarget> {
+    pub(super) fn file_history_blame_target(&self) -> Option<diffbrew_core::BlameTarget> {
         let entry = self.file_history.lineage.as_ref()?.entry()?;
-        Some(gitturtle_core::BlameTarget::Committed {
+        Some(diffbrew_core::BlameTarget::Committed {
             oid: entry.commit.oid.clone(),
             path: entry.change.path().to_owned(),
         })
@@ -663,7 +663,7 @@ impl GitTurtle {
             .is_active()
             .then(|| Box::new(std::mem::take(&mut self.file_history)));
         self.file_history = State {
-            ui: gitturtle_history_ui::file_history::State {
+            ui: diffbrew_history_ui::file_history::State {
                 lineage: Some(lineage),
                 ..Default::default()
             },
@@ -918,7 +918,7 @@ impl GitTurtle {
         });
         let message_element =
             entry.map(|entry| self.render_commit_message(&entry.commit, true, extent, window, cx));
-        let view = gitturtle_history_ui::host::FileHistoryView {
+        let view = diffbrew_history_ui::host::FileHistoryView {
             details_room: self.inspector_message.details_room(),
             message_least: entry.map(|_| {
                 self.inspector_message
@@ -931,7 +931,7 @@ impl GitTurtle {
             file_focus: self.file_focus.clone(),
             focus_ring: &self.focus_ring,
         };
-        let host: Rc<dyn gitturtle_history_ui::host::FileHistoryHost> =
+        let host: Rc<dyn diffbrew_history_ui::host::FileHistoryHost> =
             Rc::new(AppFileHistoryHost(cx.entity().downgrade()));
         self.file_history.render(view, host, window, cx)
     }
@@ -953,7 +953,7 @@ impl GitTurtle {
 pub(crate) mod tests {
     use super::*;
     use core::prelude::v1::test;
-    use gitturtle_core::{ChangeStatus, Commit, FileChange, FileHistoryEntry, FileHistoryPage};
+    use diffbrew_core::{ChangeStatus, Commit, FileChange, FileHistoryEntry, FileHistoryPage};
     use std::path::PathBuf;
 
     #[test]
@@ -1053,7 +1053,7 @@ pub(crate) mod tests {
                 let expected = commit_message::full_message(&page.entries[0].commit);
                 assert!(lineage.accept(request, page));
                 app.file_history = State {
-                    ui: gitturtle_history_ui::file_history::State {
+                    ui: diffbrew_history_ui::file_history::State {
                         lineage: Some(lineage),
                         ..Default::default()
                     },
@@ -1124,7 +1124,7 @@ pub(crate) mod tests {
                 assert!(lineage.accept(request, page(&lineage, 5, None)));
                 lineage.selected = Some(3);
                 app.file_history = State {
-                    ui: gitturtle_history_ui::file_history::State {
+                    ui: diffbrew_history_ui::file_history::State {
                         lineage: Some(lineage),
                         ..Default::default()
                     },
@@ -1283,7 +1283,7 @@ pub(crate) mod tests {
     /// history's own task, so on a slow reader `settle` found nothing to
     /// await and returned before the page selected its revision.
     pub(crate) async fn open_landed(
-        app: &gpui_kit::Entity<GitTurtle>,
+        app: &gpui_kit::Entity<Diffbrew>,
         cx: &mut gpui_kit::VisualTestContext,
     ) {
         use crate::views::tests::settle;
@@ -1298,7 +1298,7 @@ pub(crate) mod tests {
     /// never landed once let the test carry on without it.
     #[track_caller]
     pub(crate) fn first_page_lands(
-        app: &gpui_kit::Entity<GitTurtle>,
+        app: &gpui_kit::Entity<Diffbrew>,
         cx: &mut gpui_kit::VisualTestContext,
     ) {
         let landed = |cx: &mut gpui_kit::VisualTestContext| {
@@ -2705,7 +2705,7 @@ pub(crate) mod tests {
     /// scrolls Copy message's and Hash's where their labels take two rows,
     /// so the shorter rows hold the more of what each shows.
     fn assert_regions_as_decided(
-        app: &gpui_kit::Entity<GitTurtle>,
+        app: &gpui_kit::Entity<Diffbrew>,
         cx: &mut gpui_kit::VisualTestContext,
         at: &str,
     ) {
@@ -2869,7 +2869,7 @@ pub(crate) mod tests {
     /// `Regions` decided it holds its rows: it ends at its last row and its
     /// padding, cutting none of either, and a wheel over it moves nothing.
     fn assert_held_whole(
-        app: &gpui_kit::Entity<GitTurtle>,
+        app: &gpui_kit::Entity<Diffbrew>,
         cx: &mut gpui_kit::VisualTestContext,
         footer: bool,
         at: &str,
@@ -4650,7 +4650,7 @@ pub(crate) mod tests {
     /// (`resize_at`), its failed page's message `message`, and reads what
     /// the message draws and what its decision takes.
     fn failed_message_drawn(
-        app: &gpui_kit::Entity<GitTurtle>,
+        app: &gpui_kit::Entity<Diffbrew>,
         cx: &mut VisualTestContext,
         message: &str,
         height: f32,

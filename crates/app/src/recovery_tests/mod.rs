@@ -17,7 +17,7 @@ pub(super) fn stashes_saved_app<'a>(
     messages: &[&str],
 ) -> (
     GitRepository,
-    Entity<GitTurtle>,
+    Entity<Diffbrew>,
     Entity<StashBrowser>,
     &'a mut VisualTestContext,
 ) {
@@ -77,7 +77,7 @@ pub(super) fn save_stash(repo: &GitRepository, message: &str) {
 /// comparison's frame is before its file's read lands, ended the wait
 /// with the read still running.
 #[track_caller]
-pub(super) fn landed(app: &Entity<GitTurtle>, cx: &mut VisualTestContext, selector: &'static str) {
+pub(super) fn landed(app: &Entity<Diffbrew>, cx: &mut VisualTestContext, selector: &'static str) {
     let browser = app
         .read_with(cx, |app, _| app.recovery.browser.clone())
         .and_then(|browser| browser.upgrade())
@@ -109,7 +109,7 @@ pub(super) fn landed(app: &Entity<GitTurtle>, cx: &mut VisualTestContext, select
 
 /// Lets every quiet read the window has asked for land: each runs on
 /// the window's reader, a thread `run_until_parked` cannot wait for.
-pub(super) fn quiet_reads_land(app: &Entity<GitTurtle>, cx: &mut gpui::VisualTestContext) {
+pub(super) fn quiet_reads_land(app: &Entity<Diffbrew>, cx: &mut gpui::VisualTestContext) {
     for _ in 0..8 {
         if !app.read_with(cx, |app, _| app.automatic.quiet_read_requested()) {
             return;
@@ -122,7 +122,7 @@ pub(super) fn quiet_reads_land(app: &Entity<GitTurtle>, cx: &mut gpui::VisualTes
 
 /// Reads the working state, as Refresh does, and lets it land: a merge
 /// paused outside the app is the window's pause from then on.
-pub(super) async fn read_pause(app: &Entity<GitTurtle>, cx: &mut gpui::VisualTestContext) {
+pub(super) async fn read_pause(app: &Entity<Diffbrew>, cx: &mut gpui::VisualTestContext) {
     cx.update(|window, cx| app.update(cx, |app, cx| app.refresh_worktree(window, cx)));
     crate::views::tests::settle(app, cx).await;
     quiet_reads_land(app, cx);
@@ -170,7 +170,7 @@ pub(super) fn two_stashes(repository: &std::path::Path) -> impl Fn(&[&str]) + '_
 
 /// Lets a recovery action's preparation, which runs on the window's
 /// operation executor, answer and draws its outcome.
-pub(super) fn recovery_lands(app: &Entity<GitTurtle>, cx: &mut gpui::VisualTestContext) {
+pub(super) fn recovery_lands(app: &Entity<Diffbrew>, cx: &mut gpui::VisualTestContext) {
     app.read_with(cx, |app, _| app.operations.drain());
     cx.executor().run_until_parked();
     crate::views::tests::draw(cx);

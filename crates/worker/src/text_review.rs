@@ -2,7 +2,7 @@
 
 use crate::worker::Content;
 use anyhow::Result;
-pub use gitturtle_diff_ui::text_review::*;
+pub use diffbrew_diff_ui::text_review::*;
 use std::sync::Arc;
 
 /// Called on the read worker. No Git command, filesystem read, mutation, or
@@ -32,7 +32,7 @@ pub fn prepare(
     else {
         anyhow::bail!("Text review options are unavailable for this preview.");
     };
-    let reviewed = gitturtle_diff_model::text_review::prepare_text_review(
+    let reviewed = diffbrew_diff_model::text_review::prepare_text_review(
         patch,
         old,
         new,
@@ -62,19 +62,19 @@ pub fn prepare(
 mod tests {
     use super::*;
     use anyhow::ensure;
-    use gitturtle_diff_model::{
+    use diffbrew_diff_model::{
         patch::PatchPresentation, split_diff::SplitPresentation, text_review::MAX_REVIEW_ROWS,
     };
 
     #[test]
     fn review_removes_actionable_partial_ids_and_reset_retains_the_exact_snapshot() {
-        use gitturtle_core::{ChangeArea, GitRepository, TextPreview};
+        use diffbrew_core::{ChangeArea, GitRepository, TextPreview};
         use std::fs;
         // In this process's test root, named by its process-wide sequence.
         let fixture = tempfile::TempDir::new().unwrap();
         let script = b"commit refs/heads/main\ncommitter Review Fixture <review@example.invalid> 1700000000 +0000\ndata 8\nbaseline\nM 100644 inline file.txt\ndata 10\na = 1\nold\n\ndone\n";
-        gitturtle_core::test_fixture::import_fast_import_repo(fixture.path(), script).unwrap();
-        gitturtle_core::test_fixture::populate_working_tree(
+        diffbrew_core::test_fixture::import_fast_import_repo(fixture.path(), script).unwrap();
+        diffbrew_core::test_fixture::populate_working_tree(
             fixture.path(),
             &[],
             &[("file.txt", b"a=1\nnew\n")],
@@ -98,7 +98,7 @@ mod tests {
         )));
         let diff = Arc::new(preview.partial.unwrap());
         let partial = Arc::new(
-            gitturtle_diff_model::partial_view::prepare(&patch, &presentation, Arc::clone(&diff))
+            diffbrew_diff_model::partial_view::prepare(&patch, &presentation, Arc::clone(&diff))
                 .unwrap(),
         );
         let original = Arc::new(Content::Text {

@@ -1,19 +1,19 @@
 //! Transient attribution view state, rendering, and keyboard-reveal layout.
 
 use crate::host::{BlameHost, empty, rescale_list_scroll, short_oid};
-use gitturtle_core::{Blame, BlameTarget, Commit, LineHistory};
-use gitturtle_theme::text_cut;
-use gitturtle_ui::a11y::{self as native_accessibility, static_text, text as static_text_id};
-use gitturtle_ui::appearance::{self, CodeFont as _, palette};
-use gitturtle_ui::controls::{
+use diffbrew_core::{Blame, BlameTarget, Commit, LineHistory};
+use diffbrew_theme::text_cut;
+use diffbrew_ui::a11y::{self as native_accessibility, static_text, text as static_text_id};
+use diffbrew_ui::appearance::{self, CodeFont as _, palette};
+use diffbrew_ui::controls::{
     button, button_frame, control_icon, label_text_width, labelled_button_width,
     placed_button_width,
 };
-use gitturtle_ui::copy_feedback;
-use gitturtle_ui::focus_reveal::{FocusReveal, Trigger};
-use gitturtle_ui::focus_ring::FocusRing;
-use gitturtle_ui::scroll_cue::ScrollCue;
-use gitturtle_ui::text_layout::{TextWidth, path_tail, shaped_width};
+use diffbrew_ui::copy_feedback;
+use diffbrew_ui::focus_reveal::{FocusReveal, Trigger};
+use diffbrew_ui::focus_ring::FocusRing;
+use diffbrew_ui::scroll_cue::ScrollCue;
+use diffbrew_ui::text_layout::{TextWidth, path_tail, shaped_width};
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::Copy as InputCopy;
 use gpui_kit::component::tooltip::Tooltip;
@@ -613,7 +613,7 @@ impl State {
                         .role(Role::ListBox)
                         .aria_label("Source lines and commit attribution")
                         .tab_stop(true)
-                        .key_context("GitTurtleList")
+                        .key_context("diffbrewList")
                         .on_action(move |_: &InputCopy, window, cx| {
                             copy_action_host.copy_line(false, window, cx);
                         })
@@ -1248,9 +1248,9 @@ fn commit_hash_button(
 #[cfg(test)]
 mod tests {
     use super::{Pending, State};
-    use gitturtle_core::BlameTarget;
-    use gitturtle_preview_ui::test_support::{init_window, shaped_code_font};
-    use gitturtle_theme::text_cut::test_support::{CLUSTERS, assert_whole_prefix};
+    use diffbrew_core::BlameTarget;
+    use diffbrew_preview_ui::test_support::{init_window, shaped_code_font};
+    use diffbrew_theme::text_cut::test_support::{CLUSTERS, assert_whole_prefix};
     use gpui_kit::{
         Context, Element as _, IntoElement as _, ParentElement as _, Styled as _, Window, canvas,
     };
@@ -1318,7 +1318,7 @@ mod tests {
             (super::LINE_HISTORY_HASH, "Copy line-history commit hash"),
         ] {
             let node = view_node(cx, move |window, cx| {
-                let mark = gitturtle_ui::copy_feedback::Mark::new("copy-blame-commit", oid);
+                let mark = diffbrew_ui::copy_feedback::Mark::new("copy-blame-commit", oid);
                 let button = super::commit_hash_button(mark, oid, text, cx).base(window, cx);
                 let element = gpui_kit::RenderOnce::render(button, window, cx).into_element();
                 let mut node = gpui_kit::accesskit::Node::new(element.a11y_role().expect("a role"));

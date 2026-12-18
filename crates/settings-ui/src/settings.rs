@@ -7,13 +7,13 @@ use crate::settings_widgets::{
     says_why, setting_description, settings_field, settings_section, switch_row, wrapping_row,
 };
 use crate::theme_editor::{self, ThemeEditorHost};
-use gitturtle_core::GitProfile;
-use gitturtle_prefs::{
+use diffbrew_core::GitProfile;
+use diffbrew_prefs::{
     self as preferences, AppSettings, CustomCommand, CustomCommandScope, DiffAlgorithmPref,
     DisplayChoice,
     columns::{ColumnId, ColumnSettings},
 };
-use gitturtle_ui::{
+use diffbrew_ui::{
     LABEL_INSET,
     a11y::{self as native_accessibility, DrawnButton as _, LiveRegion as _},
     appearance::{
@@ -350,7 +350,7 @@ impl Render for SettingsPage {
     }
 }
 
-/// The page element for `GitTurtle::render` / `Root`: [`SettingsPage`], cached
+/// The page element for `diffbrew::render` / `Root`: [`SettingsPage`], cached
 /// so a frame that alters nothing on it replays its layout and paint.
 pub fn settings_page_element(
     ui: &SettingsUi,
@@ -1186,8 +1186,8 @@ fn render_code_font_setting(
     }
     #[cfg(target_os = "linux")]
     {
-        use gitturtle_ui::desktop_text::{self, SystemCodeFont};
-        let bundled = gitturtle_ui::mono();
+        use diffbrew_ui::desktop_text::{self, SystemCodeFont};
+        let bundled = diffbrew_ui::mono();
         let focus = snapshot
             .theme_editor
             .page()
@@ -1648,7 +1648,7 @@ fn render_code_diff_controls(
                             div()
                                 .text_size(appearance::ui_text(11.))
                                 .text_color(rgb(p.muted))
-                                .child("Controls how GitTurtle matches changed hunks."),
+                                .child("Controls how diffbrew matches changed hunks."),
                         ),
                 )
                 .child(
@@ -1874,7 +1874,7 @@ fn render_updates_controls(
             )
         } else if snap.is_custom_or_dev {
             (
-                "Available only for writable user-local installs (~/.local/bin/gitturtle).".into(),
+                "Available only for writable user-local installs (~/.local/bin/diffbrew).".into(),
                 Vec::new(),
             )
         } else if snap.is_system_read_only {
@@ -1901,7 +1901,7 @@ fn render_updates_controls(
         };
 
     let uses_sparkle = snap.uses_sparkle;
-    let version_line = format!("GitTurtle {} (build {})", snap.version, snap.build_number);
+    let version_line = format!("diffbrew {} (build {})", snap.version, snap.build_number);
     let install_line = format!("Install: {}", snap.install_label);
     let h_check = Rc::clone(host);
     let h_review = Rc::clone(host);
@@ -2147,7 +2147,7 @@ fn render_updates_controls(
                         .disabled(check_disabled_reason.is_some()),
                         "settings-updates-check-now",
                         "Check Now",
-                        Some("Check for a newer signed release of GitTurtle"),
+                        Some("Check for a newer signed release of diffbrew"),
                         check_disabled_reason,
                     )
                     .on_click(move |_, window, cx| {
@@ -2323,7 +2323,7 @@ fn theme_card(
             "{} · {} · {}",
             card.name,
             card.description,
-            gitturtle_ui::counted(card.warnings, "readability warning", "readability warnings")
+            diffbrew_ui::counted(card.warnings, "readability warning", "readability warnings")
         )
     };
     let host = Rc::clone(host);
@@ -2591,12 +2591,12 @@ pub fn render_settings(
                 let (title, detail) = if cfg!(target_os = "macos") {
                     (
                         "Use macOS accent color",
-                        "Match your macOS System Settings accent color, fitted to GitTurtle's readability rules.",
+                        "Match your macOS System Settings accent color, fitted to diffbrew's readability rules.",
                     )
                 } else {
                     (
                         "Use desktop accent color",
-                        "Match your desktop accent color, fitted to GitTurtle's readability rules.",
+                        "Match your desktop accent color, fitted to diffbrew's readability rules.",
                     )
                 };
                 let h_accent = Rc::clone(host);
@@ -3051,7 +3051,7 @@ pub fn render_settings(
             .when(!marked, |card| {
                 let signing = match loaded {
                     Some(profile) if profile.signing => {
-                        "Commit signing is enabled in Git. GitTurtle uses your configured signer."
+                        "Commit signing is enabled in Git. diffbrew uses your configured signer."
                     }
                     Some(_) => {
                         "Commit signing is off in Git. Your existing Git signing configuration is preserved."

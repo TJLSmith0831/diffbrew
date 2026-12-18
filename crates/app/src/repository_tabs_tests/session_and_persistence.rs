@@ -300,7 +300,7 @@ async fn a_restored_tab_names_the_git_directories_it_saved(cx: &mut TestAppConte
             linked.to_str().expect("a UTF-8 fixture path"),
         ],
     );
-    let linked = gitturtle_core::GitRepository::open(&linked).unwrap();
+    let linked = diffbrew_core::GitRepository::open(&linked).unwrap();
     let swapped = fixture_repository(fixture.path().join("swapped"));
     let other = fixture_repository(fixture.path().join("other"));
     let third = fixture_repository(fixture.path().join("third"));
@@ -378,7 +378,7 @@ async fn a_restored_tab_names_the_git_directories_it_saved(cx: &mut TestAppConte
 /// `app`'s only tab, marked for `found`, shows nothing of it.
 #[cfg(unix)]
 fn assert_marked_for(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     root: &Path,
     found: &Path,
@@ -593,7 +593,7 @@ async fn restored_marked_with_its_row(
     name: &str,
 ) -> (
     tempfile::TempDir,
-    Entity<GitTurtle>,
+    Entity<Diffbrew>,
     VisualTestContext,
     PathBuf,
 ) {
@@ -657,7 +657,7 @@ fn enter_up(cx: &mut VisualTestContext) {
 /// opened or captured.
 #[cfg(unix)]
 fn assert_nothing_opened(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     focus: Option<&FocusHandle>,
     third_git: &Path,
@@ -831,7 +831,7 @@ async fn the_recent_search_opens_nothing_for_a_modified_or_composing_enter(
 /// repository is no longer there, its read held so the test can act
 /// before it fails and the window shows Projects.
 fn switch_to_gone_cold_tab(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     gone: PathBuf,
 ) -> crate::worker::ReaderHeld {
@@ -860,7 +860,7 @@ fn switch_to_gone_cold_tab(
 /// Lets the held read of [`switch_to_gone_cold_tab`] fail, and draws
 /// Projects, which the window shows in its place.
 async fn fail_held_read(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     held: crate::worker::ReaderHeld,
 ) {
@@ -1005,7 +1005,7 @@ async fn desktop_scale_updates_each_window_and_retained_tab_once(cx: &mut TestAp
         let mut captured = None;
         let window = cx.add_window(|window, cx| {
             let app = cx.new(|cx| {
-                GitTurtle::new(
+                Diffbrew::new(
                     None,
                     Preferences::default(),
                     Session::default(),
@@ -1168,12 +1168,12 @@ async fn new_tab_and_latest_bookmark_survive_actual_window_close_with_full_save_
     };
     saved.clone().save_at(&save_path).unwrap();
     crate::views::tests::init_app(cx);
-    let captured: Rc<RefCell<Option<Entity<GitTurtle>>>> = Default::default();
+    let captured: Rc<RefCell<Option<Entity<Diffbrew>>>> = Default::default();
     let observed = captured.clone();
     let destination = save_path.clone();
     let (root_view, window_cx) = cx.add_window_view(move |window, cx| {
         let app = cx.new(|cx| {
-            let mut app = GitTurtle::new(
+            let mut app = Diffbrew::new(
                 Some(first_path),
                 Preferences::default(),
                 saved,
@@ -1245,7 +1245,7 @@ async fn new_tab_and_latest_bookmark_survive_actual_window_close_with_full_save_
     window_cx.cx.update(|cx| assert!(cx.windows().is_empty()));
     assert!(
         weak.upgrade().is_none(),
-        "the window and GitTurtle view must really be released"
+        "the window and diffbrew view must really be released"
     );
     assert!(
         Session::load_at(&save_path).unwrap().tabs[1]
@@ -1343,7 +1343,7 @@ async fn cold_legacy_quick_source_restores_history_without_inventing_a_file_chan
         new_oid: None,
         old_mode: "000000".into(),
         new_mode: "100644".into(),
-        status: gitturtle_core::ChangeStatus::Added,
+        status: diffbrew_core::ChangeStatus::Added,
     };
     let destination = isolated_session("isolated-session.json");
     let saved = Session {
@@ -1370,11 +1370,11 @@ async fn cold_legacy_quick_source_restores_history_without_inventing_a_file_chan
     let restored = Session::load_at(&destination).unwrap();
     crate::views::tests::init_app(cx);
     let initial = repo.path().to_owned();
-    let captured: Rc<RefCell<Option<Entity<GitTurtle>>>> = Default::default();
+    let captured: Rc<RefCell<Option<Entity<Diffbrew>>>> = Default::default();
     let observed = captured.clone();
     let (_, window_cx) = cx.add_window_view(move |window, cx| {
         let app = cx.new(|cx| {
-            let mut app = GitTurtle::new(
+            let mut app = Diffbrew::new(
                 Some(initial),
                 Preferences::default(),
                 restored,
@@ -1425,7 +1425,7 @@ async fn startup_installs_root_before_restoring_six_tabs_and_respects_initial_pa
             .file_name()
             .unwrap()
             .to_string_lossy()
-            .starts_with("gitturtle-app-tests-")
+            .starts_with("diffbrew-app-tests-")
     );
     let paths: Vec<_> = (0..7)
         .map(|index| fixture.path().join(format!("repository-{index}")))
@@ -1490,11 +1490,11 @@ async fn startup_installs_root_before_restoring_six_tabs_and_respects_initial_pa
         ));
         let initial = paths[initial_index].clone();
         let expected = initial.canonicalize().unwrap();
-        let captured: Rc<RefCell<Option<Entity<GitTurtle>>>> = Default::default();
+        let captured: Rc<RefCell<Option<Entity<Diffbrew>>>> = Default::default();
         let observed = captured.clone();
         let (_, window_cx) = cx.add_window_view(move |window, cx| {
             let app = cx.new(|cx| {
-                let app = GitTurtle::new(
+                let app = Diffbrew::new(
                     Some(initial),
                     Preferences::default(),
                     saved,
@@ -1829,7 +1829,7 @@ fn captured_comparison_roundtrip_preserves_each_blob_mode_parent_and_document_ch
         new_oid: Some("after-blob".into()),
         old_mode: "100644".into(),
         new_mode: "100755".into(),
-        status: gitturtle_core::ChangeStatus::Renamed,
+        status: diffbrew_core::ChangeStatus::Renamed,
     };
     let saved = Bookmark {
         selected_oid: Some("merge".into()),
@@ -1893,9 +1893,9 @@ fn captured_added_and_deleted_comparisons_keep_their_absent_side_on_restart() {
             old_mode: if added { "000000" } else { "100644" }.into(),
             new_mode: if added { "100644" } else { "000000" }.into(),
             status: if added {
-                gitturtle_core::ChangeStatus::Added
+                diffbrew_core::ChangeStatus::Added
             } else {
-                gitturtle_core::ChangeStatus::Deleted
+                diffbrew_core::ChangeStatus::Deleted
             },
         };
         let mut saved = session(&["/fixture"], 0);
@@ -1934,7 +1934,7 @@ fn session_preserves_non_utf8_repository_and_comparison_paths() {
         new_oid: None,
         old_mode: "120000".into(),
         new_mode: "000000".into(),
-        status: gitturtle_core::ChangeStatus::Deleted,
+        status: diffbrew_core::ChangeStatus::Deleted,
     };
     let mut saved = session(&[], 0);
     saved.tabs.push(SavedTab {

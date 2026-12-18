@@ -2,17 +2,17 @@
 //! GPUI panel rendering.
 
 use crate::host::{FileHistoryHost, FileHistoryView, empty, rescale_list_scroll, short_oid};
-use gitturtle_core::{FileHistoryEntry, FileHistoryPage};
-use gitturtle_preview_ui::image_compare::{
+use diffbrew_core::{FileHistoryEntry, FileHistoryPage};
+use diffbrew_preview_ui::image_compare::{
     on_device_pixel, text_line as preview_text_line, wrapped_lines,
 };
-use gitturtle_ui::a11y::{self as native_accessibility};
-use gitturtle_ui::appearance::{self, palette};
-use gitturtle_ui::controls::{button, compact_control_name, placed_button_width};
-use gitturtle_ui::copy_feedback;
-use gitturtle_ui::focus_reveal::{FocusReveal, Trigger};
-use gitturtle_ui::scroll_cue::{AN_END, ScrollCue, Surface};
-use gitturtle_ui::text_layout::{
+use diffbrew_ui::a11y::{self as native_accessibility};
+use diffbrew_ui::appearance::{self, palette};
+use diffbrew_ui::controls::{button, compact_control_name, placed_button_width};
+use diffbrew_ui::copy_feedback;
+use diffbrew_ui::focus_reveal::{FocusReveal, Trigger};
+use diffbrew_ui::scroll_cue::{AN_END, ScrollCue, Surface};
+use diffbrew_ui::text_layout::{
     LineKey, TextWidth, cached_text_width, cached_width, laid_out_text_width, line_widths,
     shaped_width,
 };
@@ -29,7 +29,7 @@ use unicode_segmentation::UnicodeSegmentation as _;
 
 pub const PAGE_SIZE: usize = 100;
 
-/// Matches `gitturtle_recovery_ui::commit_message::MESSAGE_SHARE`.
+/// Matches `diffbrew_recovery_ui::commit_message::MESSAGE_SHARE`.
 pub const MESSAGE_SHARE: f32 = 0.45;
 
 /// The id File History's message panel is revealed under as one region
@@ -1436,7 +1436,7 @@ impl State {
                                 .role(Role::ListBox)
                                 .aria_label("File revisions, newest first")
                                 .tab_stop(true)
-                                .key_context("GitTurtleList")
+                                .key_context("diffbrewList")
                                 .track_focus(&view.file_focus)
                                 .on_action(move |_: &InputCopy, window, cx| {
                                     copy_list_host.copy_revision_hash(window, cx);
@@ -1769,7 +1769,7 @@ fn render_revision_row(
 mod tests {
     use super::*;
     use ::core::prelude::v1::test;
-    use gitturtle_core::{ChangeStatus, Commit, FileChange, FileHistoryEntry, FileHistoryPage};
+    use diffbrew_core::{ChangeStatus, Commit, FileChange, FileHistoryEntry, FileHistoryPage};
     use std::path::PathBuf;
 
     fn change(old: Option<PathBuf>, new: Option<PathBuf>) -> FileChange {

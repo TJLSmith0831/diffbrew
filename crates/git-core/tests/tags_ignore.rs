@@ -1,4 +1,4 @@
-use gitturtle_core::{GitRepository, IgnoreDestination, TagCommand, WriteCommand};
+use diffbrew_core::{GitRepository, IgnoreDestination, TagCommand, WriteCommand};
 use std::{
     fs,
     path::{Path, PathBuf},

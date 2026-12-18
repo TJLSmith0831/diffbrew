@@ -1,5 +1,5 @@
-use gitturtle_prefs::preferences::{directory_name, validate_project_name};
-use gitturtle_ui::{
+use diffbrew_prefs::preferences::{directory_name, validate_project_name};
+use diffbrew_ui::{
     a11y::{self as native_accessibility, LiveRegion as _},
     appearance, button, copy_feedback, counted,
     focus_reveal::{FocusReveal, Trigger},
@@ -59,7 +59,7 @@ fn picker_guidance(message: &str) -> String {
     #[cfg(target_os = "linux")]
     {
         format!(
-            "{message} Check that xdg-desktop-portal and a FileChooser backend are running in your desktop session. You can also open a repository by passing its path to GitTurtle."
+            "{message} Check that xdg-desktop-portal and a FileChooser backend are running in your desktop session. You can also open a repository by passing its path to diffbrew."
         )
     }
 }
@@ -123,7 +123,7 @@ pub enum ProjectEvent {
     Clone {
         source: String,
         destination: PathBuf,
-        options: gitturtle_core::CloneOptions,
+        options: diffbrew_core::CloneOptions,
     },
     Create {
         destination: PathBuf,
@@ -492,7 +492,7 @@ impl ProjectHub {
 
     /// Replaces the feedback line where it still says `previous`, the
     /// opening error a tab's mark has since restated
-    /// (`GitTurtle::tab_mark_restated`), as a line of its own. The same
+    /// (`diffbrew::tab_mark_restated`), as a line of its own. The same
     /// words are no new line: Refresh pressed again with nothing changed
     /// gives it no fresh node, alert or reveal, and a recent row's refusal
     /// kept by that line still matches.
@@ -923,7 +923,7 @@ impl ProjectHub {
                     Ok(ProjectEvent::Clone {
                         source,
                         destination,
-                        options: gitturtle_core::CloneOptions {
+                        options: diffbrew_core::CloneOptions {
                             depth,
                             branch,
                             recurse_submodules: self.clone_recurse_submodules,
@@ -1070,7 +1070,7 @@ impl ProjectHub {
                     .rounded(px(8.))
                     .icon(Icon::default().path("icons/file-renamed.svg").size(px(15.)))
                     .accessibility_label(rename.rename.clone())
-                    .tooltip("Rename this project in GitTurtle")
+                    .tooltip("Rename this project in diffbrew")
                     .disabled(self.unavailable())
                     .on_click(cx.listener(move |this, _, _, cx| {
                         if !this.unavailable() {
@@ -1893,7 +1893,7 @@ fn focus_clearance(cx: &App) -> Pixels {
 /// scroll to the person.
 ///
 /// `arrival`, for the line of an Open that failed as the page opened on its
-/// first stop (`GitTurtle::show_projects_for_failed_open`), holds what keeps
+/// first stop (`diffbrew::show_projects_for_failed_open`), holds what keeps
 /// that stop whole: the line comes only so far as it does, as far as a
 /// pressed row's does. Revealed past it at 18 pt in a 461 × 490 window, the
 /// line scrolled the focused tab, ring and all, under the page's header. A
@@ -1992,7 +1992,7 @@ impl Render for ProjectHub {
                     .child(app_icon(32.))
                     // The breadcrumb: the app, then the page.
                     .child(
-                        hub_text("project-hub-app", "GitTurtle")
+                        hub_text("project-hub-app", "diffbrew")
                             .text_size(appearance::ui_text(16.))
                             .font_weight(FontWeight::SEMIBOLD),
                     )
@@ -2415,7 +2415,7 @@ impl Render for RenameProjectForm {
             .child(
                 hub_text(
                     "rename-project-description",
-                    "This name is shown in GitTurtle only. The folder on disk keeps its own name.",
+                    "This name is shown in diffbrew only. The folder on disk keeps its own name.",
                 )
                 .text_size(appearance::ui_text(12.))
                 .line_height(relative(1.5))
@@ -2473,7 +2473,7 @@ mod tests {
     use super::*;
     use crate::test_helpers::{REPEATS, input_node};
     use core::prelude::v1::test;
-    use gitturtle_ui::{appearance::ThemeChoiceExt as _, focus_reveal, test_support as tags_tests};
+    use diffbrew_ui::{appearance::ThemeChoiceExt as _, focus_reveal, test_support as tags_tests};
     use std::{cell::RefCell, rc::Rc};
 
     #[gpui::test]
@@ -3302,7 +3302,7 @@ mod tests {
     /// One key event as the platform delivers it, with no idle pass after
     /// it: `stroke` going down, marked held or not, or with `None` its key-up.
     fn key(cx: &mut VisualTestContext, stroke: &str, down: Option<bool>) {
-        let keystroke = Keystroke::parse_with_os(stroke, gitturtle_ui::shortcuts::host_os())
+        let keystroke = Keystroke::parse_with_os(stroke, diffbrew_ui::shortcuts::host_os())
             .expect("a keystroke");
         let input = match down {
             Some(is_held) => PlatformInput::KeyDown(KeyDownEvent {

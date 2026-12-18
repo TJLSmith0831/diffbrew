@@ -1,6 +1,6 @@
 //! Bounded named identities; the existing preferences executor serializes saves.
 use anyhow::{Context, Result, ensure};
-use gitturtle_core::{GitProfile, ProfileIdentity, ProfileSigning};
+use diffbrew_core::{GitProfile, ProfileIdentity, ProfileSigning};
 use serde::{Deserialize, Serialize};
 use std::{
     fs,
@@ -302,7 +302,7 @@ mod tests {
         let sequence = SEQUENCE.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         std::env::temp_dir()
             .join(format!(
-                "gitturtle-profiles-{}-{nonce}-{sequence}",
+                "diffbrew-profiles-{}-{nonce}-{sequence}",
                 std::process::id()
             ))
             .join("profiles.json")

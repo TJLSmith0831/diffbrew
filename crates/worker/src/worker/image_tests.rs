@@ -1,5 +1,5 @@
 use super::*;
-use gitturtle_core::ChangeStatus;
+use diffbrew_core::ChangeStatus;
 use std::{
     fs,
     io::Write,
@@ -105,8 +105,8 @@ impl Fixture {
             command.env_remove(name);
         }
         command.env(
-            gitturtle_core::test_fixture::FSYNC_NONE_ENV.0,
-            gitturtle_core::test_fixture::FSYNC_NONE_ENV.1,
+            diffbrew_core::test_fixture::FSYNC_NONE_ENV.0,
+            diffbrew_core::test_fixture::FSYNC_NONE_ENV.1,
         );
         command
     }
@@ -114,7 +114,7 @@ impl Fixture {
     fn new() -> Self {
         static NEXT: AtomicU64 = AtomicU64::new(0);
         let path = std::env::temp_dir().join(format!(
-            "gitturtle-worker-test-{}-{}-{}",
+            "diffbrew-worker-test-{}-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
@@ -142,9 +142,9 @@ impl Fixture {
     fn git(&self, args: &[&str], bytes: &[u8]) -> String {
         let mut child = Self::command(&self.0)
             .args(args)
-            .env("GIT_AUTHOR_NAME", "GitTurtle Test")
+            .env("GIT_AUTHOR_NAME", "diffbrew Test")
             .env("GIT_AUTHOR_EMAIL", "test@example.invalid")
-            .env("GIT_COMMITTER_NAME", "GitTurtle Test")
+            .env("GIT_COMMITTER_NAME", "diffbrew Test")
             .env("GIT_COMMITTER_EMAIL", "test@example.invalid")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -167,7 +167,7 @@ fn active() -> Cancellation {
     Cancellation {
         generation: 1,
         latest: Arc::new(AtomicU64::new(1)),
-        history: gitturtle_core::HistoryCancellation::default(),
+        history: diffbrew_core::HistoryCancellation::default(),
         preparation: None,
     }
 }
@@ -188,7 +188,7 @@ fn working_fixture() -> (Fixture, GitRepository, FileChange, Arc<Content>) {
             head: None,
             repo: repo.clone(),
             entry,
-            area: gitturtle_core::ChangeArea::Unstaged,
+            area: diffbrew_core::ChangeArea::Unstaged,
             prepare_split: false,
         },
         &mut PreviewCache::default(),
@@ -262,7 +262,7 @@ fn history_search_resolves_live_branch_and_worktree_scopes_and_prepares_graph() 
         );
         assert_eq!(
             result.page.scope,
-            gitturtle_core::HistoryScope::FromCommit(next.clone())
+            diffbrew_core::HistoryScope::FromCommit(next.clone())
         );
         assert_eq!(result.graph.len(), 2);
         assert!(result.retained_bytes > 0);
@@ -409,7 +409,7 @@ fn quiet_preview(
             history,
             selected: Some(WorkingSelection {
                 path: "file.txt".into(),
-                area: gitturtle_core::ChangeArea::Unstaged,
+                area: diffbrew_core::ChangeArea::Unstaged,
                 file: Some(file.clone()),
                 content: Some(Arc::clone(content)),
                 prepare_split: false,
@@ -481,7 +481,7 @@ fn quiet_git_refresh_follows_external_staging_and_new_head() {
     else {
         panic!("expected staged partial actions")
     };
-    assert_eq!(partial.diff.area, gitturtle_core::ChangeArea::Staged);
+    assert_eq!(partial.diff.area, diffbrew_core::ChangeArea::Staged);
     let QuietHistory::Refreshed(snapshot) = refresh.snapshot.unwrap().unwrap() else {
         panic!("expected refreshed history")
     };
@@ -575,7 +575,7 @@ fn quiet_deleted_scope_keeps_history_context_but_updates_navigation_metadata() {
 #[test]
 fn scoped_recovery_refresh_updates_tip_without_broadening_pinned_search() {
     let fixture = Fixture::new();
-    fixture.git(&["config", "user.name", "GitTurtle Test"], b"");
+    fixture.git(&["config", "user.name", "diffbrew Test"], b"");
     fixture.git(&["config", "user.email", "test@example.invalid"], b"");
     fixture.git(&["config", "commit.gpgsign", "false"], b"");
     fs::write(fixture.0.join("file.txt"), "base\n").unwrap();
@@ -608,7 +608,7 @@ fn scoped_recovery_refresh_updates_tip_without_broadening_pinned_search() {
         name: "tracking/native-release".into(),
         remote: false,
     };
-    let pinned = gitturtle_core::HistoryScope::FromCommit(published.clone());
+    let pinned = diffbrew_core::HistoryScope::FromCommit(published.clone());
     let mut cache = PreviewCache::default();
     let mut session = RepositorySession::default();
     let search = |pinned, offset| Job::SearchHistory {
@@ -632,10 +632,10 @@ fn scoped_recovery_refresh_updates_tip_without_broadening_pinned_search() {
     assert_eq!(before.page.commits[0].oid, published);
 
     let plan = repo
-        .recovery_plan(gitturtle_core::RecoveryKind::Revert, Some(&published), None)
+        .recovery_plan(diffbrew_core::RecoveryKind::Revert, Some(&published), None)
         .unwrap();
-    repo.execute(&gitturtle_core::WriteCommand::Recovery(
-        gitturtle_core::RecoveryCommand::Revert { plan }.into(),
+    repo.execute(&diffbrew_core::WriteCommand::Recovery(
+        diffbrew_core::RecoveryCommand::Revert { plan }.into(),
     ))
     .unwrap();
     let reverted = fixture.git(&["rev-parse", "HEAD"], b"");
@@ -700,7 +700,7 @@ fn scoped_recovery_refresh_updates_tip_without_broadening_pinned_search() {
     };
     assert_eq!(
         restarted.page.scope,
-        gitturtle_core::HistoryScope::FromCommit(reverted.clone())
+        diffbrew_core::HistoryScope::FromCommit(reverted.clone())
     );
     assert_eq!(
         restarted
@@ -785,7 +785,7 @@ fn a_preview_chosen_again_while_it_is_prepared_is_prepared_once() {
             new_path: Some(name.into()),
             old_oid: None,
             new_oid: Some("2".repeat(40)),
-            status: gitturtle_core::ChangeStatus::Added,
+            status: diffbrew_core::ChangeStatus::Added,
             old_mode: "000000".into(),
             new_mode: "100644".into(),
         },
@@ -911,7 +911,7 @@ fn superseding_back_and_closing_stop_a_previews_token_watching_work() {
             new_path: Some(name.into()),
             old_oid: None,
             new_oid: Some("2".repeat(40)),
-            status: gitturtle_core::ChangeStatus::Added,
+            status: diffbrew_core::ChangeStatus::Added,
             old_mode: "000000".into(),
             new_mode: "100644".into(),
         },
@@ -1209,7 +1209,7 @@ fn check_glb_working_preview(before: &[u8], after: &[u8]) {
                 head: None,
                 repo: repo.clone(),
                 entry,
-                area: gitturtle_core::ChangeArea::Unstaged,
+                area: diffbrew_core::ChangeArea::Unstaged,
                 prepare_split: false,
             },
             &mut cache,
@@ -1244,7 +1244,7 @@ fn meshopt_glb_lfs_miss_is_retryable_and_verified_local_bytes_enter_the_model_pi
 fn check_glb_lfs_retry(bytes: &[u8]) {
     use sha2::{Digest, Sha256};
     let fixture = Fixture::new();
-    let oid = gitturtle_core::lower_hex(Sha256::digest(bytes));
+    let oid = diffbrew_core::lower_hex(Sha256::digest(bytes));
     let pointer = format!(
         "version https://git-lfs.github.com/spec/v1\noid sha256:{oid}\nsize {}\n",
         bytes.len()
@@ -1307,7 +1307,7 @@ fn meshopt_glb_lfs_comparison_keeps_verified_side_and_retries_missing_or_corrupt
     for unavailable_side in [0, 1] {
         let fixture = Fixture::new();
         let bytes = [MESHOPT_GLB_BEFORE, MESHOPT_GLB_AFTER];
-        let oids = bytes.map(|bytes| gitturtle_core::lower_hex(Sha256::digest(bytes)));
+        let oids = bytes.map(|bytes| diffbrew_core::lower_hex(Sha256::digest(bytes)));
         let pointers: [String; 2] = std::array::from_fn(|i| {
             format!(
                 "version https://git-lfs.github.com/spec/v1\noid sha256:{}\nsize {}\n",
@@ -1460,7 +1460,7 @@ fn meshopt_glb_working_lfs_keeps_pointer_targets_and_retries_without_index_or_wo
     use sha2::{Digest, Sha256};
     let fixture = Fixture::new();
     let oids = [MESHOPT_GLB_BEFORE, MESHOPT_GLB_AFTER]
-        .map(|bytes| gitturtle_core::lower_hex(Sha256::digest(bytes)));
+        .map(|bytes| diffbrew_core::lower_hex(Sha256::digest(bytes)));
     let pointers: [String; 2] = std::array::from_fn(|i| {
         format!(
             "version https://git-lfs.github.com/spec/v1\noid sha256:{}\nsize {}\n",
@@ -1495,7 +1495,7 @@ fn meshopt_glb_working_lfs_keeps_pointer_targets_and_retries_without_index_or_wo
             Job::WorkingPreview {
                 repo: repo.clone(),
                 entry,
-                area: gitturtle_core::ChangeArea::Unstaged,
+                area: diffbrew_core::ChangeArea::Unstaged,
                 head: None,
                 prepare_split: false,
             },
@@ -1533,7 +1533,7 @@ fn meshopt_glb_working_lfs_keeps_pointer_targets_and_retries_without_index_or_wo
 fn meshopt_glb_cancellation_is_propagated_instead_of_retaining_a_failed_side() {
     use std::cell::Cell;
     let calls = Cell::new(0);
-    let prepared = gitturtle_preview_ui::rich_preview::Side::prepare(
+    let prepared = diffbrew_preview_ui::rich_preview::Side::prepare(
         MESHOPT_GLB_AFTER.to_vec(),
         Path::new("arch.glb"),
         || {
@@ -1548,7 +1548,7 @@ fn meshopt_glb_cancellation_is_propagated_instead_of_retaining_a_failed_side() {
     for stop_at in [1, checkpoints / 2, checkpoints] {
         let cancellation = active();
         calls.set(0);
-        let result = gitturtle_preview_ui::rich_preview::Side::prepare(
+        let result = diffbrew_preview_ui::rich_preview::Side::prepare(
             MESHOPT_GLB_AFTER.to_vec(),
             Path::new("arch.glb"),
             || {
@@ -1635,7 +1635,7 @@ fn mermaid_working_and_quick_open_keep_exact_staging_and_review_sources() {
             head: None,
             repo: repo.clone(),
             entry: repo.status().unwrap().entries.remove(0),
-            area: gitturtle_core::ChangeArea::Unstaged,
+            area: diffbrew_core::ChangeArea::Unstaged,
             prepare_split: false,
         },
         &mut PreviewCache::default(),
@@ -1669,16 +1669,16 @@ fn mermaid_working_and_quick_open_keep_exact_staging_and_review_sources() {
     );
     let paths = repo
         .search_tracked_paths(
-            &gitturtle_core::PathScope::Worktree,
+            &diffbrew_core::PathScope::Worktree,
             "README",
-            &gitturtle_core::HistoryCancellation::default(),
+            &diffbrew_core::HistoryCancellation::default(),
         )
         .unwrap();
     let Output::TrackedPreview { content: quick, .. } = execute(
         Job::TrackedPreview {
             repo,
             entry: paths.entries[0].clone(),
-            scope: gitturtle_core::PathScope::Worktree,
+            scope: diffbrew_core::PathScope::Worktree,
         },
         &mut PreviewCache::default(),
         &active(),
@@ -1804,7 +1804,7 @@ fn quick_open_and_working_changes_share_bounded_media_routing() {
             head: None,
             repo: repo.clone(),
             entry,
-            area: gitturtle_core::ChangeArea::Unstaged,
+            area: diffbrew_core::ChangeArea::Unstaged,
             prepare_split: false,
         },
         &mut PreviewCache::default(),
@@ -1821,16 +1821,16 @@ fn quick_open_and_working_changes_share_bounded_media_routing() {
     assert_eq!(sides.new.captured.as_deref(), Some(changed.as_slice()));
     let paths = repo
         .search_tracked_paths(
-            &gitturtle_core::PathScope::Worktree,
+            &diffbrew_core::PathScope::Worktree,
             "sound",
-            &gitturtle_core::HistoryCancellation::default(),
+            &diffbrew_core::HistoryCancellation::default(),
         )
         .unwrap();
     let Output::TrackedPreview { content, .. } = execute(
         Job::TrackedPreview {
             repo,
             entry: paths.entries[0].clone(),
-            scope: gitturtle_core::PathScope::Worktree,
+            scope: diffbrew_core::PathScope::Worktree,
         },
         &mut PreviewCache::default(),
         &active(),
@@ -1882,12 +1882,12 @@ fn missing_image_object_keeps_the_readable_side_rendered() {
 /// cached: the store can change under the pointer.
 #[test]
 fn a_failing_lfs_side_leaves_the_other_sides_preview_and_offers_no_download() {
-    use gitturtle_core::LfsObjectFailure::{Corrupt, TooLarge};
+    use diffbrew_core::LfsObjectFailure::{Corrupt, TooLarge};
     use sha2::{Digest, Sha256};
     let fixture = Fixture::new();
     // The pointer to `body`, with `stored` as its object in the local store.
     let pointer = |body: &[u8], stored: Option<&[u8]>| {
-        let oid = gitturtle_core::lower_hex(Sha256::digest(body));
+        let oid = diffbrew_core::lower_hex(Sha256::digest(body));
         if let Some(stored) = stored {
             let directory = fixture
                 .0
@@ -1936,7 +1936,7 @@ fn a_failing_lfs_side_leaves_the_other_sides_preview_and_offers_no_download() {
         &'a str,
         &'a str,
         [bool; 2],
-        [Option<gitturtle_core::LfsObjectFailure>; 2],
+        [Option<diffbrew_core::LfsObjectFailure>; 2],
         &'a [usize],
     );
     let rows: [Row<'_>; 7] = [
@@ -2090,7 +2090,7 @@ fn a_notice_about_the_local_store_is_read_again_and_one_about_the_pointer_is_kep
     let fixture = Fixture::new();
     let repo = GitRepository::open(&fixture.0).unwrap();
     let body = b"the true text\n";
-    let oid = gitturtle_core::lower_hex(Sha256::digest(body));
+    let oid = diffbrew_core::lower_hex(Sha256::digest(body));
     let store = fixture.0.join(".git/lfs");
     let directory = store.join("objects").join(&oid[..2]).join(&oid[2..4]);
     fs::create_dir_all(&directory).unwrap();
@@ -2188,7 +2188,7 @@ fn a_markdown_file_stored_as_two_pointers_renders_only_with_both_objects_local()
     let repo = GitRepository::open(&fixture.0).unwrap();
     // `text`'s pointer, with its object in the local store if `local`.
     let pointer = |text: &str, local: bool| {
-        let oid = gitturtle_core::lower_hex(Sha256::digest(text));
+        let oid = diffbrew_core::lower_hex(Sha256::digest(text));
         if local {
             let directory = fixture
                 .0
@@ -2296,7 +2296,7 @@ fn an_image_side_that_stays_its_pointer_offers_nothing_to_open() {
     let fixture = Fixture::new();
     let repo = GitRepository::open(&fixture.0).unwrap();
     let body = b"the true object\n";
-    let oid = gitturtle_core::lower_hex(Sha256::digest(body));
+    let oid = diffbrew_core::lower_hex(Sha256::digest(body));
     let directory = fixture
         .0
         .join(".git/lfs/objects")
@@ -2365,7 +2365,7 @@ fn an_image_side_that_stays_its_pointer_offers_nothing_to_open() {
             assert!(side.system_preview.is_none(), "{name}: nothing to open");
             assert!(side.literal_is_pointer(), "{name}: copies as a pointer");
             assert_eq!(
-                gitturtle_preview_ui::image_compare::literal_copy_words(side),
+                diffbrew_preview_ui::image_compare::literal_copy_words(side),
                 (
                     "Copy pointer",
                     "Copy this Git LFS pointer's exact text",
@@ -2383,11 +2383,11 @@ fn an_image_side_that_stays_its_pointer_offers_nothing_to_open() {
     assert!(svg.literal_source.is_some() && svg.captured.is_some());
     assert!(!svg.literal_is_pointer(), "an SVG's source is its image");
     assert_eq!(
-        gitturtle_preview_ui::image_compare::literal_copy_words(svg).0,
+        diffbrew_preview_ui::image_compare::literal_copy_words(svg).0,
         "Copy source"
     );
     assert_eq!(
-        gitturtle_preview_ui::image_compare::literal_copy_words(svg).2,
+        diffbrew_preview_ui::image_compare::literal_copy_words(svg).2,
         "source"
     );
 }
@@ -2431,7 +2431,7 @@ fn a_failing_image_or_model_side_says_the_shared_words() {
     let repo = GitRepository::open(&fixture.0).unwrap();
     let store = fixture.0.join(".git/lfs");
     let body = b"the true object\n";
-    let oid = gitturtle_core::lower_hex(Sha256::digest(body));
+    let oid = diffbrew_core::lower_hex(Sha256::digest(body));
     let directory = store.join("objects").join(&oid[..2]).join(&oid[2..4]);
     fs::create_dir_all(&directory).unwrap();
     fs::write(directory.join(&oid), b"a wrong object!\n").unwrap();
@@ -2511,7 +2511,7 @@ fn a_failing_pointer_beside_mermaid_says_what_is_wrong_in_diagrams() {
     );
     let diagram = "flowchart LR\n  A --> B\n";
     // A local pointer to the diagram, so that side resolves.
-    let oid = gitturtle_core::lower_hex(Sha256::digest(diagram));
+    let oid = diffbrew_core::lower_hex(Sha256::digest(diagram));
     let directory = fixture
         .0
         .join(".git/lfs/objects")
@@ -2575,8 +2575,8 @@ fn a_failing_pointer_beside_mermaid_says_what_is_wrong_in_diagrams() {
 /// without the pointer's text changing.
 #[test]
 fn a_change_in_how_an_lfs_side_failed_is_a_content_change() {
-    use gitturtle_core::LfsObjectFailure::{Corrupt, TooLarge};
-    let text = |failed: [Option<gitturtle_core::LfsObjectFailure>; 2]| {
+    use diffbrew_core::LfsObjectFailure::{Corrupt, TooLarge};
+    let text = |failed: [Option<diffbrew_core::LfsObjectFailure>; 2]| {
         let mut content = prepared_text("patch".into(), "old".into(), "new".into(), false);
         LfsSides {
             missing: [false; 2],
@@ -2878,7 +2878,7 @@ fn lfs_text_preview_resolves_the_side_whose_object_is_local() {
 fn a_missing_lfs_side_beside_a_binary_notice_is_not_cached() {
     use sha2::{Digest, Sha256};
     let object = b"downloaded text\n";
-    let oid = gitturtle_core::lower_hex(Sha256::digest(object));
+    let oid = diffbrew_core::lower_hex(Sha256::digest(object));
     let pointer = format!(
         "version https://git-lfs.github.com/spec/v1\noid sha256:{oid}\nsize {}\n",
         object.len()
@@ -2982,7 +2982,7 @@ fn a_working_preview_marks_a_missing_lfs_object_and_offers_its_download() {
             head: None,
             repo,
             entry,
-            area: gitturtle_core::ChangeArea::Unstaged,
+            area: diffbrew_core::ChangeArea::Unstaged,
             prepare_split: false,
         },
         &mut PreviewCache::default(),
@@ -3015,9 +3015,9 @@ fn quick_open_marks_a_missing_lfs_object_and_offers_its_download() {
     let repo = GitRepository::open(&fixture.0).unwrap();
     let paths = repo
         .search_tracked_paths(
-            &gitturtle_core::PathScope::Worktree,
+            &diffbrew_core::PathScope::Worktree,
             "notes",
-            &gitturtle_core::HistoryCancellation::default(),
+            &diffbrew_core::HistoryCancellation::default(),
         )
         .unwrap();
     let entry = paths.entries[0].clone();
@@ -3026,7 +3026,7 @@ fn quick_open_marks_a_missing_lfs_object_and_offers_its_download() {
         Job::TrackedPreview {
             repo,
             entry,
-            scope: gitturtle_core::PathScope::Worktree,
+            scope: diffbrew_core::PathScope::Worktree,
         },
         &mut PreviewCache::default(),
         &active(),
@@ -3313,7 +3313,7 @@ fn explicit_open_with_a_vanished_scope_reads_all_history_and_names_the_scope() {
         assert!(
             matches!(
                 snapshot.history_scope,
-                gitturtle_core::HistoryScope::PinnedRefs(_)
+                diffbrew_core::HistoryScope::PinnedRefs(_)
             ),
             "All history pins every current ref"
         );
@@ -4106,7 +4106,7 @@ fn a_re_clone_is_refused_to_a_restored_tab_and_adopted_by_an_open() {
 fn an_open_refused_at_its_own_path_is_not_the_repository_gone() {
     let root = PathBuf::from("/repository");
     let refused = |found: Option<PathBuf>| {
-        let error = anyhow::Error::from(gitturtle_core::CoreError::ChangedWhileOpening {
+        let error = anyhow::Error::from(diffbrew_core::CoreError::ChangedWhileOpening {
             path: root.clone(),
             found,
         });
@@ -4115,8 +4115,8 @@ fn an_open_refused_at_its_own_path_is_not_the_repository_gone() {
     let same = refused(Some(root.clone()));
     assert!(
         matches!(
-            gitturtle_core::CoreError::from_anyhow(&same),
-            Some(gitturtle_core::CoreError::ChangedWhileOpening { .. })
+            diffbrew_core::CoreError::from_anyhow(&same),
+            Some(diffbrew_core::CoreError::ChangedWhileOpening { .. })
         ),
         "{same:#}"
     );
@@ -4157,7 +4157,7 @@ fn a_work_tree_outside_its_folder_is_refused_in_core_s_words() {
         .unwrap();
     assert!(configured.status.success());
     let said = format!(
-        "GitTurtle opens a repository only inside the folder Git found it in: the work tree of the repository at {} is {} (core.worktree).",
+        "diffbrew opens a repository only inside the folder Git found it in: the work tree of the repository at {} is {} (core.worktree).",
         root.display(),
         elsewhere.display()
     );
@@ -4165,8 +4165,8 @@ fn a_work_tree_outside_its_folder_is_refused_in_core_s_words() {
     let explicit = session.open(&root, None, None).unwrap_err();
     assert!(
         matches!(
-            gitturtle_core::CoreError::from_anyhow(&explicit),
-            Some(gitturtle_core::CoreError::WorkTreeOutside { .. })
+            diffbrew_core::CoreError::from_anyhow(&explicit),
+            Some(diffbrew_core::CoreError::WorkTreeOutside { .. })
         ),
         "{explicit:#}"
     );
@@ -4310,7 +4310,7 @@ fn a_quiet_read_whose_git_moves_part_way_is_the_repository_gone() {
         &["init", "--quiet"][..],
         &[
             "-c",
-            "user.name=GitTurtle Test",
+            "user.name=diffbrew Test",
             "-c",
             "user.email=test@example.invalid",
             "commit",
@@ -4397,7 +4397,7 @@ fn a_quiet_read_after_core_worktree_is_re_pointed_is_the_repository_gone() {
         &["init", "--quiet"][..],
         &[
             "-c",
-            "user.name=GitTurtle Test",
+            "user.name=diffbrew Test",
             "-c",
             "user.email=test@example.invalid",
             "commit",
@@ -4540,12 +4540,12 @@ fn a_watch_setup_failure_is_the_repository_gone_unless_it_is_still_there() {
         .git_directories()
         .expect_err("Git finds no repository there");
     assert!(
-        gitturtle_core::finds_no_repository(&confined),
+        diffbrew_core::finds_no_repository(&confined),
         "{confined:#}"
     );
     assert_eq!(
         half.verify_at_path().unwrap(),
-        gitturtle_core::FoundAtPath::Same,
+        diffbrew_core::FoundAtPath::Same,
         "the filesystem check still holds"
     );
     gone(&half, confined, "its HEAD deleted");

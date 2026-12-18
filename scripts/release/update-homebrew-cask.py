@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deterministically generate or verify packaging/homebrew/gitturtle.rb.
+"""Deterministically generate or verify packaging/homebrew/diffbrew.rb.
 
 Reads strictly from verified local GitHub Release metadata (`release-manifest.json`
 and/or `SHA256SUMS`, plus optional `appcast.xml` and `scripts/release/updater-config.json`).
@@ -22,7 +22,7 @@ import tempfile
 import xml.etree.ElementTree as ET
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_OUTPUT = REPO_ROOT / "packaging/homebrew/gitturtle.rb"
+DEFAULT_OUTPUT = REPO_ROOT / "packaging/homebrew/diffbrew.rb"
 DEFAULT_UPDATER_CONFIG = REPO_ROOT / "scripts/release/updater-config.json"
 
 MAX_INPUT_BYTES = 4 * 1024 * 1024
@@ -43,12 +43,12 @@ MACOS_VERSION_TO_SYMBOL = {
 }
 
 ZAP_TRASH_PATHS = (
-    "~/Library/Application Support/GitTurtle",
-    "~/Library/Caches/com.gitturtle.GitTurtle",
-    "~/Library/HTTPStorages/com.gitturtle.GitTurtle",
-    "~/Library/Preferences/com.gitturtle.GitTurtle.plist",
-    "~/Library/Saved Application State/com.gitturtle.GitTurtle.savedState",
-    "~/Library/WebKit/com.gitturtle.GitTurtle",
+    "~/Library/Application Support/diffbrew",
+    "~/Library/Caches/com.diffbrew.diffbrew",
+    "~/Library/HTTPStorages/com.diffbrew.diffbrew",
+    "~/Library/Preferences/com.diffbrew.diffbrew.plist",
+    "~/Library/Saved Application State/com.diffbrew.diffbrew.savedState",
+    "~/Library/WebKit/com.diffbrew.diffbrew",
 )
 
 VERSION_RE = re.compile(r"^(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)$", re.ASCII)
@@ -57,14 +57,14 @@ COMMIT12_RE = re.compile(r"^[0-9a-f]{12}$", re.ASCII)
 SHA256_RE = re.compile(r"^[0-9a-f]{64}$", re.ASCII)
 SHA256SUMS_LINE_RE = re.compile(r"^([0-9a-f]{64})  ([A-Za-z0-9._-]+)$", re.ASCII)
 DMG_NAME_RE = re.compile(
-    r"^GitTurtle-((?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*))"
+    r"^diffbrew-((?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*))"
     r"-aarch64-apple-darwin-([0-9a-f]{12})-notarized\.dmg$",
     re.ASCII,
 )
 APPCAST_ENCLOSURE_URL_RE = re.compile(
     r"^https://github\.com/FernandoX7/GitTurtle/releases/download/"
     r"v((?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*))/"
-    r"GitTurtle-\1-aarch64-apple-darwin-([0-9a-f]{12})-notarized\.zip$",
+    r"diffbrew-\1-aarch64-apple-darwin-([0-9a-f]{12})-notarized\.zip$",
     re.ASCII,
 )
 SPARKLE_NS = "{http://www.andymatuschak.org/xml-namespaces/sparkle}"
@@ -251,7 +251,7 @@ def extract_from_manifest(path: Path) -> tuple[ReleaseCaskData, dict[str, str]]:
     if not isinstance(dmg, dict):
         raise CaskUpdateError("release-manifest.json: missing notarized macOS dmg metadata")
     commit12 = commit[:12]
-    expected_dmg_name = f"GitTurtle-{version}-{MAC_TARGET}-{commit12}-notarized.dmg"
+    expected_dmg_name = f"diffbrew-{version}-{MAC_TARGET}-{commit12}-notarized.dmg"
     dmg_name = dmg.get("archive")
     dmg_sha256 = dmg.get("archive_sha256")
     dmg_bytes = dmg.get("bytes")
@@ -409,7 +409,7 @@ def render_cask(
         raise CaskUpdateError(f"invalid commit12 {data.commit12!r}")
     if not SHA256_RE.fullmatch(data.dmg_sha256):
         raise CaskUpdateError(f"invalid sha256 {data.dmg_sha256!r}")
-    expected_dmg = f"GitTurtle-{data.version}-{MAC_TARGET}-{data.commit12}-notarized.dmg"
+    expected_dmg = f"diffbrew-{data.version}-{MAC_TARGET}-{data.commit12}-notarized.dmg"
     if data.dmg_name != expected_dmg:
         raise CaskUpdateError(f"unexpected dmg_name {data.dmg_name!r} (expected {expected_dmg!r})")
     if feed_url != APPCAST_URL:
@@ -419,19 +419,19 @@ def render_cask(
 
     zap_lines = "\n".join(f'    "{item}",' for item in sorted(ZAP_TRASH_PATHS, key=str.lower))
     return (
-        'cask "gitturtle" do\n'
+        'cask "diffbrew" do\n'
         f'  version "{data.version},{data.commit12}"\n'
         f'  sha256 "{data.dmg_sha256}"\n'
         "\n"
         f'  url "{REPOSITORY_DOWNLOAD_BASE}/v#{{version.csv.first}}/'
-        'GitTurtle-#{version.csv.first}-aarch64-apple-darwin-#{version.csv.second}-notarized.dmg"\n'
-        '  name "GitTurtle"\n'
+        'diffbrew-#{version.csv.first}-aarch64-apple-darwin-#{version.csv.second}-notarized.dmg"\n'
+        '  name "diffbrew"\n'
         f'  desc "{CASK_DESC}"\n'
         f'  homepage "{HOMEPAGE_URL}"\n'
         "\n"
         "  livecheck do\n"
         f'    url "{feed_url}"\n'
-        r"    regex(/GitTurtle-(\d+(?:\.\d+)+)-aarch64-apple-darwin-([0-9a-f]{12})-notarized\.zip/i)" + "\n"
+        r"    regex(/diffbrew-(\d+(?:\.\d+)+)-aarch64-apple-darwin-([0-9a-f]{12})-notarized\.zip/i)" + "\n"
         "    strategy :sparkle do |item, regex|\n"
         "      match = item.url&.match(regex)\n"
         "      next if match.blank?\n"
@@ -444,7 +444,7 @@ def render_cask(
         "  depends_on arch: :arm64\n"
         f"  depends_on macos: {min_macos_symbol}\n"
         "\n"
-        '  app "GitTurtle.app"\n'
+        '  app "diffbrew.app"\n'
         "\n"
         "  zap trash: [\n"
         f"{zap_lines}\n"
@@ -466,7 +466,7 @@ def write_cask_atomic(path: Path, content: str) -> None:
     try:
         with tempfile.NamedTemporaryFile(
             mode="wb",
-            prefix=".gitturtle-cask-",
+            prefix=".diffbrew-cask-",
             suffix=".tmp",
             dir=parent,
             delete=False,
@@ -513,7 +513,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--output",
         type=Path,
         default=DEFAULT_OUTPUT,
-        help="target cask path to write or verify (default: packaging/homebrew/gitturtle.rb)",
+        help="target cask path to write or verify (default: packaging/homebrew/diffbrew.rb)",
     )
     parser.add_argument(
         "--check",

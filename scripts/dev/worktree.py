@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Btrfs/APFS Copy-on-Write worktree and Cargo target manager for GitTurtle.
+"""Btrfs/APFS Copy-on-Write worktree and Cargo target manager for diffbrew.
 
 Commands:
     python3 scripts/dev/worktree.py new <name> [base] [--branch BRANCH | --detach] [--full] [--no-seed]
@@ -168,7 +168,7 @@ def cmd_warm(args: argparse.Namespace) -> int:
     target_base = root / ".local" / "target-base"
     target_base.mkdir(parents=True, exist_ok=True)
     if args.release:
-        cmd = ["cargo", "build", "--locked", "--release", "-p", "gitturtle"]
+        cmd = ["cargo", "build", "--locked", "--release", "-p", "diffbrew"]
     else:
         cmd = ["cargo", "test", "--locked", "--workspace", "--no-run"]
     slot_dir = root / ".local" / "build-slots"
@@ -431,7 +431,7 @@ def cmd_gc(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="CoW worktree and target manager for GitTurtle.")
+    parser = argparse.ArgumentParser(description="CoW worktree and target manager for diffbrew.")
     parser.add_argument("--root", type=Path, default=None, help="Repository root override")
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -446,7 +446,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_new.set_defaults(func=cmd_new)
 
     p_warm = sub.add_parser("warm", help="Incrementally warm .local/target-base")
-    p_warm.add_argument("--release", action="store_true", help="Warm the release gitturtle binary instead of debug tests")
+    p_warm.add_argument("--release", action="store_true", help="Warm the release diffbrew binary instead of debug tests")
     p_warm.add_argument("--no-slot", action="store_true", help="Skip acquiring a host build slot")
     p_warm.set_defaults(func=cmd_warm)
 

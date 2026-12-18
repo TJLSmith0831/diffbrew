@@ -1,7 +1,7 @@
 //! Release-only passive review-path measurements. Fixture construction and
 //! provenance/inventory reporting live in scripts/bench-review.py.
 use anyhow::{Context, Result, ensure};
-use gitturtle_core::{
+use diffbrew_core::{
     ComparisonMode, GitRepository, HistoryCancellation, LfsDownloadTarget, PathScope,
     text_conflict_blocks,
 };
@@ -31,7 +31,7 @@ fn json(value: &str) -> String {
 }
 
 fn fingerprint(value: &impl std::fmt::Debug) -> String {
-    gitturtle_core::lower_hex(Sha256::digest(format!("{value:?}").as_bytes()))
+    diffbrew_core::lower_hex(Sha256::digest(format!("{value:?}").as_bytes()))
 }
 
 fn measure<T: std::fmt::Debug>(

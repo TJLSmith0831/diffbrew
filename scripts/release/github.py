@@ -85,7 +85,7 @@ class GitHub:
         request = urllib.request.Request("https://api.github.com" + route, data=data,
             headers={"Authorization": "Bearer " + self.token,
                      "Accept": "application/vnd.github+json", "Content-Type": "application/json",
-                     "X-GitHub-Api-Version": API_VERSION, "User-Agent": "GitTurtle-release"}, method=method)
+                     "X-GitHub-Api-Version": API_VERSION, "User-Agent": "diffbrew-release"}, method=method)
         try:
             with self.opener.open(request, timeout=30) as response:
                 raw = response.read(MAX_JSON + 1)
@@ -120,7 +120,7 @@ class GitHub:
             raise Error("Invalid release asset size")
         route = f"https://api.github.com/repos/{REPOSITORY}/releases/assets/{positive(asset.get('id'))}"
         headers = {"Authorization": "Bearer " + self.token, "Accept": "application/octet-stream",
-                   "User-Agent": "GitTurtle-release", "X-GitHub-Api-Version": API_VERSION}
+                   "User-Agent": "diffbrew-release", "X-GitHub-Api-Version": API_VERSION}
         request = urllib.request.Request(route, headers=headers)
         try:
             try:
@@ -135,7 +135,7 @@ class GitHub:
                     raise Error("Untrusted release download redirect")
                 # Signed object storage URLs must never receive the API token.
                 response = self.opener.open(urllib.request.Request(location,
-                    headers={"User-Agent": "GitTurtle-release"}), timeout=30)
+                    headers={"User-Agent": "diffbrew-release"}), timeout=30)
             digest = hashlib.sha256()
             received = 0
             deadline = time.monotonic() + 300
@@ -165,7 +165,7 @@ class GitHub:
             connection.putrequest("POST", route)
             for key, value in {"Authorization": "Bearer " + self.token,
                     "Content-Type": "application/octet-stream", "Content-Length": str(length),
-                    "User-Agent": "GitTurtle-release", "Accept": "application/vnd.github+json",
+                    "User-Agent": "diffbrew-release", "Accept": "application/vnd.github+json",
                     "X-GitHub-Api-Version": API_VERSION}.items():
                 connection.putheader(key, value)
             connection.endheaders()
@@ -326,7 +326,7 @@ def publish(api, context, directory, report_path):
         raise Error("Release notes exceed the document bound")
     body = notes.read_text()
     metadata = {"tag_name": identity["tag"], "target_commitish": identity["commit"],
-                "name": "GitTurtle " + identity["version"], "body": body,
+                "name": "diffbrew " + identity["version"], "body": body,
                 "prerelease": "-" in identity["version"]}
     report = {"format": 1, "status": "preflight", "tag": identity["tag"],
               "source": identity["commit"], "manifest_sha256": file_record(manifest)["sha256"],

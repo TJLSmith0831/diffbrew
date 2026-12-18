@@ -252,7 +252,7 @@ fn a_long_path_keeps_its_top_directory_and_file_name() {
     assert_eq!(tail("assets/turtle.png", 11.), "turtle.png");
     // An absolute path's root stays with its top directory, as the
     // header's repository path keeps "/tmp".
-    let absolute = "/tmp/gitturtle-evidence/compact";
+    let absolute = "/tmp/diffbrew-evidence/compact";
     assert_eq!(tail(absolute, 14.), "/tmp/…/compact");
     assert_eq!(tail(absolute, 12.), "/tm…/compact");
     assert_eq!(tail("/tmp/ab/b/compact", 16.), "/tmp/…/b/compact");
@@ -318,7 +318,7 @@ fn the_headers_path_keeps_its_directory_where_its_name_overflows() {
     assert_eq!(location("/tmp/ab/compact", 9.), "…/compact");
     assert_eq!(location("/tmp/ab/compact", 8.), "…/com…ct");
     // What `path_tail` already keeps a directory in stays as it is.
-    let kept = "/tmp/gitturtle-evidence/compact";
+    let kept = "/tmp/diffbrew-evidence/compact";
     assert_eq!(location(kept, 14.), "/tmp/…/compact");
     assert_eq!(location(kept, 12.), "/tm…/compact");
     assert_eq!(
@@ -334,14 +334,14 @@ fn the_headers_path_keeps_its_directory_where_its_name_overflows() {
 /// its last component ("/tmp/…/compact"), each measured as laid out and
 /// fitting the line it is drawn in, so the line's own elision cuts
 /// nothing more. Both ended in an ellipsis, "sysprev…" and
-/// "/tmp/gitturtle-evi…", cutting the part that tells tabs apart.
+/// "/tmp/diffbrew-evi…", cutting the part that tells tabs apart.
 #[gpui::test]
 async fn the_headers_name_and_path_keep_both_ends(cx: &mut TestAppContext) {
     use crate::tags::tests::{draw, git, window};
     let fixture = tempfile::tempdir().unwrap();
     let parent = fixture
         .path()
-        .join("gitturtle-evidence-2026-11-02-header-elision");
+        .join("diffbrew-evidence-2026-11-02-header-elision");
     std::fs::create_dir_all(&parent).unwrap();
     let repo = fixture_repository(parent.join("compact"));
     git(
@@ -445,7 +445,7 @@ async fn the_headers_name_and_path_keep_both_ends(cx: &mut TestAppContext) {
 #[gpui::test]
 async fn the_headers_path_keeps_its_directory_beneath_a_long_name(cx: &mut TestAppContext) {
     use crate::tags::tests::{draw, git, window};
-    const LONG: &str = "gitturtle-evidence-2026-11-02-a-repository-named-longer-than-its-line";
+    const LONG: &str = "diffbrew-evidence-2026-11-02-a-repository-named-longer-than-its-line";
     let fixture = tempfile::tempdir().unwrap();
     let repo = fixture_repository(fixture.path().join(LONG));
     git(
@@ -1296,11 +1296,11 @@ async fn a_restored_inspector_width_is_kept_as_chosen(cx: &mut TestAppContext) {
     let mut preferences = Preferences::default();
     preferences.settings.interface_text_size = 18;
     preferences.settings.inspector_width = 300.;
-    let captured: Rc<RefCell<Option<Entity<GitTurtle>>>> = Default::default();
+    let captured: Rc<RefCell<Option<Entity<Diffbrew>>>> = Default::default();
     let observed = captured.clone();
     let (_, cx) = cx.add_window_view(move |window, cx| {
         let app = cx.new(|cx| {
-            GitTurtle::new(
+            Diffbrew::new(
                 None,
                 preferences,
                 repository_tabs::Session::default(),
@@ -2598,7 +2598,7 @@ async fn section_headings_keep_their_actions_inside_the_list(cx: &mut TestAppCon
             .position(|row| {
                 matches!(
                     row,
-                    crate::workspace::WorkingRow::Heading(gitturtle_core::ChangeArea::Unstaged, _)
+                    crate::workspace::WorkingRow::Heading(diffbrew_core::ChangeArea::Unstaged, _)
                 )
             })
             .unwrap()
@@ -3506,7 +3506,7 @@ async fn the_selected_header_mode_draws_an_accent_bar_in_either_form(cx: &mut Te
 
 /// The selected commit's author is one line in the inspector, whole or
 /// ending in an ellipsis inside its box, with the whole name in its
-/// tooltip and accessible name: "GitTurtle QA" was cut by its box at 18
+/// tooltip and accessible name: "diffbrew QA" was cut by its box at 18
 /// pt. A name longer than the inspector, at 13 and 18 pt in a 461 × 490
 /// window and at 18 pt in a 1480 × 800 one, keeps one line, lies inside
 /// the metadata's edge, and every run of it ends inside its box and its
@@ -3518,7 +3518,7 @@ async fn the_inspector_ends_a_long_author_inside_its_box(cx: &mut TestAppContext
     use gpui_kit::component::Theme;
     /// gpui-base's tooltip show delay.
     const SHOW_DELAY: std::time::Duration = std::time::Duration::from_millis(500);
-    const AUTHOR: &str = "GitTurtle QA Reviewer, whose name runs past a narrow inspector";
+    const AUTHOR: &str = "diffbrew QA Reviewer, whose name runs past a narrow inspector";
     let script = format!(
         "commit refs/heads/main\nauthor {AUTHOR} <qa@example.invalid> 1700000000 +0000\ncommitter Fixture <fixture@example.invalid> 1700000000 +0000\ndata 13\nfixture notes\nM 100644 inline notes.txt\ndata 6\nnotes\n\ndone\n"
     );
@@ -4168,7 +4168,7 @@ async fn narrow_file_rows_keep_their_names_whole(cx: &mut TestAppContext) {
     draw(cx);
     let (position, _, name) = files(cx)
         .into_iter()
-        .find(|(_, area, _)| *area == gitturtle_core::ChangeArea::Unstaged)
+        .find(|(_, area, _)| *area == diffbrew_core::ChangeArea::Unstaged)
         .unwrap();
     app.update(cx, |app, _| {
         app.working_scroll
@@ -4193,7 +4193,7 @@ async fn narrow_file_rows_keep_their_names_whole(cx: &mut TestAppContext) {
     assert!(
         files(cx)
             .iter()
-            .any(|(_, area, path)| *path == name && *area == gitturtle_core::ChangeArea::Staged),
+            .any(|(_, area, path)| *path == name && *area == diffbrew_core::ChangeArea::Staged),
         "{name:?} staged from its menu"
     );
     cx.update(|window, cx| appearance::apply_text_sizes(13, 12, window, cx));
@@ -4938,7 +4938,7 @@ async fn an_inputs_menu_acts_on_the_field_right_clicked(cx: &mut TestAppContext)
             .position(|entry| entry.path == std::path::Path::new("notes.txt"))
             .unwrap()
     });
-    let unstaged = gitturtle_core::ChangeArea::Unstaged;
+    let unstaged = diffbrew_core::ChangeArea::Unstaged;
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             app.choose_working_selection(notes, unstaged, false, false, window, cx);
@@ -5527,8 +5527,8 @@ async fn a_working_rows_menu_reads_the_same_at_every_width(cx: &mut TestAppConte
         cx.simulate_resize(size(px(width), px(height)));
         draw(cx);
         for (index, area, lead) in [
-            (notes, gitturtle_core::ChangeArea::Unstaged, STAGE),
-            (alpha, gitturtle_core::ChangeArea::Staged, UNSTAGE),
+            (notes, diffbrew_core::ChangeArea::Unstaged, STAGE),
+            (alpha, diffbrew_core::ChangeArea::Staged, UNSTAGE),
         ] {
             for keyboard in [false, true] {
                 let at = format!(
@@ -5631,7 +5631,7 @@ async fn working_row_menu_opens_from_the_keyboard(cx: &mut TestAppContext) {
             app.update(cx, |app, cx| {
                 app.choose_working_selection(
                     notes,
-                    gitturtle_core::ChangeArea::Unstaged,
+                    diffbrew_core::ChangeArea::Unstaged,
                     false,
                     false,
                     window,
@@ -5646,7 +5646,7 @@ async fn working_row_menu_opens_from_the_keyboard(cx: &mut TestAppContext) {
                 .iter()
                 .position(|row| {
                     matches!(row, crate::workspace::WorkingRow::File(index, area)
-                        if *index == notes && *area == gitturtle_core::ChangeArea::Unstaged)
+                        if *index == notes && *area == diffbrew_core::ChangeArea::Unstaged)
                 })
                 .unwrap()
         });

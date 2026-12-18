@@ -628,7 +628,7 @@ impl Render for DragSlider {
     }
 }
 
-/// GitTurtle patch: the value a slider reports to assistive technology, with
+/// diffbrew patch: the value a slider reports to assistive technology, with
 /// its range and step, in the units an application shows beside it, where
 /// those are not the state's own: a colour picker's hue slider holds `0..=1`
 /// and shows degrees.
@@ -649,7 +649,7 @@ pub struct Slider {
     axis: Axis,
     disabled: bool,
     accessibility_label: Option<SharedString>,
-    /// GitTurtle patch: the value it reports in shown units
+    /// diffbrew patch: the value it reports in shown units
     /// ([`Slider::accessible_value`]).
     accessible_value: Option<SliderAccessibleValue>,
     focus: Option<FocusHandle>,
@@ -697,7 +697,7 @@ impl Slider {
         self
     }
 
-    /// GitTurtle patch: reports `value` to assistive technology in place of
+    /// diffbrew patch: reports `value` to assistive technology in place of
     /// the state's own value, range and step, so a screen reader reads the
     /// digits the application draws beside the slider. Its increment and
     /// decrement actions still step the state by its own step.
@@ -825,7 +825,7 @@ impl RenderOnce for Slider {
     }
 }
 
-/// GitTurtle patch: GPUI's test platform never activates accessibility, so a
+/// diffbrew patch: GPUI's test platform never activates accessibility, so a
 /// test cannot read a slider's AccessKit node. A debug build names the node
 /// a named slider writes in a debug selector, `slider: <name> · <value> of
 /// <min> to <max>`, which a test build registers with its bounds, as the

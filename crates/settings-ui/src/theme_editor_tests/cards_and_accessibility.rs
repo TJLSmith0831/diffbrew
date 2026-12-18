@@ -296,8 +296,8 @@ fn a_finished_export_or_import_gives_focus_back_to_its_button(cx: &mut TestAppCo
     mouse_away(cx);
     let card = cx.update(|_, cx| app.read(cx).theme_editor.card_focus(cx));
     let fixture = tempfile::tempdir().unwrap();
-    let document = fixture.path().join("harbor.gitturtle-theme.json");
-    let refused = fixture.path().join("broken.gitturtle-theme.json");
+    let document = fixture.path().join("harbor.diffbrew-theme.json");
+    let refused = fixture.path().join("broken.diffbrew-theme.json");
     std::fs::write(&refused, b"{").unwrap();
     for (selector, press_by, fails) in [
         ("export-custom-theme-7", CardPress::Space, false),
@@ -378,7 +378,7 @@ fn an_import_that_fills_the_last_place_gives_focus_to_the_imported_theme(cx: &mu
     let (app, cx) = open_at_rest(cx);
     cx.update(|window, _| window.activate_window());
     let fixture = tempfile::tempdir().unwrap();
-    let document = fixture.path().join("harbor.gitturtle-theme.json");
+    let document = fixture.path().join("harbor.diffbrew-theme.json");
     let harbor = CustomTheme::from_base(7, "Harbor", ThemeChoice::Nord);
     std::fs::write(&document, harbor.to_document()).unwrap();
     let card = cx.update(|_, cx| app.read(cx).theme_editor.card_focus(cx));

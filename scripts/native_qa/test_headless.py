@@ -73,7 +73,7 @@ class HeadlessTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             icd = Path(tmp) / "lvp_icd.aarch64.json"
             icd.write_text("{}", encoding="utf-8")
-            env = headless.headless_env(icd, {"GITTURTLE_LOG": "info"})
+            env = headless.headless_env(icd, {"DIFFBREW_LOG": "info"})
             self.assertEqual(env["VK_ICD_FILENAMES"], str(icd.resolve()))
             self.assertEqual(env["VK_DRIVER_FILES"], str(icd.resolve()))
             self.assertEqual(env["MESA_LOADER_DRIVER_OVERRIDE"], "llvmpipe")
