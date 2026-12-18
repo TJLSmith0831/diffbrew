@@ -85,7 +85,9 @@ impl Anchor {
 
     /// The line numbers the quote starts on, for the thread's label.
     pub fn first_numbers(&self) -> (Option<u64>, Option<u64>) {
-        self.quote.first().map_or((None, None), |line| (line.old, line.new))
+        self.quote
+            .first()
+            .map_or((None, None), |line| (line.old, line.new))
     }
 
     /// Finds the quote in a fresh patch of the same file. Every place the
@@ -402,7 +404,10 @@ After your work, answer every group with one block in exactly this form, outside
 /// The prompt that sends `threads`: a `### Comments sent with message`
 /// heading and one `<comments>` group per thread. `with_preamble` adds the
 /// reply instructions, for the first prompt of a session.
-pub fn render_prompt<'a>(threads: impl IntoIterator<Item = &'a Thread>, with_preamble: bool) -> String {
+pub fn render_prompt<'a>(
+    threads: impl IntoIterator<Item = &'a Thread>,
+    with_preamble: bool,
+) -> String {
     let mut out = String::new();
     if with_preamble {
         out.push_str(PREAMBLE);
@@ -552,7 +557,11 @@ pub fn strip_replies(text: &str) -> String {
 /// Whether every `[...]`-separated piece of `pattern` occurs in `text`, in order.
 fn elided_match(pattern: &str, text: &str) -> bool {
     let mut rest = text;
-    for piece in pattern.split("[...]").map(str::trim).filter(|p| !p.is_empty()) {
+    for piece in pattern
+        .split("[...]")
+        .map(str::trim)
+        .filter(|p| !p.is_empty())
+    {
         match rest.find(piece) {
             Some(i) => rest = &rest[i + piece.len()..],
             None => return false,
@@ -623,7 +632,8 @@ mod tests {
         let lines = patch(&before.iter().map(String::as_str).collect::<Vec<_>>());
         let mut set = CommentSet::default();
         let anchor = Anchor::capture(&lines, 11, 11).expect("line 12");
-        set.add(target(), anchor, "Tristan", "rename this").expect("added");
+        set.add(target(), anchor, "Tristan", "rename this")
+            .expect("added");
 
         let mut after: Vec<String> = (1..=5).map(|i| format!("+new {i}")).collect();
         after.extend(before);
@@ -694,7 +704,11 @@ mod tests {
         .expect("added");
         let prompt = render_prompt(set.pending(), false);
         assert_eq!(prompt.matches("</comments>").count(), 1);
-        assert_eq!(prompt.matches("<comment-reply>").count(), 1, "only the template's");
+        assert_eq!(
+            prompt.matches("<comment-reply>").count(),
+            1,
+            "only the template's"
+        );
         assert!(prompt.contains("&lt;/comments&gt;"));
         assert!(prompt.contains("a&quot;&lt;b&gt;.rs"));
     }
@@ -722,13 +736,28 @@ mod tests {
         let lines = patch(&[" let a = 1;", " let b = 2;", " let a = 1;"]);
         let mut set = CommentSet::default();
         let first = set
-            .add(target(), Anchor::capture(&lines, 0, 0).expect("0"), "T", "rename a")
+            .add(
+                target(),
+                Anchor::capture(&lines, 0, 0).expect("0"),
+                "T",
+                "rename a",
+            )
             .expect("added");
         let second = set
-            .add(target(), Anchor::capture(&lines, 1, 1).expect("1"), "T", "drop b")
+            .add(
+                target(),
+                Anchor::capture(&lines, 1, 1).expect("1"),
+                "T",
+                "drop b",
+            )
             .expect("added");
         let third = set
-            .add(target(), Anchor::capture(&lines, 2, 2).expect("2"), "T", "inline this")
+            .add(
+                target(),
+                Anchor::capture(&lines, 2, 2).expect("2"),
+                "T",
+                "inline this",
+            )
             .expect("added");
         set.mark_sent(&[first, second, third]);
 
@@ -745,7 +774,11 @@ mod tests {
         assert_eq!(match_reply(&set, &replies[0]), Some(second));
         assert_eq!(match_reply(&set, &replies[1]), None, "two threads quote it");
         assert_eq!(match_reply(&set, &replies[2]), Some(third));
-        assert_eq!(match_reply(&set, &replies[3]), None, "no thread on that file");
+        assert_eq!(
+            match_reply(&set, &replies[3]),
+            None,
+            "no thread on that file"
+        );
     }
 
     #[test]
@@ -753,7 +786,12 @@ mod tests {
         let lines = patch(&[" a"]);
         let mut set = CommentSet::default();
         let id = set
-            .add(target(), Anchor::capture(&lines, 0, 0).expect("0"), "T", "x")
+            .add(
+                target(),
+                Anchor::capture(&lines, 0, 0).expect("0"),
+                "T",
+                "x",
+            )
             .expect("added");
         let reply = Reply {
             file: "src/app.rs".into(),
@@ -781,13 +819,22 @@ mod tests {
         let lines = patch(&[" a"]);
         let mut set = CommentSet::default();
         let anchor = Anchor::capture(&lines, 0, 0).expect("0");
-        assert_eq!(set.add(target(), anchor.clone(), "T", "  "), Err(Refusal::Empty));
+        assert_eq!(
+            set.add(target(), anchor.clone(), "T", "  "),
+            Err(Refusal::Empty)
+        );
         let long = "x".repeat(MAX_BODY + 1);
-        assert_eq!(set.add(target(), anchor.clone(), "T", &long), Err(Refusal::TooLong));
+        assert_eq!(
+            set.add(target(), anchor.clone(), "T", &long),
+            Err(Refusal::TooLong)
+        );
         for _ in 0..MAX_THREADS {
             set.add(target(), anchor.clone(), "T", "x").expect("room");
         }
-        assert_eq!(set.add(target(), anchor, "T", "x"), Err(Refusal::TooManyThreads));
+        assert_eq!(
+            set.add(target(), anchor, "T", "x"),
+            Err(Refusal::TooManyThreads)
+        );
         assert_eq!(set.threads.len(), MAX_THREADS);
     }
 }

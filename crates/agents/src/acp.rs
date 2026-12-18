@@ -51,18 +51,42 @@ pub const KINDS: [Kind; 2] = [
         name: "Claude Code",
         program: "claude-agent-acp",
         models: &[
-            Model { name: "Haiku 5.5", id: "claude-haiku-5-5", hint: "Fast · default" },
-            Model { name: "Sonnet 5.5", id: "claude-sonnet-5-5", hint: "Balanced" },
-            Model { name: "Opus 5.5", id: "claude-opus-5-5", hint: "Most capable" },
+            Model {
+                name: "Haiku 5.5",
+                id: "claude-haiku-5-5",
+                hint: "Fast · default",
+            },
+            Model {
+                name: "Sonnet 5.5",
+                id: "claude-sonnet-5-5",
+                hint: "Balanced",
+            },
+            Model {
+                name: "Opus 5.5",
+                id: "claude-opus-5-5",
+                hint: "Most capable",
+            },
         ],
     },
     Kind {
         name: "Codex",
         program: "codex-acp",
         models: &[
-            Model { name: "GPT-6 Luna", id: "gpt-6-luna", hint: "Fast · default" },
-            Model { name: "GPT-6 Sol", id: "gpt-6-sol", hint: "Balanced" },
-            Model { name: "GPT-6 Astra", id: "gpt-6-astra", hint: "Most capable" },
+            Model {
+                name: "GPT-6 Luna",
+                id: "gpt-6-luna",
+                hint: "Fast · default",
+            },
+            Model {
+                name: "GPT-6 Sol",
+                id: "gpt-6-sol",
+                hint: "Balanced",
+            },
+            Model {
+                name: "GPT-6 Astra",
+                id: "gpt-6-astra",
+                hint: "Most capable",
+            },
         ],
     },
 ];
@@ -97,7 +121,8 @@ pub fn find_program(program: &str, path: Option<&OsStr>, home: Option<&Path>) ->
 #[cfg(unix)]
 fn is_executable(path: &Path) -> bool {
     use std::os::unix::fs::PermissionsExt;
-    std::fs::metadata(path).is_ok_and(|meta| meta.is_file() && meta.permissions().mode() & 0o111 != 0)
+    std::fs::metadata(path)
+        .is_ok_and(|meta| meta.is_file() && meta.permissions().mode() & 0o111 != 0)
 }
 
 #[cfg(not(unix))]
@@ -170,7 +195,8 @@ fn write_message(stdin: &Mutex<ChildStdin>, message: &Value) -> std::io::Result<
 fn path_with(program: &Path) -> Option<OsString> {
     let dir = program.parent()?;
     let rest = std::env::var_os("PATH").unwrap_or_default();
-    std::env::join_paths(std::iter::once(dir.to_path_buf()).chain(std::env::split_paths(&rest))).ok()
+    std::env::join_paths(std::iter::once(dir.to_path_buf()).chain(std::env::split_paths(&rest)))
+        .ok()
 }
 
 impl Turn {
@@ -444,7 +470,9 @@ impl Driver {
                 .unwrap_or("unknown error");
             if id == Some(SET_MODEL) {
                 let model = self.model.as_deref().unwrap_or_default();
-                return Err(format!("The agent's adapter refused the model {model} ({text}); update the adapter or pick another model"));
+                return Err(format!(
+                    "The agent's adapter refused the model {model} ({text}); update the adapter or pick another model"
+                ));
             }
             return Err(format!("The agent refused the request: {text}"));
         }
@@ -481,11 +509,19 @@ impl Driver {
                 }
             }
             Some(SET_MODEL) => {
-                let session = self.session.lock().ok().and_then(|slot| slot.clone()).unwrap_or_default();
+                let session = self
+                    .session
+                    .lock()
+                    .ok()
+                    .and_then(|slot| slot.clone())
+                    .unwrap_or_default();
                 self.send_prompt(&session).map(|()| None)
             }
             Some(PROMPT) => Ok(Some(
-                result["stopReason"].as_str().unwrap_or("end_turn").to_owned(),
+                result["stopReason"]
+                    .as_str()
+                    .unwrap_or("end_turn")
+                    .to_owned(),
             )),
             _ => Ok(None),
         }
@@ -552,7 +588,11 @@ mod tests {
             {"id": "model", "category": "model", "type": "select", "options": [{"value": "haiku"}]}
         ]});
         assert_eq!(model_option(&result), Ok("model".to_owned()));
-        assert!(model_option(&json!({})).unwrap_err().contains("does not let"));
+        assert!(
+            model_option(&json!({}))
+                .unwrap_err()
+                .contains("does not let")
+        );
     }
 
     /// A fake agent in Python: it answers initialize and session/new, asks
@@ -613,7 +653,10 @@ for line in sys.stdin:
         let dir = dir.canonicalize().expect("canonical");
         let turn = Turn::start(&fake(&dir), &dir, Some("nope"), "Hello".to_owned()).expect("start");
         match next(&turn) {
-            Event::Failed(error) => assert!(error.contains("refused the model nope (Invalid value)"), "{error}"),
+            Event::Failed(error) => assert!(
+                error.contains("refused the model nope (Invalid value)"),
+                "{error}"
+            ),
             other => panic!("expected a failure, got {other:?}"),
         }
     }
@@ -623,7 +666,8 @@ for line in sys.stdin:
         let dir = std::env::temp_dir().join(format!("agents-acp-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("dir");
         let dir = dir.canonicalize().expect("canonical");
-        let turn = Turn::start(&fake(&dir), &dir, Some("small"), "Hello agent".to_owned()).expect("start");
+        let turn =
+            Turn::start(&fake(&dir), &dir, Some("small"), "Hello agent".to_owned()).expect("start");
         assert_eq!(next(&turn), Event::Started);
         assert_eq!(
             next(&turn),
@@ -666,8 +710,13 @@ for line in sys.stdin:
 
     #[test]
     fn an_agent_that_exits_early_fails_the_turn() {
-        let turn = Turn::start(Path::new("/usr/bin/true"), Path::new("/"), None, String::new())
-            .expect("start");
+        let turn = Turn::start(
+            Path::new("/usr/bin/true"),
+            Path::new("/"),
+            None,
+            String::new(),
+        )
+        .expect("start");
         assert!(matches!(next(&turn), Event::Failed(_)));
     }
 
