@@ -571,7 +571,8 @@ impl Diffbrew {
                         PopupMenuItem::new(diffbrew_diff_ui::text_review::COMMENT_TOGGLE)
                             .checked(commenting)
                             .on_click(move |_, window, cx| {
-                                let _ = owner.update(cx, |this, cx| this.toggle_agent_tab(window, cx));
+                                let _ =
+                                    owner.update(cx, |this, cx| this.toggle_agent_tab(window, cx));
                             })
                     })
                     .when(!caption_fits, |menu| menu.separator().label(caption_text))

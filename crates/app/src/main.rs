@@ -14,6 +14,7 @@ mod build_info;
 #[cfg(test)]
 mod caret_focus_tests;
 pub(crate) use diffbrew_prefs::columns;
+mod agent_panel;
 mod command_palette;
 mod commit_drafts;
 mod commit_message;
@@ -25,7 +26,6 @@ mod dialog_close_tests;
 #[cfg(test)]
 mod dialog_sides;
 mod diff_view;
-mod agent_panel;
 mod discard;
 mod editor_find;
 mod empty_state;

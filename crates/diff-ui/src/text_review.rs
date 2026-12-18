@@ -32,7 +32,8 @@ pub const COMMENT_TOGGLE: &str = "Comment";
 /// The full row's Comment toggle and the row gap before it; the collapsed
 /// row keeps it in the Options menu.
 pub fn comment_toggle_width(window: &Window) -> Pixels {
-    window.rem_size() * 0.25 + diffbrew_ui::labelled_button_width(COMMENT_TOGGLE, &COMMENT_LABEL, window)
+    window.rem_size() * 0.25
+        + diffbrew_ui::labelled_button_width(COMMENT_TOGGLE, &COMMENT_LABEL, window)
 }
 
 /// The caption while the review's own read failed, as past its limits, and

@@ -18,8 +18,8 @@ use diffbrew_agents::comments::{
 };
 use diffbrew_ui::appearance::CodeFont;
 use gpui_kit::component::checkbox::Checkbox;
-use gpui_kit::component::menu::PopupMenuItem;
 use gpui_kit::component::input::{Textarea, TextareaState};
+use gpui_kit::component::menu::PopupMenuItem;
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::{ListAlignment, ListState, list};
 use std::cell::{Cell, RefCell};
@@ -251,9 +251,11 @@ impl Diffbrew {
     /// After a diff lands: moves the shown file's threads to where their lines
     /// now are and marks them in the gutter.
     pub(crate) fn sync_agent_comments(&mut self, cx: &mut Context<Self>) {
-        let (Some(repository), Some(target), Some(lines)) =
-            (self.agent_repository(), self.agent_target(), self.agent_patch())
-        else {
+        let (Some(repository), Some(target), Some(lines)) = (
+            self.agent_repository(),
+            self.agent_target(),
+            self.agent_patch(),
+        ) else {
             return;
         };
         let rows = match self.agent.sets.get_mut(&repository) {
@@ -270,7 +272,11 @@ impl Diffbrew {
         }
     }
 
-    fn agent_input(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Entity<TextareaState> {
+    fn agent_input(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Entity<TextareaState> {
         if let Some(input) = &self.agent.input {
             return input.clone();
         }
@@ -292,12 +298,20 @@ impl Diffbrew {
     }
 
     fn installed(&self) -> Vec<Kind> {
-        self.agent.agents.iter().flatten().map(|(kind, _)| *kind).collect()
+        self.agent
+            .agents
+            .iter()
+            .flatten()
+            .map(|(kind, _)| *kind)
+            .collect()
     }
 
     /// Every installed agent, each on its smallest model.
     fn default_picks(&self) -> Vec<Pick> {
-        self.installed().into_iter().filter_map(Pick::default_for).collect()
+        self.installed()
+            .into_iter()
+            .filter_map(Pick::default_for)
+            .collect()
     }
 
     pub(crate) fn show_agent_tab(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
@@ -316,13 +330,22 @@ impl Diffbrew {
 
     /// A line's +: opens the composer on `row`, or with Shift from the open
     /// composer's first row through `row`.
-    fn open_composer(&mut self, row: usize, extend: bool, window: &mut Window, cx: &mut Context<Self>) {
+    fn open_composer(
+        &mut self,
+        row: usize,
+        extend: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         self.agent.notice = None;
         let (Some(target), Some(lines)) = (self.agent_target(), self.agent_patch()) else {
             return;
         };
         let start = match &self.agent.draft {
-            Some(Draft::New { target: open, anchor }) if extend && *open == target => anchor.row,
+            Some(Draft::New {
+                target: open,
+                anchor,
+            }) if extend && *open == target => anchor.row,
             _ => row,
         };
         let Some(anchor) = Anchor::capture(&lines, start, row) else {
@@ -400,7 +423,11 @@ impl Diffbrew {
 
     /// The agents thread `id` goes to, with their models.
     fn picks_of(&self, id: u64) -> Vec<Pick> {
-        self.agent.picks.get(&id).cloned().unwrap_or_else(|| self.default_picks())
+        self.agent
+            .picks
+            .get(&id)
+            .cloned()
+            .unwrap_or_else(|| self.default_picks())
     }
 
     fn picks_for(&self, id: Option<u64>) -> Vec<Pick> {
@@ -413,7 +440,13 @@ impl Diffbrew {
     /// A card's agent box or model menu: drops `kind` from thread `id`, or
     /// from the open composer's new thread when `id` is `None`, then adds it
     /// back on `model` unless that is `None`.
-    fn set_pick(&mut self, id: Option<u64>, kind: Kind, model: Option<Model>, cx: &mut Context<Self>) {
+    fn set_pick(
+        &mut self,
+        id: Option<u64>,
+        kind: Kind,
+        model: Option<Model>,
+        cx: &mut Context<Self>,
+    ) {
         let mut picks = self.picks_for(id);
         picks.retain(|pick| pick.kind != kind);
         if let Some(model) = model {
@@ -436,7 +469,9 @@ impl Diffbrew {
             .map_or(0, |set| {
                 set.pending()
                     .filter(|thread| {
-                        self.picks_of(thread.id).iter().any(|pick| installed.contains(&pick.kind))
+                        self.picks_of(thread.id)
+                            .iter()
+                            .any(|pick| installed.contains(&pick.kind))
                     })
                     .count()
             })
@@ -531,7 +566,12 @@ impl Diffbrew {
                 }
                 continue;
             }
-            match Turn::start(&job.program, &run.repository, Some(job.model.id), job.prompt.clone()) {
+            match Turn::start(
+                &job.program,
+                &run.repository,
+                Some(job.model.id),
+                job.prompt.clone(),
+            ) {
                 Ok(turn) => {
                     run.text.clear();
                     run.current = Some((job, turn));
@@ -621,7 +661,11 @@ impl Diffbrew {
                 Event::Failed(error) => self.finish_turn(false, Some(error)),
             }
         }
-        let running = self.agent.run.as_ref().is_some_and(|run| run.current.is_some());
+        let running = self
+            .agent
+            .run
+            .as_ref()
+            .is_some_and(|run| run.current.is_some());
         if !running && self.agent.run.is_some() {
             self.agent.run = None;
             self.agent.permission = None;
@@ -683,7 +727,8 @@ impl Diffbrew {
     }
 
     fn answer_permission(&mut self, option: Option<String>, cx: &mut Context<Self>) {
-        if let (Some(permission), Some(run)) = (self.agent.permission.take(), self.agent.run.as_ref())
+        if let (Some(permission), Some(run)) =
+            (self.agent.permission.take(), self.agent.run.as_ref())
             && let Some((_, turn)) = &run.current
         {
             turn.answer(&permission.request, option.as_deref());
@@ -758,15 +803,10 @@ impl Diffbrew {
                     .border_color(rgb(colors.border))
                     .child(switch),
             )
-            .child(
-                div()
-                    .flex_1()
-                    .min_h_0()
-                    .child(match tab {
-                        Tab::Details => details,
-                        Tab::Agent => self.render_agent_panel(cx),
-                    }),
-            )
+            .child(div().flex_1().min_h_0().child(match tab {
+                Tab::Details => details,
+                Tab::Agent => self.render_agent_panel(cx),
+            }))
             .into_any_element()
     }
 
@@ -823,7 +863,9 @@ impl Diffbrew {
                 let allow = option.kind.starts_with("allow");
                 options = options.child(
                     button(("agent-permission", index), option.name.clone(), "", allow).on_click(
-                        cx.listener(move |this, _, _, cx| this.answer_permission(Some(id.clone()), cx)),
+                        cx.listener(move |this, _, _, cx| {
+                            this.answer_permission(Some(id.clone()), cx)
+                        }),
                     ),
                 );
             }
@@ -840,23 +882,42 @@ impl Diffbrew {
                     .rounded(appearance::ui_size(7.))
                     .border_1()
                     .border_color(rgb(colors.accent))
-                    .child(Self::section_title(&format!("{} asks permission", permission.agent), cx))
+                    .child(Self::section_title(
+                        &format!("{} asks permission", permission.agent),
+                        cx,
+                    ))
                     .child(div().child(permission.title.clone()))
                     .child(options),
             );
         }
 
-        let active = |run: &&RunRecord| matches!(run.state, AgentState::Queued | AgentState::Running(_));
+        let active =
+            |run: &&RunRecord| matches!(run.state, AgentState::Queued | AgentState::Running(_));
         let groups = [
-            ("In progress", self.agent.runs.iter().rev().filter(active).collect::<Vec<_>>()),
-            ("Complete", self.agent.runs.iter().rev().filter(|run| !active(run)).collect()),
+            (
+                "In progress",
+                self.agent
+                    .runs
+                    .iter()
+                    .rev()
+                    .filter(active)
+                    .collect::<Vec<_>>(),
+            ),
+            (
+                "Complete",
+                self.agent
+                    .runs
+                    .iter()
+                    .rev()
+                    .filter(|run| !active(run))
+                    .collect(),
+            ),
         ];
         for (title, runs) in groups {
-            let mut section = div()
-                .flex()
-                .flex_col()
-                .gap_2()
-                .child(Self::section_title(&format!("{title} · {}", runs.len()), cx));
+            let mut section = div().flex().flex_col().gap_2().child(Self::section_title(
+                &format!("{title} · {}", runs.len()),
+                cx,
+            ));
             if runs.is_empty() {
                 section = section.child(div().text_color(rgb(colors.muted)).child(if title == "In progress" {
                     "Nothing running. Comment on lines in Diff, pick agents on each card, then Send."
@@ -892,7 +953,11 @@ impl Diffbrew {
                                             "{} · {} · {}",
                                             run.kind.name,
                                             run.model.name,
-                                            diffbrew_ui::counted(run.comments, "comment", "comments")
+                                            diffbrew_ui::counted(
+                                                run.comments,
+                                                "comment",
+                                                "comments"
+                                            )
                                         )),
                                 )
                                 .child(
@@ -907,7 +972,12 @@ impl Diffbrew {
                                 ),
                         )
                         .when(!said.is_empty(), |card| {
-                            card.child(div().whitespace_normal().text_color(rgb(colors.muted)).child(said.to_owned()))
+                            card.child(
+                                div()
+                                    .whitespace_normal()
+                                    .text_color(rgb(colors.muted))
+                                    .child(said.to_owned()),
+                            )
                         }),
                 );
             }
@@ -938,12 +1008,20 @@ impl Diffbrew {
 
     /// The full review row's Comment toggle; the collapsed row has it in its
     /// Options menu.
-    pub(crate) fn render_agent_toggle(&self, cx: &mut Context<Self>) -> gpui_kit::component::button::Button {
+    pub(crate) fn render_agent_toggle(
+        &self,
+        cx: &mut Context<Self>,
+    ) -> gpui_kit::component::button::Button {
         let open = self.agent_tab_open();
-        button("agent-comment-toggle", diffbrew_diff_ui::text_review::COMMENT_TOGGLE, "plus", open)
-            .toggled(open)
-            .tooltip("Comment on lines for your coding agents, as on a pull request")
-            .on_click(cx.listener(|this, _, window, cx| this.toggle_agent_tab(window, cx)))
+        button(
+            "agent-comment-toggle",
+            diffbrew_diff_ui::text_review::COMMENT_TOGGLE,
+            "plus",
+            open,
+        )
+        .toggled(open)
+        .tooltip("Comment on lines for your coding agents, as on a pull request")
+        .on_click(cx.listener(|this, _, window, cx| this.toggle_agent_tab(window, cx)))
     }
 
     fn chip(thread: &diffbrew_agents::comments::Thread) -> &'static str {
@@ -987,20 +1065,28 @@ impl Diffbrew {
             .child(div().text_color(rgb(colors.muted)).child("Send to"));
         let installed = self.installed();
         if installed.is_empty() {
-            return row.child(div().text_color(rgb(colors.muted)).child("no agents installed"));
+            return row.child(
+                div()
+                    .text_color(rgb(colors.muted))
+                    .child("no agents installed"),
+            );
         }
         let owner = cx.entity().downgrade();
         let key = id.map_or(0, |id| id as usize + 1);
         for (index, kind) in installed.into_iter().enumerate() {
             let picked = picks.iter().find(|pick| pick.kind == kind).copied();
-            let shown = picked.map(|pick| pick.model).or_else(|| kind.models.first().copied());
+            let shown = picked
+                .map(|pick| pick.model)
+                .or_else(|| kind.models.first().copied());
             let mut entry = div().flex().items_center().gap_1().child(
                 Checkbox::new(("agent-pick", key * 8 + index))
                     .label(kind.name)
                     .checked(picked.is_some())
                     .disabled(!enabled)
                     .on_click(cx.listener(move |this, checked: &bool, _, cx| {
-                        let model = checked.then(|| Pick::default_for(kind).map(|pick| pick.model)).flatten();
+                        let model = checked
+                            .then(|| Pick::default_for(kind).map(|pick| pick.model))
+                            .flatten();
                         this.set_pick(id, kind, model, cx)
                     })),
             );
@@ -1019,7 +1105,8 @@ impl Diffbrew {
                                 let owner = owner.clone();
                                 menu.item(
                                     PopupMenuItem::element(move |_, cx| {
-                                        let muted = gpui_kit::component::Theme::global(cx).muted_foreground;
+                                        let muted =
+                                            gpui_kit::component::Theme::global(cx).muted_foreground;
                                         div()
                                             .flex()
                                             .flex_1()
@@ -1031,11 +1118,13 @@ impl Diffbrew {
                                     })
                                     .accessibility_label(format!("{}, {}", model.name, model.hint))
                                     .checked(model == shown)
-                                        .on_click(move |_, _, cx| {
+                                    .on_click(
+                                        move |_, _, cx| {
                                             let _ = owner.update(cx, |this, cx| {
                                                 this.set_pick(id, kind, Some(model), cx)
                                             });
-                                        }),
+                                        },
+                                    ),
                                 )
                             })
                         }),
@@ -1063,7 +1152,9 @@ impl Diffbrew {
             .bg(rgb(colors.subtle))
             .text_size(appearance::ui_text(12.))
             .child(Self::section_title(&title, cx))
-            .when(add == "Add comment", |composer| composer.child(self.render_picks(None, true, cx)))
+            .when(add == "Add comment", |composer| {
+                composer.child(self.render_picks(None, true, cx))
+            })
             .child(
                 Textarea::new(input)
                     .aria_label(title.clone())
@@ -1075,15 +1166,18 @@ impl Diffbrew {
                     .flex()
                     .gap_2()
                     .child(
-                        button("agent-comment-add", add, "", true)
-                            .on_click(cx.listener(|this, _, window, cx| this.submit_draft(window, cx))),
+                        button("agent-comment-add", add, "", true).on_click(
+                            cx.listener(|this, _, window, cx| this.submit_draft(window, cx)),
+                        ),
                     )
-                    .child(button("agent-comment-cancel", "Cancel", "", false).on_click(cx.listener(
-                        |this, _, _, cx| {
-                            this.agent.draft = None;
-                            cx.notify();
-                        },
-                    ))),
+                    .child(
+                        button("agent-comment-cancel", "Cancel", "", false).on_click(cx.listener(
+                            |this, _, _, cx| {
+                                this.agent.draft = None;
+                                cx.notify();
+                            },
+                        )),
+                    ),
             )
     }
 
@@ -1124,7 +1218,11 @@ impl Diffbrew {
                             .text_color(rgb(colors.muted))
                             .child(thread.label()),
                     )
-                    .child(div().text_color(rgb(colors.muted)).child(Self::chip(thread))),
+                    .child(
+                        div()
+                            .text_color(rgb(colors.muted))
+                            .child(Self::chip(thread)),
+                    ),
             );
         if thread.status != Status::Resolved {
             for comment in &thread.comments {
@@ -1159,18 +1257,24 @@ impl Diffbrew {
                     .gap_2()
                     .ml(-diffbrew_ui::controls::ghost_pull(window))
                     .child(
-                        button(("agent-thread-reply", id as usize), "Reply", "", false)
-                            .on_click(cx.listener(move |this, _, window, cx| this.start_reply(id, window, cx))),
+                        button(("agent-thread-reply", id as usize), "Reply", "", false).on_click(
+                            cx.listener(move |this, _, window, cx| {
+                                this.start_reply(id, window, cx)
+                            }),
+                        ),
                     )
                     .when(thread.status != Status::Resolved, |row| {
                         row.child(
                             button(("agent-thread-resolve", id as usize), "Resolve", "", false)
-                                .on_click(cx.listener(move |this, _, _, cx| this.edit_thread(id, true, cx))),
+                                .on_click(cx.listener(move |this, _, _, cx| {
+                                    this.edit_thread(id, true, cx)
+                                })),
                         )
                     })
                     .child(
-                        button(("agent-thread-delete", id as usize), "Delete", "", false)
-                            .on_click(cx.listener(move |this, _, _, cx| this.edit_thread(id, false, cx))),
+                        button(("agent-thread-delete", id as usize), "Delete", "", false).on_click(
+                            cx.listener(move |this, _, _, cx| this.edit_thread(id, false, cx)),
+                        ),
                     ),
             );
         }
@@ -1185,11 +1289,17 @@ impl Diffbrew {
         let (Some(target), Some(lines)) = (self.agent_target(), self.agent_patch()) else {
             return div().into_any_element();
         };
-        let set = self.agent_repository().and_then(|repository| self.agent.set(&repository));
+        let set = self
+            .agent_repository()
+            .and_then(|repository| self.agent.set(&repository));
         let last = lines.len().saturating_sub(1);
         let mut items = Vec::with_capacity(lines.len() + 8);
         let mut beneath: HashMap<usize, Vec<Item>> = HashMap::new();
-        for thread in set.iter().flat_map(|set| &set.threads).filter(|t| t.target == target) {
+        for thread in set
+            .iter()
+            .flat_map(|set| &set.threads)
+            .filter(|t| t.target == target)
+        {
             let item = Item::Thread {
                 id: thread.id,
                 comments: thread.comments.len(),
@@ -1205,9 +1315,10 @@ impl Diffbrew {
             }
         }
         let composer = match &self.agent.draft {
-            Some(Draft::New { target: open, anchor }) if *open == target => {
-                Some((anchor.row + anchor.quote.len()).saturating_sub(1))
-            }
+            Some(Draft::New {
+                target: open,
+                anchor,
+            }) if *open == target => Some((anchor.row + anchor.quote.len()).saturating_sub(1)),
             _ => None,
         };
         for row in 0..lines.len() {
@@ -1219,11 +1330,18 @@ impl Diffbrew {
                 items.push(Item::Composer);
             }
         }
-        let widest = lines.iter().flat_map(|l| [l.old, l.new]).flatten().max().unwrap_or(0);
+        let widest = lines
+            .iter()
+            .flat_map(|l| [l.old, l.new])
+            .flatten()
+            .max()
+            .unwrap_or(0);
         let shown = &self.agent.list;
-        shown.column.set(px(
-            diffbrew_diff_model::gutter::line_number_column_width(widest) * appearance::code_scale(),
-        ));
+        shown
+            .column
+            .set(px(diffbrew_diff_model::gutter::line_number_column_width(
+                widest,
+            ) * appearance::code_scale()));
         *shown.lines.borrow_mut() = Rc::new(lines);
         if *shown.items.borrow() != items {
             // New entries are measured again; the rows in view stay put.
@@ -1253,7 +1371,11 @@ impl Diffbrew {
                     .child("Click + on a line to comment · Shift-click + to cover several lines"),
             )
             .when(pending > 0, |header| {
-                header.child(div().text_color(rgb(colors.muted)).child(format!("{pending} pending")))
+                header.child(
+                    div()
+                        .text_color(rgb(colors.muted))
+                        .child(format!("{pending} pending")),
+                )
             })
             .child(self.send_button(cx));
         div()
@@ -1275,7 +1397,12 @@ impl Diffbrew {
             .into_any_element()
     }
 
-    fn render_comment_item(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+    fn render_comment_item(
+        &mut self,
+        index: usize,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let item = self.agent.list.items.borrow().get(index).cloned();
         let inset = |child: AnyElement| div().px_3().py_1p5().child(child).into_any_element();
         match item {
@@ -1297,16 +1424,24 @@ impl Diffbrew {
                         let (old, new) = anchor.first_numbers();
                         let rows = anchor.quote.len();
                         match (new.or(old), rows) {
-                            (Some(line), 1) => format!("Comment on {}:{line}", target.display_path()),
+                            (Some(line), 1) => {
+                                format!("Comment on {}:{line}", target.display_path())
+                            }
                             (Some(line), rows) => {
-                                format!("Comment on {}:{line} · {rows} lines", target.display_path())
+                                format!(
+                                    "Comment on {}:{line} · {rows} lines",
+                                    target.display_path()
+                                )
                             }
                             (None, _) => format!("Comment on {}", target.display_path()),
                         }
                     }
                     _ => "Comment".to_owned(),
                 };
-                inset(self.render_composer(title, "Add comment", cx).into_any_element())
+                inset(
+                    self.render_composer(title, "Add comment", cx)
+                        .into_any_element(),
+                )
             }
             None => div().into_any_element(),
         }
@@ -1314,7 +1449,12 @@ impl Diffbrew {
 
     /// One patch row: its old and new line numbers, its text on its change's
     /// colour, and on hover a + that opens the composer on it.
-    fn render_comment_row(&self, row: usize, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+    fn render_comment_row(
+        &self,
+        row: usize,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let colors = palette(cx);
         let lines = self.agent.list.lines.borrow().clone();
         let Some(line) = lines.get(row) else {
@@ -1375,7 +1515,15 @@ impl Diffbrew {
                     .child(line.text.clone()),
             )
             .when(selected, |row| {
-                row.child(div().absolute().left_0().top_0().bottom_0().w(px(2.)).bg(rgb(colors.accent)))
+                row.child(
+                    div()
+                        .absolute()
+                        .left_0()
+                        .top_0()
+                        .bottom_0()
+                        .w(px(2.))
+                        .bg(rgb(colors.accent)),
+                )
             })
             .when(commentable, |element| {
                 element.child(
@@ -1393,7 +1541,11 @@ impl Diffbrew {
                         .opacity(0.)
                         .group_hover(group, |style| style.opacity(1.))
                         .cursor_pointer()
-                        .child(diffbrew_ui::controls::icon("plus", 11., colors.accent_foreground))
+                        .child(diffbrew_ui::controls::icon(
+                            "plus",
+                            11.,
+                            colors.accent_foreground,
+                        ))
                         .on_click(cx.listener(move |this, event: &ClickEvent, window, cx| {
                             this.open_composer(row, event.modifiers().shift, window, cx)
                         })),
