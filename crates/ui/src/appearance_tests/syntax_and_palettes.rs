@@ -584,7 +584,7 @@ fn appearance_choices_round_trip_and_unknown_choices_have_safe_defaults() {
 
 #[test]
 fn adapted_family_themes_keep_their_storage_names_labels_and_lightness() {
-    assert_eq!(ThemeChoice::ALL.len(), 20);
+    assert_eq!(ThemeChoice::ALL.len(), 21);
     for (choice, stored, label, light) in [
         (
             ThemeChoice::SolarizedDark,
@@ -672,7 +672,7 @@ fn saved_daylight_remains_braden_without_changing_its_storage_or_light_mapping()
     ] {
         settings.theme = built_in(light);
         assert_eq!(resolved(&settings, true), built_in(ThemeChoice::Daylight));
-        assert_eq!(resolved(&settings, false), built_in(ThemeChoice::Midnight));
+        assert_eq!(resolved(&settings, false), built_in(ThemeChoice::DiffBrew));
     }
 }
 

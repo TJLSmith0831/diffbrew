@@ -260,7 +260,7 @@ Native macOS chrome, Quick Look previews, trackpad gestures, and Keychain creden
 
 [Explore desktop & theme support →](https://gitturtle.com/docs/omarchy-and-themes/)
 
-On any desktop, choose from [20 built-in themes](https://gitturtle.com/docs/omarchy-and-themes/#custom) or craft up to 32 custom contrast-checked themes of your own.
+On any desktop, choose from [21 built-in themes](https://gitturtle.com/docs/omarchy-and-themes/#custom) or craft up to 32 custom contrast-checked themes of your own.
 
 ![diffbrew tiled beside a terminal on Omarchy in Tokyo Night, Catppuccin Latte, and Gruvbox.](https://gitturtle.com/assets/omarchy-desktop.png)
 

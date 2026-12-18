@@ -460,6 +460,17 @@ const KNOWN: &[Known] = &[
         sizes: &[13],
         follow_up: "the conversation cards start their lines and Buttons' labels at one edge",
     },
+    // The Updates card's Check Now Button stands at the card's edge, under
+    // the section's 32 px tile, and starts its label inside its padding, so
+    // its label and the title after the tile start at two edges. The grid
+    // reads both in one view at 18 pt in a 461 px window only since the
+    // twenty-first theme card's row moved where the page's half views fall.
+    Known {
+        surface: Surface::Settings,
+        panel: "Updates",
+        sizes: &[18],
+        follow_up: "the Updates card starts Check Now's label at the section's text edge",
+    },
 ];
 
 /// The widths the grid lays each surface out at: a 1,480 px window and a

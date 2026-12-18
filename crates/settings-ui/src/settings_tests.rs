@@ -3823,7 +3823,7 @@ rmdir "$d/running""#;
             })
         });
         settle(cx);
-        let midnight = ThemeSelection::BuiltIn(ThemeChoice::Midnight);
+        let brand = ThemeSelection::BuiltIn(ThemeChoice::default());
         let resolved = |cx: &mut VisualTestContext| {
             cx.read(|cx| {
                 let app = app.read(cx);
@@ -3846,11 +3846,8 @@ rmdir "$d/running""#;
             })
         };
         let (effective, default, selected, locked) = resolved(cx);
-        assert_eq!(
-            (effective, selected, locked),
-            (default, Some(midnight), false)
-        );
-        let check = miniature(cx, &app, midnight);
+        assert_eq!((effective, selected, locked), (default, Some(brand), false));
+        let check = miniature(cx, &app, brand);
         assert!(drawn(cx, format!("theme-check-{check}")).is_some());
         assert!(!page_shows(cx, "settings-theme-group-desktop"));
         page_shows(cx, "follow-system-switch");
