@@ -514,6 +514,8 @@ fn compare_stops() -> Vec<&'static str> {
         "Next change",
         "Hide whitespace",
         "More context",
+        // Comment, for agent comments; Reset review is disabled.
+        "a review option",
         "the comparison's text",
     ]);
     stops.extend(["a message control"; 3]);

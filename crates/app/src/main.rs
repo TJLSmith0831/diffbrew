@@ -25,6 +25,7 @@ mod dialog_close_tests;
 #[cfg(test)]
 mod dialog_sides;
 mod diff_view;
+mod agent_panel;
 mod discard;
 mod editor_find;
 mod empty_state;
@@ -875,6 +876,8 @@ struct Diffbrew {
     preferred_file: Option<PathBuf>,
     interaction_started: Option<Instant>,
     inspector_message: commit_message::State,
+    /// The inspector's Agent tab: comment threads and agent turns.
+    agent: agent_panel::State,
 }
 
 impl Diffbrew {
@@ -1135,6 +1138,7 @@ impl Diffbrew {
             preferred_file: None,
             interaction_started: None,
             inspector_message: commit_message::State::default(),
+            agent: agent_panel::State::default(),
         };
         text::set_tab_width(this.settings.tab_width);
         desktop_text::set_custom_code_font(&this.settings.code_font, cx);
@@ -2175,6 +2179,7 @@ impl Diffbrew {
             }
             self.bind_text_partial(&view, window, cx);
             self.patch_view = Some(view);
+            self.sync_agent_comments(cx);
         }
     }
 

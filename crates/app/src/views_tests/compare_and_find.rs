@@ -406,13 +406,13 @@ async fn compact_controls_carry_their_accessible_names(cx: &mut TestAppContext) 
             ]
         )
     );
-    // Labelled, the controls name themselves: from 1160 px the review
-    // row holds its buttons and "Showing the original Git diff" whole.
+    // Labelled, the controls name themselves: from 1260 px the review
+    // row holds its buttons, Comment among them, and "Showing the original Git diff" whole.
     // Only the commit's Actions keeps its icon in the default 320 px
     // inspector, where the unit tests' text system leaves its label and
     // caret 10.5 px short beside the labelled copy controls (IBM Plex
     // Sans fits them, with 14.5 px to spare).
-    cx.simulate_resize(size(px(1160.), px(680.)));
+    cx.simulate_resize(size(px(1260.), px(680.)));
     assert_eq!(
         drawn(cx),
         [("commit-recovery-menu", "Selected commit actions")].into()

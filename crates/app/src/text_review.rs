@@ -524,6 +524,7 @@ impl Diffbrew {
                     .rotate(percentage(turn))
             };
             let owner = cx.entity().downgrade();
+            let commenting = self.agent_tab_open();
             let caption_fits = column >= collapsed_caption_width(caption_text, window);
             let menu = compact_control_name(
                 Button::new("text-review-menu")
@@ -564,6 +565,15 @@ impl Diffbrew {
                                 }),
                         )
                     })
+                    .item({
+                        // The full row's Comment toggle, as the last option.
+                        let owner = owner.clone();
+                        PopupMenuItem::new(diffbrew_diff_ui::text_review::COMMENT_TOGGLE)
+                            .checked(commenting)
+                            .on_click(move |_, window, cx| {
+                                let _ = owner.update(cx, |this, cx| this.toggle_agent_tab(window, cx));
+                            })
+                    })
                     .when(!caption_fits, |menu| menu.separator().label(caption_text))
             });
             row.child(compact_control_name(
@@ -603,6 +613,7 @@ impl Diffbrew {
                 .child(Button::new("reset-text-review").debug_selector(|| "reset-text-review".into()).small().ghost().label("Reset review")
                     .map(|reset| crate::workspace::refusing(reset, || "reset-text-review".into(), reset_disabled, looks_busy || unmodified)).mr_neg_2()
                     .on_click(cx.listener(|this, _, window, cx| this.set_text_review(Options::default(), window, cx))))
+                .child(self.render_agent_toggle(cx))
                 .child(caption(div().debug_selector(|| "text-review-caption".into()).child(caption_text).into_any_element()))
                 .into_any_element()
         }

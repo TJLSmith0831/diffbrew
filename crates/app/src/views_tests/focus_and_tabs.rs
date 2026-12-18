@@ -2977,9 +2977,9 @@ async fn narrow_review_options_act_from_the_menu(cx: &mut TestAppContext) {
     };
 
     // With the original diff, Reset review is disabled: the third Down
-    // passes over it back to Hide whitespace.
+    // passes over it to Comment, the fourth wraps back to Hide whitespace.
     open(cx);
-    choose(cx, 3);
+    choose(cx, 4);
     settle(&app, cx).await;
     let hidden = Options {
         hide_whitespace: true,
@@ -3625,7 +3625,8 @@ async fn context_control_says_what_it_does_and_how_much(cx: &mut TestAppContext)
     let (_fixture, app, cx) = history_window_from(cx, &history_script(2, 40)).await;
     cx.update(|window, cx| app.update(cx, |app, cx| app.select_file(0, window, cx)));
     settle(&app, cx).await;
-    cx.simulate_resize(size(px(1200.), px(680.)));
+    // Wide enough for the full row with its Comment toggle.
+    cx.simulate_resize(size(px(1300.), px(680.)));
     draw(cx);
     assert!(
         cx.debug_bounds("text-review-menu").is_none(),
@@ -3734,16 +3735,18 @@ async fn review_caption_aligns_with_the_button_labels(cx: &mut TestAppContext) {
     });
     settle(&app, cx).await;
     let inset = cx.update(|window, _| window.rem_size() * 0.5);
-    cx.simulate_resize(size(px(1160.), px(680.)));
+    cx.simulate_resize(size(px(1260.), px(680.)));
     draw(cx);
     // The full row, its caption on a line of its own: the column holds
-    // the row as it first appears, with "Showing the original Git diff",
-    // but not with the longer caption.
+    // the row as it first appears, with "Showing the original Git diff"
+    // and the Comment toggle, but not with the longer caption.
     let column = cx.debug_bounds("preview-content").unwrap().size.width;
     let needed = crate::text_review::OPTIONS_ROW
         .with(|cache| cache.borrow().as_ref().map(|(_, labels)| *labels))
         .expect("the row's laid-out labels")
-        + cx.update(|window, _| window.rem_size() * 7.75);
+        + cx.update(|window, _| {
+            window.rem_size() * 7.75 + diffbrew_diff_ui::text_review::comment_toggle_width(window)
+        });
     assert!(column >= needed, "column {column:?}, row {needed:?}");
     assert!(cx.debug_bounds("hide-whitespace-changes").is_some());
     assert!(cx.debug_bounds("text-review-menu").is_none());
