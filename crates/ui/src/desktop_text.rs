@@ -12,7 +12,7 @@
 //! configuration (`user_fontconfig`), refreshes the snapshot and fontconfig
 //! fallback. On Wayland it also applies the desktop text scaling factor ("Large
 //! Text"), where the toolkit has no DPI source; the X11 backend already scales
-//! the whole window through `Xft.dpi`. Code uses the bundled DejaVu Sans Mono
+//! the whole window through `Xft.dpi`. Code uses the bundled JetBrains Mono
 //! unless Settings asks for the desktop's fontconfig `monospace` family, which
 //! is looked up on the same worker, one `fc-match` at a time and for up to a
 //! few seconds so that a cold fontconfig cache can answer, and used only when
@@ -147,23 +147,21 @@ pub async fn ready(initial: Initial, cx: &AsyncApp) {
 #[cfg(not(target_os = "linux"))]
 pub async fn ready(_initial: Initial, _cx: &AsyncApp) {}
 
-/// The family name of the code font bundled on Linux (`CODE_FONT_FACES`).
-/// It has no contextual alternates, and its only standard ligature is Arabic
-/// lam-alef, which its required ligatures (`rlig`) form anyway, so code text in
-/// it needs no font features
+/// The family name of the code font bundled on every platform
+/// (`CODE_FONT_FACES`). Its programming ligatures are contextual alternates,
+/// which code text turns off
 /// ([`code_font_features_for`](crate::appearance::code_font_features_for)).
-pub const BUNDLED_CODE_FAMILY: &str = "DejaVu Sans Mono";
+pub const BUNDLED_CODE_FAMILY: &str = "JetBrains Mono";
 
-/// DejaVu Sans Mono 2.37 (`assets/fonts/dejavu-sans-mono`). The toolkit's Linux
-/// text system matches family names exactly and ignores fontconfig aliases, so
-/// a session without the installed family (Arch and Omarchy by default) drew
-/// code in a proportional interface font.
-#[cfg(target_os = "linux")]
+/// JetBrains Mono 2.304 (`assets/fonts/jetbrains-mono`), DiffBrew's code font
+/// on macOS and Linux. The toolkit's Linux text system matches family names
+/// exactly and ignores fontconfig aliases, so the family must be registered
+/// rather than found installed.
 const CODE_FONT_FACES: [&[u8]; 4] = [
-    include_bytes!("../../../assets/fonts/dejavu-sans-mono/DejaVuSansMono.ttf"),
-    include_bytes!("../../../assets/fonts/dejavu-sans-mono/DejaVuSansMono-Bold.ttf"),
-    include_bytes!("../../../assets/fonts/dejavu-sans-mono/DejaVuSansMono-Oblique.ttf"),
-    include_bytes!("../../../assets/fonts/dejavu-sans-mono/DejaVuSansMono-BoldOblique.ttf"),
+    include_bytes!("../../../assets/fonts/jetbrains-mono/JetBrainsMono-Regular.ttf"),
+    include_bytes!("../../../assets/fonts/jetbrains-mono/JetBrainsMono-Bold.ttf"),
+    include_bytes!("../../../assets/fonts/jetbrains-mono/JetBrainsMono-Italic.ttf"),
+    include_bytes!("../../../assets/fonts/jetbrains-mono/JetBrainsMono-BoldItalic.ttf"),
 ];
 
 /// IBM Plex Sans 3.005 (`assets/fonts/ibm-plex-sans`): the four weights the
@@ -181,27 +179,23 @@ const INTERFACE_FONT_FACES: [&[u8]; 6] = [
     include_bytes!("../../../assets/fonts/ibm-plex-sans/IBMPlexSans-BoldItalic.ttf"),
 ];
 
-/// Registers the bundled code and interface fonts. Call it before any window
-/// lays out text: the toolkit caches a failed family lookup for the life of the
-/// process.
-#[cfg(target_os = "linux")]
+/// Registers the bundled code font, and on Linux the interface font. Call it
+/// before any window lays out text: the toolkit caches a failed family lookup
+/// for the life of the process.
 pub fn register_bundled_fonts(cx: &gpui_kit::App) {
     if let Err(error) = cx.text_system().add_fonts(code_font_faces()) {
         eprintln!("diffbrew could not register its bundled code font: {error:#}");
     }
+    #[cfg(target_os = "linux")]
     if let Err(error) = cx.text_system().add_fonts(borrowed(&INTERFACE_FONT_FACES)) {
         eprintln!("diffbrew could not register its bundled interface font: {error:#}");
     }
 }
-#[cfg(not(target_os = "linux"))]
-pub fn register_bundled_fonts(_cx: &gpui_kit::App) {}
 
-#[cfg(target_os = "linux")]
 pub fn code_font_faces() -> Vec<std::borrow::Cow<'static, [u8]>> {
     borrowed(&CODE_FONT_FACES)
 }
 
-#[cfg(target_os = "linux")]
 fn borrowed(faces: &[&'static [u8]]) -> Vec<std::borrow::Cow<'static, [u8]>> {
     faces
         .iter()
@@ -271,11 +265,10 @@ pub fn set_custom_code_font(family: &str, cx: &mut gpui_kit::App) {
             Some(gpui_kit::SharedString::from(trimmed.to_owned()))
         }
     };
-    let slot = cx.default_global::<CustomCodeFont>();
-    if slot.0 == next {
-        return;
-    }
-    slot.0 = next;
+    // No early return for an unchanged setting: launch's first call, with
+    // none saved, is what moves the toolkit's platform default (Menlo) onto
+    // the bundled family. Both branches below leave a matching family alone.
+    cx.default_global::<CustomCodeFont>().0 = next;
     #[cfg(target_os = "linux")]
     {
         if sync_code_font(cx) {
@@ -2288,7 +2281,7 @@ mod portal {
             assert_eq!(seen.len(), 1, "the lookup is still pending at 1.5 s");
             assert_eq!(fake.code_font_queries(), 1, "a refresh waits for it");
 
-            fake.answer("DejaVu Sans Mono");
+            fake.answer(BUNDLED_CODE_FAMILY);
             // The late answer, then the refreshes' one pass: its defaults and
             // its code font.
             for count in 2..=4 {
@@ -2296,7 +2289,7 @@ mod portal {
             }
             // Snapshots replace one another between reads, so a query whose
             // process ended before its first read can leave only the pass's.
-            let found = Some((1, Ok(gpui_kit::SharedString::from("DejaVu Sans Mono"))));
+            let found = Some((1, Ok(gpui_kit::SharedString::from(BUNDLED_CODE_FAMILY))));
             assert_eq!(seen.last().unwrap().code_font, found);
             assert!(
                 seen.iter()
@@ -2644,7 +2637,7 @@ mod tests {
         use gpui_wgpu::CosmicTextSystem;
 
         // The faces register under the name the default code family names,
-        // which is the one that skips the code font features.
+        // which code text draws without ligatures.
         assert_eq!(crate::mono(), BUNDLED_CODE_FAMILY);
         let code = gpui_kit::font(BUNDLED_CODE_FAMILY);
         // What a session without the installed family saw before the bundle.
@@ -2753,22 +2746,20 @@ mod tests {
         assert_eq!(faces.len(), INTERFACE_FONT_FACES.len());
     }
 
-    /// Code text in the bundled family skips the features that keep a desktop
-    /// family's ligatures off, and that changes no glyph in any bundled face
+    /// The bundled JetBrains Mono joins `->`, `!=` and `--` by default, and
+    /// code text's features keep every bundled face drawing them as typed
     /// (see [`BUNDLED_CODE_FAMILY`]).
     #[cfg(target_os = "linux")]
     #[test]
-    fn bundled_code_font_draws_the_same_glyphs_without_features() {
+    fn bundled_code_font_draws_code_without_ligatures() {
         use crate::appearance::code_font_features_for;
         use gpui_kit::{FontFeatures, FontRun, FontStyle, FontWeight, PlatformTextSystem as _};
         use gpui_wgpu::CosmicTextSystem;
 
         let text = CosmicTextSystem::new_without_system_fonts("IBM Plex Sans");
         text.add_fonts(code_font_faces()).unwrap();
-        let line = "fn f(a: &str) -> bool { a != \"--\" && b == c || d <= e >= f => g::h // www fi ffl \u{644}\u{627} }";
-        let bundled = code_font_features_for(BUNDLED_CODE_FAMILY);
-        let desktop = code_font_features_for("Desktop Mono");
-        assert_ne!(bundled, desktop);
+        let line = "a -> b != c -- d";
+        let code = code_font_features_for(BUNDLED_CODE_FAMILY);
         for weight in [FontWeight::NORMAL, FontWeight::BOLD] {
             for style in [FontStyle::Normal, FontStyle::Italic] {
                 let glyphs = |features: &FontFeatures| {
@@ -2787,14 +2778,14 @@ mod tests {
                         .runs
                         .into_iter()
                         .flat_map(|run| run.glyphs)
-                        .map(|glyph| (glyph.id, glyph.index))
+                        .map(|glyph| glyph.id)
                         .collect::<Vec<_>>()
                 };
-                let drawn = glyphs(&bundled);
-                assert_eq!(drawn, glyphs(&desktop), "{weight:?} {style:?}");
-                // The comparison sees a feature that the faces do use.
-                let discretionary = FontFeatures(std::sync::Arc::new(vec![("dlig".into(), 1)]));
-                assert_ne!(drawn, glyphs(&discretionary), "{weight:?} {style:?}");
+                assert_ne!(
+                    glyphs(&FontFeatures::default()),
+                    glyphs(&code),
+                    "{weight:?} {style:?}: the default features join the operators"
+                );
             }
         }
     }
@@ -3392,7 +3383,7 @@ mod tests {
         use std::sync::atomic::AtomicU64;
 
         let dir = tempfile::tempdir().unwrap();
-        let font_file = dir.path().join("DejaVuSansMono.ttf");
+        let font_file = dir.path().join("JetBrainsMono-Regular.ttf");
         std::fs::write(&font_file, CODE_FONT_FACES[0]).unwrap();
         let script = dir.path().join("fake-fc-match.sh");
         std::fs::write(

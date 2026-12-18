@@ -893,6 +893,7 @@ pub(crate) async fn history_window_from(
 pub(crate) fn init_app(cx: &mut TestAppContext) {
     preferences::fresh_test_settings_directory();
     cx.update(|cx| {
+        diffbrew_ui::desktop_text::register_bundled_fonts(cx);
         gpui_kit::init(cx);
         image_lifetime::init(cx);
         native_accessibility::set_overlay_room(cx);

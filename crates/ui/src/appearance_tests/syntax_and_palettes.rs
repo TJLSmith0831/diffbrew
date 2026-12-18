@@ -718,14 +718,15 @@ fn code_text_shapes_the_code_family_without_ligatures(cx: &mut gpui::TestAppCont
     assert!(font.features.tag_value_list().contains(&("liga".into(), 0)));
 }
 
-/// The bundled family has no ligatures to turn off, so its code text
-/// shapes with no explicit feature, which is faster.
+/// The bundled JetBrains Mono keeps its programming ligatures in `calt`, so
+/// its code text turns them off as any other family's does.
 #[gpui::test]
-fn code_text_in_the_bundled_family_shapes_without_features(cx: &mut gpui::TestAppContext) {
+fn code_text_in_the_bundled_family_draws_no_ligatures(cx: &mut gpui::TestAppContext) {
     let bundled = crate::desktop_text::BUNDLED_CODE_FAMILY;
     let font = code_text_font(cx, bundled);
     assert_eq!(font.family, bundled);
-    assert!(font.features.tag_value_list().is_empty(), "{font:?}");
+    assert_eq!(font.features.is_calt_enabled(), Some(false), "{font:?}");
+    assert!(font.features.tag_value_list().contains(&("liga".into(), 0)));
 }
 
 /// The most sRGB rounding moves a role's OKLab opponent coordinates off

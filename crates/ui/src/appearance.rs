@@ -176,20 +176,12 @@ pub fn code_scale() -> f32 {
 /// as typed, so a ligature font such as JetBrains Mono never joins `--`, `->`
 /// or `!=` into one glyph. Fonts put programming ligatures in contextual
 /// alternates (`calt`, as JetBrains Mono and Fira Code do) or in standard
-/// ligatures (`liga`), so both are off. The bundled
-/// [`BUNDLED_CODE_FAMILY`](crate::desktop_text::BUNDLED_CODE_FAMILY) has no
-/// such ligatures, and turning `calt` and `liga` off costs it about 7% more
-/// shaping time per line (`docs/benchmarks/2026-09-29-code-font-features.md`),
-/// so it gets none.
-pub fn code_font_features_for(family: &str) -> FontFeatures {
-    static NONE: LazyLock<FontFeatures> = LazyLock::new(FontFeatures::default);
+/// ligatures (`liga`), so both are off, the bundled
+/// [`BUNDLED_CODE_FAMILY`](crate::desktop_text::BUNDLED_CODE_FAMILY) included.
+pub fn code_font_features_for(_family: &str) -> FontFeatures {
     static WITHOUT_LIGATURES: LazyLock<FontFeatures> =
         LazyLock::new(|| FontFeatures(Arc::new(vec![("calt".into(), 0), ("liga".into(), 0)])));
-    if family == crate::desktop_text::BUNDLED_CODE_FAMILY {
-        NONE.clone()
-    } else {
-        WITHOUT_LIGATURES.clone()
-    }
+    WITHOUT_LIGATURES.clone()
 }
 
 /// Code text: the code family, with its [`code_font_features_for`].
