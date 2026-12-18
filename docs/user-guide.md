@@ -2,7 +2,7 @@
 
 [Back to diffbrew](../README.md) · [Linux installation](linux.md) · [Contributing](../CONTRIBUTING.md)
 
-diffbrew is a native Git client built with Rust and GPUI for everyday Git work, history, code changes, and image comparisons. It uses your installed Git executable, with no Electron runtime or AI features. Browsing stays local; repository writes and network operations start from explicit actions.
+diffbrew is a native Git client built with Rust and GPUI for everyday Git work, history, code changes, and image comparisons. It uses your installed Git executable, with no Electron runtime or built-in AI. When you choose Send to agents, it hands your diff comments to coding agents you have installed (Claude Code or Codex through their Agent Client Protocol adapters), which then work in your repository. Browsing stays local; repository writes and network operations start from explicit actions.
 
 Native builds have been exercised on macOS Apple Silicon and Linux (Omarchy 4.5/4.6.1 on x86-64 and AArch64, Pop!_OS 26.04 COSMIC Wayland, and clean Ubuntu 24.04 userspace/APT checks); [docs/validation.md](validation.md) and its monthly logs identify every checked build, OS, backend, and limit. Actual physical Ubuntu 24.04 GNOME desktop acceptance remains pending. The [quality workflow](../.github/workflows/quality.yml) runs on GitHub-hosted macOS (`macos-15`, `macos-26`) and Linux (`ubuntu-24.04`, `ubuntu-24.04-arm`, and an Arch Linux container) runners; [docs/ci.md](ci.md) describes current jobs and hosted run records. See [DESIGN.md](../DESIGN.md) for the living design system.
 
