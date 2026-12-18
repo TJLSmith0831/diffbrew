@@ -464,14 +464,19 @@ impl Diffbrew {
         // line of its own the caption starts where the buttons' labels do.
         // While the review's own failure replaces the diff the content
         // area shows none (`render_preview`), so neither does the caption.
-        let (caption_text, accented) = review_caption(options, self.review_unavailable());
-        let caption = |text: AnyElement| {
+        let caption_text = review_caption(options, self.review_unavailable());
+        let caption = |text: &'static str, nowrap: bool| {
             div()
-                .debug_selector(move || format!("text-review-caption/{caption_text}"))
+                .debug_selector(move || format!("text-review-caption/{text}"))
                 .pl_2()
                 .text_size(crate::appearance::ui_text(11.))
-                .text_color(rgb(if accented { colors.hunk } else { colors.muted }))
-                .child(text)
+                .text_color(rgb(colors.hunk))
+                .child(
+                    div()
+                        .debug_selector(|| "text-review-caption".into())
+                        .when(nowrap, |text| text.whitespace_nowrap())
+                        .child(text),
+                )
         };
         let previous = Button::new("previous-text-change")
             .debug_selector(|| "previous-text-change".into())
@@ -525,7 +530,8 @@ impl Diffbrew {
             };
             let owner = cx.entity().downgrade();
             let commenting = self.agent_tab_open();
-            let caption_fits = column >= collapsed_caption_width(caption_text, window);
+            let caption_fits = caption_text
+                .is_none_or(|caption| column >= collapsed_caption_width(caption, window));
             let menu = compact_control_name(
                 Button::new("text-review-menu")
                     .debug_selector(|| "text-review-menu".into())
@@ -575,7 +581,9 @@ impl Diffbrew {
                                     owner.update(cx, |this, cx| this.toggle_agent_tab(window, cx));
                             })
                     })
-                    .when(!caption_fits, |menu| menu.separator().label(caption_text))
+                    .when_some(caption_text.filter(|_| !caption_fits), |menu, caption| {
+                        menu.separator().label(caption)
+                    })
             });
             row.child(compact_control_name(
                 previous.icon(arrow(0.25)),
@@ -588,18 +596,8 @@ impl Diffbrew {
                 "Next change",
             ))
             .child(menu)
-            .when(caption_fits, |row| {
-                row.child(
-                    caption(
-                        div()
-                            .debug_selector(|| "text-review-caption".into())
-                            .whitespace_nowrap()
-                            .child(caption_text)
-                            .into_any_element(),
-                    )
-                    .flex_1()
-                    .min_w_0(),
-                )
+            .when_some(caption_text.filter(|_| caption_fits), |row, text| {
+                row.child(caption(text, true).flex_1().min_w_0())
             })
             .into_any_element()
         } else {
@@ -615,7 +613,7 @@ impl Diffbrew {
                     .map(|reset| crate::workspace::refusing(reset, || "reset-text-review".into(), reset_disabled, looks_busy || unmodified)).mr_neg_2()
                     .on_click(cx.listener(|this, _, window, cx| this.set_text_review(Options::default(), window, cx))))
                 .child(self.render_agent_toggle(cx))
-                .child(caption(div().debug_selector(|| "text-review-caption".into()).child(caption_text).into_any_element()))
+                .when_some(caption_text, |row, text| row.child(caption(text, false)))
                 .into_any_element()
         }
     }
@@ -815,10 +813,6 @@ mod tests {
                 .is_some(),
             "the bar says the review is unavailable"
         );
-        assert!(
-            cx.debug_bounds(caption_shown(ORIGINAL_CAPTION)).is_none(),
-            "not that it shows the original Git diff"
-        );
         let reset = cx.debug_bounds("reset-text-review").expect("Reset review");
         cx.simulate_click(reset.center(), Modifiers::default());
         crate::views::tests::settle(&app, cx).await;
@@ -827,8 +821,8 @@ mod tests {
             assert_eq!(app.review.options, Options::default());
         });
         assert!(
-            cx.debug_bounds(caption_shown(ORIGINAL_CAPTION)).is_some(),
-            "the original diff's caption is back"
+            cx.debug_bounds("text-review-caption").is_none(),
+            "Git's own diff is back, which needs no caption"
         );
         assert!(
             cx.debug_bounds(caption_shown(UNAVAILABLE_CAPTION))
@@ -876,8 +870,8 @@ mod tests {
             "announced at once: {announced:?}"
         );
         assert!(
-            cx.debug_bounds(caption_shown(ORIGINAL_CAPTION)).is_some(),
-            "the options' caption"
+            cx.debug_bounds("text-review-caption").is_none(),
+            "the options' caption: none, for Git's own diff"
         );
         assert!(
             cx.debug_bounds(caption_shown(UNAVAILABLE_CAPTION))

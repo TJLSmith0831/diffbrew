@@ -407,7 +407,7 @@ async fn compact_controls_carry_their_accessible_names(cx: &mut TestAppContext) 
         )
     );
     // Labelled, the controls name themselves: from 1260 px the review
-    // row holds its buttons, Comment among them, and "Showing the original Git diff" whole.
+    // row holds its buttons whole, Comment among them.
     // Only the commit's Actions keeps its icon in the default 320 px
     // inspector, where the unit tests' text system leaves its label and
     // caret 10.5 px short beside the labelled copy controls (IBM Plex

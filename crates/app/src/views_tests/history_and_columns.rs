@@ -2,8 +2,8 @@ use super::super::*;
 use super::helpers::*;
 use core::prelude::v1::test;
 
-/// The collapsed row never shows a cut caption such as "Showing the
-/// orig…". From the column its whole text needs beside the arrows and
+/// The collapsed row never shows a cut caption such as "Review filter
+/// act…". From the column its whole text needs beside the arrows and
 /// Options, measured from the interface font, the caption shows whole
 /// after Options; one pixel narrower it leaves the row and closes the
 /// Options menu instead, announced by the same words. At 13 pt a 461 ×
@@ -11,10 +11,24 @@ use core::prelude::v1::test;
 #[gpui::test]
 async fn narrow_review_caption_shows_whole_or_leaves_the_row(cx: &mut TestAppContext) {
     use crate::text_review::collapsed_caption_width;
-    const CAPTION: &str = "Showing the original Git diff";
-    const IN_MENU: &str = "menu-item: Showing the original Git diff · Label";
+    const CAPTION: &str = "Review filter active · exact source retained";
+    const IN_MENU: &str = "menu-item: Review filter active · exact source retained · Label";
     let (_fixture, app, cx) = history_window_from(cx, &history_script(2, 40)).await;
     cx.update(|window, cx| app.update(cx, |app, cx| app.select_file(0, window, cx)));
+    settle(&app, cx).await;
+    // Git's own diff has no caption; a review filter brings one.
+    cx.update(|window, cx| {
+        app.update(cx, |app, cx| {
+            app.set_text_review(
+                crate::text_review::Options {
+                    hide_whitespace: true,
+                    ..Default::default()
+                },
+                window,
+                cx,
+            )
+        })
+    });
     settle(&app, cx).await;
     // Whether the open Options menu ends with the caption.
     let menu_caption = |cx: &mut VisualTestContext| {
@@ -24,7 +38,7 @@ async fn narrow_review_caption_shows_whole_or_leaves_the_row(cx: &mut TestAppCon
         cx.simulate_click(menu.center(), Modifiers::default());
         draw(cx);
         let reset = cx
-            .debug_bounds("menu-item: Reset review · MenuItem disabled")
+            .debug_bounds("menu-item: Reset review · MenuItem")
             .expect("the menu opened");
         let caption = cx.debug_bounds(IN_MENU);
         if let Some(caption) = caption {
@@ -33,7 +47,7 @@ async fn narrow_review_caption_shows_whole_or_leaves_the_row(cx: &mut TestAppCon
         cx.simulate_keystrokes("escape");
         draw(cx);
         assert!(
-            cx.debug_bounds("menu-item: Reset review · MenuItem disabled")
+            cx.debug_bounds("menu-item: Reset review · MenuItem")
                 .is_none(),
             "the menu closed"
         );
