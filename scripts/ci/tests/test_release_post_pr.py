@@ -17,6 +17,11 @@ import tempfile
 import unittest
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
+# The repository publishes no release of its own yet, so the previous release's
+# feeds, APT tree, redirects and release-doc manifest come from this fixture.
+PUBLISHED = Path(__file__).resolve().parent / "fixtures" / "published-release"
+FROM_PUBLISHED = {"docs/doc-manifest.json", "website/public/_redirects",
+                  "website/public/updates", "website/public/apt"}
 _SCRIPT = REPO_ROOT / "scripts/release/prepare-post-release.py"
 _SPEC = importlib.util.spec_from_file_location("prepare_post_release", _SCRIPT)
 assert _SPEC is not None and _SPEC.loader is not None
@@ -80,7 +85,7 @@ class PostReleasePreparationTests(unittest.TestCase):
             "website/public/_redirects",
         ]
         for rel in files:
-            src = REPO_ROOT / rel
+            src = (PUBLISHED if rel in FROM_PUBLISHED else REPO_ROOT) / rel
             dst = repo / rel
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src, dst)
@@ -90,7 +95,8 @@ class PostReleasePreparationTests(unittest.TestCase):
             "website/public/updates",
             "website/public/apt",
         ):
-            shutil.copytree(REPO_ROOT / rel_dir, repo / rel_dir, dirs_exist_ok=True)
+            source = (PUBLISHED if rel_dir in FROM_PUBLISHED else REPO_ROOT) / rel_dir
+            shutil.copytree(source, repo / rel_dir, dirs_exist_ok=True)
         return repo
 
     def _make_artifacts(self, *, retain_v15: bool = True) -> tuple[Path, Path, str, str]:

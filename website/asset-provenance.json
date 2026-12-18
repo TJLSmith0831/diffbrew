@@ -15,7 +15,7 @@
       "site_path": "public/assets/tour-history.webp",
       "source": "docs/screenshots/readme/history.png",
       "source_sha256": "c8a5e5e597f9d5f4586c2a35d393cb6ba740f157109ac032aaf64e029c1917b5",
-      "method": "Resize the complete 2960 \u00d7 1946 opaque sRGB capture to 1200 \u00d7 789 and encode lossless WebP with ImageMagick 7.1.2-34 / libwebp 1.6.0. Command: magick <source> -filter Lanczos -resize 1200x -depth 8 -define webp:lossless=true -define webp:method=6 <site_path>.",
+      "method": "Resize the complete 2960 × 1946 opaque sRGB capture to 1200 × 789 and encode lossless WebP with ImageMagick 7.1.2-34 / libwebp 1.6.0. Command: magick <source> -filter Lanczos -resize 1200x -depth 8 -define webp:lossless=true -define webp:method=6 <site_path>.",
       "identity": "Same build, machine, desktop and theme as history.png; History, project list on, f121aaf selected with its seven changed files; responsive tour preview, 1200x789",
       "sha256": "a2f3c613baea35dc9cd56ea7c3da6f75d3a58a68cd77b15cecb9f14070fe59e4",
       "bytes": 186784,
@@ -44,7 +44,7 @@
       "site_path": "public/assets/tour-compare.webp",
       "source": "docs/screenshots/readme/compare.png",
       "source_sha256": "ec66a189ddeba637b75c89512ff18f36b37c3c81d29b420186ce19bbd7e3bac5",
-      "method": "Resize the complete 2960 \u00d7 1946 opaque sRGB capture to 1200 \u00d7 789 and encode lossless WebP with ImageMagick 7.1.2-34 / libwebp 1.6.0. Command: magick <source> -filter Lanczos -resize 1200x -depth 8 -define webp:lossless=true -define webp:method=6 <site_path>.",
+      "method": "Resize the complete 2960 × 1946 opaque sRGB capture to 1200 × 789 and encode lossless WebP with ImageMagick 7.1.2-34 / libwebp 1.6.0. Command: magick <source> -filter Lanczos -resize 1200x -depth 8 -define webp:lossless=true -define webp:method=6 <site_path>.",
       "identity": "Same build, machine, desktop and theme as history.png; Compare, split view of src/App.tsx in f121aaf; responsive tour preview, 1200x789",
       "sha256": "8bce2dc503928be3acc3f266e27540dde9e85405c88f7604c2b59cad7454d5b1",
       "bytes": 240096,
@@ -64,7 +64,7 @@
       "site_path": "public/assets/tour-stage.webp",
       "source": "docs/screenshots/readme/changes.png",
       "source_sha256": "60628c7ccd9f21104d1fabac500551e73c844b95801625e609e14928bae4905b",
-      "method": "Resize the complete 2960 \u00d7 1946 opaque sRGB capture to 1200 \u00d7 789 and encode lossless WebP with ImageMagick 7.1.2-34 / libwebp 1.6.0. Command: magick <source> -filter Lanczos -resize 1200x -depth 8 -define webp:lossless=true -define webp:method=6 <site_path>.",
+      "method": "Resize the complete 2960 × 1946 opaque sRGB capture to 1200 × 789 and encode lossless WebP with ImageMagick 7.1.2-34 / libwebp 1.6.0. Command: magick <source> -filter Lanczos -resize 1200x -depth 8 -define webp:lossless=true -define webp:method=6 <site_path>.",
       "identity": "Same build, machine, desktop and theme as history.png; Changes, unstaged diff of src/App.tsx with two hunks, Stage hunk and Discard hunk controls, two files staged, and a commit draft; responsive tour preview, 1200x789",
       "sha256": "a7aa4099ebd25033c188b425fe6a5afc70222cab22ced665af5adb0303b060b8",
       "bytes": 137520,
@@ -150,8 +150,8 @@
       "site_path": "public/assets/app-icon.png",
       "source": "assets/branding/app-icon.png",
       "identity": "existing project artwork",
-      "sha256": "c932e5c84eca7c3ac0c35c51da3facc2ca4a22dee34a79a0286641f12e42fdad",
-      "bytes": 25906
+      "sha256": "731a401af841c1d7965d3304ba56f981281d57db79043a85f9974512ae4e4757",
+      "bytes": 4911
     },
     {
       "site_path": "public/fonts/manrope-latin.a30ddcd34970.woff2",
@@ -163,12 +163,12 @@
     {
       "site_path": "public/assets/diffbrew-social.png",
       "source": "website/share-card.html",
-      "source_sha256": "7c6fff207ce8588dea542e9905d5092374088b4eb1f067b12b7bb61d6880840f",
-      "source_bytes": 2528,
-      "method": "Rendered website/share-card.html at 1200 \u00d7 630 CSS pixels and device scale 1 in headless Chromium 153.0.8010.36 after the bundled Manrope font and refreshed History capture loaded, then stripped ancillary chunks via magick -define png:include-chunk=none.",
+      "source_sha256": "643e7e640753e900235be6af1e5169ed55123efbcd13938e7908d401c191f823",
+      "source_bytes": 2525,
+      "method": "Rendered website/share-card.html at 1200 × 630 CSS pixels and device scale 1 in headless Chromium 158.0.8127.88 after the bundled Manrope font and refreshed History capture loaded, then stripped ancillary chunks via magick -define png:include-chunk=none.",
       "identity": "Sharing artwork using the project app icon and the complete native History capture from 0cd375246c4688ae7e76058c2f137f6eb117be30. The source assets and font have individual entries above.",
-      "sha256": "23794cb09a1395a6b650c12d63607a0adc14197f3e465037a83affbaab782c12",
-      "bytes": 328598
+      "sha256": "178736f03497d619e37379c5a92bee47681b968fb73c054780f4c58218eb4219",
+      "bytes": 322795
     }
   ]
 }
