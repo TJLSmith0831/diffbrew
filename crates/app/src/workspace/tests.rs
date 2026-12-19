@@ -648,85 +648,6 @@ fn displayed_remote_address_does_not_expose_embedded_credentials_or_query() {
 }
 
 #[cfg(test)]
-mod targets_focus_tests {
-    use crate::tags::tests::{draw, tagged_repository, window};
-    use crate::*;
-    use core::prelude::v1::test;
-
-    /// Targets' Switch turns disabled while it holds focus: a completed switch
-    /// clears the branch field. Tab and Shift+Tab, as keystrokes through the
-    /// window, still leave it for its neighbours, past the Create button that
-    /// the empty field disables too.
-    #[gpui::test]
-    fn tab_and_shift_tab_leave_a_focused_switch_that_turns_disabled(cx: &mut TestAppContext) {
-        let fixture = tempfile::tempdir().unwrap();
-        let repo = tagged_repository(fixture.path());
-        let (app, cx) = window(cx, &repo);
-        let set_branch = |cx: &mut VisualTestContext, value: &'static str| {
-            cx.update(|window, cx| {
-                app.update(cx, |app, cx| {
-                    app.git_actions_open = true;
-                    app.branch_name
-                        .update(cx, |input, cx| input.set_value(value, window, cx));
-                    cx.notify();
-                })
-            });
-            draw(cx);
-        };
-        let press = |cx: &mut VisualTestContext, keys: &str| {
-            cx.simulate_keystrokes(keys);
-            draw(cx);
-            cx.update(|window, cx| window.focused(cx))
-                .expect("a focused control")
-        };
-
-        set_branch(cx, "topic");
-        let (branch, remote) = cx.read(|cx| {
-            let app = app.read(cx);
-            (
-                app.branch_name.read(cx).focus_handle(cx),
-                app.remote_name.read(cx).focus_handle(cx),
-            )
-        });
-        cx.update(|window, cx| branch.focus(window, cx));
-        draw(cx);
-        // Enabled, Targets reads: branch field, Switch, Create, Remote field.
-        let switch = press(cx, "tab");
-        let create = press(cx, "tab");
-        assert!(switch != branch && create != switch && create != remote);
-        assert_eq!(press(cx, "tab"), remote, "Create precedes the Remote field");
-        assert_eq!(press(cx, "shift-tab"), create);
-        assert_eq!(press(cx, "shift-tab"), switch);
-
-        set_branch(cx, "");
-        assert_eq!(
-            cx.update(|window, cx| window.focused(cx)),
-            Some(switch.clone()),
-            "the disabled Switch keeps focus until the keyboard moves it"
-        );
-        assert_eq!(
-            press(cx, "tab"),
-            remote,
-            "Tab leaves the disabled Switch, past the disabled Create"
-        );
-        assert_eq!(
-            press(cx, "shift-tab"),
-            branch,
-            "Shift+Tab passes over both disabled buttons"
-        );
-
-        set_branch(cx, "topic");
-        assert_eq!(press(cx, "tab"), switch);
-        set_branch(cx, "");
-        assert_eq!(
-            press(cx, "shift-tab"),
-            branch,
-            "Shift+Tab leaves the disabled Switch for the branch field"
-        );
-    }
-}
-
-#[cfg(test)]
 mod composer_metrics_tests {
     use super::super::ComposerMetrics;
     use crate::views::tests::history_window;
@@ -997,9 +918,9 @@ mod git_actions_text_tests {
     /// every frame formatted the edge's lines or the counts and their
     /// tooltip, Fetch's, Pull's and Push's tooltips and names, the operation
     /// in progress and the branch and target they name, and copied both
-    /// Targets fields twice, only to draw the same text. A remote chosen in
-    /// Targets, an upstream with counts, changed counts, another remote
-    /// branch typed in Targets, a switched branch, a running write once it
+    /// remote fields twice, only to draw the same text. A remote chosen in
+    /// Push's menu, an upstream with counts, changed counts, another remote
+    /// branch set, a switched branch, a running write once it
     /// looks busy, an operation in progress and a detached HEAD each build
     /// it once, in the frame that shows them, and the bar draws the new
     /// lines, tooltips and names; a write that does not look busy yet shows
@@ -1007,7 +928,7 @@ mod git_actions_text_tests {
     /// kept, and the compact form, which draws the counts' and the actions'
     /// other forms, builds nothing either. What only the edge reads builds
     /// it once alone, the line following: a detached HEAD at another commit,
-    /// a remote configured where Targets names none, and an unborn branch's
+    /// a remote configured where the bar names none, and an unborn branch's
     /// first commit.
     #[gpui::test]
     async fn the_git_actions_build_their_text_only_when_what_they_show_changes(
@@ -1069,7 +990,7 @@ mod git_actions_text_tests {
         assert_eq!(edge().as_deref(), Some("No remote"));
         assert_eq!(
             actions(),
-            ["No configured remote selected · Check Targets"; 3],
+            ["No remote configured"; 3],
             "no remote: each action says so"
         );
 
@@ -1236,7 +1157,7 @@ mod git_actions_text_tests {
 
         // The edge's own inputs, each changed alone: which commit a
         // detached HEAD is at, whether any remote is configured where
-        // Targets names none of them, and whether the branch has a commit.
+        // the bar names none of them, and whether the branch has a commit.
         let other = "0123456789abcdef0123456789abcdef01234567";
         change("detached at another commit", cx, &|app, _, _| {
             status(app).head = Some(other.into())
@@ -1254,7 +1175,7 @@ mod git_actions_text_tests {
         });
         assert_eq!(edge().as_deref(), Some("No remote"));
 
-        change("a remote Targets does not name", cx, &|app, _, _| {
+        change("a remote the bar does not name", cx, &|app, _, _| {
             app.remotes.push(diffbrew_core::Remote {
                 name: "origin".into(),
                 url: "https://example.invalid/fixture.git".into(),
@@ -1264,7 +1185,7 @@ mod git_actions_text_tests {
         assert_eq!(
             edge().as_deref(),
             Some("No commits to push yet"),
-            "a remote, though Targets names another: no longer No remote"
+            "a remote, though the bar names another: no longer No remote"
         );
 
         change("the branch's first commit", cx, &|app, _, _| {

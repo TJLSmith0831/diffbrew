@@ -595,7 +595,6 @@ impl Walk<'_> {
             "push",
             "edge-create-branch",
             "edge-add-remote",
-            "git-actions-toggle",
         ]
         .into_iter()
         .filter_map(|control| cx.debug_bounds(control).map(|bounds| (control, bounds)))

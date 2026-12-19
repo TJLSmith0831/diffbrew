@@ -1047,7 +1047,7 @@ fn chrome_tab_order(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) -> Vec<&
         {
             order.push(control);
         }
-        if order.last() == Some(&"git-actions-toggle") {
+        if order.last() == Some(&"push") {
             break;
         }
     }
@@ -1112,7 +1112,6 @@ async fn compact_chrome_keeps_each_control(cx: &mut TestAppContext) {
     for (selector, name) in [
         ("history-tab", "History"),
         ("pull-requests", "Pull requests"),
-        ("git-actions-toggle", "Targets"),
     ] {
         assert_eq!(names.get(selector), Some(&name), "{selector}");
     }
@@ -1157,7 +1156,6 @@ async fn compact_chrome_keeps_each_control(cx: &mut TestAppContext) {
         "fetch",
         "pull",
         "push",
-        "git-actions-toggle",
     ] {
         let control = cx.debug_bounds(selector).unwrap();
         let before = popups(cx);
@@ -1170,7 +1168,7 @@ async fn compact_chrome_keeps_each_control(cx: &mut TestAppContext) {
         draw(cx);
     }
 
-    // And each acts. Opening Targets keeps the compact form it opened in.
+    // And each acts.
     let click = |cx: &mut VisualTestContext, selector: &'static str| {
         let control = cx.debug_bounds(selector).unwrap();
         cx.simulate_click(control.center(), Modifiers::default());
@@ -1182,11 +1180,6 @@ async fn compact_chrome_keeps_each_control(cx: &mut TestAppContext) {
     click(cx, "history-tab");
     settle(&app, cx).await;
     assert!(app.read_with(cx, |app, _| app.mode == WorkspaceMode::History));
-    for open in [true, false] {
-        click(cx, "git-actions-toggle");
-        assert_eq!(app.read_with(cx, |app, _| app.git_actions_open), open);
-        assert!(predicted_chrome(&app, cx).1.is_compact());
-    }
     click(cx, "pull-requests");
     settle(&app, cx).await;
     assert!(

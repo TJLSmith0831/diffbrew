@@ -1189,10 +1189,8 @@ impl Diffbrew {
         let remote_branch = self.remote_branch.read(cx).value().trim().to_owned();
         let local_branch = status.branch.clone().unwrap_or_default();
         if remote.is_empty() || remote_branch.is_empty() || local_branch.is_empty() {
-            self.operation_error = Some(
-                "Configure a branch and remote target in Targets before using Commit & Push."
-                    .into(),
-            );
+            self.operation_error =
+                Some("Switch to a branch with a remote before using Commit & Push.".into());
             cx.notify();
             return;
         }
@@ -1450,8 +1448,7 @@ impl Diffbrew {
         let remote = self.remote_name.read(cx).value().trim().to_owned();
         let branch = self.remote_branch.read(cx).value().trim().to_owned();
         if remote.is_empty() || branch.is_empty() {
-            self.operation_error =
-                Some("Configure a remote and remote branch in Targets before pulling.".into());
+            self.operation_error = Some("Add a remote before pulling.".into());
             cx.notify();
             return;
         }
@@ -2233,8 +2230,8 @@ impl Diffbrew {
     /// wait for the read, saying it as Changes does
     /// ([`READING_WORKING_TREE`]). With no status they once read a
     /// detached HEAD and no remote: "Detached HEAD", "Switch to a local
-    /// branch before pulling or pushing" and "No configured remote
-    /// selected · Check Targets", and until the snapshot landed they still
+    /// branch before pulling or pushing" and "No remote
+    /// configured", and until the snapshot landed they still
     /// did, its status read not yet started.
     pub(crate) fn working_status_unread(&self) -> bool {
         self.work_status.is_none()

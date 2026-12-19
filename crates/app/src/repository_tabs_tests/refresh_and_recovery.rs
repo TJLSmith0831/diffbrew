@@ -1139,7 +1139,7 @@ async fn a_button_menu_open_as_the_mark_lands_closes_to_the_way_back(cx: &mut Te
         crate::shortcuts::bind_keys(cx);
         crate::native_accessibility::bind_keys(cx);
     });
-    const ITEM: &str = "menu-item: Find or create a branch… · MenuItem";
+    const ITEM: &str = "menu-item: New branch… · MenuItem";
     draw(cx);
     let picker = cx
         .debug_bounds("current-branch")
@@ -2812,9 +2812,6 @@ async fn a_marked_tab_s_header_shows_nothing_from_before(cx: &mut TestAppContext
 /// With the status absent they read it as a detached HEAD, Pull and Push
 /// saying "Switch to a local branch before pulling or pushing", and
 /// Fetch stayed "Fetch from origin", a remote from before, and pressed.
-/// Targets' Switch and Create refuse there too, with a branch named,
-/// their tooltips saying the mark after what they do: they stayed
-/// available toward the repository the tab can no longer open.
 #[gpui::test]
 async fn a_marked_tab_s_git_actions_refuse_and_say_the_mark(cx: &mut TestAppContext) {
     let (fixture, app, cx) = crate::views::tests::history_window(cx).await;
@@ -2840,11 +2837,6 @@ async fn a_marked_tab_s_git_actions_refuse_and_say_the_mark(cx: &mut TestAppCont
         });
         crate::views::tests::draw(cx);
     };
-    let destination = || crate::workspace::TARGETS_DESTINATION.with(|line| line.borrow().clone());
-    let branch_forms = [
-        ("checkout-branch", "Switch to the named local branch"),
-        ("create-branch", "Create and switch to a branch from HEAD"),
-    ];
     let says_the_mark = |at: &str, compact: bool| {
         for (id, label) in [("fetch", "Fetch"), ("pull", "Pull"), ("push", "Push")] {
             let refusal = crate::workspace::refusals::get(id).expect("drawn");
@@ -2866,49 +2858,8 @@ async fn a_marked_tab_s_git_actions_refuse_and_say_the_mark(cx: &mut TestAppCont
                 );
             }
         }
-        // Targets' line names no remote or branch from before either.
-        assert_eq!(
-            destination().as_deref(),
-            Some(crate::branch_actions::UNAVAILABLE_REASON),
-            "{at}: where Push goes"
-        );
-        if !compact {
-            for (id, purpose) in branch_forms {
-                let refusal = crate::workspace::refusals::get(id).expect("drawn");
-                assert!(refusal.announced && refusal.dimmed, "{at}: {id} refuses");
-                assert_eq!(
-                    tooltip(id),
-                    Some(format!(
-                        "{purpose} · {}",
-                        crate::branch_actions::UNAVAILABLE_REASON
-                    )),
-                    "{at}: {id}'s tooltip"
-                );
-            }
-        }
     };
-    cx.update(|window, cx| {
-        app.update(cx, |app, cx| {
-            app.git_actions_open = true;
-            app.branch_name
-                .update(cx, |input, cx| input.set_value("topic", window, cx));
-            cx.notify();
-        })
-    });
     with_a_remote(cx);
-    let before = destination().expect("Targets' line");
-    assert!(
-        before.starts_with("Push to origin/main · "),
-        "before the mark: {before}"
-    );
-    for (id, purpose) in branch_forms {
-        let refusal = crate::workspace::refusals::get(id).expect("drawn");
-        assert!(
-            !refusal.announced && !refusal.dimmed,
-            "before the mark: {id} with a branch named"
-        );
-        assert_eq!(tooltip(id).as_deref(), Some(purpose), "before the mark");
-    }
     app.update(cx, |app, cx| {
         app.remotes.clear();
         cx.notify();
@@ -2980,9 +2931,9 @@ async fn a_projects_row_s_fresh_capture_shows_nothing_from_before(cx: &mut TestA
 /// the tab's own `.git`, as a re-clone at the path leaves it, captures
 /// it afresh, unmarked as it is: until its status read lands, Push and
 /// Commit refuse and nothing read of the replaced one is shown, and then
-/// Targets name its own remote. Opened again in place, the tab kept the
+/// Push names its own remote. Opened again in place, the tab kept the
 /// status read before, so Push pushed the found repository's branch to
-/// its own remote while Targets named the other's (security probe N1,
+/// its own remote while the bar named the other's (security probe N1,
 /// FU39-A5).
 #[gpui::test]
 async fn a_refresh_that_finds_another_git_directory_in_place_captures_it_afresh(
@@ -3292,7 +3243,7 @@ impl ReClone {
 /// rescan held), is refused before Git starts: the handle's Git
 /// directory is another directory now, by its inode, so neither remote
 /// takes anything. It once pushed the found repository's `main` to its
-/// own remote while Targets named the replaced one's (security probe
+/// own remote while the bar named the replaced one's (security probe
 /// C2b, FU44-C).
 #[gpui::test]
 async fn a_push_from_a_warm_tab_cloned_again_in_place_is_refused(cx: &mut TestAppContext) {
@@ -3326,7 +3277,6 @@ async fn a_push_from_a_warm_tab_cloned_again_in_place_is_refused(cx: &mut TestAp
             Some(root.as_path()),
             "the warm tab shown"
         );
-        app.git_actions_open = true;
         cx.notify();
     });
     crate::views::tests::draw(cx);
@@ -4186,9 +4136,9 @@ async fn a_refused_write_s_box_grown_to_fit_keeps_focus_until_the_next_tab(
 /// line alone, the same refusal again opened where the last was left
 /// scrolled. Gone as a line Git answered takes the place of a refusal
 /// that replaced another while it held focus, the box gives focus to the
-/// control the first write was refused on, here Targets, which the
+/// control the first write was refused on, here the branch picker, which the
 /// window's ring shows on: had the refusal that replaced another noted
-/// the box itself as that control, Targets was lost.
+/// the box itself as that control, the branch picker was lost.
 #[gpui::test]
 async fn a_refused_write_s_box_keeps_focus_as_another_refusal_replaces_it(cx: &mut TestAppContext) {
     use crate::views::tests::draw;
@@ -4201,7 +4151,7 @@ async fn a_refused_write_s_box_keeps_focus_as_another_refusal_replaces_it(cx: &m
         a_failure_reported(&app, cx, Some(failure));
         draw(cx);
     };
-    // A write refused while focus rests on Targets.
+    // A write refused while focus rests on the branch picker.
     report(refusal.clone(), cx);
     tab_to_the_refusal_s_box(cx);
     let scrolled = |cx: &mut gpui::VisualTestContext| {
@@ -4233,12 +4183,12 @@ async fn a_refused_write_s_box_keeps_focus_as_another_refusal_replaces_it(cx: &m
     assert_eq!(
         after,
         vec![Some(targets.clone()); 2],
-        "the box gone, focus moves to Targets, where the first write was refused"
+        "the box gone, focus moves to the branch picker, where the first write was refused"
     );
     assert!(
         app.read_with(cx, |app, _| app.focus_ring.shows(&targets))
-            && button_ringed(cx, "git-actions-toggle"),
-        "Targets draws the ring the window shows on it"
+            && button_ringed(cx, "current-branch"),
+        "the branch picker draws the ring the window shows on it"
     );
     report(refusal, cx);
     tabs_to_the_refusal_s_box(cx);
@@ -4266,7 +4216,7 @@ async fn a_refused_write_s_box_keeps_focus_as_another_refusal_replaces_it(cx: &m
 /// A refused write's box that holds focus as a dialog opens from it,
 /// gone under the dialog as a line Git answered takes the refusal's
 /// place, gives focus to the control the write was refused on, here
-/// Targets, ringed, as the dialog closes and gives focus back to the
+/// the branch picker, ringed, as the dialog closes and gives focus back to the
 /// box. Let go while the dialog was open, the control was lost and focus
 /// went on to History's commits.
 #[gpui::test]
@@ -4278,7 +4228,7 @@ async fn a_refused_write_s_box_gone_under_a_dialog_gives_focus_to_the_control_as
     let refusal = a_refusal_at_a_74_character_root(&fixture.path().join("wrap"));
     a_refusal_shown(&app, cx, refusal.clone(), 18, size(px(461.), px(490.)));
     let targets = tab_to_targets(cx);
-    // A write refused while focus rests on Targets.
+    // A write refused while focus rests on the branch picker.
     a_failure_reported(&app, cx, Some(refusal));
     draw(cx);
     tab_to_the_refusal_s_box(cx);
@@ -4304,12 +4254,12 @@ async fn a_refused_write_s_box_gone_under_a_dialog_gives_focus_to_the_control_as
     assert_eq!(
         after,
         vec![Some(targets.clone()); 2],
-        "as the dialog closes, focus goes on from the box to Targets"
+        "as the dialog closes, focus goes on from the box to the branch picker"
     );
     assert!(
         app.read_with(cx, |app, _| app.focus_ring.shows(&targets))
-            && button_ringed(cx, "git-actions-toggle"),
-        "Targets draws the ring the window shows on it"
+            && button_ringed(cx, "current-branch"),
+        "the branch picker draws the ring the window shows on it"
     );
 }
 
@@ -4351,26 +4301,26 @@ fn tabs_to_the_refusal_s_box(cx: &mut gpui::VisualTestContext) -> usize {
     panic!("Tab never reached the refusal's box");
 }
 
-/// Presses Tab until Targets draws its ring, and returns its focus.
+/// Presses Tab until the branch picker draws its ring, and returns its focus.
 fn tab_to_targets(cx: &mut gpui::VisualTestContext) -> FocusHandle {
     for _ in 0..80 {
-        if button_ringed(cx, "git-actions-toggle") {
+        if button_ringed(cx, "current-branch") {
             return cx
                 .update(|window, cx| window.focused(cx))
-                .expect("Targets holds focus");
+                .expect("the branch picker holds focus");
         }
         cx.simulate_keystrokes("tab");
         crate::views::tests::draw(cx);
     }
-    panic!("Tab never reached Targets");
+    panic!("Tab never reached the branch picker");
 }
 
 /// At 18 pt in a 461 × 490 half tile, a refused write's box that holds
 /// focus as a line Git answered takes the refusal's place gives focus,
 /// in the frame that draws the line, to the control the write was
-/// refused on, where focus rested as the refusal came, here Targets: one
+/// refused on, where focus rested as the refusal came, here the branch picker: one
 /// move, heard once, the control ringed, and Tab moving on from it. The
-/// refusal reported again is a Tab stop again, reached from Targets
+/// refusal reported again is a Tab stop again, reached from the branch picker
 /// within the page's stops. Focus once stayed on the box no frame drew, which
 /// the window's ring kept alive: no key reached a binding, so Tab moved
 /// nothing, the new refusal's box, under another handle, never reached.
@@ -4383,7 +4333,7 @@ async fn a_refused_write_s_box_gone_with_focus_gives_it_to_the_control_refused_o
     let refusal = a_refusal_at_a_74_character_root(&fixture.path().join("wrap"));
     a_refusal_shown(&app, cx, refusal.clone(), 18, size(px(461.), px(490.)));
     let targets = tab_to_targets(cx);
-    // A write refused while focus rests on Targets.
+    // A write refused while focus rests on the branch picker.
     a_failure_reported(&app, cx, Some(refusal.clone()));
     draw(cx);
     tabs_to_the_refusal_s_box(cx);
@@ -4398,7 +4348,7 @@ async fn a_refused_write_s_box_gone_with_focus_gives_it_to_the_control_refused_o
     assert_eq!(
         after,
         vec![Some(targets.clone()); 4],
-        "focus moves to Targets in the frame that draws the line, once, and stays"
+        "focus moves to the branch picker in the frame that draws the line, once, and stays"
     );
     assert!(
         cx.debug_bounds("operation-error-summary").is_some()
@@ -4406,15 +4356,15 @@ async fn a_refused_write_s_box_gone_with_focus_gives_it_to_the_control_refused_o
         "the line Git answered takes the box's place"
     );
     assert!(
-        button_ringed(cx, "git-actions-toggle"),
-        "Targets draws its ring"
+        button_ringed(cx, "current-branch"),
+        "the branch picker draws its ring"
     );
     cx.simulate_keystrokes("tab");
     draw(cx);
     assert_ne!(
         cx.update(|window, cx| window.focused(cx)),
         Some(targets.clone()),
-        "Tab moves on from Targets"
+        "Tab moves on from the branch picker"
     );
     cx.simulate_keystrokes("shift-tab");
     draw(cx);
@@ -4593,10 +4543,10 @@ async fn a_refused_write_s_line_is_laid_out_whole_at_every_width(cx: &mut TestAp
 /// Show latest that finds a re-clone at the tab's path installs it in
 /// place as a fresh capture, as an accepted Refresh does: what was read
 /// of the replaced repository goes and the found one's status is read,
-/// so Push and Commit refuse until it lands and Targets then name the
+/// so Push and Commit refuse until it lands and Push then names the
 /// found one's remote. Installed over the status and remotes read
 /// before, Push pushed the found repository's `main` to its own remote
-/// while Targets named the other's (security probe S1, FU44-A).
+/// while the bar named the other's (security probe S1, FU44-A).
 #[gpui::test]
 async fn show_latest_over_a_re_clone_captures_it_afresh(cx: &mut TestAppContext) {
     assert_a_capture_shows_nothing_from_before(cx, Replaced::InPlace, |app, cx, _| {
@@ -4611,7 +4561,7 @@ async fn show_latest_over_a_re_clone_captures_it_afresh(cx: &mut TestAppContext)
 /// afresh: at other paths only the inodes tell the repository, and
 /// they differ. Compared only at the same path, it kept the status read
 /// before, and Push pushed the found repository's `main` to its own
-/// remote while Targets named the other's (security probe S3, FU44-A).
+/// remote while the bar named the other's (security probe S3, FU44-A).
 #[cfg(unix)]
 #[gpui::test]
 async fn a_refresh_through_a_re_pointed_folder_above_captures_another_repository_afresh(
@@ -4905,7 +4855,7 @@ async fn open_s_fresh_capture_shows_nothing_from_before(cx: &mut TestAppContext)
 /// Until an Open's status read lands, the branch picker names the branch
 /// the accepted snapshot found checked out, or claims none where it
 /// found none, and Fetch, Pull and Push refuse saying the read, as
-/// Changes says it, as does Targets' destination line. The palette's
+/// Changes says it. The palette's
 /// Branch opens the snapshot's branch, as the picker's "Current branch
 /// settings…" does, and says the read where the snapshot found none.
 /// With no status they read a detached HEAD and no remote: "Detached
@@ -4935,10 +4885,6 @@ async fn an_open_says_its_status_is_being_read_until_it_lands(cx: &mut TestAppCo
         crate::views::CONTROL_TOOLTIPS.with(|tooltips| tooltips.borrow().get(id).cloned())
     };
     let reading = crate::workspace::READING_WORKING_TREE;
-    let destination = || {
-        crate::workspace::TARGETS_DESTINATION
-            .with(|line| line.borrow().as_ref().map(ToString::to_string))
-    };
     let branch_reason = |cx: &mut VisualTestContext| {
         cx.update(|window, cx| {
             (app.read(cx)).menu_command_reason(
@@ -4962,7 +4908,6 @@ async fn an_open_says_its_status_is_being_read_until_it_lands(cx: &mut TestAppCo
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
                 app.open_repository_tab(repository.path().to_owned(), window, cx);
-                app.git_actions_open = true;
             })
         });
         for _ in 0..16 {
@@ -5015,11 +4960,6 @@ async fn an_open_says_its_status_is_being_read_until_it_lands(cx: &mut TestAppCo
             );
         }
         assert_eq!(
-            destination().as_deref(),
-            Some(reading),
-            "{while_read}: Targets' destination"
-        );
-        assert_eq!(
             branch_reason(cx),
             branch_while_read,
             "{while_read}: the palette's Branch"
@@ -5052,10 +4992,10 @@ async fn an_open_says_its_status_is_being_read_until_it_lands(cx: &mut TestAppCo
             let said = tooltip(id).unwrap_or_default();
             assert!(!said.ends_with(reading), "{read}: {id} says {said}");
         }
-        let line = destination().unwrap_or_default();
-        assert!(
-            line.starts_with("No remote configured"),
-            "{read}: Targets once read says {line}"
+        assert_eq!(
+            tooltip("fetch").as_deref(),
+            Some("No remote configured"),
+            "{read}: Fetch once read"
         );
         assert_eq!(
             branch_reason(cx),
@@ -5130,7 +5070,6 @@ async fn an_open_says_its_status_is_being_read_before_its_snapshot_lands(cx: &mu
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             app.open_repository_tab(topic.path().to_owned(), window, cx);
-            app.git_actions_open = true;
         })
     });
     assert_reading(cx, "an Open from History");
@@ -5143,7 +5082,6 @@ async fn an_open_says_its_status_is_being_read_before_its_snapshot_lands(cx: &mu
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             app.switch_repository_tab(0, window, cx);
-            app.git_actions_open = true;
         })
     });
     assert_reading(cx, "a cold switch");

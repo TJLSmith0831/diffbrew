@@ -4529,9 +4529,9 @@ pub(crate) mod tests {
     /// page's message lies as far below the notice's top as Retry page lies
     /// above its bottom, and scrolls exactly where decided
     /// (`failure_error_scrolls`), in a 540 px window reached from 300 and
-    /// from 1,000 px tall: a message of four short lines from 790 to 830 px
+    /// from 1,000 px tall: a message of four short lines from 761 to 801 px
     /// tall, where the message panel's share leaves the notice its room, and
-    /// one of five from 860 to 900, where the notice's 35% does, each taking
+    /// one of five from 833 to 873, where the notice's 35% does, each taking
     /// in heights where it scrolls and where it fits; its lines wrap alike
     /// with and without its cue's gutter, so the decision cannot make itself
     /// true. With its padding and gap taken as 1.5 rem, 19.5 px where layout
@@ -4560,7 +4560,7 @@ pub(crate) mod tests {
                 .error_scroll
                 .clone()
         });
-        for (lines, heights) in [(4, 790..=830), (5, 860..=900)] {
+        for (lines, heights) in [(4, 761..=801), (5, 833..=873)] {
             let message = vec!["Bad page."; lines].join("\n");
             app.update(cx, |app, cx| {
                 app.file_history.lineage.as_mut().unwrap().error = Some(message.clone());
@@ -4723,9 +4723,9 @@ pub(crate) mod tests {
     /// reaching as far as its text runs past it, and scrolls exactly where
     /// decided (`failure_error_scrolls`), in a 540 px window reached from
     /// 300 and from 1,000 px tall at every device pixel of: four lines at
-    /// 14 pt on a scale 1 display from 862 to 876 px tall and five from 940
-    /// to 952; four at 15 pt at scale 1.5 from 930 to 938 px; and five at
-    /// 13 pt at scale 1.5 from 886.67 to 890.67 px; each taking in heights
+    /// 14 pt on a scale 1 display from 832 to 846 px tall and five from 908
+    /// to 920; four at 15 pt at scale 1.5 from 930 to 938 px; and five at
+    /// 13 pt at scale 1.5 from 858 to 862 px; each taking in heights
     /// where it scrolls and where it fits. Decided with Retry page taken
     /// unrounded, 30.15 px where layout drew 30, or the revisions' row,
     /// 73.23 px where it drew 73, four lines at 14 pt kept the gutter where
@@ -4748,10 +4748,10 @@ pub(crate) mod tests {
         settle(&app, cx).await;
         open_landed(&app, cx).await;
         for (text, scale, lines, pixels) in [
-            (14, 1., 4, 862..=876),
-            (14, 1., 5, 940..=952),
+            (14, 1., 4, 832..=846),
+            (14, 1., 5, 908..=920),
             (15, 1.5, 4, 1395..=1407),
-            (13, 1.5, 5, 1330..=1336),
+            (13, 1.5, 5, 1287..=1293),
         ] {
             cx.update(|window, cx| crate::appearance::apply_text_sizes(text, 12, window, cx));
             let message = vec!["Bad page."; lines].join("\n");

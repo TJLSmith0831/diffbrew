@@ -1586,7 +1586,7 @@ async fn startup_installs_root_before_restoring_six_tabs_and_respects_initial_pa
 fn shared_inputs_start_empty_for_new_tabs_and_restore_independent_warm_queries(
     cx: &mut TestAppContext,
 ) {
-    struct Probe([Entity<InputState>; 6]);
+    struct Probe([Entity<InputState>; 5]);
     impl Render for Probe {
         fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
             Input::new(&self.0[0])
@@ -1600,14 +1600,11 @@ fn shared_inputs_start_empty_for_new_tabs_and_restore_independent_warm_queries(
     });
     cx.update(|window, cx| {
         let inputs = probe.read(cx).0.clone();
-        for (input, value) in inputs.iter().zip([
-            "change 11000",
-            "feature/",
-            "src/",
-            "draft-branch",
-            "origin",
-            "main",
-        ]) {
+        for (input, value) in
+            inputs
+                .iter()
+                .zip(["change 11000", "feature/", "src/", "origin", "main"])
+        {
             input.update(cx, |input, cx| input.set_value(value, window, cx));
         }
         let first_tab = TabInputs::capture(inputs.each_ref(), window, cx);

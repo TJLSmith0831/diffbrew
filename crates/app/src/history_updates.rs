@@ -550,7 +550,7 @@ impl Diffbrew {
                                 // selection with it, and the found one's
                                 // status is read. Installed over the status
                                 // and remotes read before, Push pushed its
-                                // branch to its own remote while Targets
+                                // branch to its own remote while the bar
                                 // named the other's until a status read
                                 // landed (security probe S1, FU44-A), and
                                 // the other's selected commit stayed,

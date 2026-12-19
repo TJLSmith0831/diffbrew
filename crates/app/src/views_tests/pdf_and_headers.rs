@@ -3300,7 +3300,8 @@ async fn narrow_large_text_keeps_the_changed_files_count_whole(cx: &mut TestAppC
 /// layout: these are the bounds its fixed minimums gave (the rail, a
 /// 177 px column and a 240 px inspector at 461 px; a 209 px column at
 /// 493 px), measured on origin/main at f695dce, 8 px higher. The page
-/// starts at y 199, where it started at 207: the header's profile picker
+/// starts at y 199 at 461 px, where it started at 207, and at y 170.5 at
+/// 493 px, where the Git action bar, with no Targets toggle, keeps one row: the header's profile picker
 /// is 28 px tall, as Settings beside it is, so the row of trailing
 /// controls the header wraps onto in these windows is 8 px shorter than
 /// the 36 px picker made it, and the page below takes those 8 px: the
@@ -3320,10 +3321,9 @@ async fn default_text_size_keeps_the_narrow_layout(cx: &mut TestAppContext) {
     };
     // Where the page starts below the tab strip, the wrapped header and
     // the Git action bar.
-    let page = 199.;
-    for (width, height, column, inspector, files_top) in [
-        (461., 490., 177., 222., page + 119.),
-        (493., 526., 209., 254., page + 135.5),
+    for (page, width, height, column, inspector, files_top) in [
+        (199., 461., 490., 177., 222., 199. + 119.),
+        (170.5, 493., 526., 209., 254., 170.5 + 148.5),
     ] {
         cx.simulate_resize(size(px(width), px(height)));
         draw(cx);
@@ -3371,7 +3371,7 @@ async fn default_text_size_keeps_the_narrow_layout(cx: &mut TestAppContext) {
     // title field (`short_working_inspector_keeps_a_whole_file_row_and_
     // whole_controls`); origin/main left the controls 136 px and the list
     // 6 px.
-    for (width, height, inspector) in [(461., 490., 221.), (493., 526., 253.)] {
+    for (page, width, height, inspector) in [(199., 461., 490., 221.), (170.5, 493., 526., 253.)] {
         cx.simulate_resize(size(px(width), px(height)));
         draw(cx);
         assert_eq!(

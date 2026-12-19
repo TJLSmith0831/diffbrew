@@ -19,8 +19,8 @@ impl Diffbrew {
             .and_then(|status| RepositoryEdge::of(status, &self.remotes))
     }
 
-    /// Runs `action`, an edge's: Create branch… opens Targets on its branch
-    /// field, Add remote… opens the remote form. Neither writes anything.
+    /// Runs `action`, an edge's: Create branch… opens the new-branch form,
+    /// Add remote… opens the remote form. Neither writes anything.
     pub(crate) fn run_edge_action(
         &mut self,
         action: EdgeAction,
@@ -31,9 +31,7 @@ impl Diffbrew {
             return;
         }
         if action == CREATE_BRANCH_HERE {
-            self.git_actions_open = true;
-            window.focus(&self.branch_name.read(cx).focus_handle(cx), cx);
-            cx.notify();
+            self.open_new_branch(window, cx);
         } else if action == ADD_REMOTE {
             self.open_remote_form(None, window, cx);
         }
@@ -395,8 +393,8 @@ pub(crate) mod tests {
             app.read_with(cx, |app, _| app.repository_edge()),
             Some(RepositoryEdge::NoRemote)
         );
-        // In the compact half tile at 18 pt "No remote" read "No r…" beside
-        // the picker; there the bar draws the remote glyph instead.
+        // The compact half tile at 18 pt keeps "No remote" whole beside the
+        // picker; a row too short for it draws the remote glyph instead.
         check_lines(
             cx,
             "branch-edge",
@@ -406,7 +404,7 @@ pub(crate) mod tests {
         );
         assert_eq!(
             compact_edge(cx),
-            (Some("glyph:remote".into()), Some("icons/branch.svg".into()))
+            (Some("No remote".into()), Some("icons/branch.svg".into()))
         );
         // Beside Fetch's cloud, Add remote… draws a glyph of its own, not a
         // second cloud.
@@ -467,7 +465,7 @@ pub(crate) mod tests {
             Some("push"),
             "git-actions",
         );
-        assert_eq!(compact_edge(cx).0.as_deref(), Some("glyph:remote"));
+        assert_eq!(compact_edge(cx).0.as_deref(), Some("No upstream"));
         assert_eq!(
             shown("branch-edge").as_deref(),
             Some("No upstream · Push sets one"),
@@ -492,7 +490,7 @@ pub(crate) mod tests {
         let mut steady = Vec::new();
         for (interface, (width, height), drawn) in [
             (13, (1280., 800.), "No upstream · Push sets one"),
-            (18, (461., 490.), "glyph:remote"),
+            (18, (461., 490.), "No upstream"),
         ] {
             cx.update(|window, cx| appearance::apply_text_sizes(interface, 12, window, cx));
             cx.simulate_resize(size(px(width), px(height)));
@@ -523,7 +521,7 @@ pub(crate) mod tests {
     }
 
     /// Detached HEAD: the bar names the commit beside Create branch…, which
-    /// opens Targets on its branch field. One glyph per meaning: the picker
+    /// opens the new-branch form. One glyph per meaning: the picker
     /// draws the commit glyph in both bars, where the full bar drew the
     /// branch glyph beside "Detached HEAD", and the bar draws no other. In
     /// the compact bar the picker names the commit and the line says only
@@ -613,16 +611,9 @@ pub(crate) mod tests {
         cx.simulate_resize(size(px(1280.), px(800.)));
         draw(cx);
         click(cx, "edge-create-branch");
-        let (open, field) = app.read_with(cx, |app, cx| {
-            (
-                app.git_actions_open,
-                app.branch_name.read(cx).focus_handle(cx),
-            )
-        });
-        assert!(open, "Create branch… opens Targets");
         assert!(
-            cx.update(|window, _| field.is_focused(window)),
-            "on its branch field"
+            cx.update(|window, cx| window.has_active_dialog(cx)),
+            "Create branch… opens the new-branch form"
         );
     }
 

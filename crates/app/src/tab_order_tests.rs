@@ -375,7 +375,6 @@ fn page_names(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) -> Names {
         .region("repository-workspaces", "Workspaces")
         .region("current-branch", "the branch picker")
         .region("edge-add-remote", "Add remote")
-        .region("git-actions-toggle", "Targets")
         .region("history-search-filters-toggle", "History search filters")
         .region("previous-text-change", "Previous change")
         .region("next-text-change", "Next change")
@@ -481,7 +480,7 @@ fn tab_strip_stops() -> Vec<&'static str> {
 
 /// The Git actions' stops below the repository's header, a fixture with no
 /// remote offering Add remote among them.
-const GIT_ACTION_STOPS: &[&str] = &["the branch picker", "Add remote", "Targets"];
+const GIT_ACTION_STOPS: &[&str] = &["the branch picker", "Add remote"];
 
 /// Every stop Tab meets in History from the window's root, in order.
 fn history_stops() -> Vec<&'static str> {
@@ -670,7 +669,7 @@ async fn blame_and_the_rendered_markdown_ring_whole_in_a_half_tile_at_18_pt(
     let known = known_at(
         "Compare in Rendered",
         18,
-        &past_the_menu([21, 25]),
+        &past_the_menu([20, 24]),
         &[6, 10],
         "a clip cuts the top, right, bottom, left of its ring",
     );

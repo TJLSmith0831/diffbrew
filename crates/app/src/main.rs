@@ -710,7 +710,6 @@ struct Diffbrew {
     hub: Entity<projects::ProjectHub>,
     commit_title: Entity<InputState>,
     commit_message: Entity<TextareaState>,
-    branch_name: Entity<InputState>,
     branch_input_scope: BranchInputScope,
     remote_name: Entity<InputState>,
     remote_branch: Entity<InputState>,
@@ -727,14 +726,12 @@ struct Diffbrew {
     /// collapsed mode menu so resizing between them transfers focus cleanly.
     text_mode_focus: [FocusHandle; TextMode::COUNT],
     text_mode_menu_focus: FocusHandle,
-    git_actions_open: bool,
     layout_trace: Option<(
         Size<Pixels>,
         appearance::custom::ThemeSelection,
         appearance::Density,
         u8,
         u8,
-        bool,
     )>,
     worker: Worker,
     task: Option<Task<()>>,
@@ -921,7 +918,6 @@ impl Diffbrew {
                 .placeholder(workspace::DESCRIPTION_PLACEHOLDER)
                 .rows(5)
         });
-        let branch_name = cx.new(|cx| InputState::new(window, cx).placeholder("feature/my-change"));
         let remote_name = cx.new(|cx| InputState::new(window, cx).placeholder("Remote"));
         let remote_branch = cx.new(|cx| InputState::new(window, cx).placeholder("Remote branch"));
         let settings_drafts = settings::DraftState::new(settings.default_branch.clone());
@@ -1039,7 +1035,6 @@ impl Diffbrew {
             hub: hub.clone(),
             commit_title,
             commit_message,
-            branch_name,
             branch_input_scope: BranchInputScope::default(),
             remote_name,
             remote_branch,
@@ -1050,7 +1045,6 @@ impl Diffbrew {
             columns_panel_focus: cx.focus_handle(),
             text_mode_focus: std::array::from_fn(|_| cx.focus_handle()),
             text_mode_menu_focus: cx.focus_handle(),
-            git_actions_open: false,
             layout_trace: None,
             worker: Worker::new(),
             task: None,
@@ -1237,7 +1231,7 @@ impl Diffbrew {
                 cx.notify();
             },
         ));
-        for input in [&this.branch_name, &this.remote_name, &this.remote_branch] {
+        for input in [&this.remote_name, &this.remote_branch] {
             this.subscriptions
                 .push(cx.subscribe_in(input, window, |_, _, event, _, cx| {
                     if matches!(event, InputEvent::Change) {
@@ -1566,8 +1560,8 @@ impl Diffbrew {
     /// path does before its read, and as a fresh capture's accepted snapshot
     /// does before its status read starts (`tab_snapshot_accepted`): the
     /// working status with its rows, selection and staged counts, the
-    /// remotes, the integration state, the Git identity and Targets' remote
-    /// fields, the navigation's branches and worktrees. So nothing from
+    /// remotes, the integration state, the Git identity and Push's remote
+    /// target, the navigation's branches and worktrees. So nothing from
     /// another Git directory is shown or acted on until that repository's
     /// own read lands, and Fetch, Pull, Push, Commit and Stage refuse as
     /// they do with nothing read yet.
@@ -1819,8 +1813,6 @@ impl Diffbrew {
                 let resolved = snapshot.repository.path().to_owned();
                 if self.branch_input_scope.opened(&resolved) {
                     self.nav_search
-                        .update(cx, |input, cx| input.set_value("", window, cx));
-                    self.branch_name
                         .update(cx, |input, cx| input.set_value("", window, cx));
                 }
                 self.restore_commit_draft(resolved, window, cx);

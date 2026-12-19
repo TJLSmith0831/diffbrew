@@ -1016,7 +1016,6 @@ pub(super) struct ChromeWidths {
     pub(super) fetch: Pixels,
     pub(super) pull: Pixels,
     pub(super) push: Pixels,
-    pub(super) targets: Pixels,
     /// The tab strip's labelled actions (`diffbrew::tab_strip_labels`).
     pub(super) menu: Pixels,
     pub(super) workspaces: Pixels,
@@ -1065,7 +1064,6 @@ impl ChromeWidths {
             fetch: medium("Fetch"),
             pull: medium("Pull"),
             push: medium("Push"),
-            targets: regular("Targets", label),
             menu: regular("Menu", label),
             workspaces: regular("Workspaces", label),
             // A small kit Button's label is 0.875 rem.
@@ -1597,10 +1595,9 @@ impl Diffbrew {
     /// control, every length snapped to device pixels as layout snaps it.
     /// Where the window's body as it is laid out ([`body_size`]) less the
     /// tab strip, the status bar and those heights leaves History less than
-    /// `history_minimum`, the chrome is compact. Notices, banners and an
-    /// expanded Targets take their room from the content in either form and
-    /// do not decide it, so opening Targets never changes the form of the
-    /// control that opened it; a running write's status takes room from
+    /// `history_minimum`, the chrome is compact. Notices and
+    /// banners take their room from the content in either form and do not
+    /// decide it; a running write's status takes room from
     /// neither ([`OperationPlace`]).
     pub(crate) fn chrome(&self, window: &Window, cx: &App) -> Chrome {
         let narrow = narrow_header(window);
@@ -2391,7 +2388,7 @@ impl Diffbrew {
         }
     }
 
-    /// The full action bar's height, Targets collapsed, in a repository page
+    /// The full action bar's height in a repository page
     /// `width` wide, with the repository edge in its barest form, which the
     /// bar keeps wherever a richer one would cost it a row (`edge_form`).
     pub(super) fn full_actions_height(
@@ -2439,7 +2436,7 @@ impl Diffbrew {
 
     /// Whether the compact action bar's row holds `edge`'s compact line
     /// whole beside the branch picker's whole label: the row's 28 px
-    /// actions (Fetch, Pull, Push, the edge's own and Targets) keep their
+    /// actions (Fetch, Pull, Push, Push's remote caret and the edge's own) keep their
     /// room, and the picker and the line share what is left, the line in
     /// its `px_2` box (`render_git_actions`). Where it would be cut, the
     /// bar draws the line's glyph, so the picker's name, the content, stays
@@ -2451,9 +2448,16 @@ impl Diffbrew {
         window: &Window,
         cx: &App,
     ) -> bool {
-        let actions = 4. + if edge.action().is_some() { 1. } else { 0. };
+        let actions = self.compact_sync_actions() + if edge.action().is_some() { 1. } else { 0. };
         window.pixel_snap(window.rem_size() * 0.5) * 2. + widths.edge_compact
             <= self.compact_line_room(actions, widths, window, cx)
+    }
+
+    /// How many 28 px controls the compact action bar's row holds after the
+    /// branch picker, an edge's action aside: Fetch, Pull and Push, and the
+    /// caret that picks Push's remote where there is more than one.
+    fn compact_sync_actions(&self) -> f32 {
+        if self.remotes.len() > 1 { 4. } else { 3. }
     }
 
     /// The room the compact action bar's row leaves the line after the
@@ -2512,8 +2516,9 @@ impl Diffbrew {
         let widths = self.chrome_widths(window);
         let rem = window.rem_size();
         let snap = |length: Pixels| window.pixel_snap(length);
-        // Fetch, Pull, Push and Targets: an edge stands in the counts' place.
-        let room = self.compact_line_room(4., &widths, window, cx);
+        // Fetch, Pull and Push, and Push's remote caret: an edge stands in
+        // the counts' place.
+        let room = self.compact_line_room(self.compact_sync_actions(), &widths, window, cx);
         // The state's `px_2` box and each count's 12 px arrow, the two
         // `gap_2` apart, and each count's text a `gap_1` after its arrow.
         let arrows = snap(rem * 0.5) * 2. + px(12.) * 2. + snap(rem * 0.5);
@@ -2542,7 +2547,7 @@ impl Diffbrew {
         self.repository_width(window, cx)
     }
 
-    /// The full action bar's height, Targets collapsed, in a repository page
+    /// The full action bar's height in a repository page
     /// `width` wide: `render_git_actions`' controls in order, wrapped as
     /// layout wraps them, the repository edge in `form`.
     pub(super) fn full_actions_height_with(
@@ -2610,10 +2615,10 @@ impl Diffbrew {
                 scaled(28.),
             ));
         }
-        items.push((
-            self.labelled_width(widths.targets, true, window),
-            scaled(28.),
-        ));
+        // The caret that picks Push's remote, where there is more than one.
+        if self.remotes.len() > 1 {
+            items.push((snap(rem * 0.75) * 2. + scaled(16.), action));
+        }
         let rows = wrapped_height(&items, width - snap(rem * 0.75) * 2., snap(rem * 0.5));
         (rows + snap(rem * 0.25) * 2.).max(scaled(46.)) + snap(px(1.))
     }

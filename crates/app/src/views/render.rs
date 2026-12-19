@@ -569,7 +569,6 @@ impl Render for Diffbrew {
                 self.settings.density,
                 self.settings.interface_text_size,
                 self.settings.code_text_size,
-                self.git_actions_open,
             );
             if self.layout_trace != Some(layout) {
                 self.layout_trace = Some(layout);
@@ -580,14 +579,13 @@ impl Render for Diffbrew {
                     appearance::custom::ThemeSelection::Omarchy => "omarchy".into(),
                 };
                 eprintln!(
-                    "diffbrew.layout viewport={:.0}x{:.0} configured_theme={} density={:?} interface={} code={} targets={}",
+                    "diffbrew.layout viewport={:.0}x{:.0} configured_theme={} density={:?} interface={} code={}",
                     f32::from(layout.0.width),
                     f32::from(layout.0.height),
                     configured_theme,
                     layout.2,
                     layout.3,
-                    layout.4,
-                    layout.5
+                    layout.4
                 );
             }
         }

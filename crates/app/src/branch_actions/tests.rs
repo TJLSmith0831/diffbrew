@@ -752,19 +752,19 @@ async fn reopen(app: &Entity<Diffbrew>, cx: &mut VisualTestContext, repository: 
 /// out in the keys' order, as every row that says why it is unavailable
 /// (`native_accessibility::detailed_item`): drawn as the branch's name with
 /// "Another worktree" beside it in secondary text and named "review,
-/// another worktree" and the way to it, Down from Find or create a branch…
+/// another worktree" and the way to it, Down from New branch…
 /// rests the cursor on the current branch, which says so, and the next Down
 /// on it, drawn there; Enter there switches nothing and leaves the menu
 /// open with the cursor on it; the next Down moves on to Current branch
 /// settings…, and Up comes back. Decided by the coordinator, by the rule to
 /// say why something is unavailable: drawn as "review · another worktree",
-/// one disabled label, it was passed over, Down going from Find or create a
-/// branch… straight to Current branch settings…, so a screen reader never
+/// one disabled label, it was passed over, Down going from New branch…
+/// straight to Current branch settings…, so a screen reader never
 /// reached why the branch could not be switched to.
 #[gpui::test]
 async fn the_branch_pickers_keys_rest_on_a_branch_another_worktree_holds(cx: &mut TestAppContext) {
     use crate::views::tests::fixture_git_output;
-    const FIND: &str = "menu-item: Find or create a branch… · MenuItem";
+    const FIND: &str = "menu-item: New branch… · MenuItem";
     const CURRENT: &str = "menu-item: main, current branch · MenuItemCheckBox True disabled";
     const HELD: &str = "menu-item: review, another worktree. Open that worktree from Worktrees… · MenuItemCheckBox False disabled";
     const SETTINGS: &str = "menu-item: Current branch settings… · MenuItem";
@@ -841,7 +841,7 @@ async fn the_branch_pickers_keys_rest_on_a_branch_another_worktree_holds(cx: &mu
 /// close button behind it while it stayed drawn; the same at 1480 × 973.
 #[gpui::test]
 async fn tab_and_shift_tab_stay_inside_the_open_branch_chooser(cx: &mut TestAppContext) {
-    const FIND: &str = "menu-item: Find or create a branch… · MenuItem";
+    const FIND: &str = "menu-item: New branch… · MenuItem";
     const CURRENT: &str = "menu-item: main, current branch · MenuItemCheckBox True disabled";
     const HELD: &str = "menu-item: review, another worktree. Open that worktree from Worktrees… · MenuItemCheckBox False disabled";
     let (_fixture, _app, cx, _repository) = with_held_branch(cx).await;

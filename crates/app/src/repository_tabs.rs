@@ -946,12 +946,12 @@ pub(super) fn history_bytes(commits: &[Commit], graph: &[graph::GraphRow]) -> us
 // from its text alone, a field came back with its caret at the end and
 // nothing selected.
 #[derive(Default)]
-struct TabInputs([FieldSnapshot; 6]);
+struct TabInputs([FieldSnapshot; 5]);
 impl TabInputs {
-    fn capture(inputs: [&Entity<InputState>; 6], window: &mut Window, cx: &mut App) -> Self {
+    fn capture(inputs: [&Entity<InputState>; 5], window: &mut Window, cx: &mut App) -> Self {
         Self(inputs.map(|input| FieldSnapshot::capture(input, window, cx)))
     }
-    fn restore(self, inputs: [&Entity<InputState>; 6], window: &mut Window, cx: &mut App) {
+    fn restore(self, inputs: [&Entity<InputState>; 5], window: &mut Window, cx: &mut App) {
         for (input, field) in inputs.into_iter().zip(self.0) {
             field.restore(input, window, cx);
         }
@@ -1796,12 +1796,11 @@ impl Diffbrew {
             .or_else(|| self.repository.as_ref().map(worker::GitDirectories::of));
         shown.is_some_and(|shown| !same_git_directories(&shown, &worker::GitDirectories::of(found)))
     }
-    fn tab_inputs(&self) -> [&Entity<InputState>; 6] {
+    fn tab_inputs(&self) -> [&Entity<InputState>; 5] {
         [
             &self.search,
             &self.nav_search,
             &self.working_filter,
-            &self.branch_name,
             &self.remote_name,
             &self.remote_branch,
         ]
@@ -1955,7 +1954,7 @@ impl Diffbrew {
         // folder above it re-pointed leaves: an Open or Refresh in place
         // kept what was read of the replaced one, so until the status read
         // landed Push pushed the found repository's branch to its own
-        // remote while Targets named the other's (security probe N1,
+        // remote while the bar named the other's (security probe N1,
         // FU39-A5; S2 and S3, FU44-A).
         let replaced = self.shows_another_repository(repo);
         self.repository_tabs.recapture = None;

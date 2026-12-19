@@ -3941,7 +3941,7 @@ fn tab_onto(cx: &mut VisualTestContext, selector: &'static str) -> FocusHandle {
 
 /// The page keeps its controls whether the project pane is drawn beside
 /// it or held back, each control's element ID the same in both forms
-/// (`page_alone`): a focused page Button, Targets in the page's actions,
+/// (`page_alone`): a focused page Button, the branch picker in the page's actions,
 /// Continue in a paused merge's banner or Import… in Settings' Your
 /// themes, keeps focus, drawn with its ring, as the window narrows from
 /// 1480 × 973 to 461 × 490 and widens again, and as the pane is turned
@@ -4027,7 +4027,7 @@ async fn the_page_keeps_focus_as_the_project_pane_comes_and_goes(cx: &mut TestAp
         }
         assert!(cx.debug_bounds("project-pane").is_some(), "{control}");
     };
-    for control in ["git-actions-toggle", "continue-operation"] {
+    for control in ["current-branch", "continue-operation"] {
         let focus = tab_onto(cx, control);
         crosses(cx, control, focus);
     }

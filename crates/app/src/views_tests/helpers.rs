@@ -1074,7 +1074,7 @@ pub(super) fn predicted_chrome(
 }
 
 /// The chrome controls `ringed` looks for, in their Tab order.
-pub(super) const CHROME_CONTROLS: [&str; 11] = [
+pub(super) const CHROME_CONTROLS: [&str; 10] = [
     "page-back",
     "history-tab",
     "changes-tab",
@@ -1085,7 +1085,6 @@ pub(super) const CHROME_CONTROLS: [&str; 11] = [
     "fetch",
     "pull",
     "push",
-    "git-actions-toggle",
 ];
 
 /// The control among `CHROME_CONTROLS` whose focus ring is painted: the
