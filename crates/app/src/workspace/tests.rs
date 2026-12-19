@@ -342,13 +342,21 @@ async fn changes_preview_says_the_read_until_an_open_s_status_lands(cx: &mut gpu
     settle(&app, cx).await;
     crate::views::tests::draw(cx);
     assert!(cx.debug_bounds("working-preview-reading").is_none(), "read");
+    // Read, every change shows in the scrolling diff.
     assert!(
-        cx.debug_bounds("empty-state").is_some(),
-        "a file to choose once read"
+        cx.debug_bounds("working-diff").is_some(),
+        "the scrolling diff once read"
     );
-    assert!(
-        crate::native_accessibility::written::get("empty-state:Choose a file").is_some(),
-        "Choose a file"
+    assert_eq!(
+        app.read_with(cx, |app, _| {
+            app.working_diff.as_ref().map(|diff| {
+                (diff.patches.iter())
+                    .map(|patch| patch.entry.path.clone())
+                    .collect::<Vec<_>>()
+            })
+        }),
+        Some(vec![std::path::PathBuf::from("new.txt")]),
+        "the new file's section"
     );
 }
 

@@ -396,6 +396,13 @@ pub(crate) struct RepositoryWorkspace {
     pub(crate) remotes: Vec<diffbrew_core::Remote>,
     pub(crate) working_rows: Vec<workspace::WorkingRow>,
     pub(crate) working_selected: Option<(usize, diffbrew_core::ChangeArea)>,
+    /// Changes' scrolling diff, shown while no file is chosen.
+    pub(crate) working_diff: Option<views::WorkingDiff>,
+    /// The scrolling diff's read in flight, on its own beside the window's
+    /// one read (`request`): replacing or clearing it drops its reply.
+    pub(crate) working_diff_task: Option<Task<()>>,
+    /// The scrolling diff is owed a read, held while another read runs.
+    pub(crate) working_diff_owed: bool,
     pub(crate) working_scroll: UniformListScrollHandle,
     pub(crate) working_selection: working_selection::Selection,
     pub(crate) operation_notice: Option<String>,
@@ -453,6 +460,9 @@ impl RepositoryWorkspace {
             remotes: Vec::new(),
             working_rows: Vec::new(),
             working_selected: None,
+            working_diff: None,
+            working_diff_task: None,
+            working_diff_owed: false,
             working_scroll: UniformListScrollHandle::new(),
             working_selection: working_selection::Selection::default(),
             operation_notice: None,
@@ -1779,6 +1789,7 @@ impl Diffbrew {
                 self.selected_file = Some(0);
                 self.receive(Output::Preview(content), window, cx);
             }
+            Output::WorkingPatches(_) => {} // Applied by its own read (`request_working_patches`).
             Output::TrackedPreview { mode, content } => {
                 self.land_quick_source(mode);
                 self.receive(Output::Preview(content), window, cx);

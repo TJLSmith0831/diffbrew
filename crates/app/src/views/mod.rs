@@ -346,6 +346,7 @@ mod compare;
 mod history;
 mod render;
 mod status;
+mod working_diff;
 
 #[cfg(test)]
 pub(crate) use chrome::TabStripLabels;
@@ -404,6 +405,7 @@ pub(in crate::views) use status::{
     WATCH_CONTROL, WATCH_DETAILS, WATCH_REFRESH, WATCH_WARNING, settings_back_tooltip,
     watch_control_height,
 };
+pub(crate) use working_diff::WorkingDiff;
 
 #[cfg(test)]
 #[path = "../views_tests/mod.rs"]

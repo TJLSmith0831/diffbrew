@@ -1280,6 +1280,24 @@ impl Diffbrew {
             .py_1()
             .border_b_1()
             .border_color(rgb(colors.border))
+            // Back from one file to every change's scrolling diff.
+            .when(
+                self.mode == WorkspaceMode::Working && self.working_selected.is_some(),
+                |toolbar| {
+                    toolbar.child(
+                        noted_tooltip(
+                            button("all-changes", "", "arrow-left", false)
+                                .debug_selector(|| "all-changes".into())
+                                .accessibility_label("All changes"),
+                            "all-changes",
+                            "All changes".into(),
+                        )
+                        .on_click(
+                            cx.listener(|this, _, window, cx| this.show_all_changes(window, cx)),
+                        ),
+                    )
+                },
+            )
             .child(path_controls);
         // Beneath the preview, the file's status, modes and object IDs on one
         // line. Narrower than its line, the footer drops the object IDs first
@@ -1401,6 +1419,11 @@ impl Diffbrew {
                 crate::workspace::READING_WORKING_TREE,
             )
             .pane(cx)
+        } else if let Some(diff) = (file.is_none() && self.mode == WorkspaceMode::Working)
+            .then(|| self.render_working_diff(cx))
+            .flatten()
+        {
+            diff
         } else if file.is_none() {
             empty(self.loading.unwrap_or("Choose a file"), CHOOSE_A_FILE)
         } else if let Some(content) = &self.content {

@@ -17,8 +17,13 @@ pub(crate) fn draw(cx: &mut VisualTestContext) {
 pub(crate) async fn settle(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     for _ in 0..8 {
         cx.executor().run_until_parked();
-        let (has_task, has_status) =
-            app.read_with(cx, |app, _| (app.task.is_some(), app.status_task.is_some()));
+        // The window's read, or Changes' scrolling diff beside it.
+        let (has_task, has_status) = app.read_with(cx, |app, _| {
+            (
+                app.task.is_some() || app.working_diff_task.is_some(),
+                app.status_task.is_some(),
+            )
+        });
         if !has_task && !has_status {
             break;
         }
@@ -32,10 +37,14 @@ pub(crate) async fn settle(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     cx.executor().run_until_parked();
     let tasks = cx.update(|_, cx| {
         app.update(cx, |app, _| {
-            [app.task.take(), app.status_task.take()]
-                .into_iter()
-                .flatten()
-                .collect::<Vec<_>>()
+            [
+                app.task.take(),
+                app.status_task.take(),
+                app.working_diff_task.take(),
+            ]
+            .into_iter()
+            .flatten()
+            .collect::<Vec<_>>()
         })
     });
     for task in tasks {

@@ -4544,3 +4544,61 @@ fn a_watch_setup_failure_is_the_repository_gone_unless_it_is_still_there() {
     );
     gone(&half, confined, "its HEAD deleted");
 }
+
+/// Changes' scrolling diff reads every listed file's patch from its first
+/// hunk on, and a file past its line budget says so instead of its lines.
+#[test]
+fn working_patches_read_each_file_within_their_budget() {
+    let fixture = Fixture::new();
+    fs::write(fixture.0.join("small.txt"), "one\n").unwrap();
+    fixture.git(&["add", "small.txt"], b"");
+    fixture.git(
+        &["-c", "commit.gpgsign=false", "commit", "-qm", "Base"],
+        b"",
+    );
+    fs::write(fixture.0.join("small.txt"), "two\n").unwrap();
+    let huge: String = (0..=prepare::FILE_PATCH_LINES)
+        .map(|n| format!("{n}\n"))
+        .collect();
+    fs::write(fixture.0.join("huge.txt"), huge).unwrap();
+    let repo = GitRepository::open(&fixture.0).unwrap();
+    let index = fs::read(fixture.0.join(".git/index")).unwrap();
+    let files = repo
+        .status()
+        .unwrap()
+        .entries
+        .into_iter()
+        .map(|entry| (entry, diffbrew_core::ChangeArea::Unstaged))
+        .collect();
+    let Output::WorkingPatches(patches) = execute(
+        Job::WorkingPatches { repo, files },
+        &mut PreviewCache::default(),
+        &active(),
+        &mut RepositorySession::default(),
+    )
+    .unwrap() else {
+        panic!("working patches")
+    };
+    let by_name = |name: &str| {
+        patches
+            .iter()
+            .find(|patch| patch.entry.path.ends_with(name))
+            .unwrap_or_else(|| panic!("{name}'s section"))
+    };
+    assert_eq!(
+        by_name("small.txt").lines.as_deref().unwrap(),
+        ["@@ -1 +1 @@", "-one", "+two"]
+    );
+    assert!(
+        by_name("huge.txt")
+            .lines
+            .as_ref()
+            .is_err_and(|why| why.contains("Open it")),
+        "a file past its budget leaves its lines to Open"
+    );
+    assert_eq!(
+        fs::read(fixture.0.join(".git/index")).unwrap(),
+        index,
+        "a passive read writes no index"
+    );
+}

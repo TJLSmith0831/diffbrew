@@ -404,6 +404,10 @@ pub struct Worker {
     /// ([`Self::working_previews`]).
     #[cfg(any(test, feature = "test-support"))]
     working_previews: AtomicU64,
+    /// Test-only: Changes' scrolling-diff reads among them
+    /// (`Job::WorkingPatches`).
+    #[cfg(any(test, feature = "test-support"))]
+    working_patches: AtomicU64,
     /// Test-only: the comparison previews among them (`Job::Preview`)
     /// ([`Self::previews`]).
     #[cfg(any(test, feature = "test-support"))]
@@ -675,6 +679,8 @@ impl Worker {
             #[cfg(any(test, feature = "test-support"))]
             working_previews: AtomicU64::new(0),
             #[cfg(any(test, feature = "test-support"))]
+            working_patches: AtomicU64::new(0),
+            #[cfg(any(test, feature = "test-support"))]
             previews: AtomicU64::new(0),
             #[cfg(any(test, feature = "test-support"))]
             tracked_previews: AtomicU64::new(0),
@@ -807,6 +813,8 @@ impl Worker {
             preview_spawner: Mutex::new(None),
             submissions: AtomicU64::new(0),
             working_previews: AtomicU64::new(0),
+            #[cfg(any(test, feature = "test-support"))]
+            working_patches: AtomicU64::new(0),
             previews: AtomicU64::new(0),
             tracked_previews: AtomicU64::new(0),
             preparations,
@@ -826,6 +834,13 @@ impl Worker {
     #[cfg(any(test, feature = "test-support"))]
     pub fn working_previews(&self) -> u64 {
         self.working_previews.load(Ordering::Acquire)
+    }
+
+    /// Test-only: Changes' scrolling-diff reads (`Job::WorkingPatches`)
+    /// submitted so far.
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn working_patches(&self) -> u64 {
+        self.working_patches.load(Ordering::Acquire)
     }
 
     /// Test-only: the comparison previews (`Job::Preview`) submitted so
@@ -955,6 +970,10 @@ impl Worker {
         #[cfg(any(test, feature = "test-support"))]
         if matches!(job, Job::WorkingPreview { .. }) {
             self.working_previews.fetch_add(1, Ordering::AcqRel);
+        }
+        #[cfg(any(test, feature = "test-support"))]
+        if matches!(job, Job::WorkingPatches { .. }) {
+            self.working_patches.fetch_add(1, Ordering::AcqRel);
         }
         #[cfg(any(test, feature = "test-support"))]
         if matches!(job, Job::Preview { .. }) {

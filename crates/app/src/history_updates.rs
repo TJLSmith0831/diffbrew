@@ -1350,9 +1350,11 @@ mod tests {
         settle(&app, cx).await;
         cx.update(|window, cx| app.update(cx, |app, cx| app.select_commit(1, window, cx)));
         settle(&app, cx).await;
-        // The reader's reads but a working row's comparison.
-        let reads =
-            |app: &Diffbrew, _: &App| app.worker.submissions() - app.worker.working_previews();
+        // The reader's reads but Changes' own: a working row's comparison
+        // or the scrolling diff.
+        let reads = |app: &Diffbrew, _: &App| {
+            app.worker.submissions() - app.worker.working_previews() - app.worker.working_patches()
+        };
         let before = app.read_with(cx, reads);
         cx.update(|window, cx| app.update(cx, |app, cx| app.show_working(window, cx)));
         app.read_with(cx, |app, _| app.operations.drain());
@@ -1596,9 +1598,11 @@ mod tests {
         });
         // Its own reply ended the read owed: Refresh in Changes reads the
         // status, and the reader nothing but a selected row's comparison,
-        // which takes the place of any read asked for before it.
-        let reads =
-            |app: &Diffbrew, _: &App| app.worker.submissions() - app.worker.working_previews();
+        // which takes the place of any read asked for before it, or the
+        // scrolling diff where none is selected.
+        let reads = |app: &Diffbrew, _: &App| {
+            app.worker.submissions() - app.worker.working_previews() - app.worker.working_patches()
+        };
         let before = app.read_with(cx, reads);
         cx.update(|window, cx| app.update(cx, |app, cx| app.refresh_worktree(window, cx)));
         app.read_with(cx, |app, _| app.operations.drain());

@@ -9,7 +9,7 @@ use super::session::{
 #[cfg(test)]
 use super::types::Lane;
 use super::types::{
-    Content, HistoryReferences, ImageMetadata, ImageSide, Job, MissingScope, Output,
+    Content, FilePatch, HistoryReferences, ImageMetadata, ImageSide, Job, MissingScope, Output,
     PreviewRuntimeSnapshot, QuietHistory, QuietPreview, QuietRefresh, Scope, SearchResult,
     Snapshot, VanishedScope, WorkingSelection, WorkingState,
 };
@@ -473,6 +473,7 @@ pub(super) fn execute_metadata(
         }
         Job::Preview { .. }
         | Job::WorkingPreview { .. }
+        | Job::WorkingPatches { .. }
         | Job::TrackedPreview { .. }
         | Job::ReviewText { .. }
         | Job::PrepareSplit { .. } => {
@@ -596,6 +597,10 @@ pub(super) fn execute_preview(
             )?;
             Ok(Output::WorkingPreview(file, content))
         }
+        Job::WorkingPatches { repo, files } => {
+            let patches = working_patches(&repo, files, options, cancellation)?;
+            Ok(Output::WorkingPatches(Arc::new(patches)))
+        }
         Job::Preview {
             repo,
             file,
@@ -615,6 +620,64 @@ pub(super) fn execute_preview(
         }
         _ => anyhow::bail!("Metadata job routed to preview lane"),
     }
+}
+
+/// The most patch lines Changes' scrolling diff holds across its files, and
+/// in any one file: past them a section says so and leaves the file to Open,
+/// so a huge working tree costs a bounded read and a bounded list.
+pub(crate) const WORKING_PATCH_LINES: usize = 20_000;
+pub(crate) const FILE_PATCH_LINES: usize = 3_000;
+
+fn working_patches(
+    repo: &GitRepository,
+    files: Vec<(diffbrew_core::StatusEntry, diffbrew_core::ChangeArea)>,
+    options: PreviewRuntimeSnapshot,
+    cancellation: &Cancellation,
+) -> Result<Vec<FilePatch>> {
+    let mut left = WORKING_PATCH_LINES;
+    let mut patches = Vec::with_capacity(files.len());
+    for (entry, area) in files {
+        cancellation.check()?;
+        let lines = if left == 0 {
+            Err("Not shown here, to keep Changes quick. Open it to review.".to_owned())
+        } else if entry.conflicted {
+            Err("Conflicted. Open it to resolve.".to_owned())
+        } else if entry.is_untracked_directory() {
+            Err("Untracked folder or nested repository.".to_owned())
+        } else {
+            match repo
+                .worktree_preview_with_algorithm(&entry, area, options.diff_algorithm)
+                .map(|preview| preview.preview)
+            {
+                Ok(TextPreview::Patch(patch)) => {
+                    let lines: Vec<String> = patch
+                        .lines()
+                        .skip_while(|line| !line.starts_with("@@"))
+                        .map(str::to_owned)
+                        .collect();
+                    if lines.len() > FILE_PATCH_LINES.min(left) {
+                        Err(format!(
+                            "{} changed lines, too many to show here. Open it to review.",
+                            lines.len()
+                        ))
+                    } else {
+                        left -= lines.len();
+                        Ok(lines)
+                    }
+                }
+                Ok(TextPreview::Binary) => Err("Binary file. Open it to view.".to_owned()),
+                Ok(TextPreview::TooLarge { .. }) => {
+                    Err("Too large to show here. Open it to review.".to_owned())
+                }
+                Ok(TextPreview::Submodule { .. }) => {
+                    Err("Submodule change. Open it to view.".to_owned())
+                }
+                Err(error) => Err(format!("{error:#}")),
+            }
+        };
+        patches.push(FilePatch { entry, area, lines });
+    }
+    Ok(patches)
 }
 
 fn prepare_working_preview(

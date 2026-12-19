@@ -501,6 +501,12 @@ pub enum Job {
         head: Option<String>,
         prepare_split: bool,
     },
+    /// Every listed change's patch, in list order, for Changes' scrolling
+    /// diff ([`FilePatch`]).
+    WorkingPatches {
+        repo: GitRepository,
+        files: Vec<(diffbrew_core::StatusEntry, diffbrew_core::ChangeArea)>,
+    },
     Open {
         path: PathBuf,
         scope: Option<Scope>,
@@ -536,6 +542,7 @@ impl Job {
         match self {
             Self::Preview { .. }
             | Self::WorkingPreview { .. }
+            | Self::WorkingPatches { .. }
             | Self::TrackedPreview { .. }
             | Self::ReviewText { .. }
             | Self::PrepareSplit { .. } => Lane::Preview,
@@ -569,6 +576,7 @@ pub enum Output {
     FileHistory(diffbrew_core::FileHistoryPage),
     QuietRefresh(Box<QuietRefresh>),
     WorkingPreview(FileChange, Arc<Content>),
+    WorkingPatches(Arc<Vec<FilePatch>>),
     /// A Quick Open source's read (`Job::TrackedPreview`): its content and
     /// the file's mode as read, the working file's own where the source is
     /// the working tree, where a `chmod +x` shows before anything is staged.
@@ -579,6 +587,16 @@ pub enum Output {
     Snapshot(Box<Snapshot>),
     Changes(Vec<FileChange>),
     Preview(Arc<Content>),
+}
+
+/// One file's section in Changes' scrolling diff (`Job::WorkingPatches`).
+pub struct FilePatch {
+    pub entry: diffbrew_core::StatusEntry,
+    pub area: diffbrew_core::ChangeArea,
+    /// The patch's lines from its first hunk header on, its `diff`, `index`,
+    /// `---` and `+++` lines left to the section's header; or why the
+    /// section shows none, which its Open answers.
+    pub lines: Result<Vec<String>, String>,
 }
 
 pub struct HistoryPageResult {

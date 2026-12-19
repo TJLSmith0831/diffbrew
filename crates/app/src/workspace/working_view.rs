@@ -2102,7 +2102,11 @@ impl Diffbrew {
                 self.files.clear();
                 self.file_paths.reset();
                 self.selected_file = None;
+                self.request_working_patches(window, cx);
             }
+        } else if quiet && self.mode == WorkspaceMode::Working && self.working_selected.is_none() {
+            // A change on disk reaches the scrolling diff too.
+            self.request_working_patches(window, cx);
         }
         entries_changed
     }
@@ -2531,6 +2535,9 @@ impl Diffbrew {
         let repo = repo.clone();
         self.mode = WorkspaceMode::Working;
         self.working_selected = Some((index, area));
+        self.working_diff = None;
+        self.working_diff_task = None;
+        self.working_diff_owed = false;
         self.clear_preview();
         self.files.clear();
         self.file_paths.reset();
@@ -3189,7 +3196,7 @@ impl Diffbrew {
     /// One file row's Stage, or Unstage where `staged`, from its control or,
     /// where the control has left a narrow row, its menu. `path`, the row's
     /// file, confirms on its row's control in the area it moves to.
-    pub(super) fn stage_working_paths(
+    pub(crate) fn stage_working_paths(
         &mut self,
         paths: Vec<PathBuf>,
         path: &std::path::Path,

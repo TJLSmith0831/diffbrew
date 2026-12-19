@@ -3387,3 +3387,67 @@ async fn default_text_size_keeps_the_narrow_layout(cx: &mut TestAppContext) {
         );
     }
 }
+
+/// Changes with no file chosen shows every change in one scrolling diff,
+/// each file's section under its own header; Open shows that file alone,
+/// and All changes comes back to the scroll.
+#[gpui::test]
+async fn changes_scrolls_every_file_and_opens_one(cx: &mut TestAppContext) {
+    let (fixture, app, cx) = history_window_from(cx, &history_script(2, 1)).await;
+    settle(&app, cx).await;
+    let worktree = fixture.path().join("narrow");
+    for name in ["a.txt", "b.txt"] {
+        std::fs::write(worktree.join(name), format!("{name} line\n")).unwrap();
+    }
+    cx.update(|window, cx| app.update(cx, |app, cx| app.show_working(window, cx)));
+    settle(&app, cx).await;
+    draw(cx);
+    let sections = |cx: &mut VisualTestContext| {
+        app.read_with(cx, |app, _| {
+            app.working_diff.as_ref().map(|diff| {
+                diff.patches
+                    .iter()
+                    .map(|patch| patch.entry.path.display().to_string())
+                    .collect::<Vec<_>>()
+            })
+        })
+    };
+    let shown = sections(cx).expect("the scrolling diff");
+    assert!(
+        shown.contains(&"a.txt".to_owned()) && shown.contains(&"b.txt".to_owned()),
+        "a section for each changed file: {shown:?}"
+    );
+    assert!(
+        cx.debug_bounds("working-diff").is_some(),
+        "drawn in the pane"
+    );
+    let a = shown.iter().position(|path| path == "a.txt").unwrap();
+    let open = cx
+        .debug_bounds(format!("working-diff-open-{a}").leak())
+        .map(|bounds| bounds.center());
+    // The header's Open, or the same through the app where the list has not
+    // placed it on screen yet.
+    match open {
+        Some(center) => {
+            cx.simulate_click(center, gpui::Modifiers::default());
+        }
+        None => cx.update(|window, cx| app.update(cx, |app, cx| app.open_patch(a, window, cx))),
+    }
+    settle(&app, cx).await;
+    draw(cx);
+    assert!(
+        app.read_with(cx, |app, _| app.working_selected.is_some()
+            && app.working_diff.is_none()),
+        "Open shows the file alone"
+    );
+    let back = cx.debug_bounds("all-changes").expect("All changes");
+    cx.simulate_click(back.center(), gpui::Modifiers::default());
+    settle(&app, cx).await;
+    draw(cx);
+    assert!(app.read_with(cx, |app, _| app.working_selected.is_none()));
+    assert_eq!(
+        sections(cx),
+        Some(shown),
+        "All changes reads the scroll again"
+    );
+}
