@@ -124,7 +124,7 @@ impl ReviewWorker for AppReviewWorker {
                     .await
                     .map_err(|_| anyhow::anyhow!("Worker reply dropped."))
                     .and_then(|res| match res? {
-                        crate::worker::Output::Changes(files, _) => Ok(files),
+                        crate::worker::Output::Changes(files) => Ok(files),
                         _ => Err(anyhow::anyhow!("Unexpected worker output.")),
                     });
                 let _ = tx.send(res);
@@ -151,7 +151,7 @@ impl ReviewWorker for AppReviewWorker {
                     .await
                     .map_err(|_| anyhow::anyhow!("Worker reply dropped."))
                     .and_then(|res| match res? {
-                        crate::worker::Output::Preview(content, _) => {
+                        crate::worker::Output::Preview(content) => {
                             Ok(Arc::new(convert_review_content(&content)))
                         }
                         _ => Err(anyhow::anyhow!("Unexpected worker output.")),

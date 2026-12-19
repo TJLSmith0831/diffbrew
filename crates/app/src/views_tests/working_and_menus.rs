@@ -6028,11 +6028,7 @@ async fn a_changed_files_keyboard_menu_follows_its_file_as_rows_arrive_above(
     let arrive = |cx: &mut VisualTestContext, files: Vec<FileChange>| {
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
-                app.receive(
-                    Output::Changes(files, std::time::Duration::ZERO),
-                    window,
-                    cx,
-                )
+                app.receive(Output::Changes(files), window, cx)
             })
         });
         draw(cx);
@@ -6135,11 +6131,7 @@ async fn a_changed_files_keyboard_menu_stays_while_the_filter_answers(cx: &mut T
     let arrive = |cx: &mut VisualTestContext, files: Vec<FileChange>| {
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
-                app.receive(
-                    Output::Changes(files, std::time::Duration::ZERO),
-                    window,
-                    cx,
-                )
+                app.receive(Output::Changes(files), window, cx)
             })
         });
         draw(cx);
@@ -6148,11 +6140,7 @@ async fn a_changed_files_keyboard_menu_stays_while_the_filter_answers(cx: &mut T
     // pending as the menu checks them.
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
-            app.receive(
-                Output::Changes(files.clone(), std::time::Duration::ZERO),
-                window,
-                cx,
-            )
+            app.receive(Output::Changes(files.clone()), window, cx)
         })
     });
     assert!(

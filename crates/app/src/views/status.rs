@@ -208,8 +208,8 @@ pub(super) fn whole_status_width(text: &str, window: &Window) -> Pixels {
     })
 }
 
-/// What separates the parts of a status line, such as "1 changed file",
-/// "content read 12.3 ms" and "captured snapshot".
+/// What separates the parts of a status line, such as "3 working changes",
+/// "1 staged" and "captured snapshot".
 pub(super) const STATUS_SEPARATOR: &str = " · ";
 
 /// A status line's text joined from its parts where one comes from user

@@ -1716,11 +1716,8 @@ impl Diffbrew {
         match output {
             Output::HistoryReleased => {}
             Output::HistoryPage(result) => self.receive_history_page(result, window, cx),
-            Output::ReviewText(content, elapsed) => {
-                self.status = format!(
-                    "Text review prepared · {:.1} ms",
-                    elapsed.as_secs_f64() * 1000.
-                );
+            Output::ReviewText(content) => {
+                self.status = "Text review prepared".into();
                 self.receive_text_review(content, window, cx);
             }
             Output::SplitPrepared(content) => {
@@ -1779,22 +1776,18 @@ impl Diffbrew {
             | Output::SearchHistory(_)
             | Output::FileHistory(_) => {} // Applied by their own bounded subscriptions.
             Output::QuietRefresh(_) => {} // Applied by the quiet-read subscription.
-            Output::WorkingPreview(file, content, elapsed) => {
+            Output::WorkingPreview(file, content) => {
                 if self.mode != WorkspaceMode::Working {
                     return;
                 }
                 self.files = vec![file];
                 self.refresh_file_filter(window, cx);
                 self.selected_file = Some(0);
-                self.receive(Output::Preview(content, elapsed), window, cx);
+                self.receive(Output::Preview(content), window, cx);
             }
-            Output::TrackedPreview {
-                mode,
-                content,
-                elapsed,
-            } => {
+            Output::TrackedPreview { mode, content } => {
                 self.land_quick_source(mode);
-                self.receive(Output::Preview(content, elapsed), window, cx);
+                self.receive(Output::Preview(content), window, cx);
             }
             Output::Snapshot(snapshot) => {
                 let snapshot = *snapshot;
@@ -1805,8 +1798,7 @@ impl Diffbrew {
                 self.history_updates.captured(&snapshot);
                 self.history_paging = history_paging::State::from_snapshot(&snapshot);
                 self.status = format!(
-                    "Local snapshot · {:.0} ms · {} · {}",
-                    snapshot.elapsed.as_secs_f64() * 1000.,
+                    "Local snapshot · {} · {}",
                     counted(snapshot.branches.len(), "branch", "branches"),
                     counted(snapshot.worktrees.len(), "worktree", "worktrees")
                 );
@@ -1890,12 +1882,8 @@ impl Diffbrew {
                 }
                 self.run_pending_search(window, cx);
             }
-            Output::Changes(files, elapsed) => {
-                self.status = format!(
-                    "{} · file list {:.1} ms",
-                    changed_files(files.len()),
-                    elapsed.as_secs_f64() * 1000.
-                );
+            Output::Changes(files) => {
+                self.status = changed_files(files.len());
                 self.files = files;
                 self.refresh_file_filter(window, cx);
                 if !self.files.is_empty() {
@@ -1917,13 +1905,13 @@ impl Diffbrew {
                 }
                 self.restore_tab_file(window, cx);
             }
-            Output::Preview(content, elapsed) => {
+            Output::Preview(content) => {
                 // A reply for a comparison that is no longer shown is
                 // dropped, with the document bookmark that waited for it,
                 // should its generation still match: Back cancels the
                 // comparison's read, restored with its tab or not, but a
-                // restored one's reply once landed after Back, wrote "… ·
-                // content read" over History's status line and kept a
+                // restored one's reply once landed after Back, wrote its
+                // changed-file count over History's status line and kept a
                 // comparison nothing showed. Another page shown over Compare
                 // keeps it, for the return.
                 if !matches!(self.mode, WorkspaceMode::Compare | WorkspaceMode::Working) {
@@ -1931,15 +1919,11 @@ impl Diffbrew {
                     return;
                 }
                 // A working preview's `files` is the one previewed file.
-                let summary = if self.mode == WorkspaceMode::Working {
+                self.status = if self.mode == WorkspaceMode::Working {
                     self.working_summary()
                 } else {
                     changed_files(self.files.len())
                 };
-                self.status = format!(
-                    "{summary} · content read {:.1} ms",
-                    elapsed.as_secs_f64() * 1000.
-                );
                 match content.as_ref() {
                     Content::Text {
                         diagrams,
@@ -5359,7 +5343,7 @@ mod late_preview_tests {
     /// Back left, no comparison is kept and the document bookmark that
     /// waited for the reply goes with it. The read once ran on after Back,
     /// a PDF side's helper to its 10 s deadline, and its reply, dropped
-    /// since, once wrote "1 changed file · content read N ms" over
+    /// since, once wrote "1 changed file" over
     /// History's status line and kept the comparison nothing showed. Not
     /// left, the same restore shows its comparison.
     #[gpui::test]
@@ -5426,7 +5410,11 @@ mod late_preview_tests {
         app.read_with(cx, |app, _| {
             assert!(app.mode == WorkspaceMode::Compare);
             assert!(app.content.is_some(), "the restored comparison shows");
-            assert!(app.status.contains("content read"), "{}", app.status);
+            assert_eq!(
+                app.status,
+                changed_files(app.files.len()),
+                "the preview's reply landed"
+            );
             assert!(app.repository_tabs.document_restore.is_none());
         });
     }

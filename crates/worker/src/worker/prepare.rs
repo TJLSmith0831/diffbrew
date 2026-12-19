@@ -28,7 +28,6 @@ use gpui_kit::RenderImage;
 use std::{
     path::{Path, PathBuf},
     sync::{Arc, Mutex},
-    time::Instant,
 };
 
 #[cfg(test)]
@@ -105,7 +104,6 @@ pub(super) fn execute_metadata(
     cancellation: &Cancellation,
     session: &mut RepositorySession,
 ) -> Result<Output> {
-    let start = Instant::now();
     cancellation.check()?;
     match job {
         Job::ReleaseHistory => {
@@ -447,7 +445,7 @@ pub(super) fn execute_metadata(
             // the scope again; a vanished one opens All history, never an
             // unavailable repository. A tab's repository gone from its root
             // says so in its own words.
-            let mut snapshot = read_snapshot(
+            let snapshot = read_snapshot(
                 path.clone(),
                 (root.as_deref(), git_dir.as_ref()),
                 scope.as_ref(),
@@ -466,13 +464,12 @@ pub(super) fn execute_metadata(
                 worded_open_failure(&path, no_repository_of_its_own(uncaptured, error))
             })?;
             cancellation.check()?;
-            snapshot.elapsed = start.elapsed();
             Ok(Output::Snapshot(Box::new(snapshot)))
         }
         Job::Changes { repo, oid, parent } => {
             let changes = repo.changes_with_renames(&oid, parent)?;
             cancellation.check()?;
-            Ok(Output::Changes(changes, start.elapsed()))
+            Ok(Output::Changes(changes))
         }
         Job::Preview { .. }
         | Job::WorkingPreview { .. }
@@ -490,7 +487,6 @@ pub(super) fn execute_preview(
     cache: &mut PreviewCache,
     cancellation: &Cancellation,
 ) -> Result<Output> {
-    let start = Instant::now();
     cancellation.check()?;
     match job {
         Job::ReviewText {
@@ -507,7 +503,7 @@ pub(super) fn execute_preview(
                 cancellation.check()?;
                 content = upgraded;
             }
-            Ok(Output::ReviewText(content, start.elapsed()))
+            Ok(Output::ReviewText(content))
         }
         Job::PrepareSplit { content, cache_key } => {
             let upgraded = if let Some(upgraded) = ensure_split_in_content(&content) {
@@ -536,11 +532,7 @@ pub(super) fn execute_preview(
                 );
                 let content =
                     prepare_preview(&repo, &file, &origins, false, options, cache, cancellation)?;
-                return Ok(Output::TrackedPreview {
-                    mode,
-                    content,
-                    elapsed: start.elapsed(),
-                });
+                return Ok(Output::TrackedPreview { mode, content });
             }
             let (mode, bytes) = repo.read_tracked_working_file(&entry)?;
             cancellation.check()?;
@@ -584,7 +576,6 @@ pub(super) fn execute_preview(
             Ok(Output::TrackedPreview {
                 mode: file.new_mode,
                 content: Arc::new(content),
-                elapsed: start.elapsed(),
             })
         }
         Job::WorkingPreview {
@@ -603,7 +594,7 @@ pub(super) fn execute_preview(
                 options,
                 cancellation,
             )?;
-            Ok(Output::WorkingPreview(file, content, start.elapsed()))
+            Ok(Output::WorkingPreview(file, content))
         }
         Job::Preview {
             repo,
@@ -620,7 +611,7 @@ pub(super) fn execute_preview(
                 cache,
                 cancellation,
             )?;
-            Ok(Output::Preview(content, start.elapsed()))
+            Ok(Output::Preview(content))
         }
         _ => anyhow::bail!("Metadata job routed to preview lane"),
     }
@@ -890,7 +881,6 @@ pub(super) fn read_snapshot(
     cancellation: &Cancellation,
     session: &mut RepositorySession,
 ) -> Result<Snapshot> {
-    let start = Instant::now();
     cancellation.check()?;
     let repository = session.open(&path, root, git_dir)?;
     cancellation.check()?;
@@ -986,7 +976,6 @@ pub(super) fn read_snapshot(
         graph,
         graph_notice,
         refs,
-        elapsed: start.elapsed(),
         vanished_scope,
         shallow: false,
     })

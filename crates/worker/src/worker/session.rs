@@ -9,7 +9,7 @@ use diffbrew_core::GitRepository;
 use std::{
     path::{Path, PathBuf},
     sync::Arc,
-    time::{Duration, Instant},
+    time::Duration,
 };
 
 /// A tab's repository that a passive read no longer finds at its path: Git
@@ -625,7 +625,6 @@ impl RepositorySession {
         limit: usize,
         cancellation: &Cancellation,
     ) -> Result<HistoryPageResult> {
-        let start = Instant::now();
         // When continuing an existing traversal (`offset > 0`), preserve its
         // captured ordering so mid-pagination pages never mix Chronological
         // and Topological seams if a commit-graph appears externally.
@@ -711,7 +710,6 @@ impl RepositorySession {
                 page,
                 graph,
                 graph_notice,
-                elapsed: start.elapsed(),
             })
         })();
         match &result {

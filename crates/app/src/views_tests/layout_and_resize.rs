@@ -375,11 +375,7 @@ async fn a_preferred_file_that_arrives_is_centred_in_the_frame_that_resizes_its_
         app.update(cx, |app, cx| {
             app.preferred_file = Some(app.files[70].path().to_owned());
             let files = app.files.clone();
-            app.receive(
-                Output::Changes(files, std::time::Duration::ZERO),
-                window,
-                cx,
-            );
+            app.receive(Output::Changes(files), window, cx);
         })
     });
     assert_eq!(app.read_with(cx, |app, _| app.selected_file), Some(70));

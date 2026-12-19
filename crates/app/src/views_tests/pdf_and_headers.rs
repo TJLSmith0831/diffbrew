@@ -2365,11 +2365,7 @@ async fn changes_reports_the_working_tree_in_the_status_bar(cx: &mut TestAppCont
     let (fixture, app, cx) = history_window_from(cx, &history_script(2, 1)).await;
     settle(&app, cx).await;
     let status = |cx: &mut VisualTestContext| cx.read(|cx| app.read(cx).status.clone());
-    assert!(
-        status(cx).starts_with("1 changed file · "),
-        "{}",
-        status(cx)
-    );
+    assert_eq!(status(cx), "1 changed file");
 
     // The import leaves the index empty, so notes.txt is a staged deletion.
     let worktree = fixture.path().join("narrow");
@@ -2394,11 +2390,7 @@ async fn changes_reports_the_working_tree_in_the_status_bar(cx: &mut TestAppCont
         })
     });
     settle(&app, cx).await;
-    assert!(
-        status(cx).starts_with("3 working changes · 1 staged · content read "),
-        "{}",
-        status(cx)
-    );
+    assert_eq!(status(cx), "3 working changes · 1 staged");
 
     cx.update(|window, cx| app.update(cx, |app, cx| app.back_to_history(window, cx)));
     settle(&app, cx).await;

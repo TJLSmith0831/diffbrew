@@ -780,7 +780,6 @@ mod tests {
             graph: vec![graph::GraphRow::default(); commits.len()],
             graph_notice: None,
             refs: Default::default(),
-            elapsed: std::time::Duration::ZERO,
             vanished_scope: None,
             shallow: false,
             commits,
