@@ -1,6 +1,6 @@
 //! Loopback-only transport fixtures; these do not establish hosted-provider auth.
 #![cfg(unix)]
-use gitturtle_core::{GitRepository, OperationControl, WriteCommand, run_controlled};
+use diffbrew_core::{GitRepository, OperationControl, WriteCommand, run_controlled};
 use std::{
     fs,
     io::{Read, Write},
@@ -86,7 +86,7 @@ impl Server {
                     line.eq_ignore_ascii_case("Authorization: Basic Zml4dHVyZTpmaXh0dXJlLXRva2Vu")
                 });
                 if !supplied || !accepted {
-                    let _ = stream.write_all(b"HTTP/1.1 401 Unauthorized\r\nWWW-Authenticate: Basic realm=GitTurtleFixture\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+                    let _ = stream.write_all(b"HTTP/1.1 401 Unauthorized\r\nWWW-Authenticate: Basic realm=diffbrewFixture\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
                     continue;
                 }
                 *count.lock().unwrap() += 1;

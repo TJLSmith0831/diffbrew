@@ -356,7 +356,7 @@ SWITCH = dict(name="Follow system appearance", role="toggle button", states=["fo
 
 
 def focus_reading(label: str, focused=SWITCH, **extra) -> dict:
-    return dict(label=label, kind="atspi_focus", application="GitTurtle", focused=focused,
+    return dict(label=label, kind="atspi_focus", application="diffbrew", focused=focused,
                 all_focused=[focused] if focused else [], **extra)
 
 
@@ -365,7 +365,7 @@ def snapshot(label: str, data: bytes | None, inode: int = 7, mtime: int = 1) -> 
     import hashlib
     import json
 
-    entry = dict(label=label, kind="store_snapshot", path="config/gitturtle/preferences.json", stable=True,
+    entry = dict(label=label, kind="store_snapshot", path="config/diffbrew/preferences.json", stable=True,
                  exists=data is not None, sha256=None, bytes=None, mtime_ns=None, inode=None, json=None)
     if data is not None:
         entry.update(sha256=hashlib.sha256(data).hexdigest(), bytes=len(data), mtime_ns=mtime, inode=inode)
@@ -392,7 +392,7 @@ class ReadingTest(unittest.TestCase):
                 self.assertFalse(result["passed"])
                 self.assertIn(reason, result["reasons"][0])
         # The base can report only the window as focused, or nothing at all.
-        window = dict(name="GitTurtle", role="frame", states=["focused", "active"], depth=1)
+        window = dict(name="diffbrew", role="frame", states=["focused", "active"], depth=1)
         self.assertFalse(analysis.focused_node(focus_reading("x", window), "Follow system appearance")["passed"])
         nothing = analysis.focused_node(focus_reading("x", None), states=["focused"])
         self.assertEqual(nothing["reasons"], ["AT-SPI reported no focused node"])

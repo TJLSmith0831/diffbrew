@@ -2,10 +2,10 @@
 
 use crate::host::{dialog_max_height, display_remote_url, short_oid, tab_leaves};
 use crate::tags::DIALOG_FOOTER_GAP;
-use gitturtle_core::{
+use diffbrew_core::{
     BranchCommand, BranchPlan, DeleteRemoteBranchPlan, GitRepository, RemoteConfig, WriteCommand,
 };
-use gitturtle_ui::{
+use diffbrew_ui::{
     a11y::{self as native_accessibility, DrawnButton as _},
     appearance::{self, palette},
     controls::{button, edge_button, edge_row, ghost_pull, waiting_tooltip},

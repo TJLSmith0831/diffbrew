@@ -1,9 +1,9 @@
 //! Isolated runtime `dlopen` wrapper for the system `libdav1d.so.7` (API major 7)
-//! inside GitTurtle's confined Linux helper process.
+//! inside diffbrew's confined Linux helper process.
 //!
 //! By loading `libdav1d.so.7` dynamically before `RLIMIT_NOFILE` / seccomp
 //! confinement rather than hard-linking `DT_NEEDED` onto the main binary:
-//! - GitTurtle launches cleanly on minimal Linux systems without `libdav1d`.
+//! - diffbrew launches cleanly on minimal Linux systems without `libdav1d`.
 //! - Only the 10 reviewed decoding symbols are resolved.
 //! - `DAV1D_API_MAJOR(dav1d_version_api()) == 7` is verified before any C ABI 7
 //!   struct is touched, preventing ABI mismatch against unknown future SONAMEs.
@@ -94,7 +94,7 @@ pub(crate) mod abi {
     pub struct Dav1dLogger {
         pub cookie: *mut c_void,
         // C signature: `void (*callback)(void *cookie, const char *format, va_list ap)`.
-        // Function pointers share identical size/alignment on Linux LP64; GitTurtle
+        // Function pointers share identical size/alignment on Linux LP64; diffbrew
         // leaves dav1d's default logger untouched and never calls or replaces it.
         pub callback: Option<unsafe extern "C" fn(*mut c_void, *const c_char, *mut c_void)>,
     }

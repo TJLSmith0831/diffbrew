@@ -38,14 +38,14 @@ GOOD_PAGE = """\
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>GitTurtle</title>
+  <title>diffbrew</title>
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <header><nav><a href="/">Home</a></nav></header>
   <main id="main">
-    <h1>GitTurtle</h1>
+    <h1>diffbrew</h1>
     <h2>History</h2>
     <img src="/assets/shot.png" width="100" height="80" alt="History window">
     <button type="button">Expand</button>
@@ -185,8 +185,8 @@ class VisualQaTests(unittest.TestCase):
         notes_dir = self.public / "updates" / "macos" / "notes"
         notes_dir.mkdir(parents=True)
         minimal_fragment = (
-            "<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><title>GitTurtle 0.1.4</title></head>"
-            "<body><h1>GitTurtle 0.1.4</h1><p>Release summary.</p></body></html>"
+            "<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><title>diffbrew 0.1.4</title></head>"
+            "<body><h1>diffbrew 0.1.4</h1><p>Release summary.</p></body></html>"
         )
         (notes_dir / "0.1.4.html").write_text(minimal_fragment, encoding="utf-8")
         code, report = visual_qa.run_qa(self.root, skip_http=True)

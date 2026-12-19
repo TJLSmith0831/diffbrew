@@ -1,7 +1,7 @@
 //! The app-owned bindings are also the source for menu, palette and help labels.
 //! Toolkit text-editing bindings keep their own focused input contexts.
 
-use gitturtle_ui::{
+use diffbrew_ui::{
     ClearSearch, PhraseLine, a11y as native_accessibility, a11y::LiveRegion as _, actions::*,
     appearance, appearance::palette, controls::button, counted, laid_out_text_width, mono,
     shaped_width,
@@ -95,18 +95,18 @@ macro_rules! shortcut {
     };
 }
 
-const APP: Option<&str> = Some("GitTurtle");
-pub const LIST: Option<&str> = Some("GitTurtleList");
+const APP: Option<&str> = Some("diffbrew");
+pub const LIST: Option<&str> = Some("diffbrewList");
 /// Compare open, which the window's context names: a binding here is tried
 /// wherever focus is in the window, and in any list inside it (the Changed
 /// files list, File History's revisions, Blame's lines) at the list's own
 /// depth, ahead of the list's binding of the same key where it comes first
 /// in [`SHORTCUTS`] (bound last). Named on the window alone, a list's
 /// binding ran first: Blame's lines left Compare for History's search.
-const COMPARE: Option<&str> = Some("(GitTurtleCompare > GitTurtleList) || GitTurtleCompare");
+const COMPARE: Option<&str> = Some("(diffbrewCompare > diffbrewList) || diffbrewCompare");
 /// Selectable read-only text, such as the commit message. Copy there is the
 /// toolkit root's binding of the same key.
-const TEXT: Option<&str> = Some("GitTurtleText");
+const TEXT: Option<&str> = Some("diffbrewText");
 
 pub const SHORTCUTS: &[Shortcut] = &[
     shortcut!(
@@ -153,13 +153,13 @@ pub const SHORTCUTS: &[Shortcut] = &[
     shortcut!(MainMenu, "Main Menu", "General", "f10", MainMenu, APP),
     shortcut!(
         Activity,
-        "GitTurtle Activity",
+        "diffbrew Activity",
         "General",
         "primary-shift-a",
         ShowActivity,
         APP
     ),
-    shortcut!(Quit, "Quit GitTurtle", "General", "primary-q", Quit, None),
+    shortcut!(Quit, "Quit diffbrew", "General", "primary-q", Quit, None),
     shortcut!(
         History,
         "Go to History",
@@ -243,7 +243,7 @@ pub const SHORTCUTS: &[Shortcut] = &[
     // Ahead of Search Focused List, which takes the same key in a list: in
     // Compare it is tried first in every list too and keeps the key, so it
     // never leaves Compare for History's search; where the comparison shows
-    // no text it does nothing (`GitTurtle::find_in_comparison`).
+    // no text it does nothing (`diffbrew::find_in_comparison`).
     shortcut!(
         FindInComparison,
         "Find in Comparison",
@@ -400,7 +400,7 @@ pub const SHORTCUTS: &[Shortcut] = &[
     #[cfg(target_os = "macos")]
     shortcut!(
         Hide,
-        "Hide GitTurtle",
+        "Hide diffbrew",
         "Tabs and Windows",
         "primary-h",
         HideApplication,
@@ -521,9 +521,9 @@ pub const SHORTCUTS: &[Shortcut] = &[
     ),
 ];
 
-pub use gitturtle_ui::shortcuts::{ENTER, SHIFT_CLICK, key_label, resolve_key};
+pub use diffbrew_ui::shortcuts::{ENTER, SHIFT_CLICK, key_label, resolve_key};
 #[cfg(any(test, feature = "test-support"))]
-pub use gitturtle_ui::shortcuts::{host_os, shifted};
+pub use diffbrew_ui::shortcuts::{host_os, shifted};
 
 pub fn bind_keys(cx: &mut App) {
     // The first registry entry for an action is its advertised shortcut.
@@ -755,7 +755,7 @@ pub enum DialogKeys {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct KeyHints {
     /// The hints the strip keeps first, giving way as
-    /// `GitTurtle::fit_status_bar` describes.
+    /// `diffbrew::fit_status_bar` describes.
     pub keys: Vec<(String, &'static str)>,
     /// Hints that follow them, whole, only where the status line keeps its
     /// whole text beside them, so they give way before the status line does.
@@ -780,7 +780,7 @@ impl KeyHints {
     }
 
     /// The forms the hints kept first take as the strip's room narrows, in
-    /// the order they give way (`GitTurtle::fit_status_bar`): whole; their
+    /// the order they give way (`diffbrew::fit_status_bar`): whole; their
     /// keys alone, `Key · Key`, where the status line or the refresh warning
     /// needs their room; then fewer keys, each dropping the last key but Escape,
     /// so the way out is the last hint to go and the keys left keep their
@@ -1025,7 +1025,7 @@ pub fn open_help_with_return(
             .width(help_dialog_width(window))
             .max_h(appearance::dialog_max_height(
                 window,
-                gitturtle_ui::text_layout::status_bar_top(window),
+                diffbrew_ui::text_layout::status_bar_top(window),
             ))
             .bg(rgb(surface.raised()))
             .border_color(rgb(surface.raised_edge()))
@@ -1280,7 +1280,7 @@ gpui_kit::actions!(
 /// single-line fields leave those keys to the list or view beside them;
 /// Shift-Home and Shift-End still select in the field. Up and Down, which a
 /// single-line field passes on, reach the view's key handler.
-const LIST_KEYS: &str = "GitTurtleShortcuts > Input";
+const LIST_KEYS: &str = "diffbrewShortcuts > Input";
 
 /// Marks [`bind_list_keys`] done for the application.
 struct ListBindings;
@@ -2044,7 +2044,7 @@ impl Render for ShortcutHelpView {
         div()
             .id("keyboard-shortcuts-view")
             .debug_selector(|| "keyboard-shortcuts-view".into())
-            .key_context("GitTurtleShortcuts")
+            .key_context("diffbrewShortcuts")
             .relative()
             .flex()
             .flex_col()
@@ -2517,7 +2517,7 @@ mod tests {
 mod list_tests {
     use super::*;
     use core::prelude::v1::test;
-    use gitturtle_ui::test_support::draw;
+    use diffbrew_ui::test_support::draw;
 
     struct TestShortcutsHost {
         dialog_hints: DialogHints,
@@ -2527,18 +2527,18 @@ mod list_tests {
     impl Render for TestShortcutsHost {
         fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
             div()
-                .key_context("GitTurtle")
+                .key_context("diffbrew")
                 .track_focus(&self.focus)
                 .size_full()
         }
     }
 
     fn window(cx: &mut TestAppContext) -> (Entity<TestShortcutsHost>, &mut VisualTestContext) {
-        gitturtle_prefs::fresh_test_settings_directory();
+        diffbrew_prefs::fresh_test_settings_directory();
         cx.update(|cx| {
             gpui_kit::init(cx);
-            gitturtle_ui::image_lifetime::init(cx);
-            gpui_kit::component::dialog::set_dialog_side_room(cx, gitturtle_ui::dialog_ghost_room);
+            diffbrew_ui::image_lifetime::init(cx);
+            gpui_kit::component::dialog::set_dialog_side_room(cx, diffbrew_ui::dialog_ghost_room);
             cx.set_reduce_motion(true);
             bind_keys(cx);
         });

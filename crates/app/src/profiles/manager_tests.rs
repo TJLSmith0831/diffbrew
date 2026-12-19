@@ -17,7 +17,7 @@ fn saved(count: usize) -> Store {
         .map(|n| Definition {
             id: format!("p{n}"),
             label: format!("Profile {n:02}"),
-            name: "GitTurtle QA".into(),
+            name: "diffbrew QA".into(),
             email: format!("p{n:02}@example.invalid"),
             signing: None,
         })
@@ -38,7 +38,7 @@ fn controls(count: usize) -> Vec<Control> {
 }
 
 /// Opens the profiles dialog and returns its body.
-fn open(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) -> FocusReveal {
+fn open(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) -> FocusReveal {
     cx.update(|window, cx| app.update(cx, |app, cx| app.open_profiles(window, cx)));
     draw(cx);
     app.read_with(cx, |app, _| app.profiles.manager.clone())
@@ -84,7 +84,7 @@ async fn the_profiles_dialog_cues_profiles_past_its_fold(cx: &mut TestAppContext
 /// clear of every control's ring in `rows` (`tags::tests::assert_scroll_cue`).
 fn assert_cued(
     cx: &mut VisualTestContext,
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     scroll: &ScrollHandle,
     (list, ok): (&'static str, &'static str),
     room: Pixels,
@@ -210,7 +210,7 @@ async fn a_held_return_in_the_profile_form_begins_one_save(cx: &mut TestAppConte
         cx.update(|window, cx| window.dispatch_event(input, cx));
     }
     /// Lets the writer answer the saves queued so far, then the form.
-    async fn answered(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+    async fn answered(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
         let barrier = app.read_with(cx, |app, _| app.preferences_writer.submit(|| Ok(())));
         barrier.await.unwrap().unwrap();
         settle(app, cx).await;

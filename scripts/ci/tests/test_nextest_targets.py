@@ -26,7 +26,7 @@ def synthetic_metadata(workspace_root: Path, app_tests: list[tuple[str, Path]], 
     app_targets = [
         {
             "kind": ["bin"],
-            "name": "gitturtle",
+            "name": "diffbrew",
             "src_path": str(workspace_root / "crates/app/src/main.rs"),
             "test": True,
         },
@@ -43,7 +43,7 @@ def synthetic_metadata(workspace_root: Path, app_tests: list[tuple[str, Path]], 
     core_targets = [
         {
             "kind": ["lib"],
-            "name": "gitturtle_core",
+            "name": "diffbrew_core",
             "src_path": str(workspace_root / "crates/git-core/src/lib.rs"),
             "test": True,
         },
@@ -55,12 +55,12 @@ def synthetic_metadata(workspace_root: Path, app_tests: list[tuple[str, Path]], 
                 "test": True,
             }
             for pkg, name, path in (other_tests or [])
-            if pkg == "gitturtle-core"
+            if pkg == "diffbrew-core"
         ],
     ]
     packages = [
-        {"id": "pkg-app", "name": "gitturtle", "targets": app_targets},
-        {"id": "pkg-core", "name": "gitturtle-core", "targets": core_targets},
+        {"id": "pkg-app", "name": "diffbrew", "targets": app_targets},
+        {"id": "pkg-core", "name": "diffbrew-core", "targets": core_targets},
     ]
     return {
         "workspace_root": str(workspace_root),
@@ -171,13 +171,13 @@ class TargetSelectionTests(unittest.TestCase):
 
         macos_plan = nextest_targets.select_targets(metadata, target_os="macos")
         self.assertEqual(len(macos_plan.libs), 18)
-        self.assertEqual([(b.package, b.name) for b in macos_plan.bins], [("gitturtle", "gitturtle")])
+        self.assertEqual([(b.package, b.name) for b in macos_plan.bins], [("diffbrew", "diffbrew")])
         self.assertEqual(
             [item.name for item in macos_plan.skipped_tests],
             ["image_decode_bench", "image_helper", "mesh_helper", "pdf_helper", "pdf_pages_bench"],
         )
         self.assertEqual(macos_plan.name_collisions, ())
-        # 24 gitturtle-core + 1 gitturtle-preview integration tests remain included.
+        # 24 diffbrew-core + 1 diffbrew-preview integration tests remain included.
         self.assertEqual(len(macos_plan.included_tests), 25)
         self.assertEqual(macos_plan.cargo_args[:3], ("--workspace", "--lib", "--bins"))
         self.assertNotIn("--tests", macos_plan.cargo_args)
@@ -206,13 +206,13 @@ class TargetSelectionTests(unittest.TestCase):
             meta = synthetic_metadata(
                 ws,
                 app_tests=[("linux_only", linux_file), ("cross_platform", cross_file)],
-                other_tests=[("gitturtle-core", "history", core_file)],
+                other_tests=[("diffbrew-core", "history", core_file)],
             )
             plan = nextest_targets.select_targets(meta, target_os="macos")
             self.assertEqual([item.name for item in plan.skipped_tests], ["linux_only"])
             self.assertEqual(
                 [(item.package, item.name) for item in plan.included_tests],
-                [("gitturtle", "cross_platform"), ("gitturtle-core", "history")],
+                [("diffbrew", "cross_platform"), ("diffbrew-core", "history")],
             )
             self.assertEqual(
                 plan.cargo_args,
@@ -253,7 +253,7 @@ class TargetSelectionTests(unittest.TestCase):
                     ("huge_test", oversized_file),
                     ("fifo_test", fifo_file),
                 ],
-                other_tests=[("gitturtle-core", "core_linux", core_linux)],
+                other_tests=[("diffbrew-core", "core_linux", core_linux)],
             )
             plan = nextest_targets.select_targets(meta, target_os="macos")
             # Every single refusal fails closed: zero tests skipped, full --tests emitted.
@@ -289,7 +289,7 @@ class TargetSelectionTests(unittest.TestCase):
             meta = synthetic_metadata(
                 ws,
                 app_tests=[("integration", app_int)],
-                other_tests=[("gitturtle-core", "integration", core_int)],
+                other_tests=[("diffbrew-core", "integration", core_int)],
             )
             plan = nextest_targets.select_targets(meta, target_os="macos")
             self.assertEqual(plan.name_collisions, ("integration",))
@@ -346,7 +346,7 @@ class TargetSelectionTests(unittest.TestCase):
             meta = synthetic_metadata(
                 ws,
                 app_tests=[("linux_only", linux_file)],
-                other_tests=[("gitturtle-core", "history", normal_test)],
+                other_tests=[("diffbrew-core", "history", normal_test)],
             )
             meta["packages"][1]["targets"][0]["kind"] = ["proc-macro"]
             meta["packages"][1]["targets"].append(
@@ -374,7 +374,7 @@ class TargetSelectionTests(unittest.TestCase):
                 }
             )
             fallback_plan = nextest_targets.select_targets(meta, target_os="macos")
-            self.assertEqual(fallback_plan.required_feature_tests, ("gitturtle-core::opt_feat",))
+            self.assertEqual(fallback_plan.required_feature_tests, ("diffbrew-core::opt_feat",))
             self.assertEqual(fallback_plan.cargo_args, ("--workspace", "--lib", "--bins", "--tests"))
             report = nextest_targets.format_audit_report(fallback_plan)
             self.assertIn("declare required-features; falling back to --tests", report)
@@ -386,11 +386,11 @@ class TargetSelectionTests(unittest.TestCase):
             meta_skip_req = synthetic_metadata(
                 ws,
                 app_tests=[("history", collision_app)],
-                other_tests=[("gitturtle-core", "history", normal_test)],
+                other_tests=[("diffbrew-core", "history", normal_test)],
             )
             meta_skip_req["packages"][0]["targets"][1]["required-features"] = ["linux-only"]
             skip_req_plan = nextest_targets.select_targets(meta_skip_req, target_os="macos")
-            self.assertEqual(skip_req_plan.required_feature_tests, ("gitturtle::history",))
+            self.assertEqual(skip_req_plan.required_feature_tests, ("diffbrew::history",))
             self.assertEqual(skip_req_plan.cargo_args, ("--workspace", "--lib", "--bins", "--tests"))
 
             # 4) A colliding `test = false` [[test]] target falls back to --tests so explicit
@@ -398,7 +398,7 @@ class TargetSelectionTests(unittest.TestCase):
             meta_disabled_col = synthetic_metadata(
                 ws,
                 app_tests=[("linux_only", linux_file)],
-                other_tests=[("gitturtle-core", "history", normal_test)],
+                other_tests=[("diffbrew-core", "history", normal_test)],
             )
             meta_disabled_col["packages"][0]["targets"].append(
                 {
@@ -409,7 +409,7 @@ class TargetSelectionTests(unittest.TestCase):
                 }
             )
             disabled_col_plan = nextest_targets.select_targets(meta_disabled_col, target_os="macos")
-            self.assertEqual(disabled_col_plan.disabled_test_collisions, ("gitturtle::history",))
+            self.assertEqual(disabled_col_plan.disabled_test_collisions, ("diffbrew::history",))
             self.assertEqual(disabled_col_plan.cargo_args, ("--workspace", "--lib", "--bins", "--tests"))
             self.assertIn("test = false [[test]] target(s) collide", nextest_targets.format_audit_report(disabled_col_plan))
 
@@ -428,7 +428,7 @@ class TargetSelectionTests(unittest.TestCase):
                 rc = nextest_targets.main(["--target-os", "macos", "--manifest-path", str(ROOT / "Cargo.toml"), "--args-file", str(args_file)])
             self.assertEqual((rc, err.getvalue()), (0, ""))
             self.assertIn("skipped_linux_only_tests=5", buf.getvalue())
-            self.assertIn("gitturtle::pdf_helper", buf.getvalue())
+            self.assertIn("diffbrew::pdf_helper", buf.getvalue())
             written = args_file.read_text(encoding="utf-8").splitlines()
             self.assertEqual(written[:3], ["--workspace", "--lib", "--bins"])
             self.assertNotIn("pdf_helper", written)

@@ -30,7 +30,7 @@ pub trait DropdownMenu: Styled + Selectable + InteractiveElement + IntoElement +
         DropdownMenuPopover::new(id.unwrap_or(0.into()), anchor, self, f).trigger_style(style)
     }
 
-    /// GitTurtle patch: has the trigger track `owned`, where it tracks no
+    /// diffbrew patch: has the trigger track `owned`, where it tracks no
     /// focus handle of its own and can take one, and returns the trigger with
     /// the handle it tracks: the control a dialog opened from its menu gives
     /// focus back to ([`PopupMenu::set_dialog_return_focus`]). A trigger that
@@ -45,7 +45,7 @@ pub trait DropdownMenu: Styled + Selectable + InteractiveElement + IntoElement +
     }
 }
 
-/// GitTurtle patch: the part of a trigger's style that places it among its
+/// diffbrew patch: the part of a trigger's style that places it among its
 /// siblings, its margins and flex-item properties, taken from the trigger.
 ///
 /// The popover lays the trigger out inside a box of its own, and that box is
@@ -134,7 +134,7 @@ where
 
 struct DropdownMenuState {
     menu: Option<Entity<PopupMenu>>,
-    /// GitTurtle patch: the focus handle a trigger with none of its own
+    /// diffbrew patch: the focus handle a trigger with none of its own
     /// tracks, so the dropdown can name the control that opened its menu:
     /// a Button refuses focus on a press, so what held focus as a pointer
     /// opened the menu need not be the trigger. It lives as long as the

@@ -19,13 +19,13 @@ pub(crate) use crate::test_support::{
 };
 #[cfg(target_os = "linux")]
 pub(crate) use crate::test_support::{assert_the_canvas_keeps_its_ring, scroll_down};
-pub(crate) use gitturtle_core::{FileChange, GitRepository, RewriteReview};
-pub(crate) use gitturtle_diff_ui::text;
-pub(crate) use gitturtle_prefs::recovery_drafts;
+pub(crate) use diffbrew_core::{FileChange, GitRepository, RewriteReview};
+pub(crate) use diffbrew_diff_ui::text;
+pub(crate) use diffbrew_prefs::recovery_drafts;
 #[cfg(target_os = "linux")]
-pub(crate) use gitturtle_preview_ui::pdf_view;
-pub(crate) use gitturtle_preview_ui::{lfs_download, system_preview};
-pub(crate) use gitturtle_ui::{
+pub(crate) use diffbrew_preview_ui::pdf_view;
+pub(crate) use diffbrew_preview_ui::{lfs_download, system_preview};
+pub(crate) use diffbrew_ui::{
     a11y::written,
     appearance::{self, ThemeChoice, ThemeChoiceExt as _, palette},
     controls::{CANCELLING_PROGRESS, COMPACT_LABELS, CONTROL_TOOLTIPS},

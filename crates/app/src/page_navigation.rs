@@ -12,7 +12,7 @@ pub(super) fn return_page(page: AppPage, origin: AppPage, repository: bool) -> A
 
 /// The window's wait for a review's preparation a switch dropped while its
 /// read may still run on the operation executor
-/// ([`GitTurtle::wait_for_dropped_preparation`]). The window holds at most
+/// ([`diffbrew::wait_for_dropped_preparation`]). The window holds at most
 /// one, and ending it drops its task, so its end runs only while the window
 /// still holds it.
 pub(super) struct DroppedPreparation {
@@ -21,10 +21,10 @@ pub(super) struct DroppedPreparation {
     /// where the work runs instead ([`FINISHING_ELSEWHERE`]).
     label: &'static str,
     /// The repository whose tab asked for the preparation, while that tab
-    /// is open ([`GitTurtle::forget_dropped_preparation_tab`]), which decides
-    /// only the label the wait shows ([`GitTurtle::dropped_preparation_label`]):
+    /// is open ([`diffbrew::forget_dropped_preparation_tab`]), which decides
+    /// only the label the wait shows ([`diffbrew::dropped_preparation_label`]):
     /// opened again in place, as History's Refresh opens it, every tab holds
-    /// the wait alike ([`GitTurtle::hold_dropped_preparation`]).
+    /// the wait alike ([`diffbrew::hold_dropped_preparation`]).
     repository: Option<PathBuf>,
     /// The wait for the marker queued behind the preparation's read.
     _wait: Task<()>,
@@ -40,7 +40,7 @@ impl DroppedPreparation {
 
 /// What a wait for a dropped preparation shows as its busy label in a tab
 /// other than the one that asked for it, with the reason a control it
-/// refuses gives ([`GitTurtle::busy_reason`]): while that tab is open, and
+/// refuses gives ([`diffbrew::busy_reason`]): while that tab is open, and
 /// once it has closed. That tab's own label ("Reviewing file changes…")
 /// once stood as the reason the shown tab's actions were unavailable, for
 /// work the shown tab never asked for. Fixed strings, as every busy label
@@ -69,7 +69,7 @@ pub(crate) fn finishing_elsewhere_reason(label: &str) -> Option<&'static str> {
 
 /// Where a page switch goes, which decides what becomes of the reviews
 /// being prepared as the window leaves the view that asked for them
-/// ([`GitTurtle::end_preparations`]).
+/// ([`diffbrew::end_preparations`]).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(super) enum PageSwitch {
     /// To Settings or Projects, off the repository page, or to Projects as
@@ -86,7 +86,7 @@ pub(super) enum PageSwitch {
     Tab,
 }
 
-impl GitTurtle {
+impl Diffbrew {
     /// Ends the reviews being prepared as a page switch leaves the view
     /// that asked for them, so none opens its form or confirmation over the
     /// view shown next, which once took focus from where the person had
@@ -283,7 +283,7 @@ impl GitTurtle {
     /// it is offered, Projects, from its shortcut, the header's Projects,
     /// History's Back to Projects, File ▸ Projects…, the palette or the
     /// Linux Main Menu, none of which the wait refuses
-    /// (`GitTurtle::projects_refusal`), and closing the last tab, which
+    /// (`diffbrew::projects_refusal`), and closing the last tab, which
     /// shows Projects.
     ///
     /// The busy state it gives back is the one for the repository shown
@@ -312,7 +312,7 @@ impl GitTurtle {
     }
 
     /// Whether Projects ends the busy state as it opens, so it stays offered
-    /// wherever it is (`GitTurtle::projects_refusal`): the busy state is a
+    /// wherever it is (`diffbrew::projects_refusal`): the busy state is a
     /// review being prepared, which Settings and Projects cancel
     /// ([`Self::end_preparations`], under the labels its cancels end), or a
     /// running wait for a dropped one, which they end, and no write.
@@ -540,7 +540,7 @@ impl GitTurtle {
     /// keeps and restores as it closes. A `previous` that is the window's
     /// root counts as none (`saved_focus`). A refused write's box gone with
     /// focus gives it to the same place, its control as `previous`
-    /// (`GitTurtle::return_refusal_focus`).
+    /// (`diffbrew::return_refusal_focus`).
     pub(super) fn modal_return_target(
         &mut self,
         previous: Option<&FocusHandle>,
@@ -833,7 +833,7 @@ mod tests {
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
                 app.write(
-                    gitturtle_core::WriteCommand::StageAll,
+                    diffbrew_core::WriteCommand::StageAll,
                     "Staging files…",
                     window,
                     cx,
@@ -945,7 +945,7 @@ mod tests {
         cx: &mut TestAppContext,
     ) -> (
         tempfile::TempDir,
-        Entity<GitTurtle>,
+        Entity<Diffbrew>,
         &mut VisualTestContext,
         std::path::PathBuf,
     ) {
@@ -982,7 +982,7 @@ mod tests {
     }
 
     /// The working state's paths, sorted.
-    fn entries(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) -> Option<Vec<String>> {
+    fn entries(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) -> Option<Vec<String>> {
         app.read_with(cx, |app, _| {
             app.work_status.as_ref().map(|status| {
                 let mut paths: Vec<_> = status
@@ -997,7 +997,7 @@ mod tests {
     }
 
     /// The path of the file whose preview is shown.
-    fn previewed(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) -> Option<String> {
+    fn previewed(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) -> Option<String> {
         app.read_with(cx, |app, _| {
             app.content.as_ref()?;
             Some(app.files.first()?.path().display().to_string())
@@ -1006,7 +1006,7 @@ mod tests {
 
     /// Lets the quiet reads the window asked for land: they run on the
     /// window's reader, a thread `run_until_parked` cannot wait for.
-    fn quiet_reads_land(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+    fn quiet_reads_land(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
         for _ in 0..8 {
             if !app.read_with(cx, |app, _| app.automatic.quiet_read_requested()) {
                 crate::path_filter::filters_land(app, cx);
@@ -1024,7 +1024,7 @@ mod tests {
     /// window's reader that `settle` does not wait for and cannot start off
     /// the repository page: on a loaded host these tests once read it as
     /// Refresh's read left noted.
-    fn status_read_pending(app: &GitTurtle) -> bool {
+    fn status_read_pending(app: &Diffbrew) -> bool {
         app.status_task.is_some() || app.working_read_deferred.is_some()
     }
 
@@ -1071,7 +1071,7 @@ mod tests {
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
                 app.write(
-                    gitturtle_core::WriteCommand::StageAll,
+                    diffbrew_core::WriteCommand::StageAll,
                     "Staging files…",
                     window,
                     cx,
@@ -1138,7 +1138,7 @@ mod tests {
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
                 app.write(
-                    gitturtle_core::WriteCommand::StageAll,
+                    diffbrew_core::WriteCommand::StageAll,
                     "Staging files…",
                     window,
                     cx,
@@ -1189,7 +1189,7 @@ mod tests {
     #[gpui::test]
     async fn an_lfs_downloads_end_reads_only_what_its_view_asked_for(cx: &mut TestAppContext) {
         use crate::views::tests::{draw, settle};
-        use gitturtle_core::ChangeArea;
+        use diffbrew_core::ChangeArea;
         let (fixture, app, cx, root) = checked_out(cx).await;
         // What `write_from` captures as a download starts.
         let capture = |cx: &mut VisualTestContext| {
@@ -1322,7 +1322,7 @@ mod tests {
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
                 app.write(
-                    gitturtle_core::WriteCommand::StageAll,
+                    diffbrew_core::WriteCommand::StageAll,
                     "Staging files…",
                     window,
                     cx,
@@ -1379,7 +1379,7 @@ mod tests {
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
                 app.write(
-                    gitturtle_core::WriteCommand::StageAll,
+                    diffbrew_core::WriteCommand::StageAll,
                     "Staging files…",
                     window,
                     cx,
@@ -1473,13 +1473,13 @@ mod tests {
         let dialog =
             |cx: &mut VisualTestContext| cx.update(|window, cx| window.has_active_dialog(cx));
         /// Returns once the preparation and the reads after it have landed.
-        async fn ends(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+        async fn ends(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
             app.read_with(cx, |app, _| app.operations.drain());
             settle(app, cx).await;
             crate::path_filter::filters_land(app, cx);
         }
         /// Starts a plan's preparation for the commit given.
-        type Prepare = fn(&mut GitTurtle, String, &mut Window, &mut Context<GitTurtle>);
+        type Prepare = fn(&mut Diffbrew, String, &mut Window, &mut Context<Diffbrew>);
         let prepare: [(&str, Prepare); 2] = [
             ("Amend last commit", |app, head, window, cx| {
                 crate::recovery::prepare_amend(app, head, window, cx)
@@ -1534,7 +1534,7 @@ mod tests {
     /// The plans History asks for whose preparation can be held: Amend last
     /// commit, main's branch actions and, last as it leaves the repository
     /// mid-rebase, a paused rebase's Continue (`pause_a_reword`).
-    type Prepare = fn(&mut GitTurtle, String, &mut Window, &mut Context<GitTurtle>);
+    type Prepare = fn(&mut Diffbrew, String, &mut Window, &mut Context<Diffbrew>);
     fn plans() -> [(&'static str, Prepare); 3] {
         [
             ("Amend last commit", |app, head, window, cx| {
@@ -1552,12 +1552,12 @@ mod tests {
     /// Pauses a reword of `root`'s last commit for its message, which
     /// Continue rebase edits, and reads the paused state.
     async fn pause_a_reword(
-        app: &Entity<GitTurtle>,
+        app: &Entity<Diffbrew>,
         root: &std::path::Path,
         cx: &mut VisualTestContext,
     ) {
         use crate::views::tests::{fixture_git, settle};
-        use gitturtle_core::{InteractiveRebaseCommand, RebaseAction, WriteCommand};
+        use diffbrew_core::{InteractiveRebaseCommand, RebaseAction, WriteCommand};
         fixture_git(root, &["config", "user.name", "Fixture"]);
         fixture_git(root, &["config", "user.email", "fixture@example.invalid"]);
         fixture_git(root, &["config", "commit.gpgsign", "false"]);
@@ -1580,7 +1580,7 @@ mod tests {
     }
 
     /// Lets a held preparation end, and the reads after it land.
-    async fn preparation_ends(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+    async fn preparation_ends(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
         app.read_with(cx, |app, _| app.operations.drain());
         crate::views::tests::settle(app, cx).await;
         crate::path_filter::filters_land(app, cx);
@@ -1760,7 +1760,7 @@ mod tests {
     #[gpui::test]
     async fn a_commits_quiet_refresh_serves_changes_opened_while_it_ran(cx: &mut TestAppContext) {
         use crate::views::tests::{draw, fixture_git, settle};
-        use gitturtle_core::ChangeArea;
+        use diffbrew_core::ChangeArea;
         let (fixture, app, cx, _) = checked_out(cx).await;
         let root = fixture.path().join("narrow");
         std::fs::write(root.join("notes.txt"), "rewritten\n").unwrap();
@@ -1795,7 +1795,7 @@ mod tests {
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
                 app.write(
-                    gitturtle_core::WriteCommand::Commit {
+                    diffbrew_core::WriteCommand::Commit {
                         message: "Record notes".into(),
                     },
                     "Creating commit…",
@@ -1877,7 +1877,7 @@ mod tests {
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
                 app.write(
-                    gitturtle_core::WriteCommand::Commit {
+                    diffbrew_core::WriteCommand::Commit {
                         message: "Record notes".into(),
                     },
                     "Creating commit…",
@@ -2058,7 +2058,7 @@ mod tests {
     /// new, opened in a tab of its own, shown, and read there.
     async fn another_tab(
         fixture: &tempfile::TempDir,
-        app: &Entity<GitTurtle>,
+        app: &Entity<Diffbrew>,
         cx: &mut VisualTestContext,
     ) -> std::path::PathBuf {
         use crate::views::tests::{fixture_git, fixture_repository, settle};
@@ -2086,7 +2086,7 @@ mod tests {
         cx: &mut TestAppContext,
     ) -> (
         tempfile::TempDir,
-        Entity<GitTurtle>,
+        Entity<Diffbrew>,
         &mut VisualTestContext,
         std::path::PathBuf,
         std::path::PathBuf,
@@ -2106,10 +2106,10 @@ mod tests {
 
     /// The shown working state's entry for `path`.
     fn entry(
-        app: &Entity<GitTurtle>,
+        app: &Entity<Diffbrew>,
         path: &str,
         cx: &mut VisualTestContext,
-    ) -> gitturtle_core::StatusEntry {
+    ) -> diffbrew_core::StatusEntry {
         app.read_with(cx, |app, _| {
             app.work_status
                 .as_ref()
@@ -2135,7 +2135,7 @@ mod tests {
         cx.simulate_keystrokes(&primary("2"));
         settle(&app, cx).await;
         crate::path_filter::filters_land(&app, cx);
-        type Leave = fn(&mut GitTurtle, &mut Window, &mut Context<GitTurtle>);
+        type Leave = fn(&mut Diffbrew, &mut Window, &mut Context<Diffbrew>);
         let leave: [(&str, Leave); 2] = [
             ("Settings", |app, window, cx| app.show_settings(window, cx)),
             ("Projects", |app, window, cx| app.show_projects(window, cx)),
@@ -2180,7 +2180,7 @@ mod tests {
     }
 
     /// Selects `path`'s Unstaged row in Changes and lets its preview land.
-    async fn select_unstaged(app: &Entity<GitTurtle>, path: &str, cx: &mut VisualTestContext) {
+    async fn select_unstaged(app: &Entity<Diffbrew>, path: &str, cx: &mut VisualTestContext) {
         let index = app.read_with(cx, |app, _| {
             app.work_status
                 .as_ref()
@@ -2192,7 +2192,7 @@ mod tests {
         });
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
-                app.select_working(index, gitturtle_core::ChangeArea::Unstaged, window, cx)
+                app.select_working(index, diffbrew_core::ChangeArea::Unstaged, window, cx)
             })
         });
         crate::views::tests::settle(app, cx).await;
@@ -2217,7 +2217,7 @@ mod tests {
         let on_list = |cx: &mut VisualTestContext| {
             cx.update(|window, cx| app.read(cx).file_focus.is_focused(window))
         };
-        type Leave = fn(&mut GitTurtle, &mut Window, &mut Context<GitTurtle>);
+        type Leave = fn(&mut Diffbrew, &mut Window, &mut Context<Diffbrew>);
         let leave: [(&str, AppPage, Leave); 2] = [
             ("Settings", AppPage::Settings, |app, window, cx| {
                 app.show_settings(window, cx)
@@ -2303,7 +2303,7 @@ mod tests {
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
                 app.write(
-                    gitturtle_core::WriteCommand::StageAll,
+                    diffbrew_core::WriteCommand::StageAll,
                     "Staging files…",
                     window,
                     cx,
@@ -2470,7 +2470,7 @@ mod tests {
     async fn every_preparations_end_runs_the_read_asked_for_meanwhile(cx: &mut TestAppContext) {
         use crate::views::tests::{draw, settle};
         use gpui_kit::component::dialog::{Cancel, Confirm};
-        type Step = fn(&Entity<GitTurtle>, &mut VisualTestContext);
+        type Step = fn(&Entity<Diffbrew>, &mut VisualTestContext);
         /// Lets the dialog that just opened finish its slide-in. The kit's
         /// dialog slides in on GPUI's animation element, which reads the wall
         /// clock rather than the test clock, so no count of drawn frames can
@@ -2512,7 +2512,7 @@ mod tests {
             cx.simulate_click(bounds.center(), Modifiers::default());
         }
         /// Create tag's Review tag.
-        fn review_tag(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+        fn review_tag(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
             cx.update(|window, cx| {
                 app.update(cx, |app, cx| {
                     crate::tags::open_tag_annotation(app, window, cx);
@@ -2521,29 +2521,29 @@ mod tests {
             click(cx, "review-tag");
         }
         /// Ignore…, for the untracked draft, which reviews the file first.
-        fn ignore(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+        fn ignore(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
             let draft = entry(app, "draft.txt", cx);
             cx.update(|window, cx| app.update(cx, |app, cx| app.open_ignore(draft, window, cx)));
         }
         /// Ignore's form, opened once Ignore…'s review of the file lands.
-        fn ignore_form(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+        fn ignore_form(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
             ignore(app, cx);
             crate::ignore::tests::ignore_lands(app, cx);
         }
         /// The open Ignore form's Preview rule.
-        fn preview_rule(_: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+        fn preview_rule(_: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
             cx.update(|window, cx| {
                 window.dispatch_action(Box::new(Confirm { secondary: false }), cx)
             });
         }
         /// Edit local commits' Load commits.
-        fn load_commits(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+        fn load_commits(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
             cx.update(|window, cx| {
                 app.update(cx, |app, cx| app.open_interactive_rebase(None, window, cx))
             });
             click(cx, "load-rebase-commits");
         }
-        fn cancel(_: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+        fn cancel(_: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
             cx.update(|window, cx| window.dispatch_action(Box::new(Cancel), cx));
         }
         let (fixture, app, cx, _) = checked_out(cx).await;
@@ -2818,7 +2818,7 @@ mod tests {
         let (fixture, app, cx, root, other) = beside_another_tab(cx).await;
         let head = app.read_with(cx, |app, _| app.commits[0].oid.clone());
         /// The untracked draft's working entry.
-        fn draft(app: &GitTurtle) -> gitturtle_core::StatusEntry {
+        fn draft(app: &Diffbrew) -> diffbrew_core::StatusEntry {
             app.work_status
                 .as_ref()
                 .and_then(|status| {
@@ -3086,7 +3086,7 @@ mod tests {
     /// the rows stay as they were; the wait's end then reads the tab once,
     /// with `later`, written before the first press.
     async fn refreshes_hold_the_wait(
-        app: &Entity<GitTurtle>,
+        app: &Entity<Diffbrew>,
         cx: &mut VisualTestContext,
         root: &std::path::Path,
         later: &str,
@@ -3261,7 +3261,7 @@ mod tests {
 
     /// Lets everything the preference writer has been given answer, and the
     /// window handle the replies.
-    fn writer_answers(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+    fn writer_answers(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
         app.read_with(cx, |app, _| app.preferences_writer.drain());
         cx.executor().run_until_parked();
     }
@@ -3271,7 +3271,7 @@ mod tests {
     async fn opened_in_a_tab(
         name: &str,
         fixture: &tempfile::TempDir,
-        app: &Entity<GitTurtle>,
+        app: &Entity<Diffbrew>,
         cx: &mut VisualTestContext,
     ) -> std::path::PathBuf {
         use crate::views::tests::{fixture_git, fixture_repository, settle};
@@ -3575,7 +3575,7 @@ mod tests {
     async fn settings_and_projects_end_another_tabs_dropped_review(cx: &mut TestAppContext) {
         use crate::views::tests::{draw, settle};
         let (_fixture, app, cx, _, other) = beside_another_tab(cx).await;
-        type Leave = fn(&mut GitTurtle, &mut Window, &mut Context<GitTurtle>);
+        type Leave = fn(&mut Diffbrew, &mut Window, &mut Context<Diffbrew>);
         let leave: [(&str, AppPage, Leave); 2] = [
             ("Settings", AppPage::Settings, |app, window, cx| {
                 app.show_settings(window, cx)
@@ -3758,7 +3758,7 @@ mod tests {
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
                 app.write(
-                    gitturtle_core::WriteCommand::StageAll,
+                    diffbrew_core::WriteCommand::StageAll,
                     "Staging files…",
                     window,
                     cx,
@@ -3972,7 +3972,7 @@ mod tests {
     async fn settings_and_projects_drop_the_branch_comparison(cx: &mut TestAppContext) {
         use crate::views::tests::draw;
         let (_fixture, app, cx, _) = checked_out(cx).await;
-        type Leave = fn(&mut GitTurtle, &mut Window, &mut Context<GitTurtle>);
+        type Leave = fn(&mut Diffbrew, &mut Window, &mut Context<Diffbrew>);
         let leave: [(&str, AppPage, Leave); 3] = [
             ("Settings", AppPage::Settings, |app, window, cx| {
                 app.show_settings(window, cx)
@@ -4031,7 +4031,7 @@ mod tests {
     }
 
     /// Every page switch ends the same reviews being prepared
-    /// (`GitTurtle::end_preparations`): Tags, Discard…'s and Ignore…'s
+    /// (`diffbrew::end_preparations`): Tags, Discard…'s and Ignore…'s
     /// reviews of the file and Merge…'s comparison open nothing over the
     /// view shown next, and the working
     /// read Refresh asked for meanwhile runs. Settings and Projects cancel
@@ -4046,7 +4046,7 @@ mod tests {
         use crate::views::tests::{draw, settle};
         let (fixture, app, cx, _) = checked_out(cx).await;
         let root = fixture.path().join("narrow");
-        type Switch = fn(&mut GitTurtle, &mut Window, &mut Context<GitTurtle>);
+        type Switch = fn(&mut Diffbrew, &mut Window, &mut Context<Diffbrew>);
         // Each switch, the mode it leaves and the page and mode it shows.
         let switches: [(&str, WorkspaceMode, AppPage, Option<WorkspaceMode>, Switch); 4] = [
             (
@@ -4079,7 +4079,7 @@ mod tests {
             ),
         ];
         /// The untracked draft's working entry.
-        fn draft(app: &GitTurtle) -> gitturtle_core::StatusEntry {
+        fn draft(app: &Diffbrew) -> diffbrew_core::StatusEntry {
             app.work_status
                 .as_ref()
                 .and_then(|status| {
@@ -4197,7 +4197,7 @@ mod tests {
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
                 app.write(
-                    gitturtle_core::WriteCommand::StageAll,
+                    diffbrew_core::WriteCommand::StageAll,
                     "Staging files…",
                     window,
                     cx,
@@ -4279,7 +4279,7 @@ mod tests {
     /// records the opener as it records any focused control
     /// (`update_modal_focus`).
     fn open_probe_dialog(
-        app: &Entity<GitTurtle>,
+        app: &Entity<Diffbrew>,
         cx: &mut VisualTestContext,
         opener: &FocusHandle,
         pane: Pane,
@@ -4308,7 +4308,7 @@ mod tests {
         assert!(!dialog_open(cx), "the dialog closed");
     }
 
-    fn drawn(app: &Entity<GitTurtle>, focus: &FocusHandle, cx: &mut VisualTestContext) -> bool {
+    fn drawn(app: &Entity<Diffbrew>, focus: &FocusHandle, cx: &mut VisualTestContext) -> bool {
         cx.update(|window, cx| app.read(cx).app_focus.contains(focus, window))
     }
 
@@ -4327,7 +4327,7 @@ mod tests {
         use crate::views::tests::{draw, settle};
         let (_fixture, app, cx, _) = checked_out(cx).await;
         let focused = |cx: &mut VisualTestContext| cx.update(|window, cx| window.focused(cx));
-        let pane = |app: &Entity<GitTurtle>, cx: &mut VisualTestContext| {
+        let pane = |app: &Entity<Diffbrew>, cx: &mut VisualTestContext| {
             app.read_with(cx, |app, _| app.pane)
         };
         let (commits, files) = app.read_with(cx, |app, _| {
@@ -4658,7 +4658,7 @@ mod tests {
 
     /// The control a modal opened next returns to, recorded by the frame
     /// (`update_modal_focus`).
-    fn recorded_return(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) -> Option<FocusHandle> {
+    fn recorded_return(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) -> Option<FocusHandle> {
         app.read_with(cx, |app, _| app.modal_return_focus.clone())
     }
 
@@ -4844,7 +4844,7 @@ mod tests {
     /// Opens Settings with nothing focused and the window naming `pane`,
     /// then goes Back, and lets the frames that give focus back run.
     fn back_from_settings_with_nothing_focused(
-        app: &Entity<GitTurtle>,
+        app: &Entity<Diffbrew>,
         cx: &mut VisualTestContext,
         pane: Pane,
     ) {
@@ -4880,7 +4880,7 @@ mod tests {
         use crate::views::tests::{draw, settle};
         let (_fixture, app, cx, _) = checked_out(cx).await;
         let focused = |cx: &mut VisualTestContext| cx.update(|window, cx| window.focused(cx));
-        let pane = |app: &Entity<GitTurtle>, cx: &mut VisualTestContext| {
+        let pane = |app: &Entity<Diffbrew>, cx: &mut VisualTestContext| {
             app.read_with(cx, |app, _| app.pane)
         };
         let (commits, files) = app.read_with(cx, |app, _| {
@@ -4914,7 +4914,7 @@ mod tests {
     /// newest commit selected.
     async fn two_files_checked_out(
         cx: &mut TestAppContext,
-    ) -> (tempfile::TempDir, Entity<GitTurtle>, &mut VisualTestContext) {
+    ) -> (tempfile::TempDir, Entity<Diffbrew>, &mut VisualTestContext) {
         use crate::views::tests::{fixture_git, history_window_from, settle};
         let (fixture, app, cx) = history_window_from(
             cx,
@@ -4937,7 +4937,7 @@ mod tests {
     /// press to the window's root, which tracks focus, so the root takes
     /// focus and nothing shows it: AT-SPI reads only the window's frame
     /// focused.
-    fn click_an_empty_spot(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+    fn click_an_empty_spot(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
         let bar = cx.debug_bounds("status-bar").expect("the status bar");
         cx.simulate_click(
             point(bar.left() + px(4.), bar.center().y),
@@ -4955,7 +4955,7 @@ mod tests {
     /// Asserts focus rests on `list` drawn with its ring, with the window
     /// naming `pane`.
     fn assert_lands_on(
-        app: &Entity<GitTurtle>,
+        app: &Entity<Diffbrew>,
         list: &FocusHandle,
         pane: Pane,
         cx: &mut VisualTestContext,
@@ -4975,7 +4975,7 @@ mod tests {
 
     /// Opens Settings by its shortcut and leaves it by `back`.
     fn settings_and_back(
-        app: &Entity<GitTurtle>,
+        app: &Entity<Diffbrew>,
         cx: &mut VisualTestContext,
         back: impl Fn(&mut VisualTestContext),
     ) {
@@ -5133,10 +5133,7 @@ mod tests {
     /// its own list, the changed-file list's handle, once its first page and
     /// that revision's preview have landed: a page landing later selects its
     /// revision, focusing that list, wherever the test has moved focus.
-    async fn file_history_from_the_commit_list(
-        app: &Entity<GitTurtle>,
-        cx: &mut VisualTestContext,
-    ) {
+    async fn file_history_from_the_commit_list(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
         use crate::views::tests::draw;
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
@@ -5188,8 +5185,8 @@ mod tests {
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
                 app.write(
-                    gitturtle_core::WriteCommand::SetIdentity {
-                        name: "GitTurtle QA".into(),
+                    diffbrew_core::WriteCommand::SetIdentity {
+                        name: "diffbrew QA".into(),
                         email: "qa@example.invalid".into(),
                     },
                     "Saving repository identity…",
@@ -5269,7 +5266,7 @@ mod tests {
         cx: &mut TestAppContext,
     ) {
         use crate::views::tests::{draw, settle};
-        use gitturtle_core::{HistoryCancellation, PathScope};
+        use diffbrew_core::{HistoryCancellation, PathScope};
         let (_fixture, app, cx, _) = checked_out(cx).await;
         let focused = |cx: &mut VisualTestContext| cx.update(|window, cx| window.focused(cx));
         cx.simulate_keystrokes(&primary("2"));
@@ -5305,8 +5302,8 @@ mod tests {
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
                 app.write(
-                    gitturtle_core::WriteCommand::SetIdentity {
-                        name: "GitTurtle QA".into(),
+                    diffbrew_core::WriteCommand::SetIdentity {
+                        name: "diffbrew QA".into(),
                         email: "qa@example.invalid".into(),
                     },
                     "Saving repository identity…",
@@ -5371,7 +5368,7 @@ mod tests {
     }
 
     /// The focus handle of the editor the text pane shows.
-    fn shown_editor(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) -> FocusHandle {
+    fn shown_editor(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) -> FocusHandle {
         app.read_with(cx, |app, cx| match app.shown_text() {
             Some(crate::views::ShownText::Editor(editor)) => editor.read(cx).focus_handle(cx),
             _ => panic!("the text pane shows an editor"),
@@ -5380,12 +5377,12 @@ mod tests {
 
     /// Starts the identity write Settings' Save starts, which closes the
     /// open inspections, and lets it end.
-    async fn write_identity(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+    async fn write_identity(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
                 app.write(
-                    gitturtle_core::WriteCommand::SetIdentity {
-                        name: "GitTurtle QA".into(),
+                    diffbrew_core::WriteCommand::SetIdentity {
+                        name: "diffbrew QA".into(),
                         email: "qa@example.invalid".into(),
                     },
                     "Saving repository identity…",
@@ -5408,7 +5405,7 @@ mod tests {
         cx: &mut TestAppContext,
     ) {
         use crate::views::tests::{draw, settle};
-        use gitturtle_core::{HistoryCancellation, PathScope};
+        use diffbrew_core::{HistoryCancellation, PathScope};
         let (_fixture, app, cx, _) = checked_out(cx).await;
         let focused = |cx: &mut VisualTestContext| cx.update(|window, cx| window.focused(cx));
         cx.simulate_keystrokes(&primary("2"));

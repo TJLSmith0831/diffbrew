@@ -1,10 +1,10 @@
 use super::AppWorktreesHost;
 use crate::*;
-use gitturtle_core::WorktreeDetails;
-use gitturtle_projects_ui::worktrees::{WorktreesHost, removal_review::open_force_removal_dialog};
+use diffbrew_core::WorktreeDetails;
+use diffbrew_projects_ui::worktrees::{WorktreesHost, removal_review::open_force_removal_dialog};
 use std::rc::Rc;
 
-impl GitTurtle {
+impl Diffbrew {
     pub(crate) fn confirm_force_worktree_removal(
         &mut self,
         details: WorktreeDetails,

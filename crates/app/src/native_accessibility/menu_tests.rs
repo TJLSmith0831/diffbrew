@@ -1,7 +1,7 @@
 //! App-integrated menu layout test using `views::tests::history_window`.
 use super::*;
 use ::core::prelude::v1::test;
-pub(crate) use gitturtle_ui::menu::{cursor_among, menu_label_style};
+pub(crate) use diffbrew_ui::menu::{cursor_among, menu_label_style};
 use gpui_kit::component::Theme;
 
 fn draw(cx: &mut VisualTestContext) {

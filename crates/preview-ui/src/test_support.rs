@@ -1,10 +1,10 @@
-//! Shared test helpers for `gitturtle-preview-ui` and downstream `crates/app`
+//! Shared test helpers for `diffbrew-preview-ui` and downstream `crates/app`
 //! view tests.
 
 #![forbid(unsafe_code)]
 
 use crate::PreviewHost;
-use gitturtle_ui::{
+use diffbrew_ui::{
     a11y::written,
     appearance::{self, ThemeChoice, ThemeChoiceExt as _},
     image_lifetime,
@@ -40,7 +40,7 @@ impl PreviewHost for TestPreviewHost {
 }
 
 pub fn init_app(cx: &mut TestAppContext) {
-    gitturtle_prefs::fresh_test_settings_directory();
+    diffbrew_prefs::fresh_test_settings_directory();
     cx.update(|cx| {
         gpui_kit::init(cx);
         image_lifetime::init(cx);
@@ -63,7 +63,7 @@ pub fn init_window(cx: &mut TestAppContext) -> (Entity<Empty>, &mut VisualTestCo
 }
 
 pub fn draw(cx: &mut VisualTestContext) {
-    gitturtle_ui::test_support::draw(cx);
+    diffbrew_ui::test_support::draw(cx);
 }
 
 pub fn frame(cx: &mut VisualTestContext) {

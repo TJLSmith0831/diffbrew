@@ -9,7 +9,7 @@ use gpui::{
 use gpui_base::{LogicalStyledExt as _, TestSupportExt as _};
 use smallvec::SmallVec;
 
-/// GitTurtle patch: what a menu entry is. Upstream rendered every entry as a
+/// diffbrew patch: what a menu entry is. Upstream rendered every entry as a
 /// menu item and dimmed a label as a disabled one, so a screen reader counted
 /// a caption as one more command and the caption drew as unavailable.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -29,17 +29,17 @@ pub(crate) struct MenuItemElement {
     style: StyleRefinement,
     disabled: bool,
     selected: bool,
-    /// GitTurtle patch: the selection is the keyboard's cursor rather than
+    /// diffbrew patch: the selection is the keyboard's cursor rather than
     /// the pointer's hover, so it is marked as a list's selected row is.
     keyboard: bool,
-    /// GitTurtle patch: the menu's rows moved under a pointer that has not
+    /// diffbrew patch: the menu's rows moved under a pointer that has not
     /// moved since, so no item draws the pointer's hover.
     still: bool,
     checked: Option<bool>,
-    /// GitTurtle patch: an item unless the menu says otherwise.
+    /// diffbrew patch: an item unless the menu says otherwise.
     entry: Entry,
     on_click: Option<Box<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>>,
-    /// GitTurtle patch: called as the primary button goes down on an item
+    /// diffbrew patch: called as the primary button goes down on an item
     /// that acts, before the click its release makes.
     on_press: Option<Box<dyn Fn(&MouseDownEvent, &mut Window, &mut App) + 'static>>,
     on_hover: Option<Box<dyn Fn(&bool, &mut Window, &mut App) + 'static>>,
@@ -123,7 +123,7 @@ impl MenuItemElement {
         self
     }
 
-    /// GitTurtle patch: set a handler for the primary button going down on
+    /// diffbrew patch: set a handler for the primary button going down on
     /// the item, which only an item with a click handler hears.
     pub(crate) fn on_press(
         mut self,
@@ -182,12 +182,12 @@ impl RenderOnce for MenuItemElement {
         // and is not announced as unavailable.
         let disabled = item && self.disabled;
         let interactive = item && !self.disabled;
-        // GitTurtle patch: the keyboard's cursor is marked as a list's
+        // diffbrew patch: the keyboard's cursor is marked as a list's
         // selected row is, with the list's selected fill and a 2 px leading
         // marker in its active border, laid over the item and following its
         // corners so it moves nothing. Upstream drew it in the hover fill,
         // which is the cursor's only cue and stood 1.19:1 off the menu in
-        // GitTurtle's Midnight; the marker holds 3:1 against the fill and the
+        // diffbrew's Midnight; the marker holds 3:1 against the fill and the
         // menu. The pointer's hover keeps that quieter fill. The cursor rests
         // on a disabled item only where it states why it is unavailable or
         // waits (`PopupMenuItem::reason_stated`), and is drawn there too, the
@@ -238,7 +238,7 @@ impl RenderOnce for MenuItemElement {
                     // Not `group_hover` on the item's own group: GPUI styles an
                     // element before registering its group, and that fallback keeps
                     // the pointer's item lit after a key moves the highlight away.
-                    // GitTurtle patch: under a still pointer (`still`), hover draws
+                    // diffbrew patch: under a still pointer (`still`), hover draws
                     // nothing until the pointer moves.
                     this.hover(|this| {
                         this.bg(cx.theme().tokens.accent)
@@ -273,7 +273,7 @@ impl RenderOnce for MenuItemElement {
     }
 }
 
-/// GitTurtle patch: GPUI's Div has no aria-disabled setter, so a disabled
+/// diffbrew patch: GPUI's Div has no aria-disabled setter, so a disabled
 /// item drew dim but was announced as available. As gpui-base's Button does,
 /// this keeps the rendered item and adds only the disabled flag when the
 /// toolkit writes its node; AT-SPI reads it as neither enabled nor sensitive.

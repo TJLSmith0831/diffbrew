@@ -329,7 +329,7 @@ type HistoryGeometry = (
 /// History's column headers, the width it recorded, and the commit list
 /// and inspector, the commit's or the empty one, as the last frame drew
 /// them.
-fn history_geometry(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) -> HistoryGeometry {
+fn history_geometry(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) -> HistoryGeometry {
     (
         history_columns(app, cx),
         cx.debug_bounds("history-pane"),
@@ -2214,7 +2214,7 @@ fn list_resize_reveals_selection_without_replacing_restored_or_manual_scroll() {
 
 /// Scope History of the open fixture to `label`'s `scope`.
 async fn scope_history(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     label: &str,
     scope: worker::Scope,
@@ -2236,7 +2236,7 @@ async fn scope_history(
 /// After Refresh found the scope gone: All history lists the commits, the
 /// tab is available, and one polite status names `vanished`.
 fn assert_all_history_with_one_explanation(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     vanished: &str,
 ) {
@@ -2403,7 +2403,7 @@ async fn the_vanished_scope_explanation_wraps_whole_at_18_pt(cx: &mut TestAppCon
 
 /// The banner draws a write's Git output as a terminal leaves it, the
 /// text after each line's last carriage return
-/// (`gitturtle_core::GitRepository::execute`), and names the same text:
+/// (`diffbrew_core::GitRepository::execute`), and names the same text:
 /// a rebase onto `side` writes each step's progress before its outcome
 /// on one line, "Rebasing (1/3)\rRebasing (2/3)\rRebasing (3/3)\r
 /// Successfully rebased and updated refs/heads/main.", and the banner
@@ -2445,8 +2445,8 @@ async fn the_banner_draws_a_write_s_outcome_without_its_progress(cx: &mut TestAp
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             app.write(
-                gitturtle_core::WriteCommand::Integration(
-                    gitturtle_core::IntegrationCommand::Rebase { plan },
+                diffbrew_core::WriteCommand::Integration(
+                    diffbrew_core::IntegrationCommand::Rebase { plan },
                 ),
                 "Rebasing…",
                 window,
@@ -2518,30 +2518,29 @@ async fn a_vanished_scope_is_reported_once_across_later_writes(cx: &mut TestAppC
     )
     .await;
     let reports = std::rc::Rc::new(std::cell::Cell::new(0));
-    let scope_report = |app: &GitTurtle| {
+    let scope_report = |app: &Diffbrew| {
         app.operation_error
             .as_deref()
             .is_some_and(|error| error.starts_with("History scope changed: "))
     };
-    let write = |cx: &mut VisualTestContext,
-                 command: gitturtle_core::WriteCommand,
-                 branch: &'static str| {
-        cx.update(|window, cx| {
-            app.update(cx, |app, cx| app.write(command, "Writing…", window, cx))
-        });
-        let counted = reports.clone();
-        let mut seen = false;
-        // Count each report as it appears, until the write's quiet refresh
-        // installed the branch list that follows it.
-        wait_until(cx, &app, "the write's quiet refresh", |app| {
-            if scope_report(app) && !seen {
-                seen = true;
-                counted.set(counted.get() + 1);
-            }
-            app.operation_busy.is_none()
-                && app.branches.iter().any(|b| b.name == branch) == (branch != "departing")
-        });
-    };
+    let write =
+        |cx: &mut VisualTestContext, command: diffbrew_core::WriteCommand, branch: &'static str| {
+            cx.update(|window, cx| {
+                app.update(cx, |app, cx| app.write(command, "Writing…", window, cx))
+            });
+            let counted = reports.clone();
+            let mut seen = false;
+            // Count each report as it appears, until the write's quiet refresh
+            // installed the branch list that follows it.
+            wait_until(cx, &app, "the write's quiet refresh", |app| {
+                if scope_report(app) && !seen {
+                    seen = true;
+                    counted.set(counted.get() + 1);
+                }
+                app.operation_busy.is_none()
+                    && app.branches.iter().any(|b| b.name == branch) == (branch != "departing")
+            });
+        };
     let plan = app.read_with(cx, |app, _| {
         app.repository
             .as_ref()
@@ -2551,7 +2550,7 @@ async fn a_vanished_scope_is_reported_once_across_later_writes(cx: &mut TestAppC
     });
     write(
         cx,
-        gitturtle_core::WriteCommand::Branch(gitturtle_core::BranchCommand::Delete { plan }.into()),
+        diffbrew_core::WriteCommand::Branch(diffbrew_core::BranchCommand::Delete { plan }.into()),
         "departing",
     );
     assert_eq!(reports.get(), 1, "deleting the scoped branch reports it");
@@ -2565,7 +2564,7 @@ async fn a_vanished_scope_is_reported_once_across_later_writes(cx: &mut TestAppC
     for branch in ["first-later", "second-later"] {
         write(
             cx,
-            gitturtle_core::WriteCommand::CreateBranch {
+            diffbrew_core::WriteCommand::CreateBranch {
                 name: branch.into(),
                 start_point: None,
             },
@@ -2650,7 +2649,7 @@ async fn the_operation_errors_alert_bounds_a_long_report(cx: &mut TestAppContext
 /// A failure carrying no typed summary shows the report's first line with
 /// text, cut at 220 characters, whatever that line says: the marker a
 /// failure's line starts with is read where core has Git's streams apart
-/// (`gitturtle_core::failure_summary`), never searched for in the report.
+/// (`diffbrew_core::failure_summary`), never searched for in the report.
 #[test]
 fn a_report_with_no_summary_shows_its_first_line() {
     let long = format!("Push failed: {}", "x".repeat(400));
@@ -2693,8 +2692,8 @@ fn a_write_refused_before_git_draws_its_line_whole() {
     let third = fixture_repository(fixture.path().join("third"));
     std::fs::rename(root.join(".git"), fixture.path().join("before-git-away")).unwrap();
     std::fs::rename(third.git_dir(), root.join(".git")).unwrap();
-    let error = gitturtle_core::run_controlled(Default::default(), || {
-        repository.execute(&gitturtle_core::WriteCommand::CreateBranch {
+    let error = diffbrew_core::run_controlled(Default::default(), || {
+        repository.execute(&diffbrew_core::WriteCommand::CreateBranch {
             name: "made-after".into(),
             start_point: None,
         })
@@ -2728,7 +2727,7 @@ async fn the_operation_error_banner_draws_the_failing_line(cx: &mut TestAppConte
     fixture_git(&root, &["remote", "add", "nope", "/nonexistent/nope.git"]);
     let repository = app.read_with(cx, |app, _| app.repository.clone().expect("a repository"));
     let fetch = repository
-        .execute(&gitturtle_core::WriteCommand::Fetch {
+        .execute(&diffbrew_core::WriteCommand::Fetch {
             remote: "nope".into(),
             prune: false,
         })
@@ -2739,7 +2738,7 @@ async fn the_operation_error_banner_draws_the_failing_line(cx: &mut TestAppConte
         "as core writes it: {fetch_report}"
     );
     let contexted = repository
-        .execute(&gitturtle_core::WriteCommand::Fetch {
+        .execute(&diffbrew_core::WriteCommand::Fetch {
             remote: "nope".into(),
             prune: false,
         })
@@ -2801,7 +2800,7 @@ async fn the_operation_error_banner_draws_the_failing_line(cx: &mut TestAppConte
 /// flattened the failure to its report, so the banner read the report's
 /// first line: "Git operation failed: Permission denied (publickey)." for
 /// an SSH refusal, its `fatal:` line lost. Run here as a press runs them
-/// (`GitTurtle::write`), a rejected push and an SSH refusal draw Git's
+/// (`diffbrew::write`), a rejected push and an SSH refusal draw Git's
 /// failing line, and Details… keeps the whole report.
 #[gpui::test]
 async fn a_failed_write_draws_its_failing_line(cx: &mut TestAppContext) {
@@ -2850,7 +2849,7 @@ async fn a_failed_write_draws_its_failing_line(cx: &mut TestAppContext) {
     for (case, command, reported, drawn) in [
         (
             "a rejected push",
-            gitturtle_core::WriteCommand::Push {
+            diffbrew_core::WriteCommand::Push {
                 remote: "rejecting".into(),
                 local_branch: "main".into(),
                 remote_branch: "main".into(),
@@ -2860,7 +2859,7 @@ async fn a_failed_write_draws_its_failing_line(cx: &mut TestAppContext) {
         ),
         (
             "an SSH refusal",
-            gitturtle_core::WriteCommand::Fetch {
+            diffbrew_core::WriteCommand::Fetch {
                 remote: "guarded".into(),
                 prune: false,
             },
@@ -2952,7 +2951,7 @@ async fn a_retained_scope_read_draws_git_s_failing_line(cx: &mut TestAppContext)
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             app.write(
-                gitturtle_core::WriteCommand::CreateBranch {
+                diffbrew_core::WriteCommand::CreateBranch {
                     name: "unrelated".into(),
                     start_point: None,
                 },
@@ -3139,7 +3138,7 @@ async fn search_under_a_vanished_scope_reports_the_scope_change(cx: &mut TestApp
 #[gpui::test]
 async fn working_list_copy_takes_the_selected_paths(cx: &mut TestAppContext) {
     use crate::commit_message::tests::{copy_chord, message_selection};
-    use gitturtle_core::ChangeArea;
+    use diffbrew_core::ChangeArea;
     let (_fixture, app, cx) = history_window(cx).await;
     let root = cx.read(|cx| app.read(cx).repository.as_ref().unwrap().path().to_owned());
     std::fs::write(root.join("notes.txt"), "staged\n").unwrap();

@@ -99,7 +99,7 @@ pub fn validate_build_number(value: u64) -> Result<u64, UpdaterError> {
     }
 }
 
-/// Compiled identity of the currently running GitTurtle executable, passed in by `crates/app`.
+/// Compiled identity of the currently running diffbrew executable, passed in by `crates/app`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct InstalledIdentity {
     pub version: String,

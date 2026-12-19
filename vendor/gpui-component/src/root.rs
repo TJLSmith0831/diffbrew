@@ -39,7 +39,7 @@ pub(crate) struct WindowState {
     sheet_size: Option<DefiniteLength>,
     /// Source of stable dialog identities, including their rendered subtrees.
     next_dialog_id: usize,
-    /// GitTurtle patch: a close asked the window to draw before its next
+    /// diffbrew patch: a close asked the window to draw before its next
     /// input and no frame has been drawn since ([`draw_before_next_input`]).
     draw_pending: bool,
 }
@@ -102,9 +102,9 @@ fn dialog_presence_id(id: usize) -> ElementId {
     ElementId::NamedInteger("dialog-presence".into(), id as u64)
 }
 
-/// GitTurtle patch: notifies `gpui_base::Root` directly whenever `WindowState`
+/// diffbrew patch: notifies `gpui_base::Root` directly whenever `WindowState`
 /// opens or closes a dialog or sheet, so views observing `window.root::<Root>()`
-/// (such as `GitTurtle::render`'s modal state check) react in the same effect
+/// (such as `diffbrew::render`'s modal state check) react in the same effect
 /// cycle without waiting for the plugin's deferred observer.
 fn notify_root(window: &Window, cx: &mut App) {
     if let Some(root) = window.root::<gpui_base::Root>().flatten() {
@@ -112,7 +112,7 @@ fn notify_root(window: &Window, cx: &mut App) {
     }
 }
 
-/// GitTurtle patch: has `window` draw again once the effects of what closed
+/// diffbrew patch: has `window` draw again once the effects of what closed
 /// a dialog or sheet have run, before the platform hands it the next input.
 ///
 /// GPUI hit-tests a press against the frame the window last drew, and a
@@ -149,7 +149,7 @@ fn draw_before_next_input(root: &mut WindowState, window: &mut Window, cx: &mut 
     });
 }
 
-/// GitTurtle patch: has `window` draw again before its next input once a
+/// diffbrew patch: has `window` draw again before its next input once a
 /// popup that a key closed has gone: a menu, a [`crate::select::SelectState`]
 /// or a color picker's popover, each of which stayed in the frame presses are
 /// hit-tested against until the window next drew, as a dialog did
@@ -166,7 +166,7 @@ pub(crate) fn draw_after_popup_close(window: &mut Window, cx: &mut App) {
 
 /// Hides this window's tooltip, shown or still waiting out its delay.
 ///
-/// GitTurtle patch: the overlay forgets a tooltip only when its trigger's
+/// diffbrew patch: the overlay forgets a tooltip only when its trigger's
 /// hover ends, a press hides it, or another trigger replaces it. A
 /// trigger that is no longer drawn ends no hover, so an application that
 /// moves a control away from under a pointer that stays still cancels the
@@ -347,7 +347,7 @@ impl WindowState {
             }
             dialog.id = active_dialog.id;
 
-            // GitTurtle patch: a closed dialog leaves immediately rather than
+            // diffbrew patch: a closed dialog leaves immediately rather than
             // staying mounted behind a closing click-swallowing shield; see
             // `draw_before_next_input`.
             active_dialog.exit_enabled.set(false);
@@ -474,7 +474,7 @@ impl WindowState {
     ) where
         F: Fn(Dialog, &mut Window, &mut App) -> Dialog + 'static,
     {
-        // GitTurtle patch: every close gives focus back as the dialog goes
+        // diffbrew patch: every close gives focus back as the dialog goes
         // (`Dialog`'s close request), so a dialog opened after another closed
         // takes the focus that close gave back, or a control focused since,
         // and needs no pending restore carried over from the closed one.
@@ -482,7 +482,7 @@ impl WindowState {
 
         let focus_handle = cx.focus_handle();
         focus_handle.focus(window, cx);
-        // GitTurtle patch: a dialog opened by an Enter press waits for that
+        // diffbrew patch: a dialog opened by an Enter press waits for that
         // press to come up before it takes Enter.
         gpui_base::dialog_opened(window, cx);
 
@@ -503,7 +503,7 @@ impl WindowState {
         notify_root(window, cx);
     }
 
-    /// GitTurtle patch: a dialog that recorded one of `menus` as its opener
+    /// diffbrew patch: a dialog that recorded one of `menus` as its opener
     /// gives focus back to `opener` as it closes: those menus are going, and
     /// `opener` is the control that opened them
     /// (`PopupMenu::return_dialogs_to_opener`). Any other dialog keeps the
@@ -559,7 +559,7 @@ impl WindowState {
 
     pub fn close_dialog(&mut self, window: &mut Window, cx: &mut Context<'_, WindowState>) {
         let closing = self.active_dialogs.iter().any(|dialog| !dialog.closing);
-        // GitTurtle patch: an Enter still down waits for its key-up, so its
+        // diffbrew patch: an Enter still down waits for its key-up, so its
         // repeats press nothing this close gives focus to.
         if closing {
             gpui_base::dialog_closing(window, cx);
@@ -578,7 +578,7 @@ impl WindowState {
     pub fn close_all_dialogs(&mut self, window: &mut Window, cx: &mut Context<'_, WindowState>) {
         self.focused_input = None;
         let closing = self.active_dialogs.iter().any(|dialog| !dialog.closing);
-        // GitTurtle patch: as `close_dialog` waits for an Enter still down.
+        // diffbrew patch: as `close_dialog` waits for an Enter still down.
         if closing {
             gpui_base::dialog_closing(window, cx);
         }
@@ -810,7 +810,7 @@ impl WindowState {
 impl gpui_base::RootPlugin for WindowState {
     fn prepare(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.dismiss_removed_tooltip(window, cx);
-        // GitTurtle patch: this frame draws what a close asked for.
+        // diffbrew patch: this frame draws what a close asked for.
         self.draw_pending = false;
         window.set_rem_size(cx.theme().font_size);
         TextSelection::activate_scope(self.active_text_selection_scope(), window, cx);
@@ -1030,7 +1030,7 @@ mod tests {
         }
     }
 
-    /// GitTurtle patch: two dialogs closed in one handler have the window
+    /// diffbrew patch: two dialogs closed in one handler have the window
     /// draw once before its next input, after every effect the handler
     /// queued, not once for each close and again for the notification the
     /// second close queued after the first one's draw. (A test window draws
@@ -1119,7 +1119,7 @@ mod tests {
         cx.run_until_parked();
     }
 
-    /// GitTurtle patch: a click given right after the key that closes a
+    /// diffbrew patch: a click given right after the key that closes a
     /// dropdown or a right-click menu, before the window's next frame, lands
     /// on the page under where the menu was and never on the gone menu,
     /// before or after the key's release and whichever key closed it.
@@ -1406,7 +1406,7 @@ mod tests {
         assert!(!dialog_open(cx), "the dialog closed");
     }
 
-    /// GitTurtle patch: a dialog a menu item opens gives focus back, on
+    /// diffbrew patch: a dialog a menu item opens gives focus back, on
     /// Escape or close, to the control that opened the menu: a dropdown's
     /// trigger, whichever input opened it and wherever focus was before, a
     /// right-click menu's element, where focus was as it was pressed, and for
@@ -1566,7 +1566,7 @@ mod tests {
         assert!(focused(&trigger, cx), "opened from the trigger");
     }
 
-    /// GitTurtle patch: a Button that is no Tab stop takes no focus from a
+    /// diffbrew patch: a Button that is no Tab stop takes no focus from a
     /// dialog its menu opened, whether or not it is drawn visibly: a row's
     /// menu Button that shows only on hover can be drawn at opacity 0. The
     /// dialog's fallback, and the application's focus repair after it, stand.
@@ -1704,7 +1704,7 @@ mod tests {
         settle(cx);
     }
 
-    /// GitTurtle patch: an Enter still down as a dialog closes waits for its
+    /// diffbrew patch: an Enter still down as a dialog closes waits for its
     /// key-up, whichever way the dialog opened and closed. Held past the
     /// repeat delay it pressed the Button the close gave focus back to, a
     /// write the person never aimed at. A fresh press after the key-up acts.
@@ -1739,7 +1739,7 @@ mod tests {
         }
     }
 
-    /// GitTurtle patch: under X11, whose repeats are not marked held, the
+    /// diffbrew patch: under X11, whose repeats are not marked held, the
     /// Enter that confirms a dialog from a dropdown's menu neither opens the
     /// dropdown the close gave focus back to nor, on the next repeat, runs
     /// the item under the cursor it opened on. A fresh press opens it.
@@ -1769,7 +1769,7 @@ mod tests {
         settle(cx);
     }
 
-    /// GitTurtle patch: opening and closing a dialog notify `gpui_base::Root`
+    /// diffbrew patch: opening and closing a dialog notify `gpui_base::Root`
     /// directly so views observing `window.root::<Root>()` react immediately.
     #[gpui::test]
     fn dialog_open_and_close_notify_root(cx: &mut TestAppContext) {

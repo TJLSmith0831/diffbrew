@@ -26,23 +26,23 @@ use crate::{
     v_flex,
 };
 
-/// GitTurtle patch: the key context around a palette's swatches, deeper than
+/// diffbrew patch: the key context around a palette's swatches, deeper than
 /// the popover's, whose Enter and Space ([`Confirm`](crate::actions::Confirm))
 /// close the picker without choosing anything.
 const SWATCHES_CONTEXT: &str = "ColorPickerSwatches";
 
-/// GitTurtle patch: the trigger's key context beside the base picker's
+/// diffbrew patch: the trigger's key context beside the base picker's
 /// `ColorPicker`, whose Enter, bound to [`Confirm`], toggled the picker on
 /// every key-down, a held key's repeats included. Bound to nothing here,
 /// after it at the same depth, which outranks it, Enter reaches the
 /// trigger's key-down listener ([`fresh_enter`]) instead.
 const TRIGGER_CONTEXT: &str = "ColorPickerTrigger";
 
-/// GitTurtle patch: the trigger's whole key context, the base picker's and
+/// diffbrew patch: the trigger's whole key context, the base picker's and
 /// [`TRIGGER_CONTEXT`].
 const TRIGGER_KEY_CONTEXT: &str = "ColorPicker ColorPickerTrigger";
 
-/// GitTurtle patch: the swatches are one stop of the picker's tab order that
+/// diffbrew patch: the swatches are one stop of the picker's tab order that
 /// the arrow keys move inside. Enter and Space are bound to nothing here, so
 /// they pass the popover's and the dialog's bindings by and reach GPUI's own
 /// keyboard click on the focused swatch, which chooses it as the key comes
@@ -60,7 +60,7 @@ pub(crate) fn init(cx: &mut App) {
     ]);
 }
 
-/// GitTurtle patch: Enter on the focused trigger opens or closes the picker
+/// diffbrew patch: Enter on the focused trigger opens or closes the picker
 /// only on a fresh press, through the kit's held-Enter filter, as a Button in
 /// a dialog presses: never on a held key's repeats, marked held or repeating
 /// the recorded press ([`gpui_base::enter_press_is_repeat`]), nor for an
@@ -93,7 +93,7 @@ fn fresh_enter(
     cx.stop_propagation();
 }
 
-/// GitTurtle patch: Enter inside the open popover, whose own binding
+/// diffbrew patch: Enter inside the open popover, whose own binding
 /// dispatches [`Confirm`] to close it, acts only on a fresh press, one that
 /// began inside it, so a held Enter that opened the picker from its trigger
 /// does nothing more until its key-up. That binding took every key-down, so
@@ -109,7 +109,7 @@ fn fresh_popover_confirm(trigger: &FocusHandle, window: &mut Window, cx: &mut Ap
     }
 }
 
-/// GitTurtle patch: the gap between swatches, the kit's quarter rem, never
+/// diffbrew patch: the gap between swatches, the kit's quarter rem, never
 /// narrower than the focus ring and a pixel of surface beyond it, so a
 /// focused swatch's ring lies whole in the gaps around it at every text
 /// size, clear of the neighbours drawn after it and set off from one close
@@ -119,7 +119,7 @@ fn swatch_gap(window: &Window, cx: &App) -> Pixels {
     (window.rem_size() * 0.25).max(ring.width + ring.gap + px(1.))
 }
 
-/// GitTurtle patch: a color the palette draws and the name a screen reader
+/// diffbrew patch: a color the palette draws and the name a screen reader
 /// reads for it, which says the color and gives its value.
 #[derive(Clone)]
 struct PaletteColor {
@@ -213,7 +213,7 @@ fn swatch_id(row: usize, ix: usize) -> ElementId {
     ElementId::NamedInteger("color".into(), ((row as u64) << 32) | ix as u64)
 }
 
-/// GitTurtle patch: watches an open picker, on the palette's tab and the
+/// diffbrew patch: watches an open picker, on the palette's tab and the
 /// sliders' alike, for as long as its popover is drawn: the picker closing
 /// by any route, a key's among them, puts the preview back on the committed
 /// color, so one the arrows or a hover left does not outlast the picker, and
@@ -257,7 +257,7 @@ fn value_title(value: Option<Hsla>) -> SharedString {
     value.map(color_hex).unwrap_or_default().into()
 }
 
-/// GitTurtle patch: one of the sliders on the HSLA tab, by the channel it
+/// diffbrew patch: one of the sliders on the HSLA tab, by the channel it
 /// sets. Upstream's sliders were unnamed: a screen reader read "slider" and
 /// the state's value from 0 to 1, while the picker draws the channel's name
 /// before it and its value in degrees or percent after it.
@@ -349,7 +349,7 @@ fn step_from(lengths: &[usize], (row, column): Place, step: Step) -> Option<Plac
     }
 }
 
-/// GitTurtle patch: the keyboard's place in an open picker's palette, kept
+/// diffbrew patch: the keyboard's place in an open picker's palette, kept
 /// for as long as the palette is drawn (`ColorPicker::render_palette_panel`
 /// reads it only while the picker is open, so a picker opened again starts
 /// over on its current color).
@@ -470,7 +470,7 @@ pub struct ColorPicker {
     label: Option<SharedString>,
     /// The announced name, when the visible label is not it.
     accessibility_label: Option<SharedString>,
-    /// GitTurtle patch: the open popover's announced name
+    /// diffbrew patch: the open popover's announced name
     /// ([`ColorPicker::popover_label`]).
     popover_label: Option<SharedString>,
     icon: Option<Icon>,
@@ -537,7 +537,7 @@ impl ColorPicker {
         self
     }
 
-    /// GitTurtle patch: the name a screen reader announces for the open
+    /// diffbrew patch: the name a screen reader announces for the open
     /// popover, a dialog, such as the color the trigger chooses ("Removed
     /// color" for "Choose the Removed color"). Upstream left it unnamed, and
     /// Orca read it as "dialog".
@@ -587,7 +587,7 @@ impl ColorPicker {
             .on_click(move |color, _, window, cx| {
                 click_state.update(cx, |state, cx| state.select_color(color, window, cx));
             })
-            // GitTurtle patch: the ring the kit's other controls draw, whole
+            // diffbrew patch: the ring the kit's other controls draw, whole
             // in the gaps around the swatch ([`swatch_gap`]).
             .when(focus.is_focused(window), |this| {
                 apply_focus_ring(this, cx.theme().button_focus_ring, window, cx)
@@ -647,7 +647,7 @@ impl ColorPicker {
                             Input::new(self.state.read(cx).hex_input())
                                 .small()
                                 .px_2p5()
-                                // GitTurtle patch: named by what it sets.
+                                // diffbrew patch: named by what it sets.
                                 .aria_label(t!("ColorPicker.HexValue").to_string()),
                         ),
                 )
@@ -929,7 +929,7 @@ impl ColorPicker {
     }
 }
 
-/// GitTurtle patch: the slider for `channel` of `color`, named by it and
+/// diffbrew patch: the slider for `channel` of `color`, named by it and
 /// reporting the digits drawn after it and the step one increment moves it
 /// ([`channel_value`]).
 fn channel_slider(
@@ -945,7 +945,7 @@ fn channel_slider(
         .accessible_value(channel_value(state, channel, color, cx))
 }
 
-/// GitTurtle patch: what the slider `state` for `channel` of `color`
+/// diffbrew patch: what the slider `state` for `channel` of `color`
 /// reports to assistive technology ([`Channel::accessible_value`]), its step
 /// read from the state, which its arrow keys move by.
 fn channel_value(
@@ -1004,7 +1004,7 @@ impl RenderOnce for ColorPicker {
                 let focus_handle = focus_handle.clone();
                 move |_: &Confirm, window, cx| fresh_popover_confirm(&focus_handle, window, cx)
             })
-            // GitTurtle patch: a press on the trigger focuses it before the
+            // diffbrew patch: a press on the trigger focuses it before the
             // popover opens and records the focus it gives back as it
             // closes. The popover's own press listener stops the press, so
             // GPUI never focused the trigger and Escape gave focus back to
@@ -1162,7 +1162,7 @@ mod tests {
         }
     }
 
-    /// GitTurtle patch: a click given right after the key that closes a
+    /// diffbrew patch: a click given right after the key that closes a
     /// picker, before the window's next frame, lands on the page under
     /// where its popover was and never on the gone popover: Escape, before
     /// or after its release, or Enter on a swatch, which chooses it as the
@@ -1270,7 +1270,7 @@ mod tests {
         }
     }
 
-    /// GitTurtle patch: an Enter held on the trigger opens the picker once,
+    /// diffbrew patch: an Enter held on the trigger opens the picker once,
     /// and once a pointer press on the trigger has closed it mid-hold, the
     /// key's repeats as X11 sends them, fresh presses no flag marks and a
     /// release with its press, open nothing, as they repeat the press the
@@ -1349,7 +1349,7 @@ mod tests {
         assert!(open(cx), "a fresh press after the key-up opens it");
     }
 
-    /// GitTurtle patch: each HSLA slider reports to assistive technology
+    /// diffbrew patch: each HSLA slider reports to assistive technology
     /// the step one increment (a screen reader's increment action) moves
     /// it, in the units drawn beside it and read from its state: at the
     /// picker's step of 0.01, 3.6 degrees for hue and 1 percent for
@@ -1387,7 +1387,7 @@ mod tests {
         });
     }
 
-    /// GitTurtle patch: Up and Down land on the swatch above or below, the
+    /// diffbrew patch: Up and Down land on the swatch above or below, the
     /// one at the same share of its row's width: the twelve featured
     /// swatches are narrower than the eleven shades under them, so from the
     /// middle on the matching index is not the swatch directly above. Going
@@ -1419,7 +1419,7 @@ mod tests {
         }
     }
 
-    /// GitTurtle patch: a palette color saved as a token comes back through
+    /// diffbrew patch: a palette color saved as a token comes back through
     /// RGB still the palette's color, so a picker opened again finds it.
     #[test]
     fn a_color_kept_as_rgb_is_still_the_palette_color() {
@@ -1445,7 +1445,7 @@ mod tests {
         )
     }
 
-    /// GitTurtle patch: a color drawn in both the featured row and the
+    /// diffbrew patch: a color drawn in both the featured row and the
     /// palette checks only its first swatch, as a radio group has one checked
     /// member, and a color the palette does not draw checks none, though the
     /// cursor still starts on the palette's first swatch.
@@ -1478,7 +1478,7 @@ mod tests {
         });
     }
 
-    /// GitTurtle patch: the gap between swatches leaves a pixel of surface
+    /// diffbrew patch: the gap between swatches leaves a pixel of surface
     /// beyond the focus ring at every text size, before a neighbour that
     /// may be close to the accent.
     #[gpui::test]
@@ -1495,7 +1495,7 @@ mod tests {
         });
     }
 
-    /// GitTurtle patch: swatch ids do not collide, however many featured
+    /// diffbrew patch: swatch ids do not collide, however many featured
     /// colors a caller supplies.
     #[test]
     fn swatch_ids_are_unique_for_a_long_featured_row() {
@@ -1642,7 +1642,7 @@ mod tests {
             state: cx.new(|cx| ColorPickerState::new(window, cx)),
         });
         cx.update(|window, cx| window.draw(cx).clear(cx));
-        // GitTurtle patch: the palette is a single roving tab stop navigated by
+        // diffbrew patch: the palette is a single roving tab stop navigated by
         // arrow keys (`SwatchGrid`); equal colors across the featured row and
         // palette still get distinct element IDs and focus handles.
         let first = cx.update(|window, cx| {

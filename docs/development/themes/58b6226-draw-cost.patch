@@ -4,9 +4,9 @@ index 213012b..2fa5e1e 100644
 +++ b/crates/app/docs/content-and-layout.md
 @@ -6,6 +6,8 @@ Read this when changing or reviewing themes, geometry, content preparation, edit
  
- Use semantic appearance colors for native controls and custom content together. GPUI Kit 0.6 reads component backgrounds from resolved `ThemeTokens` and foregrounds from `ThemeColor`; after overriding colors, rebuild `theme.tokens` before `Theme::sync_base`. Updating only the app palette leaves native controls stale. Theme changes invalidate concrete editor decorations without rereading immutable content or eagerly rebuilding hidden editors. A theme switch submits no worker job and keeps the retained patch and split editors and the patch editor's Find query and matches (`settings::theme_apply_tests`, which clicks real Settings theme cards). Under `GITTURTLE_TRACE` it prints [`gitturtle.theme_apply_frame_ms`](../../../docs/benchmarks/metrics.md), from `choose_theme` entry to the next frame callback; the [first release baseline](../../../docs/benchmarks/2026-09-18-theme-apply.md) is the reference the theme editor and picker work measures against. The theme editor's live preview uses the same path: `theme_editor::State::preview` holds the open draft, `apply_appearance` applies it in place of the saved selection, and the first edit of a frame applies in its handler while later edits in the same frame coalesce to one application at the next frame callback; the metric is stamped at the first edit and prints at the frame callback after the one that follows the application, so it includes the draw of the draft frame. It submits no worker job (`theme_editor::tests`); closing the editor drops the draft and re-applies the saved selection.
+ Use semantic appearance colors for native controls and custom content together. GPUI Kit 0.6 reads component backgrounds from resolved `ThemeTokens` and foregrounds from `ThemeColor`; after overriding colors, rebuild `theme.tokens` before `Theme::sync_base`. Updating only the app palette leaves native controls stale. Theme changes invalidate concrete editor decorations without rereading immutable content or eagerly rebuilding hidden editors. A theme switch submits no worker job and keeps the retained patch and split editors and the patch editor's Find query and matches (`settings::theme_apply_tests`, which clicks real Settings theme cards). Under `DIFFBREW_TRACE` it prints [`diffbrew.theme_apply_frame_ms`](../../../docs/benchmarks/metrics.md), from `choose_theme` entry to the next frame callback; the [first release baseline](../../../docs/benchmarks/2026-09-18-theme-apply.md) is the reference the theme editor and picker work measures against. The theme editor's live preview uses the same path: `theme_editor::State::preview` holds the open draft, `apply_appearance` applies it in place of the saved selection, and the first edit of a frame applies in its handler while later edits in the same frame coalesce to one application at the next frame callback; the metric is stamped at the first edit and prints at the frame callback after the one that follows the application, so it includes the draw of the draft frame. It submits no worker job (`theme_editor::tests`); closing the editor drops the draft and re-applies the saved selection.
  
-+A palette application costs one whole-window layout, paint and present, so the path is built to ask for exactly one and to make it cheap. `apply_appearance` invalidates through its own `cx.notify()` and calls `appearance::sync_text_sizes`; it must not call `Window::refresh`, which marks the same window dirty but additionally bars GPUI's cached-view reuse for that frame. `appearance::apply_text_sizes` keeps that refresh for callers that own no entity to notify, where it is right: a text-size change moves every measured box. Reuse is what makes the Settings picker affordable. Each of the twenty cards embeds a `settings::ThemePreviewBody` entity with `Entity::cached`, because a miniature draws its own built-in palette and a palette change does not alter a pixel of it; the wrapper pins `text_color` to the previewed palette so the reuse key's inherited text style stays stable, and the caption stays outside the cached subtree because its selected badge follows the active accent and its background follows the card's hover state. The theme editor holds the same body beside its draft and pushes the draft in only when the palette really changed, so a frame that only renames, warns or moves focus reuses it too. A completed preference save asks for a frame only when it changed the status line or the error the page shows; otherwise every switch after the first would pay a second whole-window frame for nothing. `theme_editor::tests::an_edit_and_a_switch_each_draw_the_window_once` records the palette of every draw and asserts one draw per edit and per switch, none of them in the old palette, no draw from the save completion, and no rebuilt miniature. Because the miniatures are retained, a card is paired with its body by lookup: each body is stored beside the `ThemeChoice` it draws and found with `GitTurtle::theme_preview_body`, never by position, since `ThemeChoice::ALL` is in display order and `choice as usize` is declaration order (`every_picker_card_draws_its_own_miniature` checks, from the rendered tree, that the body laid out inside each card draws that card's palette). The guarded save notification and the missing refresh must not cost a result its frame either: `a_finished_transfer_and_a_confirmed_delete_draw_their_result` answers the native dialog across a window deactivation and reactivation, forces no draw afterwards, and asserts that the finished export, the finished import and the confirmed delete each draw the window with the notice or the updated list in it.
++A palette application costs one whole-window layout, paint and present, so the path is built to ask for exactly one and to make it cheap. `apply_appearance` invalidates through its own `cx.notify()` and calls `appearance::sync_text_sizes`; it must not call `Window::refresh`, which marks the same window dirty but additionally bars GPUI's cached-view reuse for that frame. `appearance::apply_text_sizes` keeps that refresh for callers that own no entity to notify, where it is right: a text-size change moves every measured box. Reuse is what makes the Settings picker affordable. Each of the twenty cards embeds a `settings::ThemePreviewBody` entity with `Entity::cached`, because a miniature draws its own built-in palette and a palette change does not alter a pixel of it; the wrapper pins `text_color` to the previewed palette so the reuse key's inherited text style stays stable, and the caption stays outside the cached subtree because its selected badge follows the active accent and its background follows the card's hover state. The theme editor holds the same body beside its draft and pushes the draft in only when the palette really changed, so a frame that only renames, warns or moves focus reuses it too. A completed preference save asks for a frame only when it changed the status line or the error the page shows; otherwise every switch after the first would pay a second whole-window frame for nothing. `theme_editor::tests::an_edit_and_a_switch_each_draw_the_window_once` records the palette of every draw and asserts one draw per edit and per switch, none of them in the old palette, no draw from the save completion, and no rebuilt miniature. Because the miniatures are retained, a card is paired with its body by lookup: each body is stored beside the `ThemeChoice` it draws and found with `diffbrew::theme_preview_body`, never by position, since `ThemeChoice::ALL` is in display order and `choice as usize` is declaration order (`every_picker_card_draws_its_own_miniature` checks, from the rendered tree, that the body laid out inside each card draws that card's palette). The guarded save notification and the missing refresh must not cost a result its frame either: `a_finished_transfer_and_a_confirmed_delete_draw_their_result` answers the native dialog across a window deactivation and reactivation, forces no draw afterwards, and asserts that the finished export, the finished import and the confirmed delete each draw the window with the notice or the updated list in it.
 +
  `Palette::readability_issues` (`src/appearance/custom.rs`) is the single readability rule set: the palette tests assert it is empty for every built-in, and the theme editor (`src/theme_editor.rs`) shows the same issues as warnings for custom palettes instead of adding its own checks. Each issue names the foreground token or graph lane, the background token or selected-row hover blend, the measured ratio and the minimum; the rows and thresholds are the [themes specification's rules table](../../../docs/development/themes/spec.md#readability-rules). `Palette::is_light` (canvas brighter than text) selects the graph lane set, so the lanes judged by the rules are the lanes painted.
  
@@ -23,7 +23,7 @@ index 5f94ae9..71b53c8 100644
 +/// Store the text sizes and project them onto the toolkit theme and the
 +/// window's rem geometry, leaving invalidation to the caller.
 +///
-+/// The one appearance application path ([`GitTurtle::apply_appearance`]) calls
++/// The one appearance application path ([`diffbrew::apply_appearance`]) calls
 +/// this and invalidates with the root's `cx.notify()` instead of
 +/// [`Window::refresh`]. Both mark the window dirty, but `refresh` also bars
 +/// GPUI's view reuse for that frame, which would rebuild the twenty
@@ -64,14 +64,14 @@ diff --git a/crates/app/src/main.rs b/crates/app/src/main.rs
 index 1033193..db627b2 100644
 --- a/crates/app/src/main.rs
 +++ b/crates/app/src/main.rs
-@@ -274,6 +274,18 @@ struct GitTurtle {
+@@ -274,6 +274,18 @@ struct diffbrew {
      project_library: project_library::ProjectLibrary,
      /// Saved custom themes, which a custom `settings.theme` selection resolves against.
      custom_themes: Vec<appearance::custom::CustomTheme>,
 +    /// One miniature per built-in, so the Settings picker can reuse the twenty
 +    /// preview bodies that a palette change does not alter
 +    /// (`settings::ThemePreviewBody`). Each is stored with the choice it draws
-+    /// and found through `GitTurtle::theme_preview_body`, never by position:
++    /// and found through `diffbrew::theme_preview_body`, never by position:
 +    /// `ThemeChoice::ALL` is in display order, not discriminant order.
 +    theme_previews: Vec<(appearance::ThemeChoice, Entity<settings::ThemePreviewBody>)>,
 +    /// Test-only: the palette every draw of this view saw. A Settings theme
@@ -83,7 +83,7 @@ index 1033193..db627b2 100644
      project_pane: project_pane::State,
      draft_saver: commit_drafts::DraftSaver,
      recovery_drafts: recovery_drafts::State,
-@@ -450,6 +462,18 @@ impl GitTurtle {
+@@ -450,6 +462,18 @@ impl diffbrew {
                  .default_value(settings.external_editor.clone())
                  .placeholder("Visual Studio Code")
          });
@@ -102,7 +102,7 @@ index 1033193..db627b2 100644
          let file_filter =
              cx.new(|cx| InputState::new(window, cx).placeholder("Filter changed paths…"));
          let working_filter =
-@@ -496,6 +520,9 @@ impl GitTurtle {
+@@ -496,6 +520,9 @@ impl diffbrew {
              project_names: preferences.project_names.clone(),
              project_library: preferences.project_library.clone(),
              custom_themes: preferences.custom_themes.clone(),
@@ -116,7 +116,7 @@ diff --git a/crates/app/src/platform_polish.rs b/crates/app/src/platform_polish.
 index 709e1e3..558b7de 100644
 --- a/crates/app/src/platform_polish.rs
 +++ b/crates/app/src/platform_polish.rs
-@@ -276,13 +276,23 @@ impl GitTurtle {
+@@ -276,13 +276,23 @@ impl diffbrew {
          self.settings
              .resolved_theme(cx.window_appearance(), &self.custom_themes)
      }
@@ -147,7 +147,7 @@ diff --git a/crates/app/src/settings.rs b/crates/app/src/settings.rs
 index cf576d4..260b492 100644
 --- a/crates/app/src/settings.rs
 +++ b/crates/app/src/settings.rs
-@@ -247,6 +247,8 @@ impl GitTurtle {
+@@ -247,6 +247,8 @@ impl diffbrew {
                  if this.settings != submitted {
                      return;
                  }
@@ -156,7 +156,7 @@ index cf576d4..260b492 100644
                  match result {
                      Ok(_) => {
                          if this
-@@ -262,7 +264,12 @@ impl GitTurtle {
+@@ -262,7 +264,12 @@ impl diffbrew {
                          this.operation_error = Some(format!("Could not save settings: {error:#}"));
                      }
                  }
@@ -170,7 +170,7 @@ index cf576d4..260b492 100644
              });
          })
          .detach();
-@@ -465,10 +472,26 @@ impl GitTurtle {
+@@ -465,10 +472,26 @@ impl diffbrew {
              .into_any_element()
      }
  
@@ -186,8 +186,8 @@ index cf576d4..260b492 100644
 +    }
 +
      /// Theme switches restyle retained editors in place: no worker job, no
-     /// content re-preparation. `gitturtle.theme_apply_frame_ms` measures this
-     /// handler through the next frame callback under `GITTURTLE_TRACE`.
+     /// content re-preparation. `diffbrew.theme_apply_frame_ms` measures this
+     /// handler through the next frame callback under `DIFFBREW_TRACE`.
 -    fn choose_theme(&mut self, theme: ThemeChoice, window: &mut Window, cx: &mut Context<Self>) {
 +    pub(super) fn choose_theme(
 +        &mut self,
@@ -198,7 +198,7 @@ index cf576d4..260b492 100644
          let started = trace_enabled().then(std::time::Instant::now);
          let theme = appearance::custom::ThemeSelection::BuiltIn(theme);
          if self.settings.theme == theme && !self.settings.follow_system {
-@@ -673,6 +696,7 @@ impl GitTurtle {
+@@ -673,6 +696,7 @@ impl diffbrew {
                                      .rounded(px(10.))
                                      .overflow_hidden()
                                      .child(theme_preview(
@@ -206,7 +206,7 @@ index cf576d4..260b492 100644
                                          choice.palette(),
                                          choice.label(),
                                          choice.description(),
-@@ -930,6 +954,7 @@ impl GitTurtle {
+@@ -930,6 +954,7 @@ impl diffbrew {
              .children(self.theme_editor.notice().map(|notice| {
                  div()
                      .id("custom-themes-notice")
@@ -214,7 +214,7 @@ index cf576d4..260b492 100644
                      .role(Role::Label)
                      .aria_label(notice.to_owned())
                      .text_size(appearance::ui_text(12.))
-@@ -1352,10 +1377,178 @@ impl GitTurtle {
+@@ -1352,10 +1377,178 @@ impl diffbrew {
      }
  }
  
@@ -224,7 +224,7 @@ index cf576d4..260b492 100644
 +/// It has its own entity so the picker can embed it with [`Entity::cached`].
 +/// Applying a palette recolors the window around these twenty miniatures
 +/// without altering one of their pixels, and
-+/// [`GitTurtle::apply_appearance`](crate::GitTurtle::apply_appearance) notifies
++/// [`diffbrew::apply_appearance`](crate::diffbrew::apply_appearance) notifies
 +/// its root instead of refreshing the window, so the frame that shows the new
 +/// palette reuses their layout and paint instead of building them again. The
 +/// caption stays outside: it follows the active accent and the card's hover
@@ -561,8 +561,8 @@ index e0cf6ea..f8fadec 100644
 +        },
 +    };
  
-     fn open_app(cx: &mut TestAppContext) -> (Entity<GitTurtle>, &mut VisualTestContext) {
-         // GitTurtle::new starts a real preferences worker; saves reply from it.
+     fn open_app(cx: &mut TestAppContext) -> (Entity<diffbrew>, &mut VisualTestContext) {
+         // diffbrew::new starts a real preferences worker; saves reply from it.
 @@ -2206,6 +2221,44 @@ mod tests {
          cx.read(|cx| *cx.global::<Palette>())
      }
@@ -571,7 +571,7 @@ index e0cf6ea..f8fadec 100644
 +    /// far, without drawing. The executor is serialized, so a job queued now
 +    /// runs after the pending save, and parking then delivers that save's
 +    /// reply to the window.
-+    fn drain_preference_writer(cx: &mut VisualTestContext, app: &Entity<GitTurtle>) {
++    fn drain_preference_writer(cx: &mut VisualTestContext, app: &Entity<diffbrew>) {
 +        let answered = Arc::new(AtomicBool::new(false));
 +        let flag = answered.clone();
 +        let _response = cx.read(|cx| {
@@ -585,12 +585,12 @@ index e0cf6ea..f8fadec 100644
 +    }
 +
 +    /// The palette of every draw since the last call, and clear the record.
-+    fn drawn(cx: &mut VisualTestContext, app: &Entity<GitTurtle>) -> Vec<Palette> {
++    fn drawn(cx: &mut VisualTestContext, app: &Entity<diffbrew>) -> Vec<Palette> {
 +        cx.update(|_, cx| app.update(cx, |app, _| std::mem::take(&mut app.draws)))
 +    }
 +
 +    /// Builds of the Settings picker's twenty miniatures so far.
-+    fn preview_renders(cx: &mut VisualTestContext, app: &Entity<GitTurtle>) -> usize {
++    fn preview_renders(cx: &mut VisualTestContext, app: &Entity<diffbrew>) -> usize {
 +        cx.read(|cx| {
 +            app.read(cx)
 +                .theme_previews
@@ -601,11 +601,11 @@ index e0cf6ea..f8fadec 100644
 +    }
 +
 +    /// Palette applications through `apply_appearance` so far.
-+    fn applications(cx: &mut VisualTestContext, app: &Entity<GitTurtle>) -> usize {
++    fn applications(cx: &mut VisualTestContext, app: &Entity<diffbrew>) -> usize {
 +        cx.read(|cx| app.read(cx).theme_editor.preview_applications)
 +    }
 +
-     fn submissions(cx: &mut VisualTestContext, app: &Entity<GitTurtle>) -> (u64, bool, bool) {
+     fn submissions(cx: &mut VisualTestContext, app: &Entity<diffbrew>) -> (u64, bool, bool) {
          cx.read(|cx| {
              let app = app.read(cx);
 @@ -3554,4 +3607,357 @@ mod tests {
@@ -854,7 +854,7 @@ index e0cf6ea..f8fadec 100644
 +        cx.update(|window, _| window.activate_window());
 +        let theme = with_active_harbor(cx, &app);
 +        let fixture = tempfile::tempdir().unwrap();
-+        let destination = fixture.path().join("harbor.gitturtle-theme.json");
++        let destination = fixture.path().join("harbor.diffbrew-theme.json");
 +        // The native dialog takes the window's activation and gives it back.
 +        let answer_dialog = |cx: &mut VisualTestContext,
 +                             answer: &dyn Fn(&mut VisualTestContext)| {
@@ -970,12 +970,12 @@ diff --git a/crates/app/src/views.rs b/crates/app/src/views.rs
 index fed085e..ab1109b 100644
 --- a/crates/app/src/views.rs
 +++ b/crates/app/src/views.rs
-@@ -1916,6 +1916,8 @@ impl GitTurtle {
+@@ -1916,6 +1916,8 @@ impl diffbrew {
  
- impl Render for GitTurtle {
+ impl Render for diffbrew {
      fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
 +        #[cfg(test)]
 +        self.draws.push(appearance::palette(cx));
          static TRACE_LAYOUT: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-         if *TRACE_LAYOUT.get_or_init(|| std::env::var_os("GITTURTLE_TRACE").is_some()) {
+         if *TRACE_LAYOUT.get_or_init(|| std::env::var_os("DIFFBREW_TRACE").is_some()) {
              let layout = (

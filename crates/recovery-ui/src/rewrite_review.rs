@@ -5,15 +5,15 @@ use crate::host::{
     preview_targets, short_oid,
 };
 use crate::tags::DIALOG_FOOTER_GAP;
-use gitturtle_core::{FileChange, GitRepository, OperationControl, RewriteReview, WriteCommand};
-use gitturtle_diff_ui::{
+use diffbrew_core::{FileChange, GitRepository, OperationControl, RewriteReview, WriteCommand};
+use diffbrew_diff_ui::{
     diff_view,
     editor_find::{self, PatchDecorations},
     text,
 };
-use gitturtle_prefs::recovery_drafts;
-use gitturtle_preview_ui::{gif_playback, lfs_download, rich_preview, system_preview};
-use gitturtle_ui::{
+use diffbrew_prefs::recovery_drafts;
+use diffbrew_preview_ui::{gif_playback, lfs_download, rich_preview, system_preview};
+use diffbrew_ui::{
     ClearSearch,
     a11y::{self as native_accessibility, DrawnButton as _, LiveRegion as _},
     appearance::{self, palette},
@@ -363,7 +363,7 @@ pub struct SeriesBrowser {
     pub error: Option<String>,
     pub remote: Entity<InputState>,
     pub remote_branch: Entity<InputState>,
-    pub publication: Option<gitturtle_core::LeasedPublishPlan>,
+    pub publication: Option<diffbrew_core::LeasedPublishPlan>,
     _subscriptions: Vec<Subscription>,
     pub closed: bool,
     pub body: FocusReveal,
@@ -385,7 +385,7 @@ impl SeriesBrowser {
         self.metadata.drain();
     }
 
-    pub fn hold_metadata(&self) -> gitturtle_ui::operations::Held {
+    pub fn hold_metadata(&self) -> diffbrew_ui::operations::Held {
         self.metadata.hold()
     }
 
@@ -1105,7 +1105,7 @@ impl SeriesBrowser {
     fn refusals(
         &self,
         empty: Option<&SharedString>,
-        selected: Option<&gitturtle_core::SeriesRow>,
+        selected: Option<&diffbrew_core::SeriesRow>,
     ) -> [Option<SharedString>; 5] {
         let side = |missing: bool, why: &'static str| {
             empty

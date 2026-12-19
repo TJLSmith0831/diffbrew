@@ -1,8 +1,8 @@
-# GitTurtle 0.1.0 source preview — draft release notes
+# diffbrew 0.1.0 source preview — draft release notes
 
 Draft binary-release copy for review; no public binary is announced. The
 marketing site is published at [gitturtle.com](https://gitturtle.com).
-The [Pages hostname](https://gitturtle.pages.dev) is also available.
+The [Pages hostname](https://diffbrew.pages.dev) is also available.
 
 This preview improves everyday local Git work, with more dependable refresh,
 clearer history updates, and corrected split-diff scrolling.
@@ -48,7 +48,7 @@ ad-hoc signed, not notarized; Linux bundles have no automatic updater.
 [Platform limits](linux.md#platform-limits) describe unavailable Linux features
 and outstanding desktop coverage.
 
-For a Linux upgrade, let Git operations finish, quit GitTurtle, and run the new
+For a Linux upgrade, let Git operations finish, quit diffbrew, and run the new
 bundle's installer. The retained installer's `--rollback` restores the previous
 payload while keeping settings and drafts. Follow the complete
 [installation and recovery instructions](linux.md#install-a-local-preview-bundle).

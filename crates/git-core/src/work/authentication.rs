@@ -12,7 +12,7 @@ use std::{
 const PROMPT_LIMIT: usize = 8192;
 const RESPONSE_LIMIT: usize = 16 * 1024;
 const PROGRESS_CARRY_LIMIT: usize = 4096;
-const SOCKET_ENV: &str = "GITTURTLE_ASKPASS_SOCKET";
+const SOCKET_ENV: &str = "DIFFBREW_ASKPASS_SOCKET";
 const PROGRESS_TITLES: [&str; 6] = [
     "Receiving objects:",
     "Counting objects:",
@@ -415,7 +415,7 @@ pub(super) fn configure_askpass(command: &mut Command, configured_git_askpass: b
         return Ok(());
     };
     let executable =
-        std::env::current_exe().context("Cannot locate GitTurtle authentication helper")?;
+        std::env::current_exe().context("Cannot locate diffbrew authentication helper")?;
     command.env(SOCKET_ENV, socket);
     route_askpass(command, configured_git_askpass, &executable, |name| {
         std::env::var_os(name)
@@ -423,7 +423,7 @@ pub(super) fn configure_askpass(command: &mut Command, configured_git_askpass: b
     Ok(())
 }
 
-/// Points Git and SSH at GitTurtle's own prompts, `executable`, unless a
+/// Points Git and SSH at diffbrew's own prompts, `executable`, unless a
 /// program of the user's is theirs: `core.askPass`, or a value in `inherited`,
 /// the environment `command` starts from.
 ///
@@ -528,7 +528,7 @@ impl AskpassServer {
         static NEXT: AtomicU64 = AtomicU64::new(0);
         // Short path also avoids macOS's small sockaddr_un path limit.
         let directory = PathBuf::from("/tmp").join(format!(
-            "gitturtle-auth-{}-{}-{}",
+            "diffbrew-auth-{}-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)?

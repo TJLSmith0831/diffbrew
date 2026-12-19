@@ -42,8 +42,8 @@ pub use keys::{
     APPLICATION_ID, CHANNEL_STABLE, DEFAULT_CHECK_INTERVAL_SECS, GITHUB_RELEASES_URL, KeyNum,
     KeyRing, LINUX_MANIFEST_SIG_URL, LINUX_MANIFEST_URL, MACOS_FEED_URL,
     MACOS_RELEASE_NOTES_BASE_URL, MIN_CHECK_INTERVAL_SECS, ParsedSignature, SPARKLE_PUBLIC_ED_KEY,
-    TRUSTED_PUBLIC_KEYS, TrustedKey, VerifiedStream, WEBSITE_URL, validate_sparkle_public_ed_key,
-    verify_bytes_with_comment,
+    TRUSTED_PUBLIC_KEYS, TrustedKey, UPDATE_FEED_DISABLED_REASON, UPDATE_FEED_ENABLED,
+    VerifiedStream, WEBSITE_URL, validate_sparkle_public_ed_key, verify_bytes_with_comment,
 };
 pub use manifest::{
     LINUX_TARGET_AARCH64, LINUX_TARGET_X86_64, LinuxManifest, SUPPORTED_LINUX_TARGETS, TargetAsset,
@@ -57,7 +57,7 @@ pub use origin::detect_macos_origin;
 #[cfg(unix)]
 pub use origin::verify_system_tool;
 pub use origin::{
-    InstallOrigin, OriginProbe, UserLocalCheck, apt_sources_has_gitturtle_repo,
+    InstallOrigin, OriginProbe, UserLocalCheck, apt_sources_has_diffbrew_repo,
     classify_with_probes, escape_dpkg_glob, is_valid_package_name, parse_dpkg_query_owner,
     parse_pacman_owner,
 };

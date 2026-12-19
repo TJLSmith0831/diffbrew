@@ -1,18 +1,18 @@
 use crate::workspace::refusing;
 use crate::*;
-use gitturtle_core::{IntegrationCommand, OperationKind, OperationState, WriteCommand};
+use diffbrew_core::{IntegrationCommand, OperationKind, OperationState, WriteCommand};
 use gpui_kit::component::WindowExt;
 use gpui_kit::prelude::FluentBuilder as _;
 
 /// Where a confirmation's Cancel or Escape returns once it has closed
-/// ([`GitTurtle::confirm_git_write_or_return`]); an alert never closes from
+/// ([`diffbrew::confirm_git_write_or_return`]); an alert never closes from
 /// a press on its backdrop.
 pub(crate) type Cancelled = std::rc::Rc<dyn Fn(&mut Window, &mut App)>;
 
 /// The busy state of the comparison Merge… and Rebase… ask for.
 pub(crate) const COMPARING: &str = "Comparing branch tips…";
 
-impl GitTurtle {
+impl Diffbrew {
     pub(super) fn show_operation_error(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(error) = self.operation_error.as_ref() else {
             return;
@@ -205,13 +205,13 @@ impl GitTurtle {
         &mut self,
         title: String,
         explanation: String,
-        plan: gitturtle_core::IntegrationPlan,
+        plan: diffbrew_core::IntegrationPlan,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         let path = self.path.clone();
         let view = cx.entity().downgrade();
-        let mode = std::rc::Rc::new(std::cell::Cell::new(gitturtle_core::MergeMode::DefaultFf));
+        let mode = std::rc::Rc::new(std::cell::Cell::new(diffbrew_core::MergeMode::DefaultFf));
         let message_input =
             cx.new(|cx| InputState::new(window, cx).placeholder("Optional merge commit message"));
         window.open_alert_dialog(cx, move |dialog, window, cx| {
@@ -226,7 +226,7 @@ impl GitTurtle {
             let selected = mode.get();
             let supports_message = matches!(
                 selected,
-                gitturtle_core::MergeMode::DefaultFf | gitturtle_core::MergeMode::NoFf
+                diffbrew_core::MergeMode::DefaultFf | diffbrew_core::MergeMode::NoFf
             );
             dialog
                 .kind(DialogKind::Alert)
@@ -262,7 +262,7 @@ impl GitTurtle {
                                         .text_color(rgb(p.muted))
                                         .child("Merge strategy"),
                                 )
-                                .children(gitturtle_core::MergeMode::ALL.into_iter().map(
+                                .children(diffbrew_core::MergeMode::ALL.into_iter().map(
                                     |choice| {
                                         let active = selected == choice;
                                         let mode = std::rc::Rc::clone(&mode);
@@ -317,7 +317,7 @@ impl GitTurtle {
                     let custom_message = if raw_message.is_empty()
                         || !matches!(
                             chosen,
-                            gitturtle_core::MergeMode::DefaultFf | gitturtle_core::MergeMode::NoFf
+                            diffbrew_core::MergeMode::DefaultFf | diffbrew_core::MergeMode::NoFf
                         ) {
                         None
                     } else {
@@ -436,7 +436,7 @@ impl GitTurtle {
                         }
                         this.write(
                             WriteCommand::Bisect(
-                                gitturtle_core::BisectCommand::Start { bad, good }.into(),
+                                diffbrew_core::BisectCommand::Start { bad, good }.into(),
                             ),
                             "Starting git bisect…",
                             window,
@@ -559,7 +559,7 @@ impl GitTurtle {
                 let skip_state = bisect.clone();
                 let reset_state = bisect.clone();
                 let found_culprit = bisect.culprit_oid.is_some();
-                let clean_ref = gitturtle_core::strip_bidi_controls(&bisect.original_ref);
+                let clean_ref = diffbrew_core::strip_bidi_controls(&bisect.original_ref);
                 let heading = if let Some(culprit) = &bisect.culprit_oid {
                     format!("Bisect found first bad commit · {}", short_oid(culprit))
                 } else {
@@ -640,7 +640,7 @@ impl GitTurtle {
                                         move |this, _, window, cx| {
                                             this.write(
                                                 WriteCommand::Bisect(
-                                                    gitturtle_core::BisectCommand::Good {
+                                                    diffbrew_core::BisectCommand::Good {
                                                         expected: good_state.clone(),
                                                     }
                                                     .into(),
@@ -667,7 +667,7 @@ impl GitTurtle {
                                         move |this, _, window, cx| {
                                             this.write(
                                                 WriteCommand::Bisect(
-                                                    gitturtle_core::BisectCommand::Bad {
+                                                    diffbrew_core::BisectCommand::Bad {
                                                         expected: bad_state.clone(),
                                                     }
                                                     .into(),
@@ -692,7 +692,7 @@ impl GitTurtle {
                                         move |this, _, window, cx| {
                                             this.write(
                                                 WriteCommand::Bisect(
-                                                    gitturtle_core::BisectCommand::Skip {
+                                                    diffbrew_core::BisectCommand::Skip {
                                                         expected: skip_state.clone(),
                                                     }
                                                     .into(),
@@ -718,7 +718,7 @@ impl GitTurtle {
                                 )
                                 .on_click(cx.listener(
                                     move |this, _, window, cx| {
-                                        let clean_ref = gitturtle_core::strip_bidi_controls(
+                                        let clean_ref = diffbrew_core::strip_bidi_controls(
                                             &reset_state.original_ref,
                                         );
                                         this.confirm_git_write(
@@ -728,7 +728,7 @@ impl GitTurtle {
                                         ),
                                         "Reset bisect",
                                         WriteCommand::Bisect(
-                                            gitturtle_core::BisectCommand::Reset {
+                                            diffbrew_core::BisectCommand::Reset {
                                                 expected: reset_state.clone(),
                                             }
                                             .into(),
@@ -1006,7 +1006,7 @@ impl BannerFit {
 /// Details…, and Stashes' beside a Review restore… that Git could not
 /// prepare.
 pub(crate) fn show_error_details(error: &str, window: &mut Window, cx: &mut App) {
-    let cleaned = gitturtle_core::strip_bidi_controls(error);
+    let cleaned = diffbrew_core::strip_bidi_controls(error);
     let error = cleaned.as_ref();
     let full: Arc<str> = Arc::from(error);
     let display = if error.len() > 64 * 1024 {

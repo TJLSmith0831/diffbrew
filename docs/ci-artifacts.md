@@ -16,7 +16,7 @@ their architecture), the build, strict notice collection, the `--distribution`
 package, the local checks, the upload and the hand-off of what was uploaded to
 the later [`Package transfer` job](#find-and-verify-a-download), which downloads
 and verifies it. The three legs may run at once.
-The same job passes `target/<target>/release/gitturtle`, its SHA-256, source commit
+The same job passes `target/<target>/release/diffbrew`, its SHA-256, source commit
 and version to the platform packager with `--no-build`. No second release build
 or implicit target-path lookup is used. CI selects and verifies installed Xcode
 26.3 build 17C529 before computing cache identity; it never falls back to another
@@ -88,7 +88,7 @@ complete notices, which it now has. A dispatch on `main` with an existing tag
 and a successful Quality run of that commit uploads its three-day build
 artifacts, for `linux` one package for each Linux target (x86-64 and AArch64)
 and their assembly; only its GitHub Release also waits for `publish` and the
-`gitturtle-release` environment, which is not set up yet.
+`diffbrew-release` environment, which is not set up yet.
 
 All declared targets (`x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`,
 and `aarch64-apple-darwin`) now have empty `KNOWN_GAPS` in `scripts/ci/packages.py`:
@@ -103,7 +103,7 @@ decided.
 Each successful Linux release job uploads a seven-day Actions artifact named
 with version, source SHA, package label, release profile, event trust label, run
 ID and attempt, so a run has two:
-`GitTurtle-<version>-<source SHA, 12 characters>-linux-x86_64-release-ci-build-<run ID>-<attempt>`
+`diffbrew-<version>-<source SHA, 12 characters>-linux-x86_64-release-ci-build-<run ID>-<attempt>`
 and the same name with `linux-aarch64`. The trust label is `untrusted-pr` on a
 pull request. Each job's step summary names its artifact, and the run's summary
 page lists both under Artifacts for anyone who can read the repository's Actions
@@ -120,7 +120,7 @@ too. Each artifact contains exactly:
 
 The Linux archive includes the per-user installer, complete notices, executable
 and format-2 package identity. The macOS `.zip`, which stays in its job, holds
-`GitTurtle.app` and a detached `build-info.json` outside the app's signature
+`diffbrew.app` and a detached `build-info.json` outside the app's signature
 seal. Linux binaries are unsigned;
 macOS CI apps are ad-hoc signed and **not notarized**. These are early-development
 builds, not published releases or a promise of production support.

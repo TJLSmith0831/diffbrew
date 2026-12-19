@@ -1,4 +1,4 @@
-//! GitTurtle patch: a field's text as assistive technology reads it.
+//! diffbrew patch: a field's text as assistive technology reads it.
 //!
 //! AccessKit's adapters read a text field's text only through text runs,
 //! child nodes that hold its characters: without one, the AT-SPI adapter

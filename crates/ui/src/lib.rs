@@ -55,12 +55,12 @@ pub use text_layout::{
 #[cfg(any(test, feature = "test-support"))]
 pub use text_layout::{LINE_LAYOUTS, MEASURED, PREPARED, line_key_reads};
 
-gpui_kit::actions!(gitturtle, [ClearSearch]);
+gpui_kit::actions!(diffbrew, [ClearSearch]);
 
-/// Opt-in `gitturtle.*_frame_ms` interaction traces; see
+/// Opt-in `diffbrew.*_frame_ms` interaction traces; see
 /// `docs/benchmarks/metrics.md` for each metric's boundary.
 pub fn trace_enabled() -> bool {
-    std::env::var_os("GITTURTLE_TRACE").is_some()
+    std::env::var_os("DIFFBREW_TRACE").is_some()
 }
 
 /// `count` with the noun that agrees with it: `one` for exactly one, `many`
@@ -91,7 +91,7 @@ pub fn primary_label() -> &'static str {
 /// Sanitizes untrusted repository or branch strings into a bounded single-line
 /// display string for window titles, menus, and Quick Look titles.
 pub fn sanitize_single_line_display(raw: &str, max_chars: usize) -> String {
-    let cleaned: String = gitturtle_core::strip_bidi_controls(raw)
+    let cleaned: String = diffbrew_core::strip_bidi_controls(raw)
         .chars()
         .filter(|ch| !ch.is_control() && !matches!(*ch, '\u{2028}' | '\u{2029}'))
         .collect();

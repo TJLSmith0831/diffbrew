@@ -121,7 +121,7 @@ fn readable_text(element: &mut AnyElement, depth: usize) -> Option<(SharedString
 
 /// The accessible name `element` writes, if it has a role and a name.
 ///
-/// GitTurtle patch: a label is named by its value, as AccessKit's adapters
+/// diffbrew patch: a label is named by its value, as AccessKit's adapters
 /// name it (`accesskit_consumer::Node::label_comes_from_value`), so a styled
 /// title written as static text, its text its value alone, names its dialog
 /// too; a label property is read where a label has no value.

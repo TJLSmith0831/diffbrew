@@ -1,7 +1,7 @@
 # Full Omarchy support
 
 Owner goal, 2026-10-26: say publicly, to the Omarchy community and its maintainers, that
-GitTurtle fully supports Omarchy, and make it a Git client Omarchy users want to use. This
+diffbrew fully supports Omarchy, and make it a Git client Omarchy users want to use. This
 plan lists what that claim needs, in order. The [Linux guide](../linux.md#arch-linux-and-omarchy)
 and the [validation matrix](../validation.md) remain the record of what has been checked.
 
@@ -22,7 +22,7 @@ cover current upstream x86-64 Omarchy.
   team; for example [#8784](https://github.com/omacom/omarchy/pull/8784) for T3 Code).
   Maintainers have pushed back on carrying theming for optional apps
   ([#719](https://github.com/omacom/omarchy/pull/719)).
-- **GitTurtle needs no Omarchy patch.** It reads `current/theme/colors.toml` itself and
+- **diffbrew needs no Omarchy patch.** It reads `current/theme/colors.toml` itself and
   watches for switches ([themes spec](themes/spec.md#omarchy-theme)), as Omarchy's own Qt
   app Hype does. That covers every theme, including hand-written and installed ones.
 - **No Git GUI ships.** Omarchy preinstalls lazygit and has no Git GUI in its Install
@@ -35,8 +35,8 @@ cover current upstream x86-64 Omarchy.
   ([`omacom/omarchy-pkgs`](https://github.com/omacom/omarchy-pkgs), which accepts community
   PRs), or from an Install-menu entry added by PR (`omarchy-menu.jsonc` plus an
   `omarchy-install-*` script).
-- **Window rules** in `default/hypr/apps/*.lua` match on the Wayland app_id. GitTurtle's
-  is `com.gitturtle.GitTurtle` (until 2026-10-26, `com.gitturtle.desktop`), the same as its
+- **Window rules** in `default/hypr/apps/*.lua` match on the Wayland app_id. diffbrew's
+  is `com.diffbrew.diffbrew` (until 2026-10-26, `com.diffbrew.desktop`), the same as its
   desktop entry's name and `StartupWMClass`. Every window gets Omarchy's default opacity
   (0.985 active, 0.96 inactive) unless a rule removes it; Omarchy exempts browsers, video,
   games, password managers and virtual machines, not terminals or editors.
@@ -66,7 +66,7 @@ cover current upstream x86-64 Omarchy.
      The owner confirmed copying and pasting with a physical keyboard on 2026-10-26.
      Working Changes and the file-history revision list followed on 2026-10-26
      ([validation entry](../validation/2026-10.md#october-26-list-copy-in-working-changes-and-file-history-and-select-all-everywhere)).
-   - **Lists.** Outside text fields, dispatched keys reach GitTurtle. Ctrl+C on a
+   - **Lists.** Outside text fields, dispatched keys reach diffbrew. Ctrl+C on a
      selected History commit or changed file copies nothing: the shortcut sheet lists
      "Copy Selected List Item" (Ctrl+C), but only Blame handles it. What a copied commit
      or file holds was settled on 2026-10-26: the full hash for a commit, the
@@ -82,9 +82,9 @@ cover current upstream x86-64 Omarchy.
      editors do, and document an opt-out rule in the
      [Linux guide](../linux.md#arch-linux-and-omarchy).
    - Omarchy scripts launch apps with `gtk-launch <id>`, which failed for the old
-     `com.gitturtle.desktop` ID because the desktop file was
-     `com.gitturtle.desktop.desktop`. Decided 2026-10-26: the application ID is
-     `com.gitturtle.GitTurtle` on every platform (Wayland app_id, X11 class, desktop
+     `com.diffbrew.desktop` ID because the desktop file was
+     `com.diffbrew.desktop.desktop`. Decided 2026-10-26: the application ID is
+     `com.diffbrew.diffbrew` on every platform (Wayland app_id, X11 class, desktop
      file, macOS bundle identifier), reverse DNS on the project's domain as Flathub,
      GNOME and KDE expect. The installer replaces the old launcher and icons.
    - **Approved by the owner on 2026-10-26, all to be done before distribution:**
@@ -100,8 +100,8 @@ cover current upstream x86-64 Omarchy.
         Decided 2026-10-26: that is GTK's and macOS's behaviour for single-selection
         lists, and a list that cannot select more must not move focus or select
         something else.
-     3. `omarchy font set` reaches GitTurtle's code text, checked natively and fixed if
-        needed. Done: it reached code text only on the next focus; GitTurtle now
+     3. `omarchy font set` reaches diffbrew's code text, checked natively and fixed if
+        needed. Done: it reached code text only on the next focus; diffbrew now
         follows the fontconfig directory and applies a change at once
         ([validation entry](../validation/2026-10.md#october-26-omarchy-font-set-reaches-code-text-at-once)).
      4. Every stock Omarchy theme (22 on 4.0.4-mac.1, light and unusual ones included)
@@ -381,7 +381,7 @@ cover current upstream x86-64 Omarchy.
           metadata draws a scrollbar for about 16 px of overflow since Actions became 28 px
           (`eac91cd`); at 18 pt "GitHub limit 3,000" sits below the review body's fold (`5c32386`).
         - Accessibility: a Working row's menu opens only on a right press (no Menu key or
-          Shift-F10 in `GitTurtleList`); at 13 pt in 461 px "Compare against parent 1" and
+          Shift-F10 in `diffbrewList`); at 13 pt in 461 px "Compare against parent 1" and
           "Selected commit actions" stay in the tree below the revision details' clip; History rows
           still report bounds past the window; the Reflog and rebase dialogs are announced as the
           fallback "Alert dialog", not by their titles.
@@ -433,7 +433,7 @@ cover current upstream x86-64 Omarchy.
         - Menus and inspector: a keyboard-opened menu highlights nothing until Down; the Working
           Actions menu covers the status bar at 461 × 490; "Ignore applies to untracked files"
           reads as one phrase; at 18 pt in 1,000 × 680 the metadata scrolls 13 px of padding; at
-          18 pt the navigation's mode buttons wrap; "GitTurtle QA" is clipped in the inspector at
+          18 pt the navigation's mode buttons wrap; "diffbrew QA" is clipped in the inspector at
           18 pt.
         - System preview: notes cut to one line at 640 × 680 with room for two; the image stage is
           27 px at 13 pt and 0 at 18 pt in 461 × 490.
@@ -523,7 +523,7 @@ cover current upstream x86-64 Omarchy.
           brief); wall-clock waits remain in `empty_state.rs`, `state_tests.rs`, `width_walk.rs`
           and the theme editor (`SerialExecutor::drain()` for `drain_preference_writer`).
         - macOS later: VoiceOver on dialog titles (now value only) and the dialog's own label.
-        - From the native review of `gitturtle-7abe8b2` (frames `tools/qa/r*-{a79b83c,7abe8b2}/`,
+        - From the native review of `diffbrew-7abe8b2` (frames `tools/qa/r*-{a79b83c,7abe8b2}/`,
           sheets 59–66): Escape on the tracking-branch review leaves 23 of 30 frame children
           "Unknown object" on AT-SPI (pre-existing; Confirm leaves none); a capped menu lights two
           rows after one wheel notch (`9c24a9a`); keyboard row menus end 7.0 px above the status bar
@@ -571,7 +571,7 @@ cover current upstream x86-64 Omarchy.
           `workspace/confirmation_tests.rs` (`finish`) and the helper near `views.rs:17624`.
         - Accessibility: `repository_tabs.rs` `local-workspaces-error` is an alert that never sets
           an assertive live region, so it is probably not announced.
-        From the native review of `gitturtle-62d10ae` against `-7abe8b2` (frames
+        From the native review of `diffbrew-62d10ae` against `-7abe8b2` (frames
         `.local/item8-2026-10-27/tools/qa/s*-{7abe8b2,62d10ae}/`, write-up `findings-q8-2026-10-29.md`):
         - Bugs: a quick Stage or Unstage draws the branch picker and profile button in the busy grey
           for one frame (~25 ms) while the write runs; under a still pointer the pressed control's
@@ -601,7 +601,7 @@ cover current upstream x86-64 Omarchy.
           right-click menus now are; while paused its Revert looks available and a press is refused
           silently); the amend and stash forms reopening with a paused-integration refusal have no
           test; Create tag's "Review tag" belongs to its dialog and shows an error during a
-          write rather than looking unavailable; `vendor/gpui-component/GITTURTLE-PATCH.md` still
+          write rather than looking unavailable; `vendor/gpui-component/DIFFBREW-PATCH.md` still
           names the app's right-click menus as consumers of the popup-inset and context-menu-lifetime
           patches, which they no longer use (update the notes or retire the patches, vendor-scoped).
         - Layout, a frame late: Compare's toolbar (path actions, modes and zoom groups) and the
@@ -619,7 +619,7 @@ cover current upstream x86-64 Omarchy.
         - Worktree manager: the Create form's branch choices list overflows with no always-visible
           scrollbar (as before at 1480×980 18 pt); the worktree list's floor applies only with rows,
           so its "No worktrees match this filter." line may be squeezed (from the code, untested).
-        From the native and design review of `gitturtle-9483bbd` against `-62d10ae` (2026-10-29 late
+        From the native and design review of `diffbrew-9483bbd` against `-62d10ae` (2026-10-29 late
         night; frames `.local/item8-2026-10-27/tools/qa/u*-{62d10ae,9483bbd}/`, write-ups
         `findings-q9-2026-10-29.md` and `design-q9-2026-10-29.md`, sheets 76–85 in `before-after/`,
         specs `before-after/specs-q9/`; record in [validation](../validation.md)):
@@ -706,7 +706,7 @@ cover current upstream x86-64 Omarchy.
         Owner decision, 2026-10-28 night: take the coordinator's recommendations for the best
         experience, security and engineering, and keep everything legal:
         - GitHub account: one Secret Service item through `oo7` (already in the Linux build, MIT),
-          attributes mirroring macOS (`service=com.gitturtle.github.oauth`, `username=github.com`);
+          attributes mirroring macOS (`service=com.diffbrew.github.oauth`, `username=github.com`);
           stored reads never prompt; Connect may show the keyring's own unlock prompt; every failure
           fails closed, with no plaintext or file fallback. The interface says "stored in your
           desktop keyring" and never "encrypted"; `docs/linux.md` says a keyring without a password
@@ -729,7 +729,7 @@ cover current upstream x86-64 Omarchy.
           them to GPL encoders, glycin brings LGPL GLib and GPL-linked loaders, and the pure-Rust
           decoders are weeks old; HEIC keeps Open in default app, revisited only for a royalty-free,
           permissively licensed path.
-        - PDF pages: `hayro` (Apache-2.0 OR MIT) in GitTurtle's own helper process with memory and
+        - PDF pages: `hayro` (Apache-2.0 OR MIT) in diffbrew's own helper process with memory and
           CPU limits, killed on cancel or deadline, after the architecture review accepts the helper
           and an independent security review decides its confinement.
         - Office documents, audio and video stay deferred, last, and only through a sandboxed handoff
@@ -842,7 +842,7 @@ cover current upstream x86-64 Omarchy.
        - (S, verify natively, FU43-A7's report 2026-11-10 night) History's and Changes' header buttons never show a tooltip in the GPUI test harness, at 1280 × 800 or 461 × 490, idle or busy, where Settings and Pull requests do; the neighbour tests hover Settings instead. Check natively that both show their tooltips after the 500 ms delay (and wait the full delay after the Pull requests answer); a product bug if they do not.
        - (S, FU44-C4 code re-check 2026-11-10 night; FU44-F landed 2026-11-11 with the refused write's recapture; **FU44-F3**) Left from that entry, verify: Show latest's "selected inspector retained" set on a fresh capture (`history_updates.rs` ~477, pre-existing; FU44-F2's N1-N3 may have covered it). Notes: `probes-FU44C4-rev/code-notes.md`.
        - (S, FU41-A10 code re-check 2026-11-10, pre-existing) With Settings shown and nothing saved to return to, `inspection_opener` falls through to the focused Settings control.
-       - (S, QA-116 2026-11-10, checks 13 and 14; `qa/qa116/REPORT-a.md`) The Working list's focus on a control the wheel took away: AT-SPI focus falls to the window frame ("0 frame | GitTurtle | focused") until a key brings a control back (W and S); and on the wheel back, at S, the edge goes at a notch where only 11 of the row's 122 device px are drawn and its Stage lies wholly above the list's top, so one frame shows neither edge nor ring (AT-SPI "Stage file-01.txt | focused,not-showing"). Decided 2026-11-10 (the ruling check 14 asked for): the edge stays until the focused control itself is drawn whole, a partly drawn row does not count (reason: whole focus, exactly one focus indicator in every frame); AT-SPI focus stays on the control while it is wheeled away, its node kept in the tree marked not showing (reason: a wheel is no focus move, so the screen reader says nothing and the keyboard acts from the control's place).
+       - (S, QA-116 2026-11-10, checks 13 and 14; `qa/qa116/REPORT-a.md`) The Working list's focus on a control the wheel took away: AT-SPI focus falls to the window frame ("0 frame | diffbrew | focused") until a key brings a control back (W and S); and on the wheel back, at S, the edge goes at a notch where only 11 of the row's 122 device px are drawn and its Stage lies wholly above the list's top, so one frame shows neither edge nor ring (AT-SPI "Stage file-01.txt | focused,not-showing"). Decided 2026-11-10 (the ruling check 14 asked for): the edge stays until the focused control itself is drawn whole, a partly drawn row does not count (reason: whole focus, exactly one focus indicator in every frame); AT-SPI focus stays on the control while it is wheeled away, its node kept in the tree marked not showing (reason: a wheel is no focus move, so the screen reader says nothing and the keyboard acts from the control's place).
        - (S, QA-116 2026-11-10) The Working list's accessible list gives only its drawn rows as its size ("Working tree files List with N items", N 1 to 6 of 58 files), and at N repeats its name on every move between headings. Rule: rows carry their position and the list's whole size, so Orca says the whole count once.
        - (S, QA-116 2026-11-10, reproduce first) A held Enter on a Working row's Stage acts on the key's release under native Wayland, with no pressed look while held (under XWayland it landed during the hold); `DESIGN.md:381` says a Button is pressed once, as the key goes down.
        - (M, FU41-B6 2026-11-10, FU41-B's item 4) Closing a colour picker makes Orca re-read the whole theme editor, every readability warning included (`qa/qa110/readings/orca-c3.log` 21:07:56): GPUI lays deferred draws (every popover) out with the accessibility parent reset to the window root, so the popover's node is the dialog's sibling, and focus moving back into the dialog re-announces it. Decided 2026-11-10: fix it where it is, in GPUI (a deferred draw remembers the accessibility node it was deferred under and adds its nodes there), by vendoring `gpui-pre` 0.3.4 under the vendor guide's provenance rules with its own security review, or upstream; a kit-only workaround cannot move the node (reason: it reaches every popover, not only the picker). FU41-B6's notes: `probes-FU41B6/`.
@@ -873,7 +873,7 @@ cover current upstream x86-64 Omarchy.
        - (S, FU44-D11 re-checks and report 2026-11-15) Settings with no identity loaded: where the working status was read and only the identity's own read failed, Save and Reset say "Working tree not read · Refresh" though Fetch stays enabled (the code can tell the two apart, `work_status` set and `profile` none, and "Git identity not read · Refresh" would be the truthful reason); Return in a field with nothing loaded saves nothing, silently; a quiet read held only by the Settings page says "Reading the working tree…" until the person leaves Settings; the reason sits in the tooltip and accessible name, as the mark's does. Notes: `probes-FU44D11-rev/design-notes.md`, `probes-FU44D11-rev/code-notes-fixup.md`.
        - (S, FU45-A8 code and design re-checks 2026-11-15) Stage hunk: a kit dialog opened while Stage hunk holds focus gives focus back to the undrawn handle after a quiet read ended the press (no write; a click recovers); the review's own option buttons give no reason; a possible 2 px ring sliver at the text's edge (pre-existing); the pressed Stage hunk's ring is whole at 13 to 18 pt by reading, with scales 1.25 and 1.5 unswept. Notes: `probes-FU45A8-rev/code-notes.md`, `probes-FU45A8-rev/design-notes.md`.
        - (S, FU44-F5 code re-check 2026-11-15) After a re-clone, routes other than the ones FU44-F5 closed can leave History empty for the found repository; Refresh, or Changes and back, recovers every one. Also the Busy drop on the UI thread, decided post-launch with them. Notes: `probes-FU44F5C-rev/code-notes.md`.
-       - (S, QA-141 2026-11-15; `qa/qa141/REPORT-a.md`, "Failures" and "What I saw outside the checks") Seen natively on the release of `e9d55aaa`, none a wrong write: Clear, dimmed while a partial write runs, shows no tooltip, though `cb4b167d` names it among the controls that give "Wait for the current Git operation to finish"; a tooltip does not follow the state under a resting pointer in Settings (Save repository identity kept "Reading the working tree…" for 1.4 to 23 s after the read landed and a save completed) nor on the Diff bar's action once a landing removed the bar; after an identity read ran into its 15 s limit the banner uses a write's words for a passive read ("Its result may have applied partially or remotely") and Settings stays on "Git identity has not been loaded yet." until it is left and opened again; on the first show of a tab not read since launch Push is drawn filled and the header reads "GitTurtle" for about 85 ms; on a marked tab a click gives the disabled Name field keyboard focus (nothing is typed or written); each Save repository identity leaves its earlier comment and two empty `[user]` headers in `.git/config` (Git reads them as one); a Stage hunk landing clears a line selection made in another hunk; the banner's leaving as a write starts and its arrival as it lands move the Working diff by 41 px at 13 pt under a resting pointer; a failed write's banner reads ".: File exists (os error 17)" where the cause is appended; at 18 pt 461 × 490 a Stage hunk cut by the viewport's top edge ignores a click until one wheel notch shows it whole.
+       - (S, QA-141 2026-11-15; `qa/qa141/REPORT-a.md`, "Failures" and "What I saw outside the checks") Seen natively on the release of `e9d55aaa`, none a wrong write: Clear, dimmed while a partial write runs, shows no tooltip, though `cb4b167d` names it among the controls that give "Wait for the current Git operation to finish"; a tooltip does not follow the state under a resting pointer in Settings (Save repository identity kept "Reading the working tree…" for 1.4 to 23 s after the read landed and a save completed) nor on the Diff bar's action once a landing removed the bar; after an identity read ran into its 15 s limit the banner uses a write's words for a passive read ("Its result may have applied partially or remotely") and Settings stays on "Git identity has not been loaded yet." until it is left and opened again; on the first show of a tab not read since launch Push is drawn filled and the header reads "diffbrew" for about 85 ms; on a marked tab a click gives the disabled Name field keyboard focus (nothing is typed or written); each Save repository identity leaves its earlier comment and two empty `[user]` headers in `.git/config` (Git reads them as one); a Stage hunk landing clears a line selection made in another hunk; the banner's leaving as a write starts and its arrival as it lands move the Working diff by 41 px at 13 pt under a resting pointer; a failed write's banner reads ".: File exists (os error 17)" where the cause is appended; at 18 pt 461 × 490 a Stage hunk cut by the viewport's top edge ignores a click until one wheel notch shows it whole.
        - (S, QA-142 2026-11-15; `qa/qa142/REPORT-a.md`) Seen natively on the release of `e9d55aaa`, nothing written in any of them: with a right-click menu open on a History row, Ctrl+Shift+P opens the palette under the menu, which keeps the keys; Escape closes only the menu, and Down, Tab, Escape and Ctrl+Shift+P then act on the page behind the open palette until a click in the palette (the Shift+F10 menu behaves; the app's CPU stays at rest, so there is no redraw loop); a failed File History page's scrolling message draws no scrollbar at 18 pt 461 × 420, though at 1,480 × 973 its thumb is drawn inside the ring; at that size a Return on Older page that fails leaves no focused node; a working file made unreadable keeps its stale diff through two quiet reads (70 s), and a Return on Stage hunk then stages nothing, shows "Preview unavailable" and gives focus to the file list.
        - (S, PTR-A and PTR-A2 re-checks 2026-11-15; `probes-PTRA-rev/`, `probes-PTRA-sec/notes.md`, `probes-PTRA2-sec/`) The Working list's still pointer, left from `d75967d2`, none a wrong write by a pointer that pressed: a press the rule passes over still draws the control's pressed fill and then does nothing, which reads as a broken button (the still variant's fill is set in `crates/app/src/appearance.rs`; decided: its pressed fill equals its resting fill, as the travelling row's picture has it); a wheel or trackpad scroll does not end the still state, so a click on what a deliberate scroll brought under the pointer is lost until the pointer moves (let a scroll end it); a keyboard, menu or assistive press holds the state at the real pointer's place, so a pointer resting anywhere in the list loses its next click within 5 px, even on a control that did not move; the state outlasts a control's return to its own place; a pointer that leaves the list unseen and comes back within 5 px stays still, and a resting place within 5 px of the pane's edge can drift outside it unseen; the reach is measured from the first click's release where the platform measures from its press; a file staged outside the app can put Stage all under a pointer that has pressed nothing, lit, and its first click stages everything (the same before the fix); a press passed over during a write shows no busy look; the kit menu's own still-pointer rule still ends on a 1 px move; the assistive Click's route (`PressedThrough`) has no in-process test (a `cfg(test)` record per selector, as `refusals::record` keeps, would test its wiring).
        - (S, PTR-B and PTR-B2 re-checks 2026-11-15; `probes-PTRB-rev/`, `probes-PTRB-sec/notes.md`, `probes-PTRB2-sec/notes.md`) The Diff view's pointer press, left from `5a5c2a66`: after a re-read an Enter or Space key-up and the pointer's release in one event batch select the line that took the pressed one's place (no write); a press begun while the controls refuse stages its hunk after that write fails, where the pointer follows the button 41 px down; a right press counted 1 on the button that arrived re-arms the double-click's note, so a left press counted 2 stages that hunk (X11 and Wayland count that left press 1; macOS unverified); a view File history or a warm tab retains keeps its note; a quiet read keeps the caret by position, not by line, and empties the selection without moving focus off the bar's action; the forget in `DiffView::land` is effectively dead; no test has a quiet read clear the note between a double-click's presses, nor covers the checkbox's key path or an accessibility Click. Performance: `split_diff::tests::diff_scroll_release_benchmark` builds the view with no gutter controls, so no bench measures what the gutter costs a frame (the fix's added work was estimated at 5 to 20 µs by reading); a bench that draws the partial controls.
@@ -968,7 +968,7 @@ cover current upstream x86-64 Omarchy.
    and moved here from the post-launch list); and the decision whether to turn on the Linux
    CI archive's upload, held since LIC-B by `HOSTED_UPLOAD` in `scripts/ci/packages.py` (the
    manually dispatched release workflow does not read it: with the notices complete its
-   Linux build passes, and its `gitturtle-release` environment is not set up yet). Owner
+   Linux build passes, and its `diffbrew-release` environment is not set up yet). Owner
    decisions, 2026-11-15 (afternoon, each with its reason): the branch reaches `main` as
    one squashed pull request under the repository's rule, opened once phase 4's rounds have
    landed, with the branch kept or tagged so its atomic history stays reachable (the
@@ -981,11 +981,11 @@ cover current upstream x86-64 Omarchy.
    Quality's release job and to the release workflow on the hosted ARM runner before the
    first tag, with a security review (no workflow built it, while this plan and the README
    promise it), and `linux` in the release workflow then means both Linux targets; the
-   `gitturtle-bin` PKGBUILD is drafted and tested with `makepkg` now, and the owner pushes
+   `diffbrew-bin` PKGBUILD is drafted and tested with `makepkg` now, and the owner pushes
    it to the AUR once the GitHub Release exists. Owner decisions, 2026-11-16 (each the
    recommendation put to the owner): `v0.1.0` is tagged after phase 5, run on an x86-64
    Omarchy 4.5 machine the owner provides, where the CI-built archive and the
-   `gitturtle-bin` PKGBUILD are also run (the support claim is checked where most Omarchy
+   `diffbrew-bin` PKGBUILD are also run (the support claim is checked where most Omarchy
    users are before anything is published); the four macOS packages get their declared
    license text with the Cargo author's copyright line as recorded supplements, as `mac`
    did, in a reviewed commit when macOS distribution is taken up with signing; the owner
@@ -996,8 +996,8 @@ cover current upstream x86-64 Omarchy.
    Still the owner's: the x86-64 machine, and the first release's tag, environment and
    dispatch.
    Then add
-   an AUR package (`gitturtle-bin`) and
-   later propose GitTurtle to `omacom/omarchy-pkgs`, so `omarchy pkg add gitturtle`
+   an AUR package (`diffbrew-bin`) and
+   later propose diffbrew to `omacom/omarchy-pkgs`, so `omarchy pkg add diffbrew`
    works. The owner also plans macOS downloads from gitturtle.com, signed with the
    owner's Developer ID ([release workflow](../releases.md#macos-developer-id-signing-component)
    covers signing and notarization), with automatic update checks. No updater exists
@@ -1029,7 +1029,7 @@ cover current upstream x86-64 Omarchy.
    ([record](../validation/2026-11.md#november-17-the-ci-built-x86-64-archive-passes-the-omarchy-check-on-an-x86-64-omarchy-45-laptop)):
    on the owner's x86-64 machine (Omarchy 4.5.0-3, an AMD laptop at 1,366 × 768), with
    the CI-built archive of `a9d2fea4`, the commit to be released. Covered: install, the
-   `gitturtle-bin` package build, first launch, 23 of 24 stock themes live with the five
+   `diffbrew-bin` package build, first launch, 23 of 24 stock themes live with the five
    light ones, `omarchy font set`, Super+C and Super+V, the portal folder picker and
    Cancel, tiled and floating windows, scale 2 and the inactive window. Left open by that
    machine, and named in the README and the record: fractional scales (its panel's mode
@@ -1041,11 +1041,11 @@ cover current upstream x86-64 Omarchy.
    confirmation, Omarchy's font notice in the check's pictures and the first window's
    1.5 s on that laptop.
 6. **Launch kit.**
-   - A short native recording of `omarchy theme set` cycling while GitTurtle retints
+   - A short native recording of `omarchy theme set` cycling while diffbrew retints
      beside the terminal. Taken on 2026-11-17 on the AArch64 development machine
      (Omarchy 4.5.0) from the CI-built archive of `a9d2fea4`, the commit to be released:
      24.6 seconds at 1,920 × 1,200 and 60 frames a second, in which the command runs six
-     times in a terminal beside GitTurtle's History (Gruvbox, Flexoki Light, Catppuccin,
+     times in a terminal beside diffbrew's History (Gruvbox, Flexoki Light, Catppuccin,
      Rose Pine, Nord, and Tokyo Night again) and both retint with each switch. It stays
      outside the repository until the announcement, and it is taken again only if a
      change before the tag alters what it shows.
@@ -1053,7 +1053,7 @@ cover current upstream x86-64 Omarchy.
      `~/.config/hypr/bindings.lua`.
    - The announcement text, claiming only what phase 4 recorded.
 7. **Upstream, optional.** Once a package exists, propose an Install-menu entry
-   (`omarchy-install-*` plus `omarchy-menu.jsonc`). GitTurtle needs no theme template.
+   (`omarchy-install-*` plus `omarchy-menu.jsonc`). diffbrew needs no theme template.
 
 The announcement waits for phases 1 to 5. Owner decision, 2026-10-26: every Omarchy feature is finished before distribution (phase 4) starts. Phase 7 depends on maintainers and is not
 required for the claim.

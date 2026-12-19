@@ -4,7 +4,7 @@ use crate::gutter::LineNumbers;
 use crate::partial_view::PartialRow;
 use crate::patch::{PatchPresentation, WordBudget, word_changes};
 use anyhow::{Result, ensure};
-use gitturtle_core::{PartialDiff, PartialHunk, PartialLineKind};
+use diffbrew_core::{PartialDiff, PartialHunk, PartialLineKind};
 use std::{collections::HashMap, mem::size_of, ops::Range, sync::Arc};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -390,7 +390,7 @@ pub fn align_rows(sources: &[Vec<&str>; 2], patch: &PatchPresentation) -> Vec<Ro
 #[cfg(test)]
 mod tests {
     use super::*;
-    use gitturtle_core::PartialLine;
+    use diffbrew_core::PartialLine;
 
     fn change(id: usize, added: bool, number: usize, text: &str) -> PartialLine {
         PartialLine {

@@ -1,6 +1,6 @@
-//! Omarchy's `colors.toml`, parsed and mapped onto GitTurtle's semantic palette.
+//! Omarchy's `colors.toml`, parsed and mapped onto diffbrew's semantic palette.
 //!
-//! Lines are read the way Omarchy's own `omarchy-theme-color` reads them, and the keys GitTurtle
+//! Lines are read the way Omarchy's own `omarchy-theme-color` reads them, and the keys diffbrew
 //! uses are resolved through that script's alias cascade, so a theme generated from an
 //! `alacritty.toml` (ANSI `color0`…`color15` and no named colors or mode) or written with the
 //! legacy short names resolves as Omarchy renders it. The mode follows the same precedence.
@@ -270,26 +270,26 @@ pub const DIFF_MIN_HUE: f64 = 60.;
 /// beside added at 7° and 5°); 30° also takes Everforest's two dusty pinks at 29.5°, and the
 /// closest pair kept is Flexoki Light's modified and added at 31°.
 pub const STATUS_MIN_HUE: f64 = 30.;
-/// The OKLCH hues a hunk header keeps the theme's `blue` in: GitTurtle's own hunk colors
+/// The OKLCH hues a hunk header keeps the theme's `blue` in: diffbrew's own hunk colors
 /// span 188° (Solarized's cyan) to 305° (Rosé Pine's iris). Among the bundled themes the
 /// blues run from Gruvbox's aqua at 179° to Ethereal's periwinkle at 280°, and the colors
 /// that are no blue sit at 163° (Osaka Jade's green) and below.
 const HUNK_HUES: std::ops::RangeInclusive<f64> = 175.0..=310.0;
-/// The OKLCH hues Modified keeps the theme's `yellow` in, from orange to yellow: GitTurtle's
+/// The OKLCH hues Modified keeps the theme's `yellow` in, from orange to yellow: diffbrew's
 /// own Modified colors span 48.5° (Alucard's orange) to 86.7° (Solarized Dark's yellow), the
 /// bundled themes' span 51.8° (Miasma's tan) to 88.3° (Flexoki Light's yellow), and pure
 /// yellow sits at 110°. Outside it lie Matte Black's red at 27.5°, yellow-greens from about
 /// 118°, Osaka Jade's green at 147° and the blues Lumon and Lupine name `yellow`.
 const MODIFIED_HUES: std::ops::RangeInclusive<f64> = 40.0..=115.0;
 /// The OKLCH hues the warning keeps the theme's `orange` (or `yellow`) in, from orange-red to
-/// yellow: GitTurtle's own warnings span 48.5° (Alucard's orange) to 86.7° (Solarized Dark's
+/// yellow: diffbrew's own warnings span 48.5° (Alucard's orange) to 86.7° (Solarized Dark's
 /// yellow), and the bundled themes' oranges run down to Catppuccin Latte's `#A4391E` and Tokyo
 /// Night's `#EB927B` at 35°. Below it lie pure red at 29°, Catppuccin's salmon `#F6B6AB` at
 /// 29.8° and Matte Black's red at 21.6°; above it, as for Modified, the yellow-greens and
 /// Hackerman's green at 157°, and beyond them the blues Lumon and Lupine name `orange`.
 const WARNING_HUES: std::ops::RangeInclusive<f64> = 32.0..=115.0;
 /// The OKLCH hues renamed keeps the theme's `magenta` in, from blue-violet round to
-/// magenta-pink: GitTurtle's own renamed colors span 278.5° (Solarized Light's violet) to
+/// magenta-pink: diffbrew's own renamed colors span 278.5° (Solarized Light's violet) to
 /// 328.8° (One Light's magenta), and the bundled themes' run from Ristretto's lavender at 283°
 /// to Flexoki Light's magenta at 353°. Pure blue sits at 264°, Hackerman's periwinkle
 /// `#86A7DF` at 261° and Lumon's sky blue `#8BC9EB` at 233°; past 360° pinks turn into the
@@ -301,7 +301,7 @@ const RENAMED_HUES: std::ops::RangeInclusive<f64> = 270.0..=360.0;
 const FLAT_SURFACE: f64 = 1.03;
 /// The furthest subtle lifts off the panel and the selected row off the canvas, so grouped
 /// surfaces do not compete with the selected row and graph lanes keep their contrast on it.
-/// GitTurtle's own Braden, Tokyo Night and Catppuccin Mocha lift subtle 1.13:1 to 1.15:1 off
+/// diffbrew's own Braden, Tokyo Night and Catppuccin Mocha lift subtle 1.13:1 to 1.15:1 off
 /// the panel, and its Tokyo Night, Catppuccin Mocha, Nord and Graphite lift the selected row
 /// 1.34:1 to 1.45:1 off the canvas. The selected row's 1.15:1 step off the panel and the
 /// pressed-step rule still win.
@@ -725,7 +725,7 @@ fn fit_on_tiles(colors: &Colors, tiles: &[u32]) -> Palette {
         rules.extend_from_slice(extra);
         judge.tune(color, &rules, CONTRAST_MARGIN)
     };
-    // GitTurtle's own colors for the mode: Braden's in light, Midnight's in dark.
+    // diffbrew's own colors for the mode: Braden's in light, Midnight's in dark.
     let own = if judge.dark {
         ThemeChoice::Midnight.palette()
     } else {
@@ -738,7 +738,7 @@ fn fit_on_tiles(colors: &Colors, tiles: &[u32]) -> Palette {
     };
     // The four file statuses from added and removed: the diff tiles and the colors on them,
     // then modified and renamed as `yellow` and `magenta` where they lie in their hue windows
-    // (amber, violet) and stand apart from the others, and otherwise GitTurtle's own.
+    // (amber, violet) and stand apart from the others, and otherwise diffbrew's own.
     let statuses = |added: u32, removed: u32, yellow: u32, magenta: u32| {
         let added_background = settle(mix(canvas, added, tint));
         let removed_background = settle(mix(canvas, removed, tint));
@@ -767,7 +767,7 @@ fn fit_on_tiles(colors: &Colors, tiles: &[u32]) -> Palette {
     let red = status(colors.red, &[]);
     let green = status(colors.green, &[]);
     let (own_added, own_removed) = (status(own.added, &[]), status(own.removed, &[]));
-    // The first set whose four statuses stand apart, or all four of GitTurtle's own.
+    // The first set whose four statuses stand apart, or all four of diffbrew's own.
     let ([added_background, removed_background], [added, removed, modified, renamed]) = status_set(
         statuses,
         [green, red, colors.yellow, colors.magenta],
@@ -781,7 +781,7 @@ fn fit_on_tiles(colors: &Colors, tiles: &[u32]) -> Palette {
     palette.renamed = renamed;
     let tiles = [added_background, removed_background];
     // A grey warning is no warning, nor is one outside `WARNING_HUES` (Matte Black's red,
-    // Lupine's blue): it takes GitTurtle's, which shares modified's amber.
+    // Lupine's blue): it takes diffbrew's, which shares modified's amber.
     let warning = |color: u32| status(color, &[(&[subtle], 4.5)]);
     let theirs = warning(colors.orange.unwrap_or(colors.yellow));
     let (chroma, hue) = oklch(theirs);
@@ -797,7 +797,7 @@ fn fit_on_tiles(colors: &Colors, tiles: &[u32]) -> Palette {
     palette.text = text;
     // Hunk headers stay blue and apart from the code text: a `blue` without chroma, outside
     // `HUNK_HUES` (Matte Black's orange, Osaka Jade's green), or one that differs from the
-    // text only in lightness, takes GitTurtle's. GitTurtle's can sit beside a blue text too,
+    // text only in lightness, takes diffbrew's. diffbrew's can sit beside a blue text too,
     // closer than the theme's blue; the header then keeps whichever of the two blues stands
     // farther from the text.
     let hunk = |color: u32| {
@@ -816,12 +816,12 @@ fn fit_on_tiles(colors: &Colors, tiles: &[u32]) -> Palette {
     palette.hunk = if blue && apart_from_text(theirs) {
         theirs
     } else {
-        let gitturtles = hunk(own.hunk);
+        let diffbrews = hunk(own.hunk);
         if !blue
-            || apart_from_text(gitturtles)
-            || tint_distance(gitturtles, text) >= tint_distance(theirs, text)
+            || apart_from_text(diffbrews)
+            || tint_distance(diffbrews, text) >= tint_distance(theirs, text)
         {
-            gitturtles
+            diffbrews
         } else {
             theirs
         }
@@ -854,7 +854,7 @@ fn fit_on_tiles(colors: &Colors, tiles: &[u32]) -> Palette {
 }
 
 /// Fits an external system accent color (for example macOS `NSColor.controlAccentColor`)
-/// into `palette` while preserving GitTurtle's WCAG/OKLab contrast guarantees across all
+/// into `palette` while preserving diffbrew's WCAG/OKLab contrast guarantees across all
 /// surfaces, the hovered selected row, `removed_background`, `accent_foreground`, and
 /// `accent_hover` / `accent_active`.
 pub fn fit_system_accent(mut palette: Palette, raw_accent: u32) -> Palette {
@@ -986,13 +986,13 @@ fn accent_states(accent: u32, label: u32, surfaces: &[u32]) -> (u32, u32) {
 }
 
 /// The diff tiles and four file statuses `statuses` fits from an added, removed, yellow and
-/// magenta, given the theme's and GitTurtle's colors in status order (added and removed
+/// magenta, given the theme's and diffbrew's colors in status order (added and removed
 /// already fitted). The first set whose four statuses stand apart: the theme's red and green
-/// where they are distinguishable, then GitTurtle's (when GitTurtle's own modified or renamed
-/// would sit beside the theme's, as Matte Black's amber added beside GitTurtle's amber
+/// where they are distinguishable, then diffbrew's (when diffbrew's own modified or renamed
+/// would sit beside the theme's, as Matte Black's amber added beside diffbrew's amber
 /// modified), each with the theme's yellow and magenta where `statuses` keeps them. A replacement
 /// is not checked against the color kept beside it, so when neither set stands apart, all
-/// four are GitTurtle's own. Since modified and renamed keep only amber and violet, no known
+/// four are diffbrew's own. Since modified and renamed keep only amber and violet, no known
 /// theme reaches that step: a replacement violet renamed can no longer land on a kept
 /// modified.
 fn status_set(
@@ -1373,7 +1373,7 @@ mod tests {
     }
 
     /// Values that already pass stay as the theme wrote them: Tokyo Night keeps its
-    /// background, accent, status colors and foreground, as GitTurtle's own Tokyo Night keeps
+    /// background, accent, status colors and foreground, as diffbrew's own Tokyo Night keeps
     /// the same upstream hues; its dim foreground (2.9:1) is lifted toward the foreground only
     /// until secondary text reads on every surface. Its lighter background, 1.26:1 off the
     /// panel, is brought back toward the panel in lightness only, as far as the subtle floor
@@ -1595,11 +1595,11 @@ mod tests {
 
     /// Diff colors keep the theme's red and green where they are distinguishable (OKLCH
     /// chroma ≥ `DIFF_MIN_CHROMA` for both, hues ≥ `DIFF_MIN_HUE` apart after fitting), and
-    /// otherwise take GitTurtle's own added and removed hues for the mode, fitted to the
+    /// otherwise take diffbrew's own added and removed hues for the mode, fitted to the
     /// theme's surfaces: Hackerman's green "red", White's greys, and a synthetic theme whose
     /// red and green differ by one step in each channel.
     #[test]
-    fn indistinguishable_red_and_green_mark_diffs_in_gitturtle_hues() {
+    fn indistinguishable_red_and_green_mark_diffs_in_diffbrew_hues() {
         let tokyo = bundled("tokyo-night");
         assert!(distinguishable(tokyo.red, tokyo.green));
         for (name, colors) in [
@@ -1622,14 +1622,14 @@ mod tests {
             );
             assert_eq!(palette.readability_issues(), Vec::new(), "{name}");
             let own = own(colors.mode);
-            for (token, color, gitturtle) in [
+            for (token, color, diffbrew) in [
                 ("added", palette.added, own.added),
                 ("removed", palette.removed, own.removed),
             ] {
-                let apart = (oklch(color).1 - oklch(gitturtle).1).abs();
+                let apart = (oklch(color).1 - oklch(diffbrew).1).abs();
                 assert!(
                     apart.min(360. - apart) < 8.,
-                    "{name}'s {token} {color:06x} keeps GitTurtle's hue ({gitturtle:06x})"
+                    "{name}'s {token} {color:06x} keeps diffbrew's hue ({diffbrew:06x})"
                 );
             }
             assert!(distinguishable(palette.removed, palette.added), "{name}");
@@ -1644,12 +1644,12 @@ mod tests {
     /// Every bundled theme and the two generated from an `alacritty.toml`, by file name.
     /// Modified and renamed stand apart from added, removed and each other in every fixture:
     /// the theme's yellow and magenta where they keep `DIFF_MIN_CHROMA` of chroma and
-    /// `STATUS_MIN_HUE` degrees of hue from the others, GitTurtle's own otherwise. Where
-    /// GitTurtle's own would sit beside the theme's red and green, the diff takes GitTurtle's
+    /// `STATUS_MIN_HUE` degrees of hue from the others, diffbrew's own otherwise. Where
+    /// diffbrew's own would sit beside the theme's red and green, the diff takes diffbrew's
     /// hues too (Matte Black's amber added; Miasma's tan removed, 0.043 chroma once fitted).
-    /// The themes that take each fallback are named, and a grey warning takes GitTurtle's.
+    /// The themes that take each fallback are named, and a grey warning takes diffbrew's.
     #[test]
-    fn status_colors_stand_apart_or_take_gitturtles_own() {
+    fn status_colors_stand_apart_or_take_diffbrews_own() {
         let mut took = [Vec::new(), Vec::new(), Vec::new(), Vec::new()];
         for (name, colors) in fixtures() {
             let palette = fit(&colors);
@@ -1666,14 +1666,14 @@ mod tests {
                     "{name}: {statuses:06x?} stand apart"
                 );
             }
-            // Which it took: whichever of the theme's color and GitTurtle's it is nearer.
-            let gitturtles = |color: u32, theirs: u32, gitturtle: u32| {
-                hue_distance(color, gitturtle) < hue_distance(color, theirs)
+            // Which it took: whichever of the theme's color and diffbrew's it is nearer.
+            let diffbrews = |color: u32, theirs: u32, diffbrew: u32| {
+                hue_distance(color, diffbrew) < hue_distance(color, theirs)
             };
             for (list, taken) in took.iter_mut().zip([
-                gitturtles(palette.modified, colors.yellow, own.modified),
-                gitturtles(palette.renamed, colors.magenta, own.renamed),
-                gitturtles(palette.removed, colors.red, own.removed),
+                diffbrews(palette.modified, colors.yellow, own.modified),
+                diffbrews(palette.renamed, colors.magenta, own.renamed),
+                diffbrews(palette.removed, colors.red, own.removed),
                 oklch(colors.orange.unwrap_or(colors.yellow)).0 < DIFF_MIN_CHROMA,
             ]) {
                 if taken {
@@ -1734,18 +1734,18 @@ mod tests {
         );
     }
 
-    /// When neither the theme's set nor GitTurtle's added and removed with the theme's yellow
-    /// and magenta stands apart, the statuses are all four of the GitTurtle colors it is given,
+    /// When neither the theme's set nor diffbrew's added and removed with the theme's yellow
+    /// and magenta stands apart, the statuses are all four of the diffbrew colors it is given,
     /// here with a dark theme's colors and a light one's. No fixture or generated theme reaches
     /// that step through `fit` (see `status_set`), so the choice is given a set fitter that
     /// keeps the colors it is given, and a yellow equal to the theme's magenta fails both
     /// earlier sets.
     #[test]
-    fn statuses_that_never_stand_apart_take_all_four_of_gitturtles_own() {
+    fn statuses_that_never_stand_apart_take_all_four_of_diffbrews_own() {
         for name in ["tokyo-night", "catppuccin-latte"] {
             let colors = bundled(name);
             let own = own(colors.mode);
-            let gitturtles = [own.added, own.removed, own.modified, own.renamed];
+            let diffbrews = [own.added, own.removed, own.modified, own.renamed];
             let theirs = [colors.green, colors.red, colors.magenta, colors.magenta];
             assert!(distinguishable(colors.red, colors.green), "{name}");
             let tried = std::cell::RefCell::new(Vec::new());
@@ -1756,15 +1756,15 @@ mod tests {
                     ([added, removed], set)
                 },
                 theirs,
-                gitturtles,
+                diffbrews,
             );
-            assert_eq!(statuses, gitturtles, "{name} takes GitTurtle's own four");
+            assert_eq!(statuses, diffbrews, "{name} takes diffbrew's own four");
             assert_eq!(tiles, [own.added, own.removed], "{name}");
             let second = [own.added, own.removed, colors.magenta, colors.magenta];
             assert_eq!(
                 tried.into_inner(),
-                [theirs, second, gitturtles],
-                "{name} tries the theme's set, then GitTurtle's diff with its yellow and magenta"
+                [theirs, second, diffbrews],
+                "{name} tries the theme's set, then diffbrew's diff with its yellow and magenta"
             );
         }
     }
@@ -1778,9 +1778,9 @@ mod tests {
         ]
     }
 
-    /// GitTurtle's own four statuses for the mode, fitted to `colors`' surfaces: the fit of
-    /// the same theme with GitTurtle's colors as its red, green, yellow and magenta.
-    fn gitturtles_statuses(colors: &Colors) -> [u32; 4] {
+    /// diffbrew's own four statuses for the mode, fitted to `colors`' surfaces: the fit of
+    /// the same theme with diffbrew's colors as its red, green, yellow and magenta.
+    fn diffbrews_statuses(colors: &Colors) -> [u32; 4] {
         let own = own(colors.mode);
         statuses(&fit(&Colors {
             red: own.removed,
@@ -1793,19 +1793,19 @@ mod tests {
 
     /// The warning keeps the theme's `orange` (its `yellow` when it has none) only inside
     /// `WARNING_HUES`, from orange-red to yellow, and renamed keeps its `magenta` only inside
-    /// `RENAMED_HUES`, from blue-violet round to magenta-pink; otherwise each takes GitTurtle's
+    /// `RENAMED_HUES`, from blue-violet round to magenta-pink; otherwise each takes diffbrew's
     /// own. Among the fixtures whose color has a hue of its own, the warning window leaves out
     /// Catppuccin's salmon (29.8°), Hackerman's green, Lumon's and Lupine's blues and Matte
     /// Black's red, and the renamed window Hackerman's periwinkle and Lumon's sky blue besides
     /// the colors the 30° rule already replaced. A Tokyo Night whose orange and magenta are a
-    /// sky blue, which the 30° rule alone would keep, takes GitTurtle's for both.
+    /// sky blue, which the 30° rule alone would keep, takes diffbrew's for both.
     #[test]
-    fn warning_and_renamed_keep_their_hues_or_take_gitturtles_own() {
+    fn warning_and_renamed_keep_their_hues_or_take_diffbrews_own() {
         let mut outside = [Vec::new(), Vec::new()];
         for (name, colors) in fixtures() {
             let palette = fit(&colors);
             let own = own(colors.mode);
-            for (list, (hues, color, theirs, gitturtles)) in outside.iter_mut().zip([
+            for (list, (hues, color, theirs, diffbrews)) in outside.iter_mut().zip([
                 (
                     WARNING_HUES,
                     palette.warning,
@@ -1821,8 +1821,8 @@ mod tests {
                 let (chroma, hue) = oklch(theirs);
                 if chroma >= DIFF_MIN_CHROMA && !hues.contains(&hue) {
                     assert!(
-                        hue_distance(color, gitturtles) < hue_distance(color, theirs),
-                        "{name} takes GitTurtle's {gitturtles:06x}"
+                        hue_distance(color, diffbrews) < hue_distance(color, theirs),
+                        "{name} takes diffbrew's {diffbrews:06x}"
                     );
                     list.push(name);
                 }
@@ -1854,24 +1854,24 @@ mod tests {
             sky,
             &[palette.added, palette.removed, palette.modified]
         ));
-        let gitturtles = fit(&Colors {
+        let diffbrews = fit(&Colors {
             orange: Some(own(Mode::Dark).warning),
             magenta: own(Mode::Dark).renamed,
             ..tokyo
         });
         assert_eq!(
             (palette.warning, palette.renamed),
-            (gitturtles.warning, gitturtles.renamed)
+            (diffbrews.warning, diffbrews.renamed)
         );
         assert_ne!(palette.renamed, sky);
         assert_eq!(palette.readability_issues(), Vec::new());
     }
 
     /// A replacement is never checked against the theme color kept beside it. Before Modified
-    /// was held to amber, a Tokyo Night whose yellow and magenta are both GitTurtle's violet
-    /// renamed `#C1A5F5` kept that violet as modified and took GitTurtle's renamed, the same
-    /// violet, beside it, and only the last step, all four statuses GitTurtle's own, set them
-    /// apart. The violet yellow now takes GitTurtle's amber and the violet stays renamed, with
+    /// was held to amber, a Tokyo Night whose yellow and magenta are both diffbrew's violet
+    /// renamed `#C1A5F5` kept that violet as modified and took diffbrew's renamed, the same
+    /// violet, beside it, and only the last step, all four statuses diffbrew's own, set them
+    /// apart. The violet yellow now takes diffbrew's amber and the violet stays renamed, with
     /// the theme's red and green kept.
     #[test]
     fn a_violet_yellow_leaves_modified_and_renamed_apart() {
@@ -1932,13 +1932,13 @@ mod tests {
 
     /// Hunk headers stay blue and apart from the code text: White's, Vantablack's,
     /// Solitude's and Last Horizon's blue is a grey, and Nord's and Rosé Pine's keep 0.045 and
-    /// 0.049 chroma once fitted, so each takes GitTurtle's hunk color. Matte Black's `blue` is
+    /// 0.049 chroma once fitted, so each takes diffbrew's hunk color. Matte Black's `blue` is
     /// an orange (its accent), Ristretto's a salmon beside its removed, Osaka Jade's a green
     /// beside its added and Miasma's an olive beside its text: outside `HUNK_HUES`, they take
     /// it too, while Everforest's and Retro-82's teal and Gruvbox's aqua (179°) are kept.
-    /// Beside a blue text GitTurtle's can be as close
+    /// Beside a blue text diffbrew's can be as close
     /// as the theme's: the header keeps whichever stands farther from the text, the theme's
-    /// `#6F9AF7` 0.026 from `#8FB0FF` over GitTurtle's `#95BAFF` at 0.015, and GitTurtle's
+    /// `#6F9AF7` 0.026 from `#8FB0FF` over diffbrew's `#95BAFF` at 0.015, and diffbrew's
     /// over a blue that is the text itself.
     #[test]
     fn hunk_headers_stay_blue_and_apart_from_the_text() {
@@ -1976,7 +1976,7 @@ mod tests {
             blue: 0x6f9af7,
             ..bundled("tokyo-night")
         };
-        let gitturtles = fit(&Colors {
+        let diffbrews = fit(&Colors {
             blue: own(Mode::Dark).hunk,
             ..blue_text
         })
@@ -1986,10 +1986,10 @@ mod tests {
         let from_text = |color: u32| tint_distance(color, palette.text);
         assert!(oklch(blue_text.blue).0 >= DIFF_MIN_CHROMA);
         assert!(
-            from_text(gitturtles) < from_text(blue_text.blue)
+            from_text(diffbrews) < from_text(blue_text.blue)
                 && from_text(blue_text.blue) < DIFF_MIN_CHROMA,
-            "GitTurtle's {:.3} and the theme's {:.3} both sit beside the text",
-            from_text(gitturtles),
+            "diffbrew's {:.3} and the theme's {:.3} both sit beside the text",
+            from_text(diffbrews),
             from_text(blue_text.blue)
         );
         assert_eq!(palette.hunk, blue_text.blue, "the theme's, the farther");
@@ -1999,7 +1999,7 @@ mod tests {
             ..blue_text
         };
         let palette = fit(&the_text);
-        assert_eq!(palette.hunk, gitturtles, "GitTurtle's, the farther");
+        assert_eq!(palette.hunk, diffbrews, "diffbrew's, the farther");
         assert!(from_text(palette.hunk) > from_text(the_text.blue));
     }
 
@@ -2145,12 +2145,12 @@ mod tests {
     }
 
     /// Modified keeps the theme's `yellow` only inside `MODIFIED_HUES`, from orange to yellow,
-    /// and otherwise takes GitTurtle's amber. Among the fixtures whose yellow has a hue of its
+    /// and otherwise takes diffbrew's amber. Among the fixtures whose yellow has a hue of its
     /// own, Lumon's `#6FA4C9` (240°) and Lupine's `#026FDE` (256°) are blues, Hackerman's a
     /// teal, Matte Black's a red and Osaka Jade's a green. A Tokyo Night whose yellow is its
-    /// blue, which would otherwise stand apart from its red and green, takes GitTurtle's too.
+    /// blue, which would otherwise stand apart from its red and green, takes diffbrew's too.
     #[test]
-    fn modified_stays_amber_or_takes_gitturtles_own() {
+    fn modified_stays_amber_or_takes_diffbrews_own() {
         let mut outside = Vec::new();
         for (name, colors) in fixtures() {
             let palette = fit(&colors);
@@ -2161,11 +2161,11 @@ mod tests {
             );
             let (chroma, hue) = oklch(colors.yellow);
             if chroma >= DIFF_MIN_CHROMA && !MODIFIED_HUES.contains(&hue) {
-                let gitturtles = own(colors.mode).modified;
+                let diffbrews = own(colors.mode).modified;
                 assert!(
-                    hue_distance(palette.modified, gitturtles)
+                    hue_distance(palette.modified, diffbrews)
                         < hue_distance(palette.modified, colors.yellow),
-                    "{name} takes GitTurtle's modified"
+                    "{name} takes diffbrew's modified"
                 );
                 outside.push(name);
             }
@@ -2180,11 +2180,11 @@ mod tests {
             ..tokyo
         });
         assert!(apart(tokyo.blue, &[palette.added, palette.removed]));
-        let gitturtles = fit(&Colors {
+        let diffbrews = fit(&Colors {
             yellow: own(Mode::Dark).modified,
             ..tokyo
         });
-        assert_eq!(palette.modified, gitturtles.modified);
+        assert_eq!(palette.modified, diffbrews.modified);
         assert_eq!(palette.readability_issues(), Vec::new());
     }
 
@@ -2212,7 +2212,7 @@ mod tests {
     /// 600 arbitrary themes, a fifth of them with foreground equal to background and a fifth
     /// with red and green one step apart, in every mode: each maps to a palette with no
     /// readability finding, whose lightness matches its mode, its fit's four statuses stand
-    /// pairwise apart or are GitTurtle's own, and its fit's hover stands its step off subtle
+    /// pairwise apart or are diffbrew's own, and its fit's hover stands its step off subtle
     /// and the panel. The fit itself (before the built-in fallback) must carry at least 97%
     /// of them. Subtle's floor holds only where it can, and the count of themes whose subtle
     /// stands under it is pinned: of the 600, 500 never take the floor off the canvas (their
@@ -2264,7 +2264,7 @@ mod tests {
             assert_eq!(mapped.palette.is_light(), mapped.is_light, "case {case}");
             let fit = fit(&colors);
             assert!(
-                stand_apart(statuses(&fit)) || statuses(&fit) == gitturtles_statuses(&colors),
+                stand_apart(statuses(&fit)) || statuses(&fit) == diffbrews_statuses(&colors),
                 "case {case}: {:06x?}",
                 statuses(&fit)
             );
@@ -2404,7 +2404,7 @@ mod tests {
         }
     }
 
-    /// The rest of `omarchy-theme-color`'s cascade for the keys GitTurtle reads, and its mode
+    /// The rest of `omarchy-theme-color`'s cascade for the keys diffbrew reads, and its mode
     /// precedence: `mode`, then `theme_type`, then a `light.mode` file, then the background's
     /// channel sum above 382, with only the exact value "light" meaning light.
     #[test]
@@ -2606,7 +2606,7 @@ mod tests {
 
         static SEQ: AtomicU64 = AtomicU64::new(0);
         let dir = std::env::temp_dir().join(format!(
-            "gitturtle-omarchy-root-{}-{}",
+            "diffbrew-omarchy-root-{}-{}",
             std::process::id(),
             SEQ.fetch_add(1, Ordering::Relaxed)
         ));

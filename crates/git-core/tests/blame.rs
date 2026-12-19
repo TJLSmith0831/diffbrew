@@ -1,4 +1,4 @@
-use gitturtle_core::{BlameTarget, GitRepository, HistoryCancellation};
+use diffbrew_core::{BlameTarget, GitRepository, HistoryCancellation};
 use std::{
     fs,
     path::{Path, PathBuf},

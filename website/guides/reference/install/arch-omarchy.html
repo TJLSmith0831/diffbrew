@@ -1,23 +1,23 @@
 <!-- title: Install on Arch and Omarchy -->
-<!-- description: Install GitTurtle 0.1.5 on x86-64 or AArch64 Arch Linux and Omarchy via signed .tar.gz archives with in-app updates, or build locally from source. -->
-<!-- page_title: Install GitTurtle on Arch Linux & Omarchy | GitTurtle -->
+<!-- description: Install diffbrew 0.1.5 on x86-64 or AArch64 Arch Linux and Omarchy via signed .tar.gz archives with in-app updates, or build locally from source. -->
+<!-- page_title: Install diffbrew on Arch Linux & Omarchy | diffbrew -->
 <h2 id="download">Download the signed release archive</h2>
-<p>GitTurtle 0.1.5 (build 6) ships as minisign-signed <code>.tar.gz</code> user-local release archives for both <strong>x86-64</strong> and <strong>AArch64</strong> (including Omarchy on Apple Silicon), with built-in signed in-app auto-updates. An AUR <code>gitturtle-bin</code> package and Flathub listing are prepared in-repo and follow separately.</p>
+<p>diffbrew 0.1.5 (build 6) ships as minisign-signed <code>.tar.gz</code> user-local release archives for both <strong>x86-64</strong> and <strong>AArch64</strong> (including Omarchy on Apple Silicon), with built-in signed in-app auto-updates. An AUR <code>diffbrew-bin</code> package and Flathub listing are prepared in-repo and follow separately.</p>
 <div class="guide-cards">
-  <a class="guide-card" href="https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.5/GitTurtle-0.1.5-3e5c0be49198-linux-x86_64-release.tar.gz"><strong>Download .tar.gz (x86-64)</strong><span>Signed user-local bundle · in-app updates</span></a>
-  <a class="guide-card" href="https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.5/GitTurtle-0.1.5-3e5c0be49198-linux-aarch64-release.tar.gz"><strong>Download .tar.gz (AArch64)</strong><span>Signed user-local bundle · in-app updates</span></a>
+  <a class="guide-card" href="https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.5/diffbrew-0.1.5-3e5c0be49198-linux-x86_64-release.tar.gz"><strong>Download .tar.gz (x86-64)</strong><span>Signed user-local bundle · in-app updates</span></a>
+  <a class="guide-card" href="https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.5/diffbrew-0.1.5-3e5c0be49198-linux-aarch64-release.tar.gz"><strong>Download .tar.gz (AArch64)</strong><span>Signed user-local bundle · in-app updates</span></a>
   <a class="guide-card" href="https://github.com/FernandoX7/GitTurtle/releases/tag/v0.1.5"><strong>Release notes &amp; SHA256SUMS</strong><span>Checksums, .minisig, SBOM &amp; SLSA provenance</span></a>
 </div>
 <p>Verify the SHA-256 (expected <code>x86_64</code>: <code>b9f8fe799a293dbacc2059830c25bf447b8d95cd3ad3ba98498684bf1d3f6ba0</code>; <code>aarch64</code>: <code>ce584a60d56daf9818ef9698a87daff84fa76dd667bda52c77b822d127d4b928</code>), optionally verify Sigstore SLSA provenance, extract, and run <code>install.py</code> as your regular user:</p>
 <pre data-label="Verify, install &amp; check user-local .tar.gz"><code>ARCH="$(uname -m)"
-sha256sum "GitTurtle-0.1.5-3e5c0be49198-linux-${ARCH}-release.tar.gz"
-gh attestation verify "GitTurtle-0.1.5-3e5c0be49198-linux-${ARCH}-release.tar.gz" -R FernandoX7/GitTurtle
-tar -xzf "GitTurtle-0.1.5-3e5c0be49198-linux-${ARCH}-release.tar.gz"
-python3 "GitTurtle-0.1.5-3e5c0be49198-linux-${ARCH}-release/install.py"
-"$HOME/.local/bin/gitturtle" --build-info</code></pre>
-<p>User-local installs under <code>~/.local/bin/gitturtle</code> support signed in-app updates via <strong>Settings → Updates</strong> or <strong>Check for Updates…</strong> in the command palette (automatic checks remain opt-in and verify prehashed Ed25519 minisign signatures over HTTPS). Package-managed installs via <code>pacman</code>/AUR (<code>paru -Syu</code> / <code>yay -Syu</code>) or Flatpak automatically defer to your package manager and stay notify-only; see <a href="/docs/updates/">Updates and security</a>.</p>
+sha256sum "diffbrew-0.1.5-3e5c0be49198-linux-${ARCH}-release.tar.gz"
+gh attestation verify "diffbrew-0.1.5-3e5c0be49198-linux-${ARCH}-release.tar.gz" -R FernandoX7/GitTurtle
+tar -xzf "diffbrew-0.1.5-3e5c0be49198-linux-${ARCH}-release.tar.gz"
+python3 "diffbrew-0.1.5-3e5c0be49198-linux-${ARCH}-release/install.py"
+"$HOME/.local/bin/diffbrew" --build-info</code></pre>
+<p>User-local installs under <code>~/.local/bin/diffbrew</code> support signed in-app updates via <strong>Settings → Updates</strong> or <strong>Check for Updates…</strong> in the command palette (automatic checks remain opt-in and verify prehashed Ed25519 minisign signatures over HTTPS). Package-managed installs via <code>pacman</code>/AUR (<code>paru -Syu</code> / <code>yay -Syu</code>) or Flatpak automatically defer to your package manager and stay notify-only; see <a href="/docs/updates/">Updates and security</a>.</p>
 <h2 id="tools">Build from source: install build tools</h2>
-<p>On Omarchy, the desktop already supplies the graphics, font and windowing libraries. To build locally instead of using the release archive, add the tools used by GitTurtle’s build and packager:</p>
+<p>On Omarchy, the desktop already supplies the graphics, font and windowing libraries. To build locally instead of using the release archive, add the tools used by diffbrew’s build and packager:</p>
 <pre data-label="Omarchy build prerequisites"><code>sudo pacman -S --needed rustup python-pillow cmake</code></pre>
 <p>On another Arch installation, also install the following packages, the Vulkan driver for your GPU and a FileChooser portal backend for your desktop. For example, GNOME uses <code>xdg-desktop-portal-gnome</code>. Add <code>dav1d</code> if you want AV1 image previews.</p>
 <pre data-label="Arch Linux build &amp; runtime dependencies"><code>sudo pacman -S --needed git base-devel clang pkgconf curl desktop-file-utils \
@@ -25,14 +25,14 @@ python3 "GitTurtle-0.1.5-3e5c0be49198-linux-${ARCH}-release/install.py"
   vulkan-icd-loader xdg-desktop-portal</code></pre>
 <h2 id="clone">Clone and build</h2>
 <pre data-label="Clone &amp; package from source"><code>git clone https://github.com/FernandoX7/GitTurtle.git
-cd GitTurtle
+cd diffbrew
 rustup toolchain install
 ./scripts/package-linux.sh</code></pre>
-<p>The checkout selects Rust 1.100.1. The packager builds the optimized app for the architecture of this machine. AV1 image decoding loads <code>libdav1d.so.7</code> dynamically inside a confined helper when <code>dav1d</code> is installed, so it is not required to launch GitTurtle.</p>
+<p>The checkout selects Rust 1.100.1. The packager builds the optimized app for the architecture of this machine. AV1 image decoding loads <code>libdav1d.so.7</code> dynamically inside a confined helper when <code>dav1d</code> is installed, so it is not required to launch diffbrew.</p>
 <h2 id="install">Install and launch a local build</h2>
-<pre data-label="Install &amp; verify local build"><code>python3 dist/gitturtle-linux-$(uname -m)/install.py
-"$HOME/.local/bin/gitturtle" --build-info</code></pre>
-<p>Run the installer as your regular user. It checks the bundle and installs the app, icons and launcher. Open <strong>GitTurtle</strong> in the applications menu, then open a local repository. Passing a repository path to <code>~/.local/bin/gitturtle</code> while GitTurtle is running opens or focuses it in a tab.</p>
+<pre data-label="Install &amp; verify local build"><code>python3 dist/diffbrew-linux-$(uname -m)/install.py
+"$HOME/.local/bin/diffbrew" --build-info</code></pre>
+<p>Run the installer as your regular user. It checks the bundle and installs the app, icons and launcher. Open <strong>diffbrew</strong> in the applications menu, then open a local repository. Passing a repository path to <code>~/.local/bin/diffbrew</code> while diffbrew is running opens or focuses it in a tab.</p>
 <h2 id="desktop">On your Omarchy desktop</h2>
 <p>The first launch follows your Omarchy theme and monospace font across Omarchy 3.x and 4.x layouts. Tile down to narrow Hyprland splits (460×480 minimum) or float the native Wayland window. Press <kbd>Ctrl</kbd> + <kbd>Q</kbd> to quit. <a href="/docs/omarchy-and-themes/">Explore Omarchy integration</a> or check <a href="/releases/#coverage">tested platforms</a>.</p>
 <p>For a missing library or file picker, see <a href="/support/#linux">Linux troubleshooting</a>. Other systems have their own <a href="/install/">installation guides</a>.</p>

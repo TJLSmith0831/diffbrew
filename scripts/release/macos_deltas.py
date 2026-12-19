@@ -63,7 +63,7 @@ def _load_sibling(name: str, filename: str):
     return module
 
 
-update_feed = _load_sibling("gitturtle_release_update_feed", "update_feed.py")
+update_feed = _load_sibling("diffbrew_release_update_feed", "update_feed.py")
 ed25519 = update_feed.ed25519
 macos_bundle = update_feed.macos_bundle
 
@@ -72,7 +72,7 @@ ALLOWED_REDIRECT_HOSTS = frozenset({
     "release-assets.githubusercontent.com",
 })
 PRIOR_MACOS_ZIP_RE = re.compile(
-    r"^GitTurtle-(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-aarch64-apple-darwin-([0-9a-f]{12})-notarized\.zip$"
+    r"^diffbrew-(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-aarch64-apple-darwin-([0-9a-f]{12})-notarized\.zip$"
 )
 MAX_REDIRECTS = 3
 DOWNLOAD_TIMEOUT_SECS = 300
@@ -95,7 +95,7 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 def expected_delta_name(new_version: str, old_version: str) -> str:
     update_feed.parse_semver(new_version)
     update_feed.parse_semver(old_version)
-    name = f"GitTurtle-{new_version}-from-{old_version}-aarch64-apple-darwin.delta"
+    name = f"diffbrew-{new_version}-from-{old_version}-aarch64-apple-darwin.delta"
     if not update_feed.DELTA_NAME_RE.fullmatch(name):
         raise DeltaBuildError("Generated delta filename does not satisfy contract")
     return name
@@ -144,7 +144,7 @@ def download_verified_prior_zip(
                 raise DeltaBuildError("Prior macOS ZIP download timed out")
             req = urllib.request.Request(
                 current_url,
-                headers={"User-Agent": "GitTurtle-release"},
+                headers={"User-Agent": "diffbrew-release"},
                 method="GET",
             )
             try:
@@ -197,14 +197,14 @@ def measure_sparkle_delta_metadata(app_path: Path) -> tuple[int, str]:
     try:
         st = sparkle_exec.lstat()
     except OSError:
-        raise DeltaBuildError("Extracted prior GitTurtle.app is missing Sparkle Mach-O binary") from None
+        raise DeltaBuildError("Extracted prior diffbrew.app is missing Sparkle Mach-O binary") from None
     if not stat.S_ISREG(st.st_mode) or st.st_size < 1:
         raise DeltaBuildError("Prior Sparkle Mach-O binary is not a valid regular file")
     exec_size = int(st.st_size)
 
     resources_dir = app_path / macos_bundle.SPARKLE_ROOT / "Versions/B/Resources"
     if resources_dir.is_symlink() or not resources_dir.is_dir():
-        raise DeltaBuildError("Extracted prior GitTurtle.app is missing Sparkle Resources directory")
+        raise DeltaBuildError("Extracted prior diffbrew.app is missing Sparkle Resources directory")
     stems = sorted(
         entry.name[:-len(".lproj")]
         for entry in resources_dir.iterdir()
@@ -232,9 +232,9 @@ def _extract_macos_zip(zip_path: Path, dest_dir: Path) -> Path:
             raise DeltaBuildError("ditto failed to extract verified macOS ZIP")
     else:
         raise DeltaBuildError("Native macOS ditto extraction requires macOS")
-    app = dest_dir / "GitTurtle.app"
+    app = dest_dir / "diffbrew.app"
     if app.is_symlink() or not app.is_dir():
-        raise DeltaBuildError("Extracted macOS ZIP is missing GitTurtle.app")
+        raise DeltaBuildError("Extracted macOS ZIP is missing diffbrew.app")
     return app
 
 
@@ -283,7 +283,7 @@ def _verify_extracted_app(
     try:
         info = plistlib.loads(plist_path.read_bytes())
     except (OSError, ValueError, plistlib.InvalidFileException):
-        raise DeltaBuildError("Unable to parse extracted GitTurtle.app Info.plist") from None
+        raise DeltaBuildError("Unable to parse extracted diffbrew.app Info.plist") from None
     macos_bundle.validate_info_plist(
         info,
         DeltaBuildError,
@@ -292,7 +292,7 @@ def _verify_extracted_app(
         require_updater_keys=True,
     )
     if info.get("SUPublicEDKey") not in allowed_public_keys:
-        raise DeltaBuildError("Extracted GitTurtle.app SUPublicEDKey is not in trusted public key set")
+        raise DeltaBuildError("Extracted diffbrew.app SUPublicEDKey is not in trusted public key set")
     verify_native_fn(app_path)
     return macos_bundle.snapshot_app(app_path, DeltaBuildError)
 
@@ -379,7 +379,7 @@ def generate_macos_deltas(
         _write_manifest(output_dir / "deltas-manifest.json", manifest)
         return manifest
 
-    with tempfile.TemporaryDirectory(prefix="gitturtle-macos-deltas-") as tmp_str:
+    with tempfile.TemporaryDirectory(prefix="diffbrew-macos-deltas-") as tmp_str:
         work = Path(tmp_str)
         os.chmod(work, 0o700)
 
@@ -469,7 +469,7 @@ def generate_macos_deltas(
                     )
 
                 # Mandatory round-trip apply + snapshot parity + native signature/staple verification.
-                patched_app = item_dir / "patched" / "GitTurtle.app"
+                patched_app = item_dir / "patched" / "diffbrew.app"
                 patched_app.parent.mkdir(mode=0o700)
                 run_binary_delta_fn(
                     binary_delta,
@@ -477,7 +477,7 @@ def generate_macos_deltas(
                     item_dir,
                 )
                 if macos_bundle.snapshot_app(patched_app, DeltaBuildError) != new_snapshot:
-                    raise DeltaBuildError("BinaryDelta apply round-trip snapshot differs from notarized new GitTurtle.app")
+                    raise DeltaBuildError("BinaryDelta apply round-trip snapshot differs from notarized new diffbrew.app")
                 verify_native_fn(patched_app)
 
                 delta_name = expected_delta_name(version, item.version)

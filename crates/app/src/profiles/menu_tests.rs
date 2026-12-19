@@ -7,13 +7,13 @@ use crate::views::tests::{
     draw, fixture_git, fixture_repository, history_window, hold_quiet_reads_for_test, settle,
 };
 use core::prelude::v1::test;
-use gitturtle_core::GitProfile;
+use diffbrew_core::GitProfile;
 
 fn definition(id: &str, label: &str, email: &str) -> Definition {
     Definition {
         id: id.into(),
         label: label.into(),
-        name: "GitTurtle QA".into(),
+        name: "diffbrew QA".into(),
         email: email.into(),
         signing: None,
     }
@@ -25,7 +25,7 @@ fn shown(cx: &mut VisualTestContext, entry: &str) -> bool {
 
 /// Settle the profile store's load, then give the app `store`, so a late
 /// load cannot replace it.
-pub(super) async fn use_store(app: &Entity<GitTurtle>, cx: &mut VisualTestContext, store: Store) {
+pub(super) async fn use_store(app: &Entity<Diffbrew>, cx: &mut VisualTestContext, store: Store) {
     let barrier = app.read_with(cx, |app, _| app.preferences_writer.submit(|| Ok(())));
     barrier.await.unwrap().unwrap();
     settle(app, cx).await;
@@ -38,22 +38,17 @@ pub(super) async fn use_store(app: &Entity<GitTurtle>, cx: &mut VisualTestContex
     settle(app, cx).await;
 }
 
-/// Open the menu, which is built as it opens, with "GitTurtle QA
+/// Open the menu, which is built as it opens, with "diffbrew QA
 /// <qa@example.invalid>" as the identity Git authors with.
-async fn open_menu(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
-    open_menu_as(app, cx, "GitTurtle QA", "qa@example.invalid").await;
+async fn open_menu(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
+    open_menu_as(app, cx, "diffbrew QA", "qa@example.invalid").await;
 }
 
 /// Open the menu with `name` and `email` as the identity Git authors with,
 /// quiet reads held so none installs the fixture's own identity before the
 /// menu is built: it is built at a draw after the click, and the click parks
 /// between its press and its release.
-async fn open_menu_as(
-    app: &Entity<GitTurtle>,
-    cx: &mut VisualTestContext,
-    name: &str,
-    email: &str,
-) {
+async fn open_menu_as(app: &Entity<Diffbrew>, cx: &mut VisualTestContext, name: &str, email: &str) {
     hold_quiet_reads_for_test(app, cx);
     let picker = cx
         .debug_bounds("profile-button")
@@ -89,7 +84,7 @@ async fn the_profile_menu_names_its_rows(cx: &mut TestAppContext) {
     use_store(&app, cx, store).await;
     open_menu(&app, cx).await;
 
-    let current = "Current: GitTurtle QA <qa@example.invalid>";
+    let current = "Current: diffbrew QA <qa@example.invalid>";
     let style = |label: &str| {
         menu_label_style(
             label,
@@ -111,7 +106,7 @@ async fn the_profile_menu_names_its_rows(cx: &mut TestAppContext) {
     }
     for gone in [
         "Apply a saved Git profile…",
-        "GitTurtle QA <qa@example.invalid>",
+        "diffbrew QA <qa@example.invalid>",
         "Create Personal, Work, or another identity",
         "No saved profiles",
     ] {
@@ -247,7 +242,7 @@ async fn a_long_profile_menu_keeps_its_rows_and_scrolls(cx: &mut TestAppContext)
         })
         .collect();
     let mut labels = vec![
-        "Current: GitTurtle QA <qa@example.invalid>".to_string(),
+        "Current: diffbrew QA <qa@example.invalid>".to_string(),
         "Saved Git profiles".into(),
     ];
     labels.extend(
@@ -334,7 +329,7 @@ async fn a_failed_save_is_said_once_by_the_form_that_shows_it(cx: &mut TestAppCo
 }
 
 /// Closes the profile menu and opens it again, built afresh.
-async fn reopen(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+async fn reopen(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     cx.simulate_keystrokes("escape");
     settle(app, cx).await;
     open_menu(app, cx).await;
@@ -422,7 +417,7 @@ async fn every_item_the_profile_menu_refuses_says_why(cx: &mut TestAppContext) {
     let with = |names: &[&str], why: &str| -> Vec<String> {
         names.iter().map(|name| format!("{name}, {why}")).collect()
     };
-    let set = |cx: &mut VisualTestContext, change: fn(&mut GitTurtle)| {
+    let set = |cx: &mut VisualTestContext, change: fn(&mut Diffbrew)| {
         app.update(cx, |app, cx| {
             change(app);
             cx.notify();
@@ -590,10 +585,10 @@ async fn a_marked_tab_s_saved_profiles_say_the_mark(cx: &mut TestAppContext) {
 /// The bounds of the Settings page's element with debug selector
 /// `selector`, read from a frame that builds the page again: GPUI records
 /// an element's bounds only in a frame that paints it, and a frame that
-/// replays the cached page (`GitTurtle::settings_page_element`) records
+/// replays the cached page (`diffbrew::settings_page_element`) records
 /// none of its elements'.
 fn page_bounds(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     selector: &'static str,
 ) -> Option<gpui::Bounds<gpui::Pixels>> {
@@ -612,7 +607,7 @@ fn page_bounds(
 /// where a click reaches it. A click outside them reaches nothing, so that
 /// it did nothing proves nothing.
 fn wheeled_into_view(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     selector: &'static str,
 ) -> gpui::Bounds<gpui::Pixels> {
@@ -851,7 +846,7 @@ async fn settings_identity_fields_and_line_say_the_mark(cx: &mut TestAppContext)
 
 /// Marks the shown tab, as a read that cannot open its repository does,
 /// and draws.
-fn mark(app: &Entity<GitTurtle>, cx: &mut VisualTestContext, error: Option<&str>) {
+fn mark(app: &Entity<Diffbrew>, cx: &mut VisualTestContext, error: Option<&str>) {
     set(app, cx, |app| {
         let index = app.repository_tabs.active.expect("a tab");
         app.repository_tabs.tabs[index].error = error.map(Into::into);
@@ -940,7 +935,7 @@ async fn settings_identity_fields_draw_no_value_read_before_the_mark(cx: &mut Te
         )
     };
     const SIGNED: &str = "settings-signing-line: Commit signing is enabled in Git. \
-                          GitTurtle uses your configured signer.";
+                          diffbrew uses your configured signer.";
     const UNSIGNED: &str = "settings-signing-line: Commit signing is off in Git. \
                             Your existing Git signing configuration is preserved.";
     const UNREAD: &str = "settings-signing-line: Signing follows your existing Git configuration.";
@@ -1128,7 +1123,7 @@ async fn settings_identity_fields_draw_no_value_an_earlier_read_filled(cx: &mut 
     hold_quiet_reads_for_test(&app, cx);
     cx.update(|window, cx| app.update(cx, |app, cx| app.show_settings(window, cx)));
     settle(&app, cx).await;
-    let read = |app: &mut GitTurtle, name: &str, email: &str| {
+    let read = |app: &mut Diffbrew, name: &str, email: &str| {
         app.profile = Some(GitProfile {
             name: name.into(),
             email: email.into(),
@@ -1261,12 +1256,12 @@ async fn settings_identity_an_empty_read_on_a_marked_tab_gives_nothing_back(
 
 /// Lands a working-state read of the shown repository that finds `name`
 /// and `email` as its Git identity, as the status read a Refresh asks for
-/// lands (`GitTurtle::apply_worktree_state`), and draws; where
+/// lands (`diffbrew::apply_worktree_state`), and draws; where
 /// `clears_the_mark`, the shown tab's mark clears in the same update, as a
 /// quiet read that finds the repository readable again lands its read and
-/// clears it (`GitTurtle::tab_found_readable`).
+/// clears it (`diffbrew::tab_found_readable`).
 fn land_identity(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     (name, email): (&str, &str),
     clears_the_mark: bool,
@@ -1297,7 +1292,7 @@ fn land_identity(
 /// empty with their placeholders, offered, and they take nothing until a
 /// read landing after the mark does: the window holds the identity read
 /// before the mark until then, as an Open in place keeps what it read
-/// (`GitTurtle::tab_snapshot_accepted`), and the fields drew it (FU44-D9's
+/// (`diffbrew::tab_snapshot_accepted`), and the fields drew it (FU44-D9's
 /// code re-check: Settings opened between the snapshot and the status
 /// read). Typing there meanwhile stays as typed as that read lands, Email
 /// taking what it finds, and Save writes only that, the typing and the new
@@ -1539,7 +1534,7 @@ fn configured_identity(root: &std::path::Path) -> (String, String) {
 /// subscription lives, each as it is asked, before the operation executor
 /// runs it.
 fn identity_writes(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
 ) -> (std::rc::Rc<std::cell::Cell<usize>>, gpui::Subscription) {
     let writes = std::rc::Rc::new(std::cell::Cell::new(0_usize));
@@ -1556,7 +1551,7 @@ fn identity_writes(
 }
 
 /// What Settings' Name and Email hold.
-fn identity_values(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) -> (String, String) {
+fn identity_values(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) -> (String, String) {
     app.read_with(cx, |app, cx| {
         (
             app.identity_name_for_test().read(cx).value().to_string(),
@@ -1575,7 +1570,7 @@ fn type_into(cx: &mut VisualTestContext, field: &Entity<InputState>, text: &str)
 
 /// Shows Settings and draws, awaiting no read: a status read a test holds
 /// on the operation executor never lands for `settle`.
-fn show_settings_held(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+fn show_settings_held(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     cx.update(|window, cx| app.update(cx, |app, cx| app.show_settings(window, cx)));
     draw(cx);
 }
@@ -1585,9 +1580,9 @@ fn show_settings_held(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
 /// whatever holds the operation executor.
 ///
 /// Draining `app.worker` before `run_until_parked` matches `views_tests::settle`:
-/// it waits on GitTurtle's passive reader thread while holding `TestClock`
+/// it waits on diffbrew's passive reader thread while holding `TestClock`
 /// instead of parking `TestScheduler` across real-time Git subprocess I/O.
-async fn land_window_reads(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+async fn land_window_reads(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     for _ in 0..8 {
         cx.executor().run_until_parked();
         if !app.read_with(cx, |app, _| app.task.is_some()) {
@@ -1604,7 +1599,7 @@ async fn land_window_reads(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) 
 
 /// Lets the quiet reads asked for run and land on the repository page,
 /// then holds them again.
-fn land_quiet_reads(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+fn land_quiet_reads(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             app.automatic.hold_quiet_reads(false);
@@ -1634,7 +1629,7 @@ fn land_quiet_reads(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
 /// dimmed with `reason` in their tooltips and accessible names, as Fetch
 /// gives it.
 fn assert_no_identity_loaded(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     reason: &str,
     at: &str,
@@ -1690,7 +1685,7 @@ fn assert_no_identity_loaded(
 /// Presses Save repository identity and Reset edits where the page shows
 /// them, then calls each handler as a key or a stale press reaches it.
 /// Nothing here waits on the operation executor, which a test may hold.
-fn press_identity_actions(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+fn press_identity_actions(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     for key in [SAVE_IDENTITY, RESET_IDENTITY] {
         let control = wheeled_into_view(app, cx, key);
         cx.simulate_click(control.center(), gpui::Modifiers::default());
@@ -1707,7 +1702,7 @@ fn press_identity_actions(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
 
 /// Clicks Save repository identity where the page shows it and lands the
 /// write it asks for.
-async fn save_identity_by_click(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+async fn save_identity_by_click(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     let save = wheeled_into_view(app, cx, SAVE_IDENTITY);
     cx.simulate_click(save.center(), gpui::Modifiers::default());
     app.read_with(cx, |app, _| app.operations.drain());
@@ -1717,7 +1712,7 @@ async fn save_identity_by_click(app: &Entity<GitTurtle>, cx: &mut VisualTestCont
 /// Marks the shown tab as its repository's own read does: its `.git` moved
 /// to `away`, and the read that finds it gone.
 async fn mark_for_real(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     root: &std::path::Path,
     away: &std::path::Path,
@@ -1734,7 +1729,7 @@ async fn mark_for_real(
 /// A Refresh of the shown, marked tab whose snapshot lands and clears the
 /// mark in place while its status read waits behind a hold of the operation
 /// executor, which the caller keeps.
-async fn refresh_to_its_snapshot(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+async fn refresh_to_its_snapshot(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     cx.update(|window, cx| app.update(cx, |app, cx| app.refresh(&Refresh, window, cx)));
     land_window_reads(app, cx).await;
     assert!(
@@ -1751,7 +1746,7 @@ async fn two_identities(
     cx: &mut TestAppContext,
 ) -> (
     tempfile::TempDir,
-    Entity<GitTurtle>,
+    Entity<Diffbrew>,
     &mut VisualTestContext,
     [std::path::PathBuf; 2],
 ) {
@@ -1781,7 +1776,7 @@ fn other_identity(fixture: &tempfile::TempDir) -> std::path::PathBuf {
     other
 }
 
-async fn switch_tab(app: &Entity<GitTurtle>, cx: &mut VisualTestContext, index: usize) {
+async fn switch_tab(app: &Entity<Diffbrew>, cx: &mut VisualTestContext, index: usize) {
     cx.update(|window, cx| app.update(cx, |app, cx| app.switch_repository_tab(index, window, cx)));
     settle(app, cx).await;
 }
@@ -2819,7 +2814,7 @@ fn two_profiles() -> Store {
 
 /// Changes the app's state with the menu open and draws, which builds the
 /// open menu again where what it follows changed.
-fn set(app: &Entity<GitTurtle>, cx: &mut VisualTestContext, change: impl FnOnce(&mut GitTurtle)) {
+fn set(app: &Entity<Diffbrew>, cx: &mut VisualTestContext, change: impl FnOnce(&mut Diffbrew)) {
     app.update(cx, |app, cx| {
         change(app);
         cx.notify();

@@ -14,7 +14,7 @@ mod secret_service;
 
 // The store's item, which a test build never reaches: it builds no store (`CredentialStore`).
 #[cfg(all(target_os = "macos", not(any(test, feature = "test-support"))))]
-const SERVICE: &str = "com.gitturtle.github.oauth";
+const SERVICE: &str = "com.diffbrew.github.oauth";
 #[cfg(all(target_os = "macos", not(any(test, feature = "test-support"))))]
 const ACCOUNT: &str = "github.com";
 // Legacy macOS Keychain interaction policy is process-wide. Every app-owned
@@ -267,7 +267,7 @@ impl SecureStore {
     pub const NAME: &str = "your desktop keyring";
     #[cfg(not(any(target_os = "macos", target_os = "linux")))]
     pub const NAME: &str = "secure storage";
-    /// Whether the store holds GitTurtle's authorization on this platform: Connect saves it
+    /// Whether the store holds diffbrew's authorization on this platform: Connect saves it
     /// there on macOS and Linux, and elsewhere refuses to save, so nothing is ever stored.
     /// The panel words what a stopped Connect may have left from this one place
     /// (`github_view::after_stopped_connect`).
@@ -334,7 +334,7 @@ impl CredentialStore for SecureStore {
                 // Updating a legacy password preserves its ACL. Explicit connection
                 // therefore reads it with normal macOS authorization, then verifies the
                 // exact account/token using the same noninteractive policy as Refresh.
-                // GitTurtle does not edit ACLs or bypass the user's macOS approval.
+                // diffbrew does not edit ACLs or bypass the user's macOS approval.
                 verify_saved_credential(
                     credential,
                     decode_stored_credential(security_framework::passwords::get_generic_password(
@@ -343,7 +343,7 @@ impl CredentialStore for SecureStore {
                 )
                 .context("GitHub authorization was saved, but Keychain read access was not approved. Choose Connect GitHub CLI account and complete its macOS authorization dialog.")?;
                 verify_saved_credential(credential, read_credential_without_interaction())
-                    .context("GitHub authorization was saved, but Keychain still requires permission for stored reads. Connect again and approve ongoing access for this GitTurtle build in the macOS dialog.")
+                    .context("GitHub authorization was saved, but Keychain still requires permission for stored reads. Connect again and approve ongoing access for this diffbrew build in the macOS dialog.")
             },
         )
     }
@@ -487,7 +487,7 @@ impl GhTransport {
         &self.credential.login
     }
     /// This is an explicit account connection, including the /user request.
-    /// GitHub CLI owns browser OAuth. GitTurtle never invokes auth setup-git,
+    /// GitHub CLI owns browser OAuth. diffbrew never invokes auth setup-git,
     /// switches the CLI account, uploads a key, or creates a credential file.
     /// A test build has none: it connects a stand-in (`github_view::account`).
     #[cfg(not(any(test, feature = "test-support")))]
@@ -588,13 +588,13 @@ impl Transport for GhTransport {
 }
 fn isolate_api_configuration(command: &mut Command) -> Result<tempfile::TempDir> {
     let directory = tempfile::Builder::new()
-        .prefix("gitturtle-github-api-")
+        .prefix("diffbrew-github-api-")
         .tempdir()
         .map_err(|_| anyhow!("Could not prepare isolated GitHub API configuration"))?;
     command.env("GH_CONFIG_DIR", directory.path());
     Ok(directory)
 }
-/// Where GitTurtle runs GitHub CLI from, the first that exists winning: Homebrew's prefix only
+/// Where diffbrew runs GitHub CLI from, the first that exists winning: Homebrew's prefix only
 /// on a Mac; on Linux, `/usr/local/bin`, `/usr/bin`, NixOS `/run/current-system/sw/bin`, and
 /// finally the user's `$HOME/.local/bin/gh`.
 #[cfg(target_os = "macos")]
@@ -710,7 +710,7 @@ fn gh_command() -> Result<Command> {
             anyhow!("Install GitHub CLI from cli.github.com, sign in with its browser flow, then connect the account.")
         })?;
     let mut command = Command::new(executable);
-    gitturtle_core::apply_platform_path(&mut command);
+    diffbrew_core::apply_platform_path(&mut command);
     command
         .current_dir(std::env::temp_dir())
         .env("GH_PROMPT_DISABLED", "1")

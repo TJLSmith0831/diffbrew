@@ -542,7 +542,7 @@ impl Language {
                 tree_sitter_typescript::LOCALS_QUERY,
             ),
             #[cfg(feature = "tree-sitter-diff")]
-            // GitTurtle patch: the bundled query names diff roles of its own.
+            // diffbrew patch: the bundled query names diff roles of its own.
             Self::Diff => (
                 tree_sitter_diff::LANGUAGE,
                 include_str!("languages/diff/highlights.scm"),

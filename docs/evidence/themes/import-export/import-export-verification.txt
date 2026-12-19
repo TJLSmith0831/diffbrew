@@ -6,11 +6,11 @@ Note (2026-09-29): the transfer-, collision2-, lotus- and noportal- images and l
 
 Theme export and import — native verification (Linux/XWayland, 2026-09-19)
 
-Build under test: gitturtle-301d82a, GitTurtle 0.1.0, release, x86_64-unknown-linux-gnu,
+Build under test: diffbrew-301d82a, diffbrew 0.1.0, release, x86_64-unknown-linux-gnu,
 rustc 1.98.0 (88d9e12ae 2026-08-18), source_revision 301d82af8d1cd06fa8a1d7ded1892e89ffd1a4e0,
 source_tree clean, sha256 84d80a41545fe6e40318cb5cedb773f187eaa28c60756523ff4e2d858f39acd2.
 Fixture repository: theme-fixture at 52f471a1137c617fd8e36db2e6251a18f58c23eb, clean before and
-after every launch. Command per launch: `gitturtle-301d82a <fixture>` with DISPLAY=:1,
+after every launch. Command per launch: `diffbrew-301d82a <fixture>` with DISPLAY=:1,
 WAYLAND_DISPLAY unset, GPUI_X11_SCALE_FACTOR=1, an absolute XDG_CONFIG_HOME created and seeded
 for that launch alone, HOME redirected into the run directory (so the save dialog's start folder
 and every written document stay there), and no network. Windows 1000x680 (the minimum) and
@@ -29,7 +29,7 @@ Captures (1000x680 unless the name says otherwise):
 transfer-1000x680-06-app-while-save-dialog.png  Save File dialog open: New theme…, Import…,
     Edit…, Export… and Delete… are all disabled and the focus ring stays on Export….
 transfer-1000x680-07-exported.png  Accepting the dialog's suggested name wrote the document and
-    the card reports it: Exported “Harbor Dusk” to <path>/harbor-dusk.gitturtle-theme.json.
+    the card reports it: Exported “Harbor Dusk” to <path>/harbor-dusk.diffbrew-theme.json.
 transfer-1000x680-08-export-cancelled.png  Escape in the save dialog: the card is back to its
     no-message height (105 px), nothing was written, the store is unchanged.
 transfer-1000x680-11-deleted.png  The theme deleted; the window returned to Midnight.
@@ -38,24 +38,24 @@ transfer-1000x680-13-imported.png  The exported document imported: the row is hi
 transfer-1000x680-14-collision.png  The same document imported again: Imported “Harbor Dusk
     (imported)”. A theme named “Harbor Dusk” already exists, so the imported one was renamed.
 transfer-1000x680-15-import-cancelled.png  Escape in the open dialog: no message, no change.
-transfer-1000x680-16-refuse-notjson.png  This file is not a GitTurtle theme: expected ident at
+transfer-1000x680-16-refuse-notjson.png  This file is not a diffbrew theme: expected ident at
     line 1 column 2.
-transfer-1000x680-17-refuse-badformat.png  This file is not a GitTurtle theme: “format” must be
-    “gitturtle-theme”.
-transfer-1000x680-18-refuse-version2.png  This theme was exported by a newer GitTurtle (format
-    version 2). Update GitTurtle to import it.
+transfer-1000x680-17-refuse-badformat.png  This file is not a diffbrew theme: “format” must be
+    “diffbrew-theme”.
+transfer-1000x680-18-refuse-version2.png  This theme was exported by a newer diffbrew (format
+    version 2). Update diffbrew to import it.
 transfer-1000x680-19-refuse-missingtoken.png  The theme file is missing the token “hunk”.
 transfer-1000x680-20-refuse-unknownkey.png  The theme file has an unknown key “author”.
 transfer-1000x680-21-refuse-nonhex.png  The token “canvas” must be a #rrggbb color, not
     "rebeccapurple".
 transfer-1000x680-22-refuse-oversize.png  This theme file is larger than 64 KiB, the most
-    GitTurtle imports.
+    diffbrew imports.
 transfer-1000x680-23-refuse-symlink.png  A theme file must be a regular file; this one is a
     symbolic link.
 transfer-1000x680-24-refuse-folder-not-selectable.png  A folder cannot be handed to the app at
     all: the portal's files-only dialog navigates into it, so the card is unchanged.
 transfer-1000x680-25-unknown-base.png  Imported “Aurora Light”. The base theme “aurora-9” is not
-    available in this version of GitTurtle; Braden is used as the base. The row shows the
+    available in this version of diffbrew; Braden is used as the base. The row shows the
     readability warning count of that palette (52), which is advisory for custom themes.
 transfer-1440x900-07-exported.png, -13-imported.png, -21-refuse-nonhex.png, -25-unknown-base.png
     The same four states in the wider window; the written path wraps inside the card.

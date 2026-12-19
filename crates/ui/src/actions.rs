@@ -1,7 +1,7 @@
 //! Application and platform GPUI actions shared across UI crates.
 
 gpui_kit::actions!(
-    gitturtle,
+    diffbrew,
     [
         CloseRepositoryTab,
         NextRepositoryTab,
@@ -64,7 +64,7 @@ gpui_kit::actions!(
 );
 
 gpui_kit::actions!(
-    gitturtle_platform,
+    diffbrew_platform,
     [
         ShowHistory,
         RevealRepository,

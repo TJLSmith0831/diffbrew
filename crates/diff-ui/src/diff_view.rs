@@ -9,9 +9,9 @@
 //! a mark, and the view announces each toggle from its own live region.
 
 use crate::text::PatchPresentation;
-use gitturtle_core::{ChangeArea, PartialDiff, PartialSelection};
-use gitturtle_diff_model::partial_view::{PartialActions, PartialRow};
-use gitturtle_ui::{
+use diffbrew_core::{ChangeArea, PartialDiff, PartialSelection};
+use diffbrew_diff_model::partial_view::{PartialActions, PartialRow};
+use diffbrew_ui::{
     a11y::LiveRegion as _,
     appearance::{CodeFont, palette},
 };
@@ -39,8 +39,8 @@ use std::{
 };
 
 #[cfg(test)]
-use gitturtle_diff_model::gutter::parse_rows;
-pub use gitturtle_diff_model::gutter::{
+use diffbrew_diff_model::gutter::parse_rows;
+pub use diffbrew_diff_model::gutter::{
     CELL_PADDING, Landing, LineNumbers, line_number_column_width, written_rows,
 };
 const ACTION_WIDTH: f32 = 28.;
@@ -54,14 +54,14 @@ pub fn scroll_trace_enabled() -> bool {
 fn scroll_trace_start() -> Option<&'static Instant> {
     static START: OnceLock<Option<Instant>> = OnceLock::new();
     START
-        .get_or_init(|| std::env::var_os("GITTURTLE_TRACE_SCROLL").map(|_| Instant::now()))
+        .get_or_init(|| std::env::var_os("DIFFBREW_TRACE_SCROLL").map(|_| Instant::now()))
         .as_ref()
 }
 
 pub fn trace_scroll(kind: &str, details: std::fmt::Arguments<'_>) {
     if let Some(start) = scroll_trace_start() {
         eprintln!(
-            "gitturtle.scroll kind={kind} time_us={} {details}",
+            "diffbrew.scroll kind={kind} time_us={} {details}",
             start.elapsed().as_micros()
         );
     }
@@ -110,7 +110,7 @@ pub struct DiffView {
     /// shows where they had no number on the side it leaves alone, so that
     /// the rows after them keep their own place ([`Self::land`]).
     written: BTreeSet<usize>,
-    /// Whether the window looks busy (`GitTurtle::busy_shown`), which the
+    /// Whether the window looks busy (`diffbrew::busy_shown`), which the
     /// partial controls a write refuses wait for to look it
     /// ([`Self::dimmed`]).
     busy_look: bool,
@@ -438,7 +438,7 @@ impl DiffView {
     /// Why the partial controls are unavailable, which their tooltips say
     /// in place of what they do once they look refused ([`Self::dimmed`]):
     /// through this view's write, the window's Git operation and the reads
-    /// after it ([`gitturtle_ui::BUSY_REASON`]); suspended while a text
+    /// after it ([`diffbrew_ui::BUSY_REASON`]); suspended while a text
     /// review is prepared, that review ([`REVIEW_REASON`]), a read whose
     /// wait the Git operation's reason would name as work that is not
     /// running. Dimmed for the review, they once said only what they did.
@@ -446,7 +446,7 @@ impl DiffView {
         if !self.dimmed() {
             None
         } else if self.writing {
-            Some(gitturtle_ui::BUSY_REASON)
+            Some(diffbrew_ui::BUSY_REASON)
         } else {
             self.reviewing.then_some(REVIEW_REASON)
         }
@@ -470,7 +470,7 @@ impl DiffView {
             Some(PartialRow::Hunk(ids)) => self.said(&format!(
                 "{} all {} in this hunk",
                 self.action(),
-                gitturtle_ui::counted(ids.len(), "changed line", "changed lines")
+                diffbrew_ui::counted(ids.len(), "changed line", "changed lines")
             )),
             _ => String::new(),
         }
@@ -479,9 +479,9 @@ impl DiffView {
     /// The tooltip of the partial control `key`, saying what `text` reads
     /// from this view each time the tooltip renders, drawn as the kit draws
     /// a text tooltip with its text as `‹key›/tooltip/‹text›`
-    /// ([`gitturtle_ui::text_tooltip`]): a pointer resting on the
+    /// ([`diffbrew_ui::text_tooltip`]): a pointer resting on the
     /// control reads why it is unavailable as it dims and what it does once
-    /// the write lands, as on Projects (`GitTurtle::refusing_with_reason`).
+    /// the write lands, as on Projects (`diffbrew::refusing_with_reason`).
     /// The kit keeps a text tooltip from the pointer's entry: resting on
     /// Stage hunk read the reason after its write had failed, beside the
     /// button it pressed again. Noted under `key` as built, for a test.
@@ -493,14 +493,14 @@ impl DiffView {
     ) -> impl Fn(&mut Window, &mut App) -> gpui_kit::AnyView + 'static {
         let key = SharedString::from(key);
         #[cfg(any(test, feature = "test-support"))]
-        gitturtle_ui::note_control_tooltip(&gpui_kit::ElementId::Name(key.clone()), &text(self));
+        diffbrew_ui::note_control_tooltip(&gpui_kit::ElementId::Name(key.clone()), &text(self));
         let view = cx.entity().downgrade();
         move |window, cx| {
             let said = view
                 .upgrade()
                 .map(|view| text(view.read(cx)))
                 .unwrap_or_default();
-            gitturtle_ui::text_tooltip(key.clone(), said.into(), window, cx)
+            diffbrew_ui::text_tooltip(key.clone(), said.into(), window, cx)
         }
     }
 
@@ -570,7 +570,7 @@ impl DiffView {
 
     /// Whether the text holds focus while the per-line controls show, and
     /// then whether they unstage: Space then selects lines, which the status
-    /// bar names (`GitTurtle::hints_for`).
+    /// bar names (`diffbrew::hints_for`).
     pub fn line_keys(&self, window: &Window, cx: &App) -> Option<bool> {
         let partial = self.partial.as_ref()?;
         self.focus_handle(cx)
@@ -958,7 +958,7 @@ impl DiffView {
             ),
             many => format!(
                 "{} {state} to {action}",
-                gitturtle_ui::counted(many.len(), "line", "lines")
+                diffbrew_ui::counted(many.len(), "line", "lines")
             ),
         };
         self.announcements = self.announcements.wrapping_add(1);
@@ -988,7 +988,7 @@ impl DiffView {
     fn render_announcement(&self) -> Option<AnyElement> {
         let (said, text) = self.announcement.clone()?;
         Some(
-            gitturtle_ui::a11y::recorded(
+            diffbrew_ui::a11y::recorded(
                 div()
                     .id(("partial-line-announcement", said))
                     .absolute()
@@ -1445,11 +1445,11 @@ impl Render for DiffView {
         let rows = Arc::clone(&self.rows);
         let trace_label = self.label.clone();
         let row_count = rows.len();
-        let column_width = self.column_width * gitturtle_ui::appearance::code_scale();
+        let column_width = self.column_width * diffbrew_ui::appearance::code_scale();
         let single_column = self.single_column;
         let soft_wrap = self.soft_wrap;
         let action_width = if self.partial.is_some() {
-            f32::from(gitturtle_ui::appearance::ui_size(ACTION_WIDTH))
+            f32::from(diffbrew_ui::appearance::ui_size(ACTION_WIDTH))
         } else {
             0.
         };
@@ -1571,7 +1571,7 @@ impl Render for DiffView {
                     self.has_selected_lines(),
                 ))
             })
-            .text_size(gitturtle_ui::appearance::code_text());
+            .text_size(diffbrew_ui::appearance::code_text());
         let editor = match &find_partner {
             // Split's headings give their row to the shared bar, which names
             // and marks the side it searches instead.
@@ -1585,7 +1585,7 @@ impl Render for DiffView {
             .relative()
             .overflow_hidden()
             .code_font(cx)
-            .text_size(gitturtle_ui::appearance::code_text())
+            .text_size(diffbrew_ui::appearance::code_text())
             .when(self.partial.is_some(), |el| {
                 // Prepainted before the text, once the frame is laid out.
                 let (room, state, content_origin) = (
@@ -1858,7 +1858,7 @@ impl DiffView {
         // the room its focus ring takes, so the ring a press's focus draws
         // is whole (DESIGN.md: a Button rings on any focus, a pointer's
         // included). Inset 2 px, its sides were cut.
-        let ring = gitturtle_ui::appearance::button_ring_room(cx);
+        let ring = diffbrew_ui::appearance::button_ring_room(cx);
         let can_discard = partial.diff.can_discard();
         let mut elements = Vec::new();
         let mut discard_overlays = Vec::new();
@@ -1888,7 +1888,7 @@ impl DiffView {
                         .h(line_height - px(2.))
                         .px_1()
                         .rounded(px(3.))
-                        .text_size(gitturtle_ui::appearance::ui_text(10.))
+                        .text_size(diffbrew_ui::appearance::ui_text(10.))
                         .label(format!("{action} hunk"))
                         .accessibility_label(format!("{action} hunk at patch line {}", row + 1))
                         .when(self.hunk_row == Some(row), |stage| {
@@ -1902,7 +1902,7 @@ impl DiffView {
                             .w(px(width) - ring * 2.)
                             .h(line_height - px(2.))
                             .child(
-                                gitturtle_ui::refusing(
+                                diffbrew_ui::refusing(
                                     stage,
                                     || format!("partial-hunk-{row}"),
                                     refused,
@@ -1940,13 +1940,13 @@ impl DiffView {
                     if can_discard && y >= px(0.) && y + line_height <= input.size.height {
                         let discard_count = discard_ids.len();
                         let discard_down = Arc::clone(partial);
-                        let compact = input.size.width < gitturtle_ui::appearance::ui_size(340.);
+                        let compact = input.size.width < diffbrew_ui::appearance::ui_size(340.);
                         let discard_tip = self.live_tooltip(
                             format!("partial-discard-hunk-{row}"),
                             move |view| {
                                 view.said(&format!(
                                     "Discard all {} in this hunk",
-                                    gitturtle_ui::counted(
+                                    diffbrew_ui::counted(
                                         discard_count,
                                         "changed line",
                                         "changed lines"
@@ -1962,7 +1962,7 @@ impl DiffView {
                             .h(line_height - px(2.))
                             .px_2()
                             .rounded(px(3.))
-                            .text_size(gitturtle_ui::appearance::ui_text(10.))
+                            .text_size(diffbrew_ui::appearance::ui_text(10.))
                             .label(if compact { "Discard" } else { "Discard hunk" })
                             .accessibility_label(format!("Discard hunk at patch line {}", row + 1));
                         discard_overlays.push(
@@ -1972,7 +1972,7 @@ impl DiffView {
                                 .right(px(14.))
                                 .h(line_height - px(2.))
                                 .child(
-                                    gitturtle_ui::refusing(
+                                    diffbrew_ui::refusing(
                                         discard_btn,
                                         || format!("partial-discard-hunk-{row}"),
                                         refused,
@@ -2032,7 +2032,7 @@ impl DiffView {
                             .absolute()
                             .top(y)
                             .left(px(5.))
-                            .w(gitturtle_ui::appearance::ui_size(ACTION_WIDTH - 6.))
+                            .w(diffbrew_ui::appearance::ui_size(ACTION_WIDTH - 6.))
                             .h(line_height)
                             .flex()
                             .items_center()
@@ -2131,7 +2131,7 @@ impl DiffView {
         dimmed: bool,
     ) -> Checkbox {
         #[cfg(any(test, feature = "test-support"))]
-        gitturtle_ui::refusals::record(format!("partial-line-{row}"), refused || dimmed, dimmed);
+        diffbrew_ui::refusals::record(format!("partial-line-{row}"), refused || dimmed, dimmed);
         Checkbox::new(("partial-line", id))
             .tab_stop(false)
             .small()
@@ -2149,7 +2149,7 @@ impl DiffView {
                 || {
                     format!(
                         "Select this changed line. {} selects a range.",
-                        gitturtle_ui::shortcuts::SHIFT_CLICK
+                        diffbrew_ui::shortcuts::SHIFT_CLICK
                     )
                 },
             ))
@@ -2203,7 +2203,7 @@ impl DiffView {
         // Refused, either press does nothing, focus included: they look
         // refused only once the window looks busy ([`Self::dimmed`]), and
         // then say why.
-        let action = gitturtle_ui::refusing(
+        let action = diffbrew_ui::refusing(
             partial_action(&layout.label)
                 .track_focus(&self.apply_focus)
                 .tooltip_view(self.live_tooltip(
@@ -2225,7 +2225,7 @@ impl DiffView {
         let action = described_action(action, self.action(), self.selection.ids.len(), window, cx);
         let can_discard = self.can_discard_partial();
         let discard = can_discard.then(|| {
-            gitturtle_ui::refusing(
+            diffbrew_ui::refusing(
                 discard_control(layout.icon)
                     .track_focus(&self.discard_focus)
                     .tooltip_view(self.live_tooltip(
@@ -2248,19 +2248,19 @@ impl DiffView {
         div()
             .debug_selector(|| "partial-selection-bar".into())
             .flex_shrink_0()
-            .px(gitturtle_ui::appearance::ui_size(BAR_INSET))
-            .py(gitturtle_ui::appearance::ui_size(BAR_PADDING))
+            .px(diffbrew_ui::appearance::ui_size(BAR_INSET))
+            .py(diffbrew_ui::appearance::ui_size(BAR_PADDING))
             .flex()
             .flex_wrap()
             .items_center()
             .justify_end()
-            .gap(gitturtle_ui::appearance::ui_size(BAR_GAP))
+            .gap(diffbrew_ui::appearance::ui_size(BAR_GAP))
             .bg(rgb(palette.panel))
             .border_t_1()
             .border_color(rgb(palette.border))
             .child(action)
             .child(
-                gitturtle_ui::refusing(
+                diffbrew_ui::refusing(
                     clear_control(layout.icon)
                         .track_focus(&self.clear_focus)
                         .tooltip_view(self.live_tooltip(
@@ -2317,9 +2317,9 @@ const DISCARD_NAME: &str = "Discard selected lines";
 thread_local! {
     /// The action's, Clear's, and Discard's labels as laid out, each for its
     /// font and size ([`bar_layout`]).
-    static ACTION_LABEL: gitturtle_ui::TextWidth = const { std::cell::RefCell::new(None) };
-    static CLEAR_LABEL: gitturtle_ui::TextWidth = const { std::cell::RefCell::new(None) };
-    static DISCARD_LABEL: gitturtle_ui::TextWidth = const { std::cell::RefCell::new(None) };
+    static ACTION_LABEL: diffbrew_ui::TextWidth = const { std::cell::RefCell::new(None) };
+    static CLEAR_LABEL: diffbrew_ui::TextWidth = const { std::cell::RefCell::new(None) };
+    static DISCARD_LABEL: diffbrew_ui::TextWidth = const { std::cell::RefCell::new(None) };
 }
 
 /// How the selection bar lays out ([`bar_layout`]).
@@ -2340,15 +2340,15 @@ fn bar_layout(
     width: Option<Pixels>,
     window: &Window,
 ) -> BarLayout {
-    let label = format!("{action} {}", gitturtle_ui::counted(count, "line", "lines"));
+    let label = format!("{action} {}", diffbrew_ui::counted(count, "line", "lines"));
     let snap = |length: Pixels| window.pixel_snap(length);
-    let control = snap(gitturtle_ui::appearance::ui_size(28.));
-    let gap = snap(gitturtle_ui::appearance::ui_size(BAR_GAP));
-    let room = width.map(|width| width - snap(gitturtle_ui::appearance::ui_size(BAR_INSET)) * 2.);
-    let drawn = gitturtle_ui::text_button_width(&[label.as_str()], &ACTION_LABEL, window);
-    let clear_width = gitturtle_ui::text_button_width(&["Clear"], &CLEAR_LABEL, window);
+    let control = snap(diffbrew_ui::appearance::ui_size(28.));
+    let gap = snap(diffbrew_ui::appearance::ui_size(BAR_GAP));
+    let room = width.map(|width| width - snap(diffbrew_ui::appearance::ui_size(BAR_INSET)) * 2.);
+    let drawn = diffbrew_ui::text_button_width(&[label.as_str()], &ACTION_LABEL, window);
+    let clear_width = diffbrew_ui::text_button_width(&["Clear"], &CLEAR_LABEL, window);
     let discard_label_extra = if can_discard {
-        gap + gitturtle_ui::text_button_width(&["Discard"], &DISCARD_LABEL, window)
+        gap + diffbrew_ui::text_button_width(&["Discard"], &DISCARD_LABEL, window)
     } else {
         px(0.)
     };
@@ -2366,7 +2366,7 @@ fn bar_layout(
             },
         )
     };
-    let padding = snap(gitturtle_ui::appearance::ui_size(BAR_PADDING));
+    let padding = snap(diffbrew_ui::appearance::ui_size(BAR_PADDING));
     BarLayout {
         label,
         icon,
@@ -2380,7 +2380,7 @@ fn bar_layout(
 /// the selection it acts on ([`described_action`]): it was named "Stage 3
 /// selected lines".
 pub fn partial_action(label: &str) -> Button {
-    gitturtle_ui::button("apply-partial-selection", label.to_owned(), "", false)
+    diffbrew_ui::button("apply-partial-selection", label.to_owned(), "", false)
         .debug_selector(|| "apply-partial-selection".into())
         .primary()
         .accessibility_label(label.to_owned())
@@ -2424,7 +2424,7 @@ fn noted_tooltip(
     purpose: impl FnOnce() -> String,
 ) -> String {
     let tooltip = reason.map_or_else(purpose, str::to_owned);
-    gitturtle_ui::note_control_tooltip(&gpui_kit::ElementId::Name(key.into()), &tooltip);
+    diffbrew_ui::note_control_tooltip(&gpui_kit::ElementId::Name(key.into()), &tooltip);
     tooltip
 }
 
@@ -2452,13 +2452,13 @@ pub fn described_action(
 /// ([`DiffView::live_tooltip`]).
 pub fn clear_control(icon: bool) -> Button {
     let control = if icon {
-        gitturtle_ui::compact_control_name(
-            gitturtle_ui::button("clear-partial-selection", "", "close", false),
+        diffbrew_ui::compact_control_name(
+            diffbrew_ui::button("clear-partial-selection", "", "close", false),
             "clear-partial-selection",
             CLEAR_NAME,
         )
     } else {
-        gitturtle_ui::button("clear-partial-selection", "Clear", "", false)
+        diffbrew_ui::button("clear-partial-selection", "Clear", "", false)
             .accessibility_label("Clear")
     };
     control.debug_selector(|| "clear-partial-selection".into())
@@ -2466,13 +2466,13 @@ pub fn clear_control(icon: bool) -> Button {
 
 fn discard_control(icon: bool) -> Button {
     let control = if icon {
-        gitturtle_ui::compact_control_name(
-            gitturtle_ui::button("discard-partial-selection", "", "reset", false),
+        diffbrew_ui::compact_control_name(
+            diffbrew_ui::button("discard-partial-selection", "", "reset", false),
             "discard-partial-selection",
             DISCARD_NAME,
         )
     } else {
-        gitturtle_ui::button("discard-partial-selection", "Discard", "", false)
+        diffbrew_ui::button("discard-partial-selection", "Discard", "", false)
             .accessibility_label("Discard selected lines")
     };
     control.debug_selector(|| "discard-partial-selection".into())
@@ -2688,7 +2688,7 @@ fn paint_gutter(
     cx: &mut App,
 ) {
     let palette = palette(cx);
-    let labels = gitturtle_ui::appearance::labels(cx);
+    let labels = diffbrew_ui::appearance::labels(cx);
     window.paint_quad(fill(bounds, rgb(palette.panel)));
     for x in [column_width - 1., column_width * 2. - 1.]
         .into_iter()
@@ -2795,13 +2795,13 @@ fn paint_gutter(
                 };
                 let line = window.text_system().shape_line(
                     label,
-                    gitturtle_ui::appearance::code_text(),
+                    diffbrew_ui::appearance::code_text(),
                     &[run],
                     None,
                 );
                 let right = bounds.origin.x
                     + px(column_width * (column + 1) as f32
-                        - CELL_PADDING * gitturtle_ui::appearance::code_scale());
+                        - CELL_PADDING * diffbrew_ui::appearance::code_scale());
                 let _ = line.paint(
                     point(right - line.width(), y),
                     line_height,

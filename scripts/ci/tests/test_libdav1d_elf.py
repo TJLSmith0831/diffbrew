@@ -39,7 +39,7 @@ class Libdav1dElfTests(unittest.TestCase):
     def test_missing_tool_fails_with_error_annotation(self) -> None:
         buf = io.StringIO()
         with mock.patch.object(libdav1d_elf.shutil, "which", return_value=None), redirect_stdout(buf):
-            rc = libdav1d_elf.inspect_binary_and_libdav1d(Path("/nonexistent/gitturtle"))
+            rc = libdav1d_elf.inspect_binary_and_libdav1d(Path("/nonexistent/diffbrew"))
         self.assertEqual(rc, 1)
         self.assertIn("::error::readelf is missing", buf.getvalue())
 
@@ -53,7 +53,7 @@ class Libdav1dElfTests(unittest.TestCase):
             lib.write_bytes(bytes(raw))
 
             def fake_run(argv: list[str]) -> str:
-                if argv[:3] == ["readelf", "-d", "-W"] and argv[3].endswith("gitturtle"):
+                if argv[:3] == ["readelf", "-d", "-W"] and argv[3].endswith("diffbrew"):
                     return " 0x0000000000000001 (NEEDED) Shared library: [libdav1d.so.7]\n"
                 if argv[:3] == ["readelf", "--dyn-syms", "-W"]:
                     return "  12: 0000000000000000     0 FUNC    GLOBAL DEFAULT  UND dav1d_open\n"
@@ -76,7 +76,7 @@ class Libdav1dElfTests(unittest.TestCase):
             with mock.patch.object(libdav1d_elf.shutil, "which", return_value="/usr/bin/fake"), \
                     mock.patch.object(libdav1d_elf, "run_tool", side_effect=fake_run), \
                     redirect_stdout(buf):
-                rc = libdav1d_elf.inspect_binary_and_libdav1d(Path("/tmp/gitturtle"))
+                rc = libdav1d_elf.inspect_binary_and_libdav1d(Path("/tmp/diffbrew"))
             self.assertEqual(rc, 0)
             out = buf.getvalue()
             self.assertIn("dav1d_open", out)

@@ -1,4 +1,4 @@
-use gitturtle_core::{GitRepository, HistoryCancellation, PreviewAssetScope, preview_asset_path};
+use diffbrew_core::{GitRepository, HistoryCancellation, PreviewAssetScope, preview_asset_path};
 use std::{
     fs,
     path::{Path, PathBuf},

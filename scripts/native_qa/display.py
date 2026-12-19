@@ -1,8 +1,8 @@
-"""Display ownership check: the time, running GitTurtle and QA-driver processes, GitTurtle windows and the session lock.
+"""Display ownership check: the time, running diffbrew and QA-driver processes, diffbrew windows and the session lock.
 
 The coordinator verifies a handover with this output rather than on an
 agent's word. Patterns are anchored on the command's first word, so a shell
-or editor whose arguments merely mention GitTurtle does not match, and this
+or editor whose arguments merely mention diffbrew does not match, and this
 process and its ancestors are excluded.
 
 The lock is read from two read-only sources, GNOME ScreenSaver's `GetActive`
@@ -18,8 +18,8 @@ import re
 import subprocess
 from pathlib import Path
 
-# A GitTurtle executable: argv[0]'s basename starts with gitturtle (gitturtle, gitturtle-base-ff06709, ...).
-BINARY_PATTERN = r"^([^ ]*/)?[Gg]it[Tt]urtle[^/ ]*( |$)"
+# A diffbrew executable: argv[0]'s basename starts with diffbrew (diffbrew, diffbrew-base-ff06709, ...).
+BINARY_PATTERN = r"^([^ ]*/)?[Dd]iff[Bb]rew[^/ ]*( |$)"
 # A Python QA driver: this package's launchers (launch, headless-launch, macos-launch, scenario run, recheck), or the earlier bundle drivers by name.
 DRIVER_PATTERN = (r"^([^ ]*/)?python3?[.0-9]*( -[^ ]+)* [^ ]*(native_qa/qa\.py (launch|headless-launch|macos-launch|run|scenario run|recheck)"
                   r"|(drive_|d3_|capture_|design_probe|portal_probe)[^ /]*\.py)( |$)")
@@ -184,7 +184,7 @@ def windows(name: str) -> list[dict]:
     dsp = x11.connect(name)
     try:
         return [{key: value for key, value in entry.items() if key != "window"}
-                for entry in x11.gitturtle_windows(dsp)]
+                for entry in x11.diffbrew_windows(dsp)]
     finally:
         dsp.close()
 
@@ -212,13 +212,13 @@ def check(display: str, allow: set[int] = frozenset()) -> tuple[int, list[str]]:
 
 
 def processes_and_windows(display: str, allow: set[int]) -> tuple[int, list[str]]:
-    """The time, foreign processes and GitTurtle windows: 0 none, 1 some, 2 unreadable."""
+    """The time, foreign processes and diffbrew windows: 0 none, 1 some, 2 unreadable."""
     lines = []
     date = subprocess.run(["date", "-u"], capture_output=True, text=True).stdout.strip()
     lines.append(f"$ date -u\n{date}")
     exclude = ancestors()
     foreign = False
-    for label, pattern in (("GitTurtle executables", BINARY_PATTERN), ("QA drivers", DRIVER_PATTERN)):
+    for label, pattern in (("diffbrew executables", BINARY_PATTERN), ("QA drivers", DRIVER_PATTERN)):
         lines.append(f"$ pgrep -af '{pattern}'  # {label}")
         try:
             found = pgrep(pattern, exclude)
@@ -235,7 +235,7 @@ def processes_and_windows(display: str, allow: set[int]) -> tuple[int, list[str]
     except Exception as error:  # no python-xlib, no display, or no access to it
         lines.append(f"windows on {display}: unreadable ({type(error).__name__}: {error})")
         return (status or 2), lines
-    lines.append(f"GitTurtle windows on {display} (_NET_WM_PID):")
+    lines.append(f"diffbrew windows on {display} (_NET_WM_PID):")
     lines += [f"window {entry['id']:#x} pid {entry['pid']} {entry['width']}x{entry['height']} {entry['wm_class']}"
               + ("  (allowed)" if entry["pid"] in allow else "") for entry in entries]
     if not entries:

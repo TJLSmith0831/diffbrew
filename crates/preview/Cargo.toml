@@ -1,10 +1,10 @@
 [package]
-name = "gitturtle-preview"
+name = "diffbrew-preview"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-description = "Bounded, in-memory image previews for GitTurtle"
+description = "Bounded, in-memory image previews for diffbrew"
 
 [lints]
 workspace = true
@@ -25,7 +25,7 @@ stl_io = "0.11.0"
 zip = { version = "9.8.1", default-features = false, features = ["deflate"] }
 
 # Linux PDF pages and AVIF and JPEG 2000 images, reachable only through
-# `pdf_helper::serve` in GitTurtle's confined helper process, which supports
+# `pdf_helper::serve` in diffbrew's confined helper process, which supports
 # x86-64 and AArch64. Embedded standard fonts and predefined CMaps keep the
 # helper from reading system files. `hayro-jpeg2000` stays at the version hayro
 # uses and adds only its `image` integration. `mp4parse` is MPL-2.0 and used

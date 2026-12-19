@@ -1,11 +1,11 @@
 //! Merge conflict presentation, three-way review view, and bounded draft validation.
 
-use gitturtle_core::{
+use diffbrew_core::{
     ConflictBlockChoice, ConflictContent, ConflictPreview, ConflictResolution, FileChange,
     MAX_DIFF_BYTES, MAX_DIFF_LINES, OperationKind, TextConflictBlock, choose_conflict_block,
     text_conflict_blocks,
 };
-use gitturtle_ui::{
+use diffbrew_ui::{
     a11y::LiveRegion as _,
     appearance::{CodeFont, button_ring_room, code_text, palette, ui_text},
     controls::{button, note_control_tooltip},
@@ -274,7 +274,7 @@ impl Presentation {
                 .as_ref()
                 .map_or("000000", |side| &side.content.mode)
                 .to_owned(),
-            status: gitturtle_core::ChangeStatus::Modified,
+            status: diffbrew_core::ChangeStatus::Modified,
         }
     }
 
@@ -388,7 +388,7 @@ pub enum ConflictEvent {
 
 pub struct ConflictView {
     pub durable_status: String,
-    pub durable_key: gitturtle_prefs::recovery_drafts::Key,
+    pub durable_key: diffbrew_prefs::recovery_drafts::Key,
     pub durable_saved: Option<(bool, String)>,
     pub(crate) presentation: Arc<Presentation>,
     pub(crate) readers: [Option<Entity<EditorState>>; 3],
@@ -463,7 +463,7 @@ impl EventEmitter<ConflictEvent> for ConflictView {}
 impl ConflictView {
     pub fn new(
         presentation: Arc<Presentation>,
-        durable_key: gitturtle_prefs::recovery_drafts::Key,
+        durable_key: diffbrew_prefs::recovery_drafts::Key,
         initial_draft: Option<String>,
         draft_limit: usize,
         window: &mut Window,
@@ -507,7 +507,7 @@ impl ConflictView {
         // among them, and a passive read never moves focus. Opened, it took
         // focus out of the file list, closing a row's keyboard menu open
         // there. Whoever builds the view for the person's choice of the file
-        // focuses the draft ([`GitTurtle::ensure_conflict_view`]).
+        // focuses the draft ([`diffbrew::ensure_conflict_view`]).
         if this.initial_draft.is_some() || this.block_mode {
             this.build_resolution_editor(window, cx);
             if this.initial_draft.is_some() {
@@ -865,7 +865,7 @@ impl ConflictView {
 
 impl Render for ConflictView {
     /// The review, laid out for the room it has in the frame it is drawn
-    /// ([`gitturtle_ui::in_frame`]), so its result draft takes the whole lines that
+    /// ([`diffbrew_ui::in_frame`]), so its result draft takes the whole lines that
     /// room shows it with its ring ([`draft_lines`]) in that same frame,
     /// never one frame late after a resize or as the file opens.
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
@@ -874,7 +874,7 @@ impl Render for ConflictView {
             .size_full()
             .flex()
             .flex_col()
-            .child(gitturtle_ui::in_frame::in_frame(
+            .child(diffbrew_ui::in_frame::in_frame(
                 move |bounds, window, cx| {
                     view.update(cx, |view, cx| view.render_review(bounds, window, cx))
                         .unwrap_or_else(|_| div().into_any_element())
@@ -1024,7 +1024,7 @@ impl ConflictView {
             self.measures += 1;
         }
         let column = self.review_column(size.width, lines, room, None, cx);
-        let height = gitturtle_ui::in_frame::measured_height(column, size.width, window, cx);
+        let height = diffbrew_ui::in_frame::measured_height(column, size.width, window, cx);
         #[cfg(test)]
         {
             self.measured_column = height;
@@ -1048,7 +1048,7 @@ impl ConflictView {
         } else {
             format!(
                 "{} · selected {} · result line {}",
-                gitturtle_ui::counted(self.blocks.len(), "unresolved block", "unresolved blocks"),
+                diffbrew_ui::counted(self.blocks.len(), "unresolved block", "unresolved blocks"),
                 self.block_selected + 1,
                 self.blocks[self.block_selected].first_line
             )
@@ -1169,8 +1169,8 @@ impl ConflictView {
                     .child(div().row_start(1).col_start(1).child(status)))
                 .child(div().flex().flex_wrap().gap_2().items_center()
                     .on_children_prepainted(self.body.controls(vec![Some(previous.clone()), Some(next.clone()), Some(accept_current.clone()), Some(accept_incoming.clone()), Some(accept_both.clone())], room))
-                    .child(button("previous-conflict-block", "Previous", "", false).track_focus(&previous).debug_selector(|| "previous-conflict-block".into()).accessibility_label("Previous conflict block").tooltip(format!("Previous conflict · {}", gitturtle_ui::shortcuts::key_label(PREVIOUS_BLOCK))).disabled(blocked || self.block_selected == 0).on_click(cx.listener(|this, _, window, cx| this.select_block(true, window, cx))))
-                    .child(button("next-conflict-block", "Next", "", false).track_focus(&next).debug_selector(|| "next-conflict-block".into()).accessibility_label("Next conflict block").tooltip(format!("Next conflict · {}", gitturtle_ui::shortcuts::key_label(NEXT_BLOCK))).disabled(blocked || self.block_selected + 1 >= self.blocks.len()).on_click(cx.listener(|this, _, window, cx| this.select_block(false, window, cx))))
+                    .child(button("previous-conflict-block", "Previous", "", false).track_focus(&previous).debug_selector(|| "previous-conflict-block".into()).accessibility_label("Previous conflict block").tooltip(format!("Previous conflict · {}", diffbrew_ui::shortcuts::key_label(PREVIOUS_BLOCK))).disabled(blocked || self.block_selected == 0).on_click(cx.listener(|this, _, window, cx| this.select_block(true, window, cx))))
+                    .child(button("next-conflict-block", "Next", "", false).track_focus(&next).debug_selector(|| "next-conflict-block".into()).accessibility_label("Next conflict block").tooltip(format!("Next conflict · {}", diffbrew_ui::shortcuts::key_label(NEXT_BLOCK))).disabled(blocked || self.block_selected + 1 >= self.blocks.len()).on_click(cx.listener(|this, _, window, cx| this.select_block(false, window, cx))))
                     .child(button("accept-current-block", "Accept current", "", false).track_focus(&accept_current).debug_selector(|| "accept-current-block".into()).accessibility_label(format!("Accept current block from {current} into the result draft")).tooltip(format!("Use only this block from {current} in the result draft")).disabled(blocked).on_click(cx.listener(|this, _, window, cx| this.accept_block(ConflictBlockChoice::Current, window, cx))))
                     .child(button("accept-incoming-block", "Accept incoming", "", false).track_focus(&accept_incoming).debug_selector(|| "accept-incoming-block".into()).accessibility_label(format!("Accept incoming block from {incoming} into the result draft")).tooltip(format!("Use only this block from {incoming} in the result draft")).disabled(blocked).on_click(cx.listener(|this, _, window, cx| this.accept_block(ConflictBlockChoice::Incoming, window, cx))))
                     .child(button("accept-both-block", "Accept both", "", false).track_focus(&accept_both).debug_selector(|| "accept-both-block".into()).accessibility_label("Accept both versions of this block, current then incoming, into the result draft").tooltip("Keep current, then incoming, for this block; review ordering in the result draft").disabled(blocked).on_click(cx.listener(|this, _, window, cx| this.accept_block(ConflictBlockChoice::Both, window, cx)))))
@@ -1187,7 +1187,7 @@ impl ConflictView {
                 .when_some(self.durable_saved.clone(), |element, (valid, text)| {
                     let copy = text;
                     // Keyed by this file's draft.
-                    let mark = gitturtle_ui::copy_feedback::Mark::new("copy-saved-conflict", &self.durable_key);
+                    let mark = diffbrew_ui::copy_feedback::Mark::new("copy-saved-conflict", &self.durable_key);
                     let copy_mark = mark.clone();
                     let state = if valid { "Saved draft matches this operation, index stages and working file." } else { "Saved draft belongs to changed source state. Recover its text without replacing this file." };
                     // Beside its actions where the line holds it, else on a
@@ -1198,14 +1198,14 @@ impl ConflictView {
                     // matches this operat". Named by `aria_label` on a
                     // `div` with no role, it wrote no node at all.
                     let status = noted_text_tooltip(
-                        gitturtle_ui::a11y::text("conflict-saved-draft-state", state),
+                        diffbrew_ui::a11y::text("conflict-saved-draft-state", state),
                         "conflict-saved-draft-state",
                         state,
                     );
                     element.child(div().flex().flex_wrap().items_center().gap_2()
                         .on_children_prepainted(self.body.controls(vec![None, Some(copy_saved.clone()), Some(restore_saved.clone())], room))
                         .child(status.min_w_0().truncate().text_size(ui_text(11.)).text_color(rgb(if valid { p.muted } else { p.warning })))
-                        .child(gitturtle_ui::copy_feedback::copy_button(mark, "Copy saved text", "", cx).track_focus(&copy_saved).debug_selector(|| "copy-saved-conflict".into()).on_click(move |_, window, cx| gitturtle_ui::copy_feedback::copy(window, cx, Some(copy_mark.clone()), "saved text", copy.clone())))
+                        .child(diffbrew_ui::copy_feedback::copy_button(mark, "Copy saved text", "", cx).track_focus(&copy_saved).debug_selector(|| "copy-saved-conflict".into()).on_click(move |_, window, cx| diffbrew_ui::copy_feedback::copy(window, cx, Some(copy_mark.clone()), "saved text", copy.clone())))
                         .child(button("restore-saved-conflict", "Restore saved draft", "", false).track_focus(&restore_saved).debug_selector(|| "restore-saved-conflict".to_string()).disabled(!valid).on_click(cx.listener(move |this, _, window, cx| {
                             this.restore_saved_draft(window, cx);
                         }))))

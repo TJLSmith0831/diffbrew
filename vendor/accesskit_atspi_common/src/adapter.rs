@@ -33,7 +33,7 @@ struct AdapterChangeHandler<'a> {
     removed_nodes: HashSet<NodeId>,
     checked_text_change: HashSet<NodeId>,
     selection_changed: HashSet<NodeId>,
-    // GitTurtle patch (GITTURTLE-PATCH.md): each selectable item this update
+    // diffbrew patch (DIFFBREW-PATCH.md): each selectable item this update
     // took out of the tree, with the parent it had there, kept on the bus
     // with its `Accessible` interface until `keep_removed` sees whether that
     // parent stayed.
@@ -110,7 +110,7 @@ impl<'a> AdapterChangeHandler<'a> {
         self.adapter
             .emit_object_event(node.id(), ObjectEvent::StateChanged(State::Defunct, true));
         let interfaces = wrapper.interfaces();
-        // GitTurtle patch: a selectable item, such as a list's row, that
+        // diffbrew patch: a selectable item, such as a list's row, that
         // left the tree keeps its `Accessible` interface, to answer its
         // parent, and its place in AT-SPI's cache, until `keep_removed`
         // decides: libatspi disposes an object the cache drops, and Orca
@@ -138,7 +138,7 @@ impl<'a> AdapterChangeHandler<'a> {
         self.remove_node(node, false);
     }
 
-    // GitTurtle patch (GITTURTLE-PATCH.md): once the update is applied, a
+    // diffbrew patch (DIFFBREW-PATCH.md): once the update is applied, a
     // selectable item that left the tree while its parent stayed, included,
     // is kept on the bus answering that parent; any other leaves it, and the
     // cache, now, as does a kept item whose parent this update took out of
@@ -175,7 +175,7 @@ impl<'a> AdapterChangeHandler<'a> {
         }
     }
 
-    // GitTurtle patch: a node back in the tree is no longer kept as removed;
+    // diffbrew patch: a node back in the tree is no longer kept as removed;
     // its own registration follows its filter as before, and one that came
     // back excluded leaves the bus and the cache.
     fn forget_removed(&mut self, node: &Node) {
@@ -188,7 +188,7 @@ impl<'a> AdapterChangeHandler<'a> {
         }
     }
 
-    // GitTurtle patch (GITTURTLE-PATCH.md): puts back on the bus everything
+    // diffbrew patch (DIFFBREW-PATCH.md): puts back on the bus everything
     // an excluded node holds once it is no longer hidden. Nothing in it was
     // added: it was covered, so a live region it holds is not announced
     // again. A node added in this update keeps its own registration, and a
@@ -391,14 +391,14 @@ impl TreeChangeHandler for AdapterChangeHandler<'_> {
                     self.remove_node(old_node, false);
                 }
             } else if filter_new == FilterResult::ExcludeSubtree {
-                // GitTurtle patch: a node passed over, such as a generic
+                // diffbrew patch: a node passed over, such as a generic
                 // container, that is now hidden takes what it holds off the
                 // bus, as an included node's subtree leaves it.
                 for child in old_node.filtered_children(&filter) {
                     self.remove_subtree(&child);
                 }
             } else {
-                // GitTurtle patch: and once shown again it puts it back,
+                // diffbrew patch: and once shown again it puts it back,
                 // including what changed or appeared while it was hidden.
                 self.show_children(new_node);
             }
@@ -704,7 +704,7 @@ fn root_window(current_state: &TreeState) -> Option<Node<'_>> {
 
 impl Drop for Adapter {
     fn drop(&mut self) {
-        // GitTurtle patch (GITTURTLE-PATCH.md): emit Defunct, RemoveAccessible,
+        // diffbrew patch (DIFFBREW-PATCH.md): emit Defunct, RemoveAccessible,
         // and unregister D-Bus interfaces for every live and kept-removed node
         // before destroying the window so AT-SPI clients do not retain stale
         // proxies after a window closes.
@@ -948,7 +948,7 @@ mod tests {
         assert!(matches!(ops[0], CacheOp::Added(_)));
     }
 
-    /// GitTurtle patch: the objects on the bus, each node's interfaces as
+    /// diffbrew patch: the objects on the bus, each node's interfaces as
     /// the adapter registers and unregisters them, and the nodes it reports
     /// removed from AT-SPI's cache, whose proxies libatspi disposes.
     #[derive(Clone, Default)]
@@ -1044,7 +1044,7 @@ mod tests {
         (list, rows)
     }
 
-    /// GitTurtle patch: a row a search takes out of its list stays on the
+    /// diffbrew patch: a row a search takes out of its list stays on the
     /// bus, defunct, with only its `Accessible` interface, and answers its
     /// list as its parent while the list stays: Orca asks it of the row it
     /// last spoke at the next move, and with no answer it found no common
@@ -1092,7 +1092,7 @@ mod tests {
         assert!(registered.interfaces(list).is_none(), "and leaves the bus");
     }
 
-    /// GitTurtle patch: a row back in its list answers as any row does, and
+    /// diffbrew patch: a row back in its list answers as any row does, and
     /// leaves the bus with its list; of the rows taken out one at a time,
     /// the oldest beyond `Removed::KEPT` leave the bus and AT-SPI's cache.
     #[test]
@@ -1138,7 +1138,7 @@ mod tests {
         );
     }
 
-    /// GitTurtle patch: a kept row stays through a later update that leaves
+    /// diffbrew patch: a kept row stays through a later update that leaves
     /// its list in place, and leaves the bus and AT-SPI's cache once a later
     /// update takes its list out of the tree or hides it: kept, it would
     /// stay on the bus and in libatspi's cache for good.

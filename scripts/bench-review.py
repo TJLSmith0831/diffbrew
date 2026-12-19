@@ -200,7 +200,7 @@ def main():
     args = parser.parse_args()
     if args.output.exists():
         parser.error("Report already exists; retain prior attempts and choose a new output path")
-    temporary = Path(tempfile.mkdtemp(prefix="gitturtle-review-benchmark-"))
+    temporary = Path(tempfile.mkdtemp(prefix="diffbrew-review-benchmark-"))
     fixture_root = temporary / "fixture"
     fixture_root.mkdir()
     print("Preparing fresh disposable fixture", flush=True)
@@ -208,7 +208,7 @@ def main():
     provenance = sources()
     print("Building release benchmark", flush=True)
     build_started = time.monotonic()
-    build = run(["cargo", "build", "--locked", "--release", "-p", "gitturtle-core", "--example", "review_bench"], cwd=ROOT, check=False)
+    build = run(["cargo", "build", "--locked", "--release", "-p", "diffbrew-core", "--example", "review_bench"], cwd=ROOT, check=False)
     if build.returncode:
         raise RuntimeError(build.stderr.decode(errors="replace"))
     build_seconds = time.monotonic() - build_started
@@ -245,7 +245,7 @@ def main():
         "runner_sha256": sha(Path(__file__).read_bytes()), "source_at_compilation": provenance,
         "source_after_compilation": compiled, "source_after_measurement": final_sources,
         "compiled_inputs_unchanged": provenance["compiled_inputs_sha256"] == final_sources["compiled_inputs_sha256"],
-        "build": {"command": "cargo build --locked --release -p gitturtle-core --example review_bench", "seconds": build_seconds, "binary_sha256": binary_hash, "output": (build.stdout + build.stderr).decode(errors="replace")},
+        "build": {"command": "cargo build --locked --release -p diffbrew-core --example review_bench", "seconds": build_seconds, "binary_sha256": binary_hash, "output": (build.stdout + build.stderr).decode(errors="replace")},
         "conditions_before": before_load, "conditions_after": after_load,
         "cache_conditions": "One retained GitRepository/object reader; setup and inventory warm filesystem caches; 3 warmups per series; no filesystem flush and no application content cache. In-memory conflict text is created before timing.",
         "measurement_seconds": elapsed, "exit_code": measured.returncode,

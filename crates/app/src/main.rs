@@ -13,7 +13,7 @@ mod branch_actions;
 mod build_info;
 #[cfg(test)]
 mod caret_focus_tests;
-pub(crate) use gitturtle_prefs::columns;
+pub(crate) use diffbrew_prefs::columns;
 mod command_palette;
 mod commit_drafts;
 mod commit_message;
@@ -31,12 +31,12 @@ mod empty_state;
 mod file_history;
 #[cfg(test)]
 mod find_bench;
-pub(crate) use gitturtle_ui::focus_reveal;
+pub(crate) use diffbrew_ui::focus_reveal;
 mod focus_ring;
 mod folder_picker;
 mod gif_playback;
 #[cfg(test)]
-pub(crate) use gitturtle_github as github;
+pub(crate) use diffbrew_github as github;
 mod github_view;
 mod graph;
 mod history_paging;
@@ -46,8 +46,8 @@ mod history_search;
 mod history_updates;
 mod ignore;
 mod image_compare;
-pub(crate) use gitturtle_ui::image_lifetime;
-pub(crate) use gitturtle_ui::in_frame;
+pub(crate) use diffbrew_ui::image_lifetime;
+pub(crate) use diffbrew_ui::in_frame;
 #[cfg(test)]
 mod inspector_bench;
 mod integration;
@@ -64,13 +64,13 @@ mod navigation;
 mod operations;
 mod page_navigation;
 #[cfg(test)]
-pub(crate) use gitturtle_diff_model::partial_view;
+pub(crate) use diffbrew_diff_model::partial_view;
 mod path_filter;
 mod pdf_view;
 mod platform_polish;
 mod preferences;
 mod profiles;
-pub(crate) use gitturtle_prefs::project_library;
+pub(crate) use diffbrew_prefs::project_library;
 mod project_pane;
 mod projects;
 #[cfg(test)]
@@ -98,8 +98,8 @@ mod test_support;
 mod text;
 pub(crate) mod text_cut {
     #[cfg(test)]
-    pub(crate) use gitturtle_theme::text_cut::test_support as tests;
-    pub(crate) use gitturtle_theme::text_cut::*;
+    pub(crate) use diffbrew_theme::text_cut::test_support as tests;
+    pub(crate) use diffbrew_theme::text_cut::*;
 }
 mod text_review;
 mod theme_editor;
@@ -115,8 +115,8 @@ mod workspace;
 mod worktrees;
 
 use appearance::palette;
+use diffbrew_core::{Branch, Commit, FileChange, GitRepository, Worktree};
 use empty_state::EmptyState;
-use gitturtle_core::{Branch, Commit, FileChange, GitRepository, Worktree};
 #[cfg(test)]
 use gpui_kit::component::Selectable;
 use gpui_kit::component::{
@@ -141,8 +141,8 @@ use std::{
 };
 use worker::{Content, Job, Output, Worker};
 
-pub(crate) use gitturtle_ui::ClearSearch;
-pub(crate) use gitturtle_ui::actions::*;
+pub(crate) use diffbrew_ui::ClearSearch;
+pub(crate) use diffbrew_ui::actions::*;
 
 #[derive(rust_embed::RustEmbed)]
 #[folder = "../../assets/icons/"]
@@ -156,10 +156,10 @@ const SPLIT_PREPARING_LABEL: &str = "Preparing split comparison…";
 const RESTORED_PREVIEW_LABEL: &str = "Restoring captured comparison…";
 
 /// A preview read the window asked its repository worker for
-/// ([`GitTurtle::request`]): a comparison's, a restored comparison's, a
+/// ([`diffbrew::request`]): a comparison's, a restored comparison's, a
 /// tracked file's, a working file's, or a text review's preparation of the
 /// comparison shown. Only one whose generation is still the window's, and
-/// still loading, is in flight ([`GitTurtle::preview_in_flight`]): any other
+/// still loading, is in flight ([`diffbrew::preview_in_flight`]): any other
 /// read moves the generation on, and its own reply clears `loading`.
 struct PreviewRead {
     generation: u64,
@@ -345,7 +345,7 @@ pub(crate) struct HistoryRange {
 
 /// Per-repository tab state owned by the active window and swapped cleanly into
 /// [`repository_tabs::WarmTab`] on tab switch. Window-level chrome, executors,
-/// focus handles, and active inspection widgets stay directly on [`GitTurtle`].
+/// focus handles, and active inspection widgets stay directly on [`diffbrew`].
 pub(crate) struct RepositoryWorkspace {
     pub(crate) repository: Option<GitRepository>,
     pub(crate) scope: Option<(String, worker::Scope)>,
@@ -356,10 +356,10 @@ pub(crate) struct RepositoryWorkspace {
     pub(crate) history_paging: history_paging::State,
     pub(crate) history_updates: history_updates::State,
     pub(crate) branches: Vec<Branch>,
-    pub(crate) tags: Vec<gitturtle_core::Tag>,
+    pub(crate) tags: Vec<diffbrew_core::Tag>,
     pub(crate) tags_truncated: bool,
-    pub(crate) stashes: Vec<gitturtle_core::StashEntry>,
-    pub(crate) submodules: Vec<gitturtle_core::SubmoduleSummary>,
+    pub(crate) stashes: Vec<diffbrew_core::StashEntry>,
+    pub(crate) submodules: Vec<diffbrew_core::SubmoduleSummary>,
     pub(crate) worktrees: Vec<Worktree>,
     pub(crate) selected_compare_commit: Option<String>,
     pub(crate) history_range: Option<HistoryRange>,
@@ -387,14 +387,14 @@ pub(crate) struct RepositoryWorkspace {
     pub(crate) content_panels: Entity<ResizableState>,
     pub(crate) history_panels: Entity<ResizableState>,
     pub(crate) retained_history_files: Option<(Vec<FileChange>, Option<usize>)>,
-    pub(crate) work_status: Option<Arc<gitturtle_core::RepositoryStatus>>,
+    pub(crate) work_status: Option<Arc<diffbrew_core::RepositoryStatus>>,
     pub(crate) working_identity: Option<worker::GitDirectories>,
-    pub(crate) integration_state: Option<gitturtle_core::OperationState>,
-    pub(crate) bisect_state: Option<gitturtle_core::BisectState>,
-    pub(crate) profile: Option<gitturtle_core::GitProfile>,
-    pub(crate) remotes: Vec<gitturtle_core::Remote>,
+    pub(crate) integration_state: Option<diffbrew_core::OperationState>,
+    pub(crate) bisect_state: Option<diffbrew_core::BisectState>,
+    pub(crate) profile: Option<diffbrew_core::GitProfile>,
+    pub(crate) remotes: Vec<diffbrew_core::Remote>,
     pub(crate) working_rows: Vec<workspace::WorkingRow>,
-    pub(crate) working_selected: Option<(usize, gitturtle_core::ChangeArea)>,
+    pub(crate) working_selected: Option<(usize, diffbrew_core::ChangeArea)>,
     pub(crate) working_scroll: UniformListScrollHandle,
     pub(crate) working_selection: working_selection::Selection,
     pub(crate) operation_notice: Option<String>,
@@ -402,7 +402,7 @@ pub(crate) struct RepositoryWorkspace {
 }
 
 impl RepositoryWorkspace {
-    pub(crate) fn empty(cx: &mut Context<GitTurtle>) -> Self {
+    pub(crate) fn empty(cx: &mut Context<Diffbrew>) -> Self {
         Self {
             repository: None,
             scope: None,
@@ -460,20 +460,20 @@ impl RepositoryWorkspace {
     }
 }
 
-impl std::ops::Deref for GitTurtle {
+impl std::ops::Deref for Diffbrew {
     type Target = RepositoryWorkspace;
     fn deref(&self) -> &Self::Target {
         &self.workspace
     }
 }
 
-impl std::ops::DerefMut for GitTurtle {
+impl std::ops::DerefMut for Diffbrew {
     fn deref_mut(&mut self) -> &mut Self::Target {
         &mut self.workspace
     }
 }
 
-struct GitTurtle {
+struct Diffbrew {
     workspace: RepositoryWorkspace,
     activity: activity::State,
     working_filter: Entity<InputState>,
@@ -486,7 +486,7 @@ struct GitTurtle {
     ignore_actions: ignore::State,
     discard_actions: discard::State,
     /// What the native menus were last built for
-    /// (`GitTurtle::update_native_menus`).
+    /// (`diffbrew::update_native_menus`).
     menu_state: Option<platform_polish::MenuState>,
     /// Last applied window title and proxy-icon document path, cached so
     /// AppKit / AccessKit metadata is updated only on actual changes.
@@ -501,14 +501,14 @@ struct GitTurtle {
     /// The window this view draws in, for work that needs it asked for
     /// with none at hand: Stashes cancels Review restore…'s preparation from
     /// its own listeners and as it is released
-    /// (`GitTurtle::cancel_recovery_preparation`).
+    /// (`diffbrew::cancel_recovery_preparation`).
     window_handle: AnyWindowHandle,
     modal_was_open: bool,
     modal_return_focus: Option<FocusHandle>,
     /// The control the open modal would give focus back to as it opened,
     /// where the page behind it was restored while it showed: a control of
     /// the replaced page, which its close gives way to `modal_return_focus`
-    /// (`GitTurtle::return_modal_to`).
+    /// (`diffbrew::return_modal_to`).
     modal_replaced_focus: Option<FocusHandle>,
     modal_focus_generation: u64,
     /// Settings page view and its four text inputs, created lazily on first
@@ -538,9 +538,9 @@ struct GitTurtle {
     /// One miniature per picker card, built-in and custom, so the Settings
     /// picker can reuse the preview bodies that a palette change does not
     /// alter (`settings::ThemePreviewBody`). Each is stored with the selection
-    /// it draws and found through `GitTurtle::theme_preview_body`, never by
+    /// it draws and found through `diffbrew::theme_preview_body`, never by
     /// position: `ThemeChoice::ALL` is in display order, not discriminant
-    /// order, and a custom id is not an index. `GitTurtle::set_custom_themes`
+    /// order, and a custom id is not an index. `diffbrew::set_custom_themes`
     /// is the only writer of `custom_themes` and keeps the custom entries in
     /// step: a saved palette is pushed into its existing body, which notifies
     /// only when it changed, and a deleted theme's body is dropped.
@@ -554,12 +554,12 @@ struct GitTurtle {
     /// and each card's button tracks its own (the patched kit
     /// `Button::track_focus`), so the picker finds the focused card for its
     /// focus ring;
-    /// `GitTurtle::set_custom_themes` keeps the custom entries in step.
+    /// `diffbrew::set_custom_themes` keeps the custom entries in step.
     theme_card_focus: Vec<(appearance::custom::ThemeSelection, FocusHandle)>,
     /// The picker cards' cached bodies (`settings::ThemeCardBody`), one per
     /// built-in and one per saved custom theme, each stored with the
     /// selection its card draws and kept in step as `theme_card_focus` is.
-    /// `GitTurtle::sync_theme_cards` sets what each shows.
+    /// `diffbrew::sync_theme_cards` sets what each shows.
     theme_card_bodies: Vec<(
         appearance::custom::ThemeSelection,
         Entity<settings::ThemeCardBody>,
@@ -570,11 +570,11 @@ struct GitTurtle {
     #[cfg(test)]
     card_names: std::cell::RefCell<Vec<(String, String)>>,
     /// Linux: the `appearance::omarchy` revision this window last took, or
-    /// `None` before it took any (`GitTurtle::omarchy_changed`).
+    /// `None` before it took any (`diffbrew::omarchy_changed`).
     #[cfg(target_os = "linux")]
     omarchy_revision: Option<u64>,
     /// Linux: the Omarchy card's choice waiting for its read
-    /// (`GitTurtle::choose_omarchy`).
+    /// (`diffbrew::choose_omarchy`).
     #[cfg(target_os = "linux")]
     omarchy_choice: settings::OmarchyChoice,
     /// Test-only: whether the last Settings build drew Follow system on, off
@@ -630,19 +630,19 @@ struct GitTurtle {
     busy_look: workspace::BusyLook,
     /// The look of the shown tab's working status not read, which waits as
     /// the busy spell's does while it is read
-    /// (`GitTurtle::track_unread_look`).
+    /// (`diffbrew::track_unread_look`).
     unread_look: workspace::BusyLook,
     /// What the shown repository's last working read failed with, which the
     /// branch picker says while no status is read and none is being read
-    /// (`GitTurtle::working_status_not_read`).
+    /// (`diffbrew::working_status_not_read`).
     working_read_failure: Option<SharedString>,
     operation_repository: Option<PathBuf>,
     pending_push_after_commit: Option<(PathBuf, String, String, String)>,
     operation_outcomes: operations::RepositoryOutcomes,
     /// Refusals and failures reported in the window's error: a refusal while
-    /// paused (`GitTurtle::refuse_while_paused`), Ignore… refused before its
+    /// paused (`diffbrew::refuse_while_paused`), Ignore… refused before its
     /// form opens, and every failure the shown tab's write reports
-    /// (`GitTurtle::tab_operation_feedback`). Each draws the error's line as
+    /// (`diffbrew::tab_operation_feedback`). Each draws the error's line as
     /// a fresh node, which assistive technology announces as it is added, so
     /// the same refusal asked for again is heard again: the line kept its
     /// node and its text, and a second Enter in a paused commit menu was
@@ -658,23 +658,23 @@ struct GitTurtle {
     status_task: Option<Task<()>>,
     /// The status reads waiting in the operation executor's queue, one for
     /// each repository at most, whichever tab or route asked
-    /// (`GitTurtle::refresh_worktree`). Window-lived, as the executor is.
+    /// (`diffbrew::refresh_worktree`). Window-lived, as the executor is.
     status_reads: operations::WaitingReads<PathBuf, worker::WorkingState>,
     /// The `work_generation` of the status read a write that changes only
     /// the working state asked for as it ended (Stage, Unstage, Discard,
     /// Ignore, Delete untracked file…, Resolve, a stash's recovery), or of
     /// the read that replaced it, as Refresh does (`refresh_worktree`):
     /// menus refuse writes while that read runs
-    /// (`GitTurtle::write_unsettled`).
+    /// (`diffbrew::write_unsettled`).
     status_after_write: Option<u64>,
     /// The repository whose working-state read was asked for while a write
     /// or a review's preparation ran, and waits for it to end
-    /// (`GitTurtle::read_deferred_working`).
+    /// (`diffbrew::read_deferred_working`).
     working_read_deferred: Option<PathBuf>,
     work_generation: u64,
     /// The working-state reads this window has asked for, explicit and
     /// quiet alike: each takes the next number, which its reply carries
-    /// (`GitTurtle::request_status_read`), so a read asked for before a
+    /// (`diffbrew::request_status_read`), so a read asked for before a
     /// refusal is told from one asked for after it. Window-lived, as the
     /// readers are, so numbers only grow across tabs.
     status_requests: u64,
@@ -684,7 +684,7 @@ struct GitTurtle {
     /// The busy state of a review's preparation that a page or tab switch
     /// dropped while its read may still run on the operation executor, and
     /// the wait for a marker queued behind that read
-    /// (`GitTurtle::end_preparations`): reads asked for meanwhile are noted
+    /// (`diffbrew::end_preparations`): reads asked for meanwhile are noted
     /// rather than queued behind it, and the marker's end reads them.
     dropped_preparation: Option<page_navigation::DroppedPreparation>,
     profiles: profiles::State,
@@ -696,7 +696,7 @@ struct GitTurtle {
     /// The Working inspector's list and composer as one scrolling area,
     /// where the body cannot hold the list's floor and the composer with its
     /// Description section: Tab and Shift+Tab reveal each composer stop whole
-    /// (`GitTurtle::render_working_body`).
+    /// (`diffbrew::render_working_body`).
     working_body: focus_reveal::FocusReveal,
     /// A row moving between Staged and Unstaged after its Stage or Unstage.
     working_travel: motion::RowTravel,
@@ -704,7 +704,7 @@ struct GitTurtle {
     still_pointer: Option<motion::StillPointer>,
     page: AppPage,
     /// The page the last frame drew, which a frame drawing another hides the window's tooltip
-    /// for ([`GitTurtle::hide_tooltip_on_page_change`]).
+    /// for ([`diffbrew::hide_tooltip_on_page_change`]).
     drawn_page: Option<AppPage>,
     hub: Entity<projects::ProjectHub>,
     commit_title: Entity<InputState>,
@@ -756,9 +756,9 @@ struct GitTurtle {
     /// The shown tab's way back from its mark, Refresh or Open…, where the
     /// page draws it: the navigation's Refresh on History, the rail's Open
     /// repository where the rail stands in its place. Focus goes there from
-    /// a menu the mark closes (`GitTurtle::close_menus_for_the_mark`), and
+    /// a menu the mark closes (`diffbrew::close_menus_for_the_mark`), and
     /// back there as a Refresh it held leaves the tab marked
-    /// (`GitTurtle::return_to_the_way_back`).
+    /// (`diffbrew::return_to_the_way_back`).
     mark_way_back: FocusHandle,
     seed_folders: bool,
     selected_file: Option<usize>,
@@ -784,8 +784,8 @@ struct GitTurtle {
     signature_executor: SerialExecutor,
     signature_task: Option<Task<()>>,
     signature_generation: u64,
-    signature_cancel: gitturtle_core::HistoryCancellation,
-    commit_signature: Option<(String, gitturtle_core::CommitSignature)>,
+    signature_cancel: diffbrew_core::HistoryCancellation,
+    commit_signature: Option<(String, diffbrew_core::CommitSignature)>,
     zoom: f32,
     image_comparison: image_compare::State,
     image_scroll: ScrollHandle,
@@ -796,16 +796,16 @@ struct GitTurtle {
     _display_preferences_task: Option<Task<()>>,
     /// Whether More contrast was on when this window last applied its theme
     /// (`apply_appearance`), so a change of it, from any path, applies the
-    /// theme again once (`GitTurtle::show_display_preferences`).
+    /// theme again once (`diffbrew::show_display_preferences`).
     applied_contrast: bool,
     app_focus: FocusHandle,
     focus: FocusHandle,
     file_focus: FocusHandle,
     /// Quick source's "Tracked source information", which stands where the
     /// changed files would and holds the focus that lands on them there
-    /// while the file is read (`GitTurtle::files_focus`), so the window's
+    /// while the file is read (`diffbrew::files_focus`), so the window's
     /// shortcuts reach it. The source text takes it as it lands
-    /// (`GitTurtle::focus_quick_source_text`).
+    /// (`diffbrew::focus_quick_source_text`).
     source_focus: FocusHandle,
     /// The cursor row's menu in the changed-file or Working Changes list,
     /// opened from the keyboard (`native_accessibility::RowActions`).
@@ -877,7 +877,7 @@ struct GitTurtle {
     inspector_message: commit_message::State,
 }
 
-impl GitTurtle {
+impl Diffbrew {
     fn new(
         initial: Option<PathBuf>,
         preferences: Preferences,
@@ -999,7 +999,7 @@ impl GitTurtle {
             draft_repository: None,
             settings,
             preferences_writer: shared_preferences_writer(cx),
-            operations: SerialExecutor::new_write("gitturtle-operations"),
+            operations: SerialExecutor::new_write("diffbrew-operations"),
             operation_busy: None,
             busy_look: workspace::BusyLook::default(),
             unread_look: workspace::BusyLook::default(),
@@ -1083,10 +1083,10 @@ impl GitTurtle {
             images: [None, None],
             text_mode: TextMode::Unified,
             review: text_review::State::default(),
-            signature_executor: SerialExecutor::new("gitturtle-signatures"),
+            signature_executor: SerialExecutor::new("diffbrew-signatures"),
             signature_task: None,
             signature_generation: 0,
-            signature_cancel: gitturtle_core::HistoryCancellation::default(),
+            signature_cancel: diffbrew_core::HistoryCancellation::default(),
             commit_signature: None,
             zoom: 0.,
             image_comparison: image_compare::State::default(),
@@ -1430,7 +1430,7 @@ impl GitTurtle {
                         // the person who closed the tab as Projects' alert.
                         let opening_failed = opening.is_some();
                         if opening_failed {
-                            if this.tab_opening_failed(gitturtle_core::could_not_check(&error)) {
+                            if this.tab_opening_failed(diffbrew_core::could_not_check(&error)) {
                                 this.close_menus_for_the_mark(window, cx);
                             }
                             this.return_to_the_way_back(window, cx);
@@ -1633,7 +1633,7 @@ impl GitTurtle {
     }
 
     /// Forgets, for a fresh capture that Show latest or a quiet read lands
-    /// (`GitTurtle::shows_another_repository`), what an Open of another
+    /// (`diffbrew::shows_another_repository`), what an Open of another
     /// path forgets before its read: the inspections and History's search
     /// over the replaced repository, what the window read of it
     /// (`forget_repository_state`), its rows, the selected commit and the
@@ -2441,7 +2441,7 @@ impl GitTurtle {
             let _ = view.update(cx, |this, _| {
                 if this.generation == generation && this.mode == mode {
                     eprintln!(
-                        "gitturtle.{metric}={:.3}",
+                        "diffbrew.{metric}={:.3}",
                         start.elapsed().as_secs_f64() * 1000.
                     );
                 }
@@ -2449,14 +2449,14 @@ impl GitTurtle {
         });
     }
 
-    /// Print `gitturtle.<metric>` from a handler-captured `start` at the
+    /// Print `diffbrew.<metric>` from a handler-captured `start` at the
     /// window's next frame callback. Unlike `trace_frame`, the traced work
     /// changes neither content generation nor mode, so no staleness guard or
     /// shared `interaction_started` slot applies; each call prints once.
     fn trace_next_frame(metric: &'static str, start: Instant, window: &mut Window) {
         window.on_next_frame(move |_, _| {
             eprintln!(
-                "gitturtle.{metric}={:.3}",
+                "diffbrew.{metric}={:.3}",
                 start.elapsed().as_secs_f64() * 1000.
             );
         });
@@ -2702,10 +2702,10 @@ impl GitTurtle {
             target_oid: target_commit.oid.clone(),
             before_oid: before_commit.oid.clone(),
             after_oid: after_commit.oid.clone(),
-            before_subject: commit_message::summary(&gitturtle_core::strip_bidi_controls(
+            before_subject: commit_message::summary(&diffbrew_core::strip_bidi_controls(
                 &before_commit.subject,
             )),
-            after_subject: commit_message::summary(&gitturtle_core::strip_bidi_controls(
+            after_subject: commit_message::summary(&diffbrew_core::strip_bidi_controls(
                 &after_commit.subject,
             )),
             commit_count,
@@ -2750,7 +2750,7 @@ impl GitTurtle {
                     repo: repo.clone(),
                     before: range.before_oid.clone(),
                     after: range.after_oid.clone(),
-                    mode: gitturtle_core::ComparisonMode::Endpoints,
+                    mode: diffbrew_core::ComparisonMode::Endpoints,
                 },
                 "Comparing commits…",
                 window,
@@ -2863,7 +2863,7 @@ impl GitTurtle {
     pub(crate) fn clear_commit_signature(&mut self) {
         self.signature_generation = self.signature_generation.wrapping_add(1);
         self.signature_cancel.cancel();
-        self.signature_cancel = gitturtle_core::HistoryCancellation::default();
+        self.signature_cancel = diffbrew_core::HistoryCancellation::default();
         self.signature_task = None;
         self.commit_signature = None;
     }
@@ -2888,7 +2888,7 @@ impl GitTurtle {
         self.signature_generation = self.signature_generation.wrapping_add(1);
         let generation = self.signature_generation;
         self.signature_cancel.cancel();
-        let cancel = gitturtle_core::HistoryCancellation::default();
+        let cancel = diffbrew_core::HistoryCancellation::default();
         self.signature_cancel = cancel.clone();
         self.commit_signature = None;
         let query_oid = oid.clone();
@@ -3177,7 +3177,7 @@ impl GitTurtle {
         let name = command.name.trim().to_owned();
         if command.confirm {
             let clean_arg = |value: &str| -> String {
-                let stripped = gitturtle_core::strip_bidi_controls(value);
+                let stripped = diffbrew_core::strip_bidi_controls(value);
                 let safe: String = stripped
                     .chars()
                     .map(|ch| if ch.is_control() { ' ' } else { ch })
@@ -3444,7 +3444,7 @@ impl GitTurtle {
     /// Puts focus where entering Compare puts it: on the changed-file list,
     /// whose selected file the comparison shows and from which Escape goes
     /// back to History. Choosing a file focuses it, and so does a cold tab's
-    /// restore that lands in Compare (`GitTurtle::land_restore_focus`).
+    /// restore that lands in Compare (`diffbrew::land_restore_focus`).
     fn focus_compare_files(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.pane = Pane::Files;
         window.focus(&self.file_focus, cx);
@@ -3816,7 +3816,7 @@ fn run_bounded_custom_command(
     program: &str,
     args: &[String],
     cwd: &std::path::Path,
-    control: &gitturtle_core::OperationControl,
+    control: &diffbrew_core::OperationControl,
     timeout: std::time::Duration,
     max_stream_bytes: usize,
 ) -> anyhow::Result<(bool, Option<i32>, String)> {
@@ -3825,7 +3825,7 @@ fn run_bounded_custom_command(
         anyhow::bail!("Custom command cancelled before starting.");
     }
     let mut cmd = std::process::Command::new(program);
-    gitturtle_core::apply_platform_path(&mut cmd);
+    diffbrew_core::apply_platform_path(&mut cmd);
     cmd.args(args)
         .current_dir(cwd)
         .stdin(std::process::Stdio::null())
@@ -3910,7 +3910,7 @@ fn run_bounded_custom_command(
         .unwrap_or_default();
     let sanitize = |raw: &[u8]| -> String {
         let lossy = String::from_utf8_lossy(raw);
-        let stripped = gitturtle_core::strip_bidi_controls(&lossy);
+        let stripped = diffbrew_core::strip_bidi_controls(&lossy);
         stripped
             .trim()
             .chars()
@@ -3956,13 +3956,13 @@ thread_local! {
         const { std::cell::RefCell::new(None) };
 }
 
-pub(crate) use gitturtle_ui::{
+pub(crate) use diffbrew_ui::{
     ICON_INSET, LABEL_INSET, button, control_icon, counted, edge_button, edge_row, ghost_pull,
     icon, labelled_button_width, placed_button_width, primary_label, sanitize_single_line_display,
     trace_enabled,
 };
 #[cfg(test)]
-pub(crate) use gitturtle_ui::{
+pub(crate) use diffbrew_ui::{
     PhraseLine, PreparedPhrases, SYMBOL_TEXT, SYMBOL_TEXT_FORMATTED, SYMBOL_TEXT_LOOKUPS,
     dialog_ghost_room, forget_symbol_text, icon_path, mono, phrase_runs, symbol_text,
     text_button_width,
@@ -4021,11 +4021,11 @@ fn full_date(timestamp: i64) -> String {
 }
 pub(crate) fn core_diff_algorithm(
     pref: preferences::DiffAlgorithmPref,
-) -> gitturtle_core::DiffAlgorithm {
+) -> diffbrew_core::DiffAlgorithm {
     match pref {
-        preferences::DiffAlgorithmPref::Patience => gitturtle_core::DiffAlgorithm::Patience,
-        preferences::DiffAlgorithmPref::Myers => gitturtle_core::DiffAlgorithm::Myers,
-        preferences::DiffAlgorithmPref::Histogram => gitturtle_core::DiffAlgorithm::Histogram,
+        preferences::DiffAlgorithmPref::Patience => diffbrew_core::DiffAlgorithm::Patience,
+        preferences::DiffAlgorithmPref::Myers => diffbrew_core::DiffAlgorithm::Myers,
+        preferences::DiffAlgorithmPref::Histogram => diffbrew_core::DiffAlgorithm::Histogram,
     }
 }
 
@@ -4081,19 +4081,19 @@ fn changed_files(count: usize) -> String {
     counted(count, "changed file", "changed files")
 }
 
-impl GitTurtle {
-    /// Updates the native window title (`<repo> — <branch>`, `GitTurtle — Projects`,
-    /// or `GitTurtle — Settings`) and proxy-icon document path (`NSWindow.representedFilename`
+impl Diffbrew {
+    /// Updates the native window title (`<repo> — <branch>`, `diffbrew — Projects`,
+    /// or `diffbrew — Settings`) and proxy-icon document path (`NSWindow.representedFilename`
     /// on macOS) only when either actually changes.
     pub(crate) fn sync_window_chrome_metadata(&mut self, window: &mut Window) {
         let (title, doc_path) = match self.page {
-            AppPage::Projects => ("GitTurtle — Projects".to_owned(), None),
-            AppPage::Settings => ("GitTurtle — Settings".to_owned(), None),
+            AppPage::Projects => ("diffbrew — Projects".to_owned(), None),
+            AppPage::Settings => ("diffbrew — Settings".to_owned(), None),
             AppPage::Repository => {
                 if let Some(path) = self.path.clone() {
                     let name = sanitize_single_line_display(&self.project_name(&path), 160);
                     let name = if name.is_empty() {
-                        "GitTurtle".to_owned()
+                        "diffbrew".to_owned()
                     } else {
                         name
                     };
@@ -4115,7 +4115,7 @@ impl GitTurtle {
                     };
                     (title, Some(path))
                 } else {
-                    ("GitTurtle".to_owned(), None)
+                    ("diffbrew".to_owned(), None)
                 }
             }
         };
@@ -4205,7 +4205,7 @@ impl GitTurtle {
     }
 
     /// Passively opens local folder paths dropped onto the window or handed
-    /// through macOS Finder / Dock / `gitturtle://open` URLs. Files resolve to
+    /// through macOS Finder / Dock / `diffbrew://open` URLs. Files resolve to
     /// their containing folder; non-existent paths are ignored; no Git writes
     /// are ever triggered.
     pub(crate) fn open_external_paths(
@@ -4260,7 +4260,7 @@ impl GitTurtle {
 }
 
 /// Validates and deduplicates external local paths (drops, Finder Open With,
-/// `gitturtle://open`) into at most `MAX_TABS` existing absolute directories.
+/// `diffbrew://open`) into at most `MAX_TABS` existing absolute directories.
 pub(crate) fn resolve_external_open_dirs(paths: &[PathBuf]) -> Vec<PathBuf> {
     let mut dirs = Vec::new();
     for raw in paths {
@@ -4306,7 +4306,7 @@ pub(crate) fn shared_preferences_writer(cx: &mut App) -> SerialExecutor {
         #[cfg(not(test))]
         return existing.executor.clone();
     }
-    let writer = SerialExecutor::new("gitturtle-preferences");
+    let writer = SerialExecutor::new("diffbrew-preferences");
     cx.set_global(SharedPreferencesWriter {
         executor: writer.clone(),
         #[cfg(test)]
@@ -4334,7 +4334,7 @@ fn broadcast_recent_repositories(recent: Vec<PathBuf>, cx: &mut App) {
     if recent.is_empty() {
         update_cached_recent_repositories(Vec::new(), Vec::new(), cx);
     }
-    let handles: Vec<WeakEntity<GitTurtle>> = cx
+    let handles: Vec<WeakEntity<Diffbrew>> = cx
         .try_global::<OpenAppWindows>()
         .map(|state| state.0.iter().map(|(_, weak)| weak.clone()).collect())
         .unwrap_or_default();
@@ -4386,7 +4386,7 @@ fn is_clean_absolute_external_path(path: &std::path::Path) -> bool {
 }
 
 /// Parses an external `file://` URL (Finder "Open With" / Dock folder drop) or
-/// `gitturtle://open?path=...` deep link into an absolute local path. Rejects
+/// `diffbrew://open?path=...` deep link into an absolute local path. Rejects
 /// non-local hosts, NUL bytes, relative paths, parent-directory traversal
 /// (`..`), unknown query parameters, and any non-open actions so external URLs
 /// can only passively open a local directory.
@@ -4410,8 +4410,8 @@ pub(crate) fn parse_external_open_url(raw: &str) -> Option<PathBuf> {
         return is_clean_absolute_external_path(&path).then_some(path);
     }
     let lower = trimmed.to_ascii_lowercase();
-    if lower.starts_with("gitturtle://") {
-        let rest = &trimmed["gitturtle://".len()..];
+    if lower.starts_with("diffbrew://") {
+        let rest = &trimmed["diffbrew://".len()..];
         let (authority_and_path, query) = rest.split_once('?')?;
         let action = authority_and_path.trim_matches('/').to_ascii_lowercase();
         if action != "open" {
@@ -4489,13 +4489,13 @@ fn resolve_window_options(
 
     #[cfg(target_os = "macos")]
     let titlebar = Some(TitlebarOptions {
-        title: Some("GitTurtle".into()),
+        title: Some("diffbrew".into()),
         appears_transparent: true,
         traffic_light_position: Some(point(px(12.), px(12.))),
     });
     #[cfg(not(target_os = "macos"))]
     let titlebar = Some(TitlebarOptions {
-        title: Some("GitTurtle".into()),
+        title: Some("diffbrew".into()),
         ..Default::default()
     });
 
@@ -4505,13 +4505,13 @@ fn resolve_window_options(
         app_owns_titlebar_drag: cfg!(target_os = "macos"),
         display_id,
         window_min_size: Some(size(px(460.), px(480.))),
-        tabbing_identifier: cfg!(target_os = "macos").then(|| "com.gitturtle.GitTurtle".into()),
-        app_id: Some("com.gitturtle.GitTurtle".into()),
+        tabbing_identifier: cfg!(target_os = "macos").then(|| "com.diffbrew.diffbrew".into()),
+        app_id: Some("com.diffbrew.diffbrew".into()),
         ..Default::default()
     }
 }
 
-type PostOpenHook = Box<dyn FnOnce(&mut GitTurtle, &mut Window, &mut Context<GitTurtle>)>;
+type PostOpenHook = Box<dyn FnOnce(&mut Diffbrew, &mut Window, &mut Context<Diffbrew>)>;
 
 struct WindowLaunch {
     initial: Option<PathBuf>,
@@ -4538,10 +4538,10 @@ fn open_app_window(launch: WindowLaunch, cx: &mut App) -> anyhow::Result<WindowH
         post_open,
         ..
     } = launch;
-    let mut created: Option<Entity<GitTurtle>> = None;
+    let mut created: Option<Entity<Diffbrew>> = None;
     let handle = cx.open_window(options, |window, cx| {
         let view = cx.new(|cx| {
-            GitTurtle::new(
+            Diffbrew::new(
                 initial,
                 preferences,
                 tab_session,
@@ -4610,7 +4610,7 @@ fn install_zero_window_menus(cx: &mut App) {
 }
 
 fn dispatch_or_open_window(
-    post_open: impl FnOnce(&mut GitTurtle, &mut Window, &mut Context<GitTurtle>) + 'static,
+    post_open: impl FnOnce(&mut Diffbrew, &mut Window, &mut Context<Diffbrew>) + 'static,
     cx: &mut App,
 ) {
     if let Some((handle, entity)) = frontmost_app_window(cx) {
@@ -4627,7 +4627,7 @@ fn dispatch_or_open_window(
     }
 }
 
-fn frontmost_app_window(cx: &App) -> Option<(gpui::AnyWindowHandle, Entity<GitTurtle>)> {
+fn frontmost_app_window(cx: &App) -> Option<(gpui::AnyWindowHandle, Entity<Diffbrew>)> {
     let open = cx.windows();
     let active = cx.active_window();
     let state = cx.try_global::<OpenAppWindows>()?;
@@ -4654,20 +4654,20 @@ fn bring_all_windows_to_front(cx: &mut App) {
 }
 
 fn main() {
-    // Exactly `--gitturtle-pdf-helper <version> <parent pid>` runs the
+    // Exactly `--diffbrew-pdf-helper <version> <parent pid>` runs the
     // confined PDF helper and never returns; anything else starts the app.
-    gitturtle_helper::run_if_requested();
-    if let Some(code) = gitturtle_core::run_askpass_if_requested() {
+    diffbrew_helper::run_if_requested();
+    if let Some(code) = diffbrew_core::run_askpass_if_requested() {
         std::process::exit(code);
     }
     if build_info::handle_cli() {
         return;
     }
-    operations::register_helper_drain_hook(gitturtle_helper::pdf_helper::set_helpers_draining);
+    operations::register_helper_drain_hook(diffbrew_helper::pdf_helper::set_helpers_draining);
     #[cfg(target_os = "linux")]
     if gpui_kit::guess_compositor() == "Headless" {
         eprintln!(
-            "GitTurtle needs a Wayland or X11 desktop session. Launch it from your desktop's application menu or a terminal inside that session. No display was selected: WAYLAND_DISPLAY or DISPLAY must identify the session, and headless mode must be unset."
+            "diffbrew needs a Wayland or X11 desktop session. Launch it from your desktop's application menu or a terminal inside that session. No display was selected: WAYLAND_DISPLAY or DISPLAY must identify the session, and headless mode must be unset."
         );
         std::process::exit(1);
     }
@@ -4676,7 +4676,7 @@ fn main() {
         return;
     }
     let preferences = Preferences::load_at_launch();
-    let initial_updater_state = gitturtle_prefs::updater_state::load();
+    let initial_updater_state = diffbrew_prefs::updater_state::load();
     let system_code_font = preferences.settings.system_code_font;
     let activity = activity::State::load();
     let recovery_drafts = recovery_drafts::State::load();
@@ -4941,12 +4941,12 @@ fn main() {
             #[cfg(target_os = "linux")]
             if let Err(error) = opened {
                 eprintln!(
-                    "Could not open the GitTurtle window: {error:#}\nCheck that this process can access your Wayland or X11 session and that a working Vulkan or OpenGL driver (Mesa / vulkan-icd-loader) is installed. On virtual machines or older GPUs without Vulkan, try launching with WGPU_BACKEND=gl. See docs/linux.md for startup troubleshooting."
+                    "Could not open the diffbrew window: {error:#}\nCheck that this process can access your Wayland or X11 session and that a working Vulkan or OpenGL driver (Mesa / vulkan-icd-loader) is installed. On virtual machines or older GPUs without Vulkan, try launching with WGPU_BACKEND=gl. See docs/linux.md for startup troubleshooting."
                 );
                 std::process::exit(1);
             }
             #[cfg(not(target_os = "linux"))]
-            opened.expect("open GitTurtle window");
+            opened.expect("open diffbrew window");
             cx.update(updater::AppUpdater::record_clean_startup_after_settle);
 
             #[cfg(target_os = "linux")]
@@ -4954,7 +4954,7 @@ fn main() {
                 spawn_single_instance_consumer(guard, ipc_rx, cx);
             }
 
-            // Drain any Finder "Open With", Dock drop, or `gitturtle://open`
+            // Drain any Finder "Open With", Dock drop, or `diffbrew://open`
             // URLs queued during cold launch or arriving while the app runs.
             use futures::StreamExt as _;
             while let Some(urls) = url_rx.next().await {
@@ -4983,9 +4983,9 @@ fn main() {
                             None,
                             false,
                             Some(Box::new(
-                                move |this: &mut GitTurtle,
+                                move |this: &mut Diffbrew,
                                       window: &mut Window,
-                                      cx: &mut Context<GitTurtle>| {
+                                      cx: &mut Context<Diffbrew>| {
                                     this.open_external_paths(&dirs, window, cx);
                                 },
                             )),
@@ -5000,11 +5000,11 @@ fn main() {
 }
 
 #[derive(Default)]
-struct OpenAppWindows(Vec<(gpui::AnyWindowHandle, WeakEntity<GitTurtle>)>);
+struct OpenAppWindows(Vec<(gpui::AnyWindowHandle, WeakEntity<Diffbrew>)>);
 
 impl gpui::Global for OpenAppWindows {}
 
-pub(crate) fn register_app_window(window: &Window, entity: &Entity<GitTurtle>, cx: &mut App) {
+pub(crate) fn register_app_window(window: &Window, entity: &Entity<Diffbrew>, cx: &mut App) {
     if !cx.has_global::<OpenAppWindows>() {
         cx.set_global(OpenAppWindows::default());
     }
@@ -5173,9 +5173,9 @@ fn spawn_single_instance_consumer(
                 } else {
                     let post_open: Option<PostOpenHook> = (!dirs.is_empty()).then(|| {
                         Box::new(
-                            move |this: &mut GitTurtle,
+                            move |this: &mut Diffbrew,
                                   window: &mut Window,
-                                  cx: &mut Context<GitTurtle>| {
+                                  cx: &mut Context<Diffbrew>| {
                                 this.open_external_paths(&dirs, window, cx);
                             },
                         ) as PostOpenHook
@@ -5216,7 +5216,7 @@ pub(crate) fn restore_single_instance_listener(cx: &mut App) {
 /// Stop and reap all active confined helper processes (`pdf_helper`,
 /// `image_helper`, `mesh_helper`) on Linux x86-64/AArch64.
 pub(crate) fn stop_confined_helpers_within(timeout: std::time::Duration) -> bool {
-    gitturtle_helper::pdf_helper::stop_all_helpers_within(timeout)
+    diffbrew_helper::pdf_helper::stop_all_helpers_within(timeout)
 }
 
 /// Non-destructively flushes every open window's debounced and retry-queued
@@ -5227,7 +5227,7 @@ pub(crate) fn stop_confined_helpers_within(timeout: std::time::Duration) -> bool
 /// Returns `true` if any saver still has buffered or in-flight work.
 pub(crate) fn flush_all_drafts_non_destructive(cx: &mut App) -> bool {
     let open = cx.windows();
-    let windows: Vec<Entity<GitTurtle>> = cx
+    let windows: Vec<Entity<Diffbrew>> = cx
         .try_global::<OpenAppWindows>()
         .map(|state| {
             state
@@ -5273,12 +5273,12 @@ pub(crate) fn flush_all_drafts_non_destructive(cx: &mut App) -> bool {
 
 /// Refresh every open window (and its cached Settings view) when process-wide
 /// updater state changes. Deferred onto GPUI's effect queue so updater methods
-/// invoked synchronously from inside a `GitTurtle` listener never re-entrantly
+/// invoked synchronously from inside a `diffbrew` listener never re-entrantly
 /// borrow the currently updated entity.
 pub(crate) fn notify_all_app_windows(cx: &mut App) {
     cx.defer(|cx| {
         let open = cx.windows();
-        let windows: Vec<Entity<GitTurtle>> = cx
+        let windows: Vec<Entity<Diffbrew>> = cx
             .try_global::<OpenAppWindows>()
             .map(|state| {
                 state
@@ -5442,7 +5442,7 @@ mod late_preview_tests {
     /// `worker::tests::replacement_and_explicit_cancel_signal_an_active_core_history_token`).
     #[gpui::test]
     async fn back_cancels_a_preview_read_under_any_label(cx: &mut TestAppContext) {
-        use gitturtle_core::{HistoryCancellation, PathScope};
+        use diffbrew_core::{HistoryCancellation, PathScope};
         let (_fixture, app, cx) = crate::views::tests::history_window(cx).await;
         // The fixture's history is imported: its file is checked out for a
         // tracked source of its own.
@@ -5526,7 +5526,7 @@ mod late_preview_tests {
             "commit refs/heads/main\ncommitter Fixture <fixture@example.invalid> 1700000000 +0000\ndata 13\nfixture notes\nM 100644 inline notes.txt\ndata 6\nnotes\nM 100644 inline other.txt\ndata 6\nother\n\ncommit refs/heads/main\ncommitter Fixture <fixture@example.invalid> 1700000100 +0000\ndata 12\nremove notes\nD notes.txt\n\ncommit refs/heads/main\ncommitter Fixture <fixture@example.invalid> 1700000200 +0000\ndata 13\nrestore notes\nM 100644 inline notes.txt\ndata 6\nnotes\nM 100644 inline other.txt\ndata 8\nother 2\n\ndone\n",
         )
         .await;
-        let index = |app: &GitTurtle, name: &str| {
+        let index = |app: &Diffbrew, name: &str| {
             app.files
                 .iter()
                 .position(|file| file.path() == std::path::Path::new(name))
@@ -5549,7 +5549,7 @@ mod late_preview_tests {
             assert_eq!(app.commits[0].subject, "restore notes", "the newest commit");
             assert_eq!(app.selected_commit, Some(0));
         });
-        let shown = |app: &GitTurtle| match app.content.as_deref() {
+        let shown = |app: &Diffbrew| match app.content.as_deref() {
             Some(Content::Text { new, .. }) => Some(new.clone()),
             _ => None,
         };
@@ -6531,7 +6531,7 @@ pub(crate) mod phrase_tests {
         }
     }
 
-    pub(crate) use gitturtle_ui::{MEASURED, PREPARED};
+    pub(crate) use diffbrew_ui::{MEASURED, PREPARED};
 
     /// A phrase line builds its phrases once per text and measures its runs once per text and
     /// text style, however many frames draw it, a narrower line included, and keeps them only
@@ -6880,7 +6880,7 @@ pub(crate) mod phrase_tests {
         let mut app = None;
         let window = cx.add_window(|window, cx| {
             let view = cx.new(|cx| {
-                GitTurtle::new(
+                Diffbrew::new(
                     None,
                     Preferences::default(),
                     repository_tabs::Session::default(),
@@ -6893,25 +6893,25 @@ pub(crate) mod phrase_tests {
             app = Some(view.clone());
             Root::new(view, window, cx)
         });
-        let app = app.expect("GitTurtle entity initialized");
+        let app = app.expect("diffbrew entity initialized");
         let mut cx = VisualTestContext::from_window(window.into(), cx);
         let quit_menu_disabled = |cx: &mut VisualTestContext| {
             cx.update(|_, cx| cx.get_menus())
                 .unwrap_or_default()
                 .into_iter()
-                .find(|menu| menu.name.as_ref() == "GitTurtle")
-                .expect("the GitTurtle application menu")
+                .find(|menu| menu.name.as_ref() == "diffbrew")
+                .expect("the diffbrew application menu")
                 .items
                 .into_iter()
                 .find_map(|item| match item {
                     gpui::OwnedMenuItem::Action { name, disabled, .. }
-                        if name == "Quit GitTurtle" =>
+                        if name == "Quit diffbrew" =>
                     {
                         Some(disabled)
                     }
                     _ => None,
                 })
-                .expect("Quit GitTurtle menu item")
+                .expect("Quit diffbrew menu item")
         };
 
         app.read_with(&cx, |app, _| {
@@ -6922,7 +6922,7 @@ pub(crate) mod phrase_tests {
         assert!(cx.update(|_, cx| !any_window_operation_busy(cx)));
         assert!(
             !quit_menu_disabled(&mut cx),
-            "Quit GitTurtle menu item should be enabled when idle"
+            "Quit diffbrew menu item should be enabled when idle"
         );
         assert!(
             cx.simulate_close(),
@@ -6941,7 +6941,7 @@ pub(crate) mod phrase_tests {
         assert!(cx.update(|_, cx| any_window_operation_busy(cx)));
         assert!(
             quit_menu_disabled(&mut cx),
-            "Quit GitTurtle menu item must be disabled while a Git write operation is active"
+            "Quit diffbrew menu item must be disabled while a Git write operation is active"
         );
         assert!(
             !cx.simulate_close(),
@@ -6960,7 +6960,7 @@ pub(crate) mod phrase_tests {
         assert!(cx.update(|_, cx| !any_window_operation_busy(cx)));
         assert!(
             !quit_menu_disabled(&mut cx),
-            "Quit GitTurtle menu item must be re-enabled once operation_busy clears"
+            "Quit diffbrew menu item must be re-enabled once operation_busy clears"
         );
         assert!(
             cx.simulate_close(),
@@ -7032,7 +7032,7 @@ pub(crate) mod phrase_tests {
         let mut app = None;
         let window = cx.add_window(|window, cx| {
             let view = cx.new(|cx| {
-                GitTurtle::new(
+                Diffbrew::new(
                     Some(path.to_path_buf()),
                     Preferences::default(),
                     repository_tabs::Session::default(),
@@ -7045,7 +7045,7 @@ pub(crate) mod phrase_tests {
             app = Some(view.clone());
             Root::new(view, window, cx)
         });
-        let app = app.expect("GitTurtle entity initialized");
+        let app = app.expect("diffbrew entity initialized");
         let mut cx = VisualTestContext::from_window(window.into(), cx);
         // Settle initial open + commit file list.
         for _ in 0..4 {
@@ -7137,7 +7137,7 @@ pub(crate) mod phrase_tests {
         let mut app = None;
         let window = cx.add_window(|window, cx| {
             let view = cx.new(|cx| {
-                GitTurtle::new(
+                Diffbrew::new(
                     Some(path.to_path_buf()),
                     Preferences::default(),
                     repository_tabs::Session::default(),
@@ -7150,7 +7150,7 @@ pub(crate) mod phrase_tests {
             app = Some(view.clone());
             Root::new(view, window, cx)
         });
-        let app = app.expect("GitTurtle entity initialized");
+        let app = app.expect("diffbrew entity initialized");
         let mut cx = VisualTestContext::from_window(window.into(), cx);
         for _ in 0..4 {
             app.read_with(&cx, |app, _| app.worker.wait_idle());
@@ -7192,7 +7192,7 @@ pub(crate) mod phrase_tests {
     }
 
     #[test]
-    fn parse_external_open_url_validates_file_and_gitturtle_open_links() {
+    fn parse_external_open_url_validates_file_and_diffbrew_open_links() {
         assert_eq!(
             parse_external_open_url("file:///tmp/my%20repo"),
             Some(PathBuf::from("/tmp/my repo"))
@@ -7202,27 +7202,27 @@ pub(crate) mod phrase_tests {
             Some(PathBuf::from("/tmp/repo"))
         );
         assert_eq!(
-            parse_external_open_url("gitturtle://open?path=%2Ftmp%2Frepo"),
+            parse_external_open_url("diffbrew://open?path=%2Ftmp%2Frepo"),
             Some(PathBuf::from("/tmp/repo"))
         );
         // Reject remote hosts, NUL bytes, relative paths, and non-open verbs.
         assert_eq!(parse_external_open_url("file://evil.example/share"), None);
         assert_eq!(parse_external_open_url("file:///tmp/bad%00path"), None);
         assert_eq!(
-            parse_external_open_url("gitturtle://clone?url=https://example.invalid/repo.git"),
+            parse_external_open_url("diffbrew://clone?url=https://example.invalid/repo.git"),
             None
         );
         assert_eq!(
-            parse_external_open_url("gitturtle://open?path=relative/repo"),
+            parse_external_open_url("diffbrew://open?path=relative/repo"),
             None
         );
         assert_eq!(parse_external_open_url("file:///tmp/../etc/passwd"), None);
         assert_eq!(
-            parse_external_open_url("gitturtle://open?path=%2Ftmp%2F..%2Fetc"),
+            parse_external_open_url("diffbrew://open?path=%2Ftmp%2F..%2Fetc"),
             None
         );
         assert_eq!(
-            parse_external_open_url("gitturtle://open?path=%2Ftmp%2Frepo&extra=1"),
+            parse_external_open_url("diffbrew://open?path=%2Ftmp%2Frepo&extra=1"),
             None
         );
         assert_eq!(
@@ -7285,7 +7285,7 @@ pub(crate) mod phrase_tests {
         let mut app = None;
         let window = cx.add_window(|window, cx| {
             let view = cx.new(|cx| {
-                GitTurtle::new(
+                Diffbrew::new(
                     Some(repo1.clone()),
                     Preferences::default(),
                     repository_tabs::Session::default(),
@@ -7298,7 +7298,7 @@ pub(crate) mod phrase_tests {
             app = Some(view.clone());
             Root::new(view, window, cx)
         });
-        let app = app.expect("GitTurtle entity initialized");
+        let app = app.expect("diffbrew entity initialized");
         let mut cx = VisualTestContext::from_window(window.into(), cx);
         for _ in 0..5 {
             app.read_with(&cx, |app, _| app.worker.wait_idle());
@@ -7366,12 +7366,12 @@ pub(crate) mod phrase_tests {
         // Projects and Settings pages clear document_path and update title cleanly.
         app.update_in(&mut cx, |app, window, cx| app.show_projects(window, cx));
         cx.update(|window, cx| window.draw(cx).clear(cx));
-        assert_eq!(cx.window_title().as_deref(), Some("GitTurtle — Projects"));
+        assert_eq!(cx.window_title().as_deref(), Some("diffbrew — Projects"));
         assert_eq!(cx.document_path(), None);
 
         app.update_in(&mut cx, |app, window, cx| app.show_settings(window, cx));
         cx.update(|window, cx| window.draw(cx).clear(cx));
-        assert_eq!(cx.window_title().as_deref(), Some("GitTurtle — Settings"));
+        assert_eq!(cx.window_title().as_deref(), Some("diffbrew — Settings"));
         assert_eq!(cx.document_path(), None);
 
         // System accent fitting updates the active palette cleanly without readability issues.
@@ -7440,7 +7440,7 @@ mod model3d_boundary_tests {
     }
 
     /// Defense-in-depth: production code in `crates/app/src` must route 3D model
-    /// geometry decoding through `gitturtle_helper::mesh_helper::decode_geometry` so native
+    /// geometry decoding through `diffbrew_helper::mesh_helper::decode_geometry` so native
     /// `ufbx` and `meshopt` decoders never bypass Linux seccomp confinement.
     #[test]
     fn app_production_code_never_calls_unconfined_model3d_decoders_directly() {
@@ -7485,7 +7485,7 @@ mod model3d_boundary_tests {
             ] {
                 if prod.contains(forbidden) {
                     violations.push(format!(
-                        "{rel}: calls `{forbidden}` instead of gitturtle_helper::mesh_helper::decode_geometry"
+                        "{rel}: calls `{forbidden}` instead of diffbrew_helper::mesh_helper::decode_geometry"
                     ));
                 }
             }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install an extracted GitTurtle Linux bundle for the current user."""
+"""Install an extracted diffbrew Linux bundle for the current user."""
 
 import hashlib
 import fcntl
@@ -17,10 +17,10 @@ import tempfile
 import time
 
 
-APP_ID = "com.gitturtle.GitTurtle"
+APP_ID = "com.diffbrew.diffbrew"
 # Earlier bundles installed their launcher and icons under these IDs. Installing
 # removes them, and the installation's backup keeps them for --rollback.
-LEGACY_APP_IDS = ("com.gitturtle.desktop",)
+LEGACY_APP_IDS = ("com.diffbrew.desktop",)
 ICON_SIZES = (16, 24, 32, 48, 64, 128, 256, 512)
 MACHINE_TARGETS = {"x86_64": "x86_64-unknown-linux-gnu", "aarch64": "aarch64-unknown-linux-gnu"}
 
@@ -50,7 +50,7 @@ def owned_directory(data, relative):
 
 
 def package_tools(bundle):
-    spec = importlib.util.spec_from_file_location("gitturtle_package_identity", bundle / "package_identity.py")
+    spec = importlib.util.spec_from_file_location("diffbrew_package_identity", bundle / "package_identity.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -172,7 +172,7 @@ def ensure_owned_subdir(root, relative, mode=0o755, *, tighten_mask=0o022):
 
 def replace_file(source, destination, mode):
     ensure_managed_dir(destination.parent, 0o755)
-    descriptor, temporary = tempfile.mkstemp(prefix=".gitturtle-", dir=destination.parent)
+    descriptor, temporary = tempfile.mkstemp(prefix=".diffbrew-", dir=destination.parent)
     try:
         with os.fdopen(descriptor, "wb") as output:
             with source.open("rb") as input_file:
@@ -191,7 +191,7 @@ def digest_file(path):
 
 
 def write_json(value, destination):
-    with tempfile.TemporaryDirectory(prefix="gitturtle-metadata-") as temporary:
+    with tempfile.TemporaryDirectory(prefix="diffbrew-metadata-") as temporary:
         source = Path(temporary) / "metadata.json"
         source.write_text(json.dumps(value, indent=2) + "\n")
         replace_file(source, destination, 0o600)
@@ -205,7 +205,7 @@ def refuse_running(binary, proc=Path("/proc")):
     try:
         processes = list(proc.iterdir())
     except OSError as error:
-        fail(f"Cannot check running GitTurtle processes: {error}. Installation was not changed.")
+        fail(f"Cannot check running diffbrew processes: {error}. Installation was not changed.")
     running = []
     for process in processes:
         if not process.name.isdigit():
@@ -226,8 +226,8 @@ def refuse_running(binary, proc=Path("/proc")):
                 or target.removesuffix(" (deleted)") == str(binary)):
             running.append(process.name)
     if running:
-        fail("GitTurtle is still running (PID " + ", ".join(running) + "). "
-             "Let any Git operation finish, then quit GitTurtle and rerun the installer. "
+        fail("diffbrew is still running (PID " + ", ".join(running) + "). "
+             "Let any Git operation finish, then quit diffbrew and rerun the installer. "
              "No process was stopped and the installation was not changed.")
 
 
@@ -236,14 +236,14 @@ def owned_target(base, name, home, data):
     if relative.is_absolute() or ".." in relative.parts:
         fail("Invalid path in installation backup.")
     allowed = (
-        base == "home" and name == ".local/bin/gitturtle"
+        base == "home" and name == ".local/bin/diffbrew"
         or base == "data" and (
-            name == "gitturtle/build-info.json" or name in DESKTOP_FILES
-            or name.startswith("gitturtle/licenses/")
+            name == "diffbrew/build-info.json" or name in DESKTOP_FILES
+            or name.startswith("diffbrew/licenses/")
         )
     )
     if not allowed:
-        fail("Backup contains a path outside GitTurtle's installed files.")
+        fail("Backup contains a path outside diffbrew's installed files.")
     # HOME and XDG_DATA_HOME select the installation roots and may themselves
     # be symlinks. A backup entry must not redirect any component below those
     # roots: checking only the final file lets a replaced license directory
@@ -259,9 +259,9 @@ def owned_target(base, name, home, data):
 
 
 def installed_targets(home, data):
-    targets = {("home", ".local/bin/gitturtle"), ("data", "gitturtle/build-info.json")}
+    targets = {("home", ".local/bin/diffbrew"), ("data", "diffbrew/build-info.json")}
     targets.update(("data", name) for name in DESKTOP_FILES)
-    licenses = data / "gitturtle/licenses"
+    licenses = data / "diffbrew/licenses"
     if licenses.exists():
         targets.update(("data", str(path.relative_to(data))) for path in licenses.rglob("*")
                        if path.is_file() or path.is_symlink())
@@ -269,8 +269,8 @@ def installed_targets(home, data):
 
 
 def save_backup(targets, home, data):
-    ensure_owned_subdir(data, "gitturtle", mode=0o755, tighten_mask=0o022)
-    root = ensure_owned_subdir(data, "gitturtle/install-backups", mode=0o700, tighten_mask=0o077)
+    ensure_owned_subdir(data, "diffbrew", mode=0o755, tighten_mask=0o022)
+    root = ensure_owned_subdir(data, "diffbrew/install-backups", mode=0o700, tighten_mask=0o077)
     directory = Path(tempfile.mkdtemp(prefix=f"{time.time_ns()}-", dir=root))
     entries = []
     try:
@@ -339,7 +339,7 @@ def refresh_desktop(data):
 
 
 def rollback(home, data):
-    marker = data / "gitturtle/previous-installation.json"
+    marker = data / "diffbrew/previous-installation.json"
     if not marker.is_file():
         fail("There is no previous installation recorded by this installer.")
     if marker.is_symlink() or marker.stat().st_size > 4096:
@@ -347,15 +347,15 @@ def rollback(home, data):
     name = json.loads(marker.read_text())["backup"]
     if not isinstance(name, str) or Path(name).name != name or name in {"", ".", ".."}:
         fail("Invalid previous-installation backup name.")
-    backup = owned_directory(data, "gitturtle/install-backups") / name
+    backup = owned_directory(data, "diffbrew/install-backups") / name
     entries = backup_entries(backup, home, data)
-    refuse_running(home / ".local/bin/gitturtle")
+    refuse_running(home / ".local/bin/diffbrew")
     targets = installed_targets(home, data)
-    targets.update(("home" if destination == home / ".local/bin/gitturtle" else "data",
-                    ".local/bin/gitturtle" if destination == home / ".local/bin/gitturtle"
+    targets.update(("home" if destination == home / ".local/bin/diffbrew" else "data",
+                    ".local/bin/diffbrew" if destination == home / ".local/bin/diffbrew"
                     else str(destination.relative_to(data))) for _, destination, _ in entries)
     current = save_backup(targets, home, data)
-    refuse_running(home / ".local/bin/gitturtle")
+    refuse_running(home / ".local/bin/diffbrew")
     # Publish the recovery point before changing files, including if this
     # process is forcibly interrupted between atomic replacements.
     write_json({"backup": current.name}, marker)
@@ -365,7 +365,7 @@ def rollback(home, data):
         restore_backup(current, home, data)
         raise
     refresh_desktop(data)
-    print("Restored the previous GitTurtle installation. Settings and drafts were preserved.\n"
+    print("Restored the previous diffbrew installation. Settings and drafts were preserved.\n"
           "Run the same --rollback command again to return to the installation just replaced.")
 
 
@@ -373,11 +373,11 @@ def install():
     if sys.argv[1:] not in ([], ["--rollback"]):
         fail("Usage: python3 install.py [--rollback] (current user only; run without sudo)")
     if platform.system() != "Linux" or platform.machine() not in MACHINE_TARGETS:
-        fail("GitTurtle bundles target Linux x86-64 or AArch64. Build from source for another platform.")
+        fail("diffbrew bundles target Linux x86-64 or AArch64. Build from source for another platform.")
     home, data = Path.home(), data_path()
     if not home.is_absolute():
         fail("HOME must be an absolute path.")
-    support = ensure_owned_subdir(data, "gitturtle", mode=0o755, tighten_mask=0o022)
+    support = ensure_owned_subdir(data, "diffbrew", mode=0o755, tighten_mask=0o022)
     lock_path = support / "install.lock"
     if lock_path.is_symlink() or (lock_path.exists() and not lock_path.is_file()):
         fail("Invalid installation lock file.")
@@ -386,7 +386,7 @@ def install():
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
-            fail("Another GitTurtle installation is in progress; let it finish first.")
+            fail("Another diffbrew installation is in progress; let it finish first.")
         if sys.argv[1:] == ["--rollback"]:
             rollback(home, data)
         else:
@@ -400,7 +400,7 @@ def install_bundle(home, data):
         fail("Extract the complete bundle first; SHA256SUMS is missing.")
     if manifest.stat().st_size > 2 * 1024 * 1024:
         fail("Bundle checksum manifest exceeds its size limit.")
-    required = {"bin/gitturtle", "install.py", "package_identity.py", "README.md", "build-info.json", "icons/app-icon.png"}
+    required = {"bin/diffbrew", "install.py", "package_identity.py", "README.md", "build-info.json", "icons/app-icon.png"}
     required.update({"licenses/LICENSE", "licenses/THIRD_PARTY_NOTICES.md", "licenses/dependencies.json"})
     required.update(f"icons/hicolor/{size}x{size}/apps/{APP_ID}.png" for size in ICON_SIZES)
     checked = set()
@@ -428,15 +428,15 @@ def install_bundle(home, data):
         fail("Bundle contains unchecked license files. Extract a fresh copy.")
     tools = package_tools(bundle)
     info = tools.read_json(bundle / "build-info.json")
-    tools.validate_manifest(info, bundle / "bin/gitturtle", bundle / "licenses")
+    tools.validate_manifest(info, bundle / "bin/diffbrew", bundle / "licenses")
     expected_target = MACHINE_TARGETS.get(platform.machine())
     if info["target"] != expected_target:
         fail(f"This bundle targets {info['target']}, but this computer needs {expected_target}. "
-             "Package GitTurtle on a computer with this architecture.")
+             "Package diffbrew on a computer with this architecture.")
     for command in ("git", "ldd", "desktop-file-validate", "update-desktop-database"):
         if not shutil.which(command):
             fail(f"Missing {command}; install the runtime packages listed in README.md.")
-    binary = bundle / "bin/gitturtle"
+    binary = bundle / "bin/diffbrew"
     # The bundle contains our locally built executable. ldd is used only after
     # its recorded checksum has been checked, never on repository preview bytes.
     dependencies = subprocess.run(["ldd", str(binary)], text=True, capture_output=True)
@@ -446,12 +446,12 @@ def install_bundle(home, data):
     if tools.probe(binary) != info["compiled_identity"]:
         fail("Executable build identity differs from its package manifest.")
 
-    binary_destination = home / ".local/bin/gitturtle"
+    binary_destination = home / ".local/bin/diffbrew"
     refuse_running(binary_destination)
     icon = data / f"icons/{APP_ID}.png"
     launcher = data / f"applications/{APP_ID}.desktop"
     entry = (
-        "[Desktop Entry]\nType=Application\nName=GitTurtle\n"
+        "[Desktop Entry]\nType=Application\nName=diffbrew\n"
         "Comment=Browse Git history and manage local repositories\n"
         f"Exec={desktop_command(binary_destination)} %f\n"
         f"Icon={desktop_string(icon)}\nTerminal=false\n"
@@ -460,13 +460,13 @@ def install_bundle(home, data):
         "SingleMainWindow=true\n"
         f"StartupWMClass={APP_ID}\n"
     )
-    with tempfile.TemporaryDirectory(prefix="gitturtle-install-") as temporary:
+    with tempfile.TemporaryDirectory(prefix="diffbrew-install-") as temporary:
         entry_source = Path(temporary) / launcher.name
         entry_source.write_text(entry)
         subprocess.run(["desktop-file-validate", str(entry_source)], check=True)
-        payload = [(bundle / name, data / "gitturtle" / name, 0o644) for name in sorted(license_files)]
+        payload = [(bundle / name, data / "diffbrew" / name, 0o644) for name in sorted(license_files)]
         payload.extend([(binary, binary_destination, 0o755),
-                        (bundle / "build-info.json", data / "gitturtle/build-info.json", 0o644),
+                        (bundle / "build-info.json", data / "diffbrew/build-info.json", 0o644),
                         (bundle / "icons/app-icon.png", icon, 0o644), (entry_source, launcher, 0o644)])
         # Install only the owned icons required by the checksum manifest. A
         # wildcard here also copied unchecked files over unrelated app icons
@@ -475,22 +475,22 @@ def install_bundle(home, data):
                        for size in ICON_SIZES
                        for name in [f"icons/hicolor/{size}x{size}/apps/{APP_ID}.png"])
         targets = installed_targets(home, data)
-        targets.update(("data", "gitturtle/" + name) for name in license_files)
+        targets.update(("data", "diffbrew/" + name) for name in license_files)
         had_installation = binary_destination.exists()
         backup = save_backup(targets, home, data)
         refuse_running(binary_destination)
         if had_installation:
-            write_json({"backup": backup.name}, data / "gitturtle/previous-installation.json")
+            write_json({"backup": backup.name}, data / "diffbrew/previous-installation.json")
         try:
             # Ensure managed directories are non-group-writable even under umask 0002
             # without widening restrictive user umasks such as 0077.
             ensure_owned_subdir(home, ".local/bin", mode=0o755, tighten_mask=0o022)
-            ensure_owned_subdir(data, "gitturtle", mode=0o755, tighten_mask=0o022)
+            ensure_owned_subdir(data, "diffbrew", mode=0o755, tighten_mask=0o022)
             # Preserve a local recovery command after the extracted bundle is removed.
-            replace_file(bundle / "install.py", data / "gitturtle/install.py", 0o755)
+            replace_file(bundle / "install.py", data / "diffbrew/install.py", 0o755)
             for source, destination, mode in payload:
                 replace_file(source, destination, mode)
-            # One launcher: an earlier ID's entry would list GitTurtle twice.
+            # One launcher: an earlier ID's entry would list diffbrew twice.
             for name in sorted(LEGACY_DESKTOP_FILES):
                 owned_target("data", name, home, data).unlink(missing_ok=True)
         except BaseException:
@@ -498,12 +498,12 @@ def install_bundle(home, data):
             raise
         if had_installation:
             print(f"Previous installation: {backup}\n"
-                  f"To restore it after quitting GitTurtle: python3 \"{data / 'gitturtle/install.py'}\" --rollback")
+                  f"To restore it after quitting diffbrew: python3 \"{data / 'diffbrew/install.py'}\" --rollback")
         else:
             shutil.rmtree(backup)
     refresh_desktop(data)
     print(f"Installed {binary_destination}\nLauncher: {launcher}\n"
-          "Open GitTurtle from Applications, or run the installed executable with a repository path.\n"
+          "Open diffbrew from Applications, or run the installed executable with a repository path.\n"
           "The extracted bundle and source checkout are no longer needed to run it.")
 
 
@@ -511,5 +511,5 @@ if __name__ == "__main__":
     try:
         install()
     except (OSError, ValueError, KeyError, TypeError, RuntimeError, subprocess.CalledProcessError) as error:
-        print(f"GitTurtle installation failed: {error}", file=sys.stderr)
+        print(f"diffbrew installation failed: {error}", file=sys.stderr)
         sys.exit(1)

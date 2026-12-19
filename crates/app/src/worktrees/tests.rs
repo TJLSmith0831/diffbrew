@@ -98,7 +98,7 @@ impl Fixture {
 fn app_window(
     cx: &mut TestAppContext,
     repo: GitRepository,
-) -> (Entity<GitTurtle>, &mut VisualTestContext) {
+) -> (Entity<Diffbrew>, &mut VisualTestContext) {
     cx.executor().allow_parking();
     crate::views::tests::init_app(cx);
     cx.update(|cx| {
@@ -108,7 +108,7 @@ fn app_window(
     let observed = captured.clone();
     let (_, cx) = cx.add_window_view(move |window, cx| {
         let app = cx.new(|cx| {
-            let mut app = GitTurtle::new(
+            let mut app = Diffbrew::new(
                 None,
                 Preferences::default(),
                 repository_tabs::Session::default(),
@@ -137,7 +137,7 @@ fn app_window(
     (app, cx)
 }
 
-fn manager(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) -> Entity<WorktreeManager> {
+fn manager(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) -> Entity<WorktreeManager> {
     app.read_with(cx, |app, _| {
         app.worktree_management.draft.as_ref().unwrap().clone()
     })
@@ -163,7 +163,7 @@ async fn settle(manager: &Entity<WorktreeManager>, cx: &mut VisualTestContext) {
 }
 
 /// [`settle`] for `app`'s open Worktrees dialog, for tests in other modules.
-pub(crate) async fn settle_open_manager(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+pub(crate) async fn settle_open_manager(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     let manager = manager(app, cx);
     settle(&manager, cx).await;
 }
@@ -213,7 +213,7 @@ fn finish_dialog(cx: &mut VisualTestContext, cancel: bool) {
     cx.update(|window, cx| assert!(!window.has_active_dialog(cx)));
 }
 
-fn assert_no_confirmation(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+fn assert_no_confirmation(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     draw(cx);
     assert!(cx.debug_bounds("operation-consequences").is_none());
     app.read_with(cx, |app, _| assert!(app.operation_busy.is_none()));
@@ -961,7 +961,7 @@ async fn the_forced_removal_review_draws_a_whole_ring_at_every_stop(cx: &mut Tes
 /// while the pointer moves: the content scrolls the control the keyboard
 /// moves onto into view with its ring, the list as a whole for a row, as the
 /// Reflog's and Stashes' do. The selected worktree's details, Open in
-/// GitTurtle to Force remove, lay below the content's fold at both sizes,
+/// diffbrew to Force remove, lay below the content's fold at both sizes,
 /// where only the first field was revealed as the manager opened, so Tab
 /// moved onto controls the fold cut or no frame showed.
 #[gpui::test]

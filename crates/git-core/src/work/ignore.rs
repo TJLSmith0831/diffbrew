@@ -284,8 +284,8 @@ fn publish_ignore(path: &Path, expected: &IgnoreSnapshot, bytes: &[u8]) -> Resul
     let directory = ignore_directory(path)?;
     let name = path.file_name().context("Missing ignore filename")?;
     let mut lock_name = name.to_os_string();
-    lock_name.push(".gitturtle-lock");
-    let fd = openat(&directory, &lock_name, OFlags::WRONLY | OFlags::CREATE | OFlags::EXCL | OFlags::NOFOLLOW | OFlags::CLOEXEC, Mode::from_raw_mode(0o600)).context("The ignore file is locked by another GitTurtle action. Inspect the prior action before retrying.")?;
+    lock_name.push(".diffbrew-lock");
+    let fd = openat(&directory, &lock_name, OFlags::WRONLY | OFlags::CREATE | OFlags::EXCL | OFlags::NOFOLLOW | OFlags::CLOEXEC, Mode::from_raw_mode(0o600)).context("The ignore file is locked by another diffbrew action. Inspect the prior action before retrying.")?;
     let result = (|| -> Result<()> {
         ensure!(
             snapshot_at(&directory, name)? == *expected,

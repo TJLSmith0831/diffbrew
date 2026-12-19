@@ -1,5 +1,5 @@
 [package]
-name = "gitturtle-fuzz"
+name = "diffbrew-fuzz"
 version = "0.0.0"
 edition = "2024"
 publish = false
@@ -9,8 +9,8 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "0.4"
-gitturtle-core = { path = "../crates/git-core" }
-gitturtle-preview = { path = "../crates/preview" }
+diffbrew-core = { path = "../crates/git-core" }
+diffbrew-preview = { path = "../crates/preview" }
 
 [[bin]]
 name = "preview_parsers"

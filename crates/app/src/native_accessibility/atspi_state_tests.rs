@@ -2,7 +2,7 @@
 //! is `PlatformNode::state()` of the shared `accesskit_atspi_common` adapter.
 //! Upstream 0.19.1 reported every disabled Button as enabled and sensitive and
 //! every disabled Switch, CheckBox or text input as read-only; the vendored #788
-//! backport (`vendor/accesskit_atspi_common/GITTURTLE-PATCH.md`) reports none
+//! backport (`vendor/accesskit_atspi_common/DIFFBREW-PATCH.md`) reports none
 //! of them, while an enabled read-only text input stays read-only.
 //!
 //! [`reached`] walks a tree through the same adapter, for the tests of what an
@@ -349,7 +349,7 @@ impl Bus {
     /// item Orca 51.1 speaks the ancestors it does not share with the item
     /// it left, here all as "<context>" ([`Self::quiet_move`]): none only
     /// when the item it left is alive and answers the same parent. QA-94
-    /// heard "GitTurtle", "Keyboard Shortcuts dialog …" and "Keyboard
+    /// heard "diffbrew", "Keyboard Shortcuts dialog …" and "Keyboard
     /// shortcuts by group List with 11 items" before the row Down moved to,
     /// once typing a search had taken away the row Orca last spoke: that
     /// row answered no parent, its object gone from the bus.
@@ -471,10 +471,10 @@ pub(crate) struct Escaped {
 /// frame before the dialog, the frame it lands in, the frame after
 /// `beneath` and the frame after Escape, as GPUI's Linux backend feeds it.
 pub(crate) async fn closed_with_escape<O: crate::focus_ring::sweep::Opened>(
-    app: &Entity<crate::GitTurtle>,
+    app: &Entity<crate::Diffbrew>,
     cx: &mut VisualTestContext,
     surface: &str,
-    open: impl FnOnce(&mut crate::GitTurtle, &mut Window, &mut Context<crate::GitTurtle>) -> O,
+    open: impl FnOnce(&mut crate::Diffbrew, &mut Window, &mut Context<crate::Diffbrew>) -> O,
     beneath: impl FnOnce(&mut VisualTestContext),
 ) -> Escaped {
     let list = app.read_with(cx, |app, _| app.focus.clone());
@@ -642,9 +642,9 @@ fn a_page_shown_again_after_a_dialog_puts_everything_it_holds_on_the_bus() {
 /// visible but not showing: off screen, as browsers report one. A node inside
 /// that ancestor, or partly inside it, shows, as does one with no clipping
 /// ancestor. The adapter reported every node it keeps both visible and
-/// showing, so text GitTurtle reports where it lies below a body's fold, as
+/// showing, so text diffbrew reports where it lies below a body's fold, as
 /// the GitHub panel's notice at 18 pt in a 461 × 490 window, read as shown
-/// over Back to repository (vendored patch, `GITTURTLE-PATCH.md`).
+/// over Back to repository (vendored patch, `DIFFBREW-PATCH.md`).
 #[test]
 fn a_node_outside_its_clip_is_visible_but_not_showing() {
     use gpui_kit::gpui::accesskit::Rect as Bounds;
@@ -730,7 +730,7 @@ fn a_node_outside_its_clip_is_visible_but_not_showing() {
 /// inside, and keeps every child inside that inner node, so the adapter,
 /// comparing a node with its nearest clipping ancestor alone, reported a row
 /// of a list the window draws none of showing (vendored patch,
-/// `GITTURTLE-PATCH.md`).
+/// `DIFFBREW-PATCH.md`).
 #[test]
 fn a_node_outside_an_outer_clip_is_not_showing() {
     use gpui_kit::gpui::accesskit::Rect as Bounds;
@@ -791,7 +791,7 @@ fn a_node_outside_an_outer_clip_is_not_showing() {
 /// later siblings first, so a control AccessKit's filter keeps past a
 /// scrolling body's top fold, reported where it lies under the dialog's
 /// title, answered for the title's pixels (vendored patch,
-/// `GITTURTLE-PATCH.md`).
+/// `DIFFBREW-PATCH.md`).
 #[test]
 fn a_point_query_passes_over_a_node_its_clip_leaves_out() {
     use gpui_kit::gpui::accesskit::Rect as Bounds;
@@ -857,7 +857,7 @@ fn a_point_query_passes_over_a_node_its_clip_leaves_out() {
 /// body's top fold, drawn below the fold and hidden above it under the
 /// dialog's title, answered for the title's pixels, as the hit test tried
 /// it before the title and skipped only a node wholly outside its clip;
-/// below the fold it still answers (vendored patch, `GITTURTLE-PATCH.md`).
+/// below the fold it still answers (vendored patch, `DIFFBREW-PATCH.md`).
 #[test]
 fn a_point_query_passes_over_a_control_where_its_clip_hides_it() {
     use gpui_kit::gpui::accesskit::Rect as Bounds;
@@ -1048,7 +1048,7 @@ fn expandable_busy_level_labelled_by_and_one_based_posinset_reach_atspi() {
     ] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(LocalNodeId);
 
     let mut window = Node::new(Role::Window);
-    window.set_label("GitTurtle");
+    window.set_label("diffbrew");
     window.set_children(vec![tree, heading, status, dialog, list]);
 
     let mut tree_node = Node::new(Role::Tree);
@@ -1300,12 +1300,12 @@ async fn history_and_command_palette_write_zero_based_positions_and_container_se
     let fixture = tempfile::tempdir().unwrap();
     let repo = crate::tags::tests::tagged_repository(fixture.path());
     let path = repo.path().to_owned();
-    let captured: std::rc::Rc<std::cell::RefCell<Option<Entity<crate::GitTurtle>>>> =
+    let captured: std::rc::Rc<std::cell::RefCell<Option<Entity<crate::Diffbrew>>>> =
         Default::default();
     let observed = captured.clone();
     let (_, cx) = cx.add_window_view(move |window, cx| {
         let app = cx.new(|cx| {
-            let app = crate::GitTurtle::new(
+            let app = crate::Diffbrew::new(
                 Some(path),
                 crate::Preferences::default(),
                 crate::repository_tabs::Session::default(),

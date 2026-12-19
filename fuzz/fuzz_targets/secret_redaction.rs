@@ -1,6 +1,6 @@
 #![no_main]
 
-use gitturtle_core::{redact_diagnostic, strip_bidi_controls};
+use diffbrew_core::{redact_diagnostic, strip_bidi_controls};
 use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|data: &[u8]| {

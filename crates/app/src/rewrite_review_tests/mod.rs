@@ -16,13 +16,13 @@ pub(super) async fn rewritten_review<'a>(
     rewrite: &[&[&str]],
 ) -> (
     tempfile::TempDir,
-    Entity<GitTurtle>,
+    Entity<Diffbrew>,
     Entity<SeriesBrowser>,
     &'a mut gpui::VisualTestContext,
 ) {
     use crate::focus_ring::sweep::Opened as _;
     use crate::tags::tests::{draw, git};
-    use gitturtle_core::{InteractiveRebaseCommand, WriteCommand};
+    use diffbrew_core::{InteractiveRebaseCommand, WriteCommand};
     let (fixture, app, cx) =
         crate::views::tests::history_window_from(cx, crate::views::tests::history_script(3, 2))
             .await;
@@ -112,7 +112,7 @@ pub(super) async fn series_window(
     large: usize,
 ) -> (
     tempfile::TempDir,
-    Entity<GitTurtle>,
+    Entity<Diffbrew>,
     &mut gpui::VisualTestContext,
 ) {
     let (fixture, app, cx) =
@@ -129,7 +129,7 @@ pub(super) async fn series_window(
 
 /// `text` pt in a `width` × `height` window.
 pub(super) fn size_to(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut gpui::VisualTestContext,
     text: u8,
     width: f32,
@@ -152,7 +152,7 @@ pub(super) fn size_to(
 /// pressed; returns once the rebase and the series' capture before it
 /// have landed.
 pub(super) async fn rebase_dropping_the_second(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut gpui::VisualTestContext,
     base: &str,
 ) {
@@ -213,7 +213,7 @@ pub(super) async fn rebase_dropping_the_second(
 /// The review the palette's Review rewritten branch series… opens, its
 /// read landed.
 pub(super) fn review_from_palette(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut gpui::VisualTestContext,
 ) -> Entity<SeriesBrowser> {
     use crate::tags::tests::draw;
@@ -544,7 +544,7 @@ pub(super) fn shows_only(cx: &mut gpui::VisualTestContext, row: usize, rows: usi
 /// A review in `app`'s window, its read landed, inspecting `files` as
 /// a commit's, with none chosen.
 pub(super) fn inspecting(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut gpui::VisualTestContext,
     files: &[FileChange],
 ) -> Entity<SeriesBrowser> {
@@ -554,7 +554,7 @@ pub(super) fn inspecting(
             .repository
             .clone()
             .expect("the window's repository");
-        let host: Rc<dyn gitturtle_recovery_ui::RecoveryHost> =
+        let host: Rc<dyn diffbrew_recovery_ui::RecoveryHost> =
             Rc::new(crate::recovery::AppRecoveryHost(app.downgrade()));
         let browser =
             cx.new(|cx| SeriesBrowser::new(host, repo, "origin".into(), "main".into(), window, cx));
@@ -627,12 +627,12 @@ pub(super) fn missing_before_of(
     let pointer = |text: &str| {
         format!(
             "version https://git-lfs.github.com/spec/v1\noid sha256:{}\nsize {}\n",
-            gitturtle_core::lower_hex(Sha256::digest(text)),
+            diffbrew_core::lower_hex(Sha256::digest(text)),
             text.len()
         )
     };
     let diagram = "flowchart LR\n  A --> B\n";
-    let oid = gitturtle_core::lower_hex(Sha256::digest(diagram));
+    let oid = diffbrew_core::lower_hex(Sha256::digest(diagram));
     let directory = repo
         .path()
         .join(".git/lfs/objects")

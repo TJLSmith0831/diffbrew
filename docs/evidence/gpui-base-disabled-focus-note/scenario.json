@@ -135,7 +135,7 @@
   },
   {
    "store_snapshot": "store-before-click",
-   "path": "config/gitturtle/preferences.json",
+   "path": "config/diffbrew/preferences.json",
    "quiet": 1,
    "within": 10,
    "note": "the store before the card click"
@@ -162,7 +162,7 @@
   },
   {
    "store_snapshot": "store-after-click",
-   "path": "config/gitturtle/preferences.json",
+   "path": "config/diffbrew/preferences.json",
    "quiet": 1,
    "within": 10,
    "note": "the store once the click's save has settled"
@@ -206,7 +206,7 @@
   },
   {
    "store_snapshot": "store-after-keys",
-   "path": "config/gitturtle/preferences.json",
+   "path": "config/diffbrew/preferences.json",
    "quiet": 1,
    "within": 10,
    "note": "the store after Space and Enter"

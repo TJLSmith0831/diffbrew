@@ -1,4 +1,4 @@
-"""Unit tests for packaging/aur/gitturtle-bin and scripts/release/update-aur-package.py."""
+"""Unit tests for packaging/aur/diffbrew-bin and scripts/release/update-aur-package.py."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[3]
-AUR_DIR = ROOT / "packaging/aur/gitturtle-bin"
+AUR_DIR = ROOT / "packaging/aur/diffbrew-bin"
 PKGBUILD_PATH = AUR_DIR / "PKGBUILD"
 SRCINFO_PATH = AUR_DIR / ".SRCINFO"
 SCRIPT_PATH = ROOT / "scripts/release/update-aur-package.py"
@@ -70,7 +70,7 @@ def load_module(name: str, path: Path):
     return module
 
 
-updater = load_module("gitturtle_update_aur_package", SCRIPT_PATH)
+updater = load_module("diffbrew_update_aur_package", SCRIPT_PATH)
 
 
 def parse_pkgbuild_via_bash(pkgbuild: Path) -> dict[str, list[str]]:
@@ -109,25 +109,25 @@ def write_checksums(
 ) -> Path:
     commit12 = commit[:12]
     lines = [
-        f"{x86_sha}  GitTurtle-{version}-{commit12}-linux-x86_64-release.tar.gz",
-        f"{arm_sha}  GitTurtle-{version}-{commit12}-linux-aarch64-release.tar.gz",
+        f"{x86_sha}  diffbrew-{version}-{commit12}-linux-x86_64-release.tar.gz",
+        f"{arm_sha}  diffbrew-{version}-{commit12}-linux-aarch64-release.tar.gz",
     ]
     if include_full_release_assets:
         lines.extend(
             [
-                f"{'3' * 64}  GitTurtle-{version}-{commit12}-linux-amd64.deb",
-                f"{'4' * 64}  GitTurtle-{version}-{commit12}-linux-amd64.deb.sha256",
-                f"{'5' * 64}  GitTurtle-{version}-{commit12}-linux-amd64.deb.manifest.json",
-                f"{'6' * 64}  GitTurtle-{version}-{commit12}-linux-arm64.deb",
-                f"{'7' * 64}  GitTurtle-{version}-{commit12}-linux-arm64.deb.sha256",
-                f"{'8' * 64}  GitTurtle-{version}-{commit12}-linux-arm64.deb.manifest.json",
-                f"{'9' * 64}  GitTurtle-{version}-{commit12}-linux-x86_64-release.tar.gz.minisig",
-                f"{'a' * 64}  GitTurtle-{version}-{commit12}-linux-aarch64-release.tar.gz.minisig",
+                f"{'3' * 64}  diffbrew-{version}-{commit12}-linux-amd64.deb",
+                f"{'4' * 64}  diffbrew-{version}-{commit12}-linux-amd64.deb.sha256",
+                f"{'5' * 64}  diffbrew-{version}-{commit12}-linux-amd64.deb.manifest.json",
+                f"{'6' * 64}  diffbrew-{version}-{commit12}-linux-arm64.deb",
+                f"{'7' * 64}  diffbrew-{version}-{commit12}-linux-arm64.deb.sha256",
+                f"{'8' * 64}  diffbrew-{version}-{commit12}-linux-arm64.deb.manifest.json",
+                f"{'9' * 64}  diffbrew-{version}-{commit12}-linux-x86_64-release.tar.gz.minisig",
+                f"{'a' * 64}  diffbrew-{version}-{commit12}-linux-aarch64-release.tar.gz.minisig",
                 f"{'b' * 64}  linux.json",
                 f"{'c' * 64}  linux.json.minisig",
-                f"{'d' * 64}  GitTurtle-{version}-aarch64-apple-darwin-{commit12}-notarized.dmg",
-                f"{'e' * 64}  GitTurtle-{version}-aarch64-apple-darwin-{commit12}-notarized.zip",
-                f"{'f' * 64}  GitTurtle-{version}-{commit12}-sbom.cdx.json",
+                f"{'d' * 64}  diffbrew-{version}-aarch64-apple-darwin-{commit12}-notarized.dmg",
+                f"{'e' * 64}  diffbrew-{version}-aarch64-apple-darwin-{commit12}-notarized.zip",
+                f"{'f' * 64}  diffbrew-{version}-{commit12}-sbom.cdx.json",
                 f"{'0' * 64}  RELEASE_NOTES.md",
             ]
         )
@@ -157,8 +157,8 @@ class CheckedInAurPackageTests(unittest.TestCase):
         self.assertNotIn("not-released", srcinfo_text)
         self.assertNotIn("Not published yet", pkgbuild_text)
         self.assertNotIn("0" * 40, pkgbuild_text)
-        self.assertIn(f"GitTurtle-{version}-{commit[:12]}-linux-x86_64-release.tar.gz", srcinfo_text)
-        self.assertIn(f"GitTurtle-{version}-{commit[:12]}-linux-aarch64-release.tar.gz", srcinfo_text)
+        self.assertIn(f"diffbrew-{version}-{commit[:12]}-linux-x86_64-release.tar.gz", srcinfo_text)
+        self.assertIn(f"diffbrew-{version}-{commit[:12]}-linux-aarch64-release.tar.gz", srcinfo_text)
         self.assertIn(f"\tsha256sums_x86_64 = {x86_sha}\n", srcinfo_text)
         self.assertIn(f"\tsha256sums_aarch64 = {arm_sha}\n", srcinfo_text)
 
@@ -238,7 +238,7 @@ class UpdateAurPackageTests(unittest.TestCase):
                 expected = {k: v for k, v in bash_values.items() if k not in ("pkgname", "_commit")}
                 expected["pkgbase"] = bash_values["pkgname"]
                 self.assertEqual(src_values, expected)
-                self.assertEqual(src_packages, ["pkgname = gitturtle-bin"])
+                self.assertEqual(src_packages, ["pkgname = diffbrew-bin"])
                 self.assertEqual(bash_values["_commit"], [commit])
                 self.assertEqual(bash_values["sha256sums_x86_64"], [x86_sha])
                 self.assertEqual(bash_values["sha256sums_aarch64"], [arm_sha])
@@ -370,8 +370,8 @@ class UpdateAurPackageTests(unittest.TestCase):
         version = "0.1.5"
         commit = "a" * 40
         commit12 = commit[:12]
-        x86_name = f"GitTurtle-{version}-{commit12}-linux-x86_64-release.tar.gz"
-        arm_name = f"GitTurtle-{version}-{commit12}-linux-aarch64-release.tar.gz"
+        x86_name = f"diffbrew-{version}-{commit12}-linux-x86_64-release.tar.gz"
+        arm_name = f"diffbrew-{version}-{commit12}-linux-aarch64-release.tar.gz"
         bad_cases = [
             ("skip-upper", f"SKIP  {x86_name}\n{'2' * 64}  {arm_name}\n", "placeholder checksum"),
             ("skip-lower", f"skip  {x86_name}\n{'2' * 64}  {arm_name}\n", "placeholder checksum"),
@@ -381,7 +381,7 @@ class UpdateAurPackageTests(unittest.TestCase):
             (
                 "extra-tarball",
                 f"{'1' * 64}  {x86_name}\n{'2' * 64}  {arm_name}\n"
-                f"{'3' * 64}  GitTurtle-0.1.4-{commit12}-linux-x86_64-release.tar.gz\n",
+                f"{'3' * 64}  diffbrew-0.1.4-{commit12}-linux-x86_64-release.tar.gz\n",
                 "unexpected Linux release tarball",
             ),
             ("blank-line", f"{'1' * 64}  {x86_name}\n\n{'2' * 64}  {arm_name}\n", "unexpected blank line"),

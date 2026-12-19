@@ -18,7 +18,7 @@ from unittest import mock
 from native_qa import runenv, session, stores
 
 QA = Path(__file__).resolve().parent / "qa.py"
-INFO = {"application": "GitTurtle", "version": "0.1.0", "source_revision": "c" * 40, "source_tree": "clean",
+INFO = {"application": "diffbrew", "version": "0.1.0", "source_revision": "c" * 40, "source_tree": "clean",
         "target": "x86_64-unknown-linux-gnu", "profile": "debug", "rustc": "rustc 1.98.0",
         "build_unix_seconds": "1"}
 HAVE_PIL = importlib.util.find_spec("PIL") is not None
@@ -169,7 +169,7 @@ class SessionTest(unittest.TestCase):
     def setUp(self) -> None:
         self.scratch = tempfile.TemporaryDirectory()
         self.root = Path(self.scratch.name).resolve()
-        self.binary = self.root / "gitturtle"
+        self.binary = self.root / "diffbrew"
         self.binary.write_text(f"#!/bin/sh\nprintf '%s\\n' '{json.dumps(INFO)}'\n")
         self.binary.chmod(0o755)
         self.fixture = self.root / "fixture"
@@ -181,10 +181,10 @@ class SessionTest(unittest.TestCase):
     def test_session_seeds_everything_and_records_an_unchanged_fixture(self) -> None:
         with contextlib.redirect_stderr(io.StringIO()) as warned:
             run = session.Session(self.binary, self.fixture, self.root / "run", stores.store_text("porcelain"))
-        self.assertIn("outside /tmp/gitturtle-evidence", warned.getvalue())
+        self.assertIn("outside /tmp/diffbrew-evidence", warned.getvalue())
         header = run.log["header"]
         self.assertEqual(header["binary"]["build_info"], INFO)
-        self.assertTrue(any("outside /tmp/gitturtle-evidence" in w for w in header["warnings"]))
+        self.assertTrue(any("outside /tmp/diffbrew-evidence" in w for w in header["warnings"]))
         self.assertEqual(header["env"]["DISPLAY"], ":1")
         self.assertEqual(header["env"]["XDG_CONFIG_HOME"], str(self.root / "run" / "config"))
         self.assertNotIn("WAYLAND_DISPLAY", run.env)
@@ -487,7 +487,7 @@ class SessionTest(unittest.TestCase):
         run.driver = FailingDriver()
         with contextlib.redirect_stdout(io.StringIO()):
             try:
-                run.run([{"read_only": "config/gitturtle", "note": "force a save error"}])
+                run.run([{"read_only": "config/diffbrew", "note": "force a save error"}])
                 self.assertEqual(themes.stat().st_mode & 0o7777, 0o500)
                 run.lock_check = lambda: False
                 with self.assertRaisesRegex(RuntimeError, "went away"):
@@ -497,10 +497,10 @@ class SessionTest(unittest.TestCase):
         self.assertEqual(themes.stat().st_mode & 0o7777, 0o755)
         self.assertEqual(run.restore_failures, [])
         log = json.loads((self.root / "run" / "flow-log.json").read_text())
-        self.assertEqual(log["read_only"], [dict(path="config/gitturtle", old_mode="0755", new_mode="0500",
+        self.assertEqual(log["read_only"], [dict(path="config/diffbrew", old_mode="0755", new_mode="0500",
                                                  at_utc=log["read_only"][0]["at_utc"], restored=True)])
-        self.assertEqual(log["input"], ["read_only config/gitturtle: mode 0755 -> 0500  # force a save error",
-                                        "restore config/gitturtle: mode 0500 -> 0755"])
+        self.assertEqual(log["input"], ["read_only config/diffbrew: mode 0755 -> 0500  # force a save error",
+                                        "restore config/diffbrew: mode 0500 -> 0755"])
         self.assertTrue(log["fixture_unchanged"])
         self.assertEqual(session.fixture_state(self.fixture), before)
 
@@ -512,7 +512,7 @@ class SessionTest(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             try:
                 with self.assertRaisesRegex(SystemExit, "SIGTERM"):
-                    run.run([{"read_only": "config/gitturtle/preferences.json"}, {"read_only": "config/gitturtle"}])
+                    run.run([{"read_only": "config/diffbrew/preferences.json"}, {"read_only": "config/diffbrew"}])
                     os.kill(os.getpid(), signal.SIGTERM)
                     time.sleep(5)
                 self.assertEqual(signal.getsignal(signal.SIGTERM), signal.SIG_IGN)  # a second one cannot interrupt
@@ -522,8 +522,8 @@ class SessionTest(unittest.TestCase):
         self.assertEqual(run.dirs.preferences.parent.stat().st_mode & 0o7777, 0o755)
         self.assertEqual(run.dirs.preferences.stat().st_mode & 0o7777, 0o644)
         restores = [line for line in run.log["input"] if line.startswith("restore")]
-        self.assertEqual(restores, ["restore config/gitturtle: mode 0500 -> 0755",  # the last locked goes first
-                                    "restore config/gitturtle/preferences.json: mode 0444 -> 0644"])
+        self.assertEqual(restores, ["restore config/diffbrew: mode 0500 -> 0755",  # the last locked goes first
+                                    "restore config/diffbrew/preferences.json: mode 0444 -> 0644"])
 
     def test_sigterm_just_after_the_mode_changed_waits_until_the_path_is_recorded(self) -> None:
         previous = signal.getsignal(signal.SIGTERM)
@@ -540,8 +540,8 @@ class SessionTest(unittest.TestCase):
             try:
                 with mock.patch.object(session.runenv.os, "fchmod", terminated), \
                         self.assertRaisesRegex(SystemExit, "SIGTERM"):
-                    run.run([{"read_only": "config/gitturtle"}])
-                self.assertEqual([locked.path for locked, _ in run.locked], ["config/gitturtle"])
+                    run.run([{"read_only": "config/diffbrew"}])
+                self.assertEqual([locked.path for locked, _ in run.locked], ["config/diffbrew"])
                 self.assertEqual(themes.stat().st_mode & 0o7777, 0o500)
             finally:
                 run.close()
@@ -565,7 +565,7 @@ class SessionTest(unittest.TestCase):
             real(locked)
 
         with contextlib.redirect_stdout(io.StringIO()):
-            run.run([{"read_only": "config/gitturtle/preferences.json"}, {"read_only": "config/gitturtle"}])
+            run.run([{"read_only": "config/diffbrew/preferences.json"}, {"read_only": "config/diffbrew"}])
             with mock.patch.object(session.runenv, "restore_mode", terminated):
                 run.close()
         self.assertEqual(received, [signal.SIGTERM])  # delivered once, to the tool's own handler, afterwards
@@ -579,7 +579,7 @@ class SessionTest(unittest.TestCase):
         run = self.open_session()
         themes = run.dirs.preferences.parent
         with contextlib.redirect_stdout(io.StringIO()):
-            run.run([{"read_only": "config/gitturtle"}])
+            run.run([{"read_only": "config/diffbrew"}])
         try:
             with mock.patch.object(session.runenv.os, "fchmod", side_effect=PermissionError(1, "Operation not permitted")), \
                     contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as printed:
@@ -596,7 +596,7 @@ class SessionTest(unittest.TestCase):
         themes = run.dirs.preferences.parent
         mode = themes.stat().st_mode
         with self.assertRaisesRegex(SystemExit, "overlaps the fixture"):
-            run.run([{"read_only": "config/gitturtle"}])
+            run.run([{"read_only": "config/diffbrew"}])
         self.assertEqual(themes.stat().st_mode, mode)
         self.assertEqual(run.locked, [])
 
@@ -660,7 +660,7 @@ class SessionTest(unittest.TestCase):
     def test_reading_steps_send_nothing_and_keep_their_readings(self) -> None:
         focused = dict(name="Follow system appearance", role="toggle button", states=["focused", "focusable"],
                        depth=5)
-        found = dict(pid=4242, seconds=0.1, application="GitTurtle", nodes=40, truncated=False, focused=focused,
+        found = dict(pid=4242, seconds=0.1, application="diffbrew", nodes=40, truncated=False, focused=focused,
                      all_focused=[focused])
         asked = []
 
@@ -680,7 +680,7 @@ class SessionTest(unittest.TestCase):
         self.assertEqual((switch["kind"], switch["note"], switch["focused"]), ("atspi_focus", "Switch focused", focused))
         seeded = run.readings["seeded"]
         self.assertEqual((seeded["kind"], seeded["path"], seeded["stable"]),
-                         ("store_snapshot", "config/gitturtle/preferences.json", True))
+                         ("store_snapshot", "config/diffbrew/preferences.json", True))
         self.assertEqual(seeded["sha256"], stores.sha256(run.dirs.preferences.read_bytes()))
         self.assertEqual(seeded["json"]["settings"]["theme"], "midnight")
         with self.assertRaisesRegex(SystemExit, "reading switch was already taken"):
@@ -703,7 +703,7 @@ class SessionTest(unittest.TestCase):
         with mock.patch.object(session.stores, "snapshot", lambda *args, **kwargs: dict(busy, stable=False)), \
                 self.assertRaisesRegex(SystemExit, "still changing after 10.0 s"):
             run.run([{"store_snapshot": "busy"}])
-        for path in ("home/.config/x", "/config/gitturtle/preferences.json", "config/../../x"):
+        for path in ("home/.config/x", "/config/diffbrew/preferences.json", "config/../../x"):
             with self.subTest(path=path), self.assertRaisesRegex(SystemExit, "store_snapshot bad"):
                 run.run([{"store_snapshot": "bad", "path": path}])
         run.proc = None
@@ -747,16 +747,16 @@ class ScenarioTest(unittest.TestCase):
                 path.write_text(json.dumps(bad))
                 with self.subTest(bad=bad), self.assertRaises(SystemExit):
                     session.load_scenario(path)
-            path.write_text(json.dumps([{"read_only": "config/gitturtle", "note": "force a save error"},
-                                        {"read_only": "data/gitturtle"}, {"probe": "rows", "send": "Tab"},
+            path.write_text(json.dumps([{"read_only": "config/diffbrew", "note": "force a save error"},
+                                        {"read_only": "data/diffbrew"}, {"probe": "rows", "send": "Tab"},
                                         {"probe": "row", "click_at": [5, 5], "release_at": [5, 1]}]))
             self.assertEqual(len(session.load_scenario(path)), 4)
-            for bad in ("/config/gitturtle", "config/../home", "home/.config", "captures/x", "", None, 7):
+            for bad in ("/config/diffbrew", "config/../home", "home/.config", "captures/x", "", None, 7):
                 path.write_text(json.dumps([{"wait": 0}, {"read_only": bad}]))
                 with self.subTest(bad=bad), self.assertRaisesRegex(SystemExit, r"scenario step 1 \(\$\[1\]\.read_only\)"):
                     session.load_scenario(path)
             path.write_text(json.dumps([{"atspi_focus": "switch"}, {"store_snapshot": "store"},
-                                        {"store_snapshot": "themes", "path": "config/gitturtle/themes.json"}]))
+                                        {"store_snapshot": "themes", "path": "config/diffbrew/themes.json"}]))
             self.assertEqual(len(session.load_scenario(path)), 3)
             path.write_text(json.dumps([{"store_snapshot": "x", "path": "home/.gitconfig"}]))
             with self.assertRaisesRegex(SystemExit, r"scenario step 0 \(\$\[0\]\.path\)"):

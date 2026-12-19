@@ -402,7 +402,7 @@ class SessionParkTest(Patched):
         scratch = tempfile.TemporaryDirectory()
         self.addCleanup(scratch.cleanup)
         self.root = Path(scratch.name).resolve()
-        binary = self.root / "gitturtle"
+        binary = self.root / "diffbrew"
         binary.write_text(f"#!/bin/sh\nprintf '%s\\n' '{json.dumps(INFO)}'\n")
         binary.chmod(0o755)
         subprocess.run(["git", "init", "-q", str(self.root / "fixture")], check=True)

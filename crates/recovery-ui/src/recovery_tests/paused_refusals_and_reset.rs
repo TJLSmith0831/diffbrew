@@ -41,7 +41,7 @@ async fn amend_form_on<'a>(
     std::fs::write(repo.path().join("notes.txt"), "two\n").unwrap();
     git(repo.path(), &["add", "notes.txt"]);
     let plan = Arc::new(
-        repo.recovery_plan(gitturtle_core::RecoveryKind::Amend, None, None)
+        repo.recovery_plan(diffbrew_core::RecoveryKind::Amend, None, None)
             .expect("amend plan"),
     );
     let (host, _root, cx) = window(cx, &repo);

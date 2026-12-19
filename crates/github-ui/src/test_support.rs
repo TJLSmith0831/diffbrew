@@ -1,21 +1,21 @@
-//! Shared `GithubHost` test harness and GPUI helpers for `gitturtle-github-ui`.
+//! Shared `GithubHost` test harness and GPUI helpers for `diffbrew-github-ui`.
 
 use crate::{
     BoxedOperation, BoxedReply, GithubHost, MarkdownPreparer, Panel, RequestKind, open_panel_dialog,
 };
-use gitturtle_core::{GitRepository, HistoryCancellation, OperationControl, RevisionComparison};
-use gitturtle_ui::appearance::{self, ThemeChoice, ThemeChoiceExt as _, palette};
-use gitturtle_ui::copy_feedback;
-use gitturtle_ui::focus_ring::{FocusRing, painted_outlines};
-use gitturtle_ui::operations::SerialExecutor;
-use gitturtle_ui::text_layout::shaped_width;
+use diffbrew_core::{GitRepository, HistoryCancellation, OperationControl, RevisionComparison};
+use diffbrew_ui::appearance::{self, ThemeChoice, ThemeChoiceExt as _, palette};
+use diffbrew_ui::copy_feedback;
+use diffbrew_ui::focus_ring::{FocusRing, painted_outlines};
+use diffbrew_ui::operations::SerialExecutor;
+use diffbrew_ui::text_layout::shaped_width;
 use gpui_kit::component::Root;
 use gpui_kit::*;
 use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
-gpui_kit::actions!(gitturtle_github_ui_test, [HoldMenuFocus]);
+gpui_kit::actions!(diffbrew_github_ui_test, [HoldMenuFocus]);
 
 /// Recorded PR checkout request made through [`GithubHost::checkout_pr_branch`].
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -271,8 +271,8 @@ pub fn fixture_identity(repository: &Path) {
             .env_remove("GIT_DIR")
             .env_remove("GIT_WORK_TREE")
             .env(
-                gitturtle_core::test_fixture::FSYNC_NONE_ENV.0,
-                gitturtle_core::test_fixture::FSYNC_NONE_ENV.1,
+                diffbrew_core::test_fixture::FSYNC_NONE_ENV.0,
+                diffbrew_core::test_fixture::FSYNC_NONE_ENV.1,
             )
             .output()
             .expect("git config must run");
@@ -285,11 +285,11 @@ pub fn fixture_identity(repository: &Path) {
 }
 
 pub fn fixture_repository(path: &Path) -> GitRepository {
-    gitturtle_core::test_fixture::init_fixture_repo(path).expect("fixture repo");
+    diffbrew_core::test_fixture::init_fixture_repo(path).expect("fixture repo");
     GitRepository::open(path).expect("open fixture repo")
 }
 
-/// Guard matching `crates/app`'s `hold_quiet_reads_for_test` (no-op when hosted without `GitTurtle`).
+/// Guard matching `crates/app`'s `hold_quiet_reads_for_test` (no-op when hosted without `diffbrew`).
 pub struct HoldQuietReads;
 
 pub fn hold_quiet_reads_for_test() -> HoldQuietReads {
@@ -297,7 +297,7 @@ pub fn hold_quiet_reads_for_test() -> HoldQuietReads {
 }
 
 pub fn draw(cx: &mut VisualTestContext, count: usize) {
-    gitturtle_ui::scroll_cue::settling::reset();
+    diffbrew_ui::scroll_cue::settling::reset();
     for _ in 0..count {
         cx.update(|window, cx| {
             window.simulate_next_frame(cx);
@@ -519,7 +519,7 @@ pub fn repository_window(
     Entity<Panel>,
     &mut VisualTestContext,
 ) {
-    gitturtle_prefs::preferences::fresh_test_settings_directory();
+    diffbrew_prefs::preferences::fresh_test_settings_directory();
     let fixture = tempfile::tempdir().expect("tempdir");
     let (host_view, root, panel, cx) = repository_window_in(fixture.path(), cx);
     (fixture, host_view, root, panel, cx)
@@ -535,13 +535,13 @@ pub fn review_panel(
     &mut VisualTestContext,
 ) {
     let (fixture, host_view, _root, panel, cx) = repository_window(cx);
-    let pull = gitturtle_github::review::fixture_pull(false);
+    let pull = diffbrew_github::review::fixture_pull(false);
     let captured = pull.capture(
-        gitturtle_github::Repository::parse("gitturtle-fixture/native-review")
+        diffbrew_github::Repository::parse("diffbrew-fixture/native-review")
             .expect("fixture repository"),
     );
-    let files = gitturtle_github::Client(
-        gitturtle_github::review::UiTransport::open(false, false).expect("fixture transport"),
+    let files = diffbrew_github::Client(
+        diffbrew_github::review::UiTransport::open(false, false).expect("fixture transport"),
     )
     .files(&captured, 1, &OperationControl::default())
     .expect("fixture files");
@@ -598,7 +598,7 @@ pub fn styled_test_window(
     &mut VisualTestContext,
 ) {
     cx.executor().allow_parking();
-    gitturtle_prefs::preferences::fresh_test_settings_directory();
+    diffbrew_prefs::preferences::fresh_test_settings_directory();
     let fixture = tempfile::tempdir().expect("tempdir");
     let repo = fixture_repository(fixture.path());
     init_test_app(cx);
@@ -626,9 +626,9 @@ pub fn styled_test_window_from<'a>(
     &'a mut VisualTestContext,
 ) {
     cx.executor().allow_parking();
-    gitturtle_prefs::preferences::fresh_test_settings_directory();
+    diffbrew_prefs::preferences::fresh_test_settings_directory();
     let fixture = tempfile::tempdir().expect("tempdir");
-    gitturtle_core::test_fixture::import_fast_import_repo(fixture.path(), fast_import)
+    diffbrew_core::test_fixture::import_fast_import_repo(fixture.path(), fast_import)
         .expect("import fast-import fixture");
     let repo = GitRepository::open(fixture.path()).expect("open fixture repo");
     init_test_app(cx);

@@ -218,11 +218,11 @@ class FocusTest(unittest.TestCase):
                            states=("focused", "focusable", "enabled", "sensitive", "showing", "visible"))
         self.card = Node("Omarchy theme", "button", states=("focusable", "enabled"))
         settings = Node("Settings", "panel", children=[Node(children=[self.card, Node(children=[self.switch])])])
-        self.frame = Node("GitTurtle", "frame", states=("focused", "active"), children=[settings])
-        self.app = Node("GitTurtle", "application", children=[self.frame], pid=4242)
-        # Another GitTurtle (the operator's own) and an application that cannot say its pid.
-        self.other = Node("GitTurtle", "application", pid=99,
-                          children=[Node("GitTurtle", "frame", children=[Node("x", "button", states=("focused",))])])
+        self.frame = Node("diffbrew", "frame", states=("focused", "active"), children=[settings])
+        self.app = Node("diffbrew", "application", children=[self.frame], pid=4242)
+        # Another diffbrew (the operator's own) and an application that cannot say its pid.
+        self.other = Node("diffbrew", "application", pid=99,
+                          children=[Node("diffbrew", "frame", children=[Node("x", "button", states=("focused",))])])
         self.desktop = Node(children=[Node("broken"), self.other, self.app])
         fake = SimpleNamespace(get_desktop=lambda index: self.desktop, set_timeout=lambda *args: None,
                                init=lambda: None, StateType=SimpleNamespace(**{s.upper(): s for s in a11y.STATES}))
@@ -239,9 +239,9 @@ class FocusTest(unittest.TestCase):
                                                   states=["focused", "focusable", "enabled", "sensitive", "showing",
                                                           "visible"], depth=5))
         self.assertEqual([(n["name"], n["depth"]) for n in reading["all_focused"]],
-                         [("GitTurtle", 1), ("Follow system appearance", 5)])
+                         [("diffbrew", 1), ("Follow system appearance", 5)])
         self.assertEqual((reading["pid"], reading["application"], reading["nodes"], reading["truncated"]),
-                         (4242, "GitTurtle", 7, False))
+                         (4242, "diffbrew", 7, False))
         self.assertNotIn("error", reading)
         self.assertEqual(self.app.cleared, 1)
 
@@ -253,7 +253,7 @@ class FocusTest(unittest.TestCase):
 
     def test_only_the_window_focused_and_nothing_focused(self) -> None:
         self.switch.states.discard("focused")
-        self.assertEqual(a11y.read_focus(4242, within=1)["focused"]["name"], "GitTurtle")
+        self.assertEqual(a11y.read_focus(4242, within=1)["focused"]["name"], "diffbrew")
         self.frame.states.discard("focused")
         clock = iter(range(100))
         reading = a11y.read_focus(4242, within=3, clock=lambda: next(clock), sleep=lambda seconds: None)
@@ -284,7 +284,7 @@ class FocusTest(unittest.TestCase):
         with mock.patch.object(a11y, "NODES", 3):
             found, count, truncated = a11y.focused_nodes(self.app)
         self.assertEqual((count, truncated), (3, True))
-        self.assertEqual([n["name"] for n in found], ["GitTurtle"])
+        self.assertEqual([n["name"] for n in found], ["diffbrew"])
 
     def test_describe_and_audit_report_new_states_attributes_and_extents(self) -> None:
         tree_item = Node(
@@ -305,10 +305,10 @@ class FocusTest(unittest.TestCase):
             extents=SimpleNamespace(x=0, y=0, width=0, height=0),
         )
         app = Node(
-            "GitTurtle",
+            "diffbrew",
             "application",
             pid=777,
-            children=[Node("GitTurtle", "frame", children=[tree_item, busy_status, unnamed_btn, unnamed_entry, defunct_node, zero_focused])],
+            children=[Node("diffbrew", "frame", children=[tree_item, busy_status, unnamed_btn, unnamed_entry, defunct_node, zero_focused])],
         )
         summary = a11y.audit_tree(app)
         self.assertEqual(summary["nodes"], 8)

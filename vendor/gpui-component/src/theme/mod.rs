@@ -255,7 +255,7 @@ pub struct Theme {
     /// its surfaces can fit the edge against them too.
     #[serde(skip)]
     pub popover_edge: Option<Hsla>,
-    /// GitTurtle patch: the 1 px border of a dialog's panel, or `None` for
+    /// diffbrew patch: the 1 px border of a dialog's panel, or `None` for
     /// the shared `border`, as upstream draws it.
     ///
     /// Set in code, not read from theme files, so an application that fits
@@ -263,7 +263,7 @@ pub struct Theme {
     /// against both: the page's `border` is fitted against the page.
     #[serde(skip)]
     pub dialog_edge: Option<Hsla>,
-    /// GitTurtle patch: the room a dialog that sets no width of its own
+    /// diffbrew patch: the room a dialog that sets no width of its own
     /// keeps from either side of a window too narrow for the default width,
     /// or `None` for upstream's 448 px at every width.
     ///
@@ -271,7 +271,7 @@ pub struct Theme {
     /// such a dialog the margin its own dialogs keep.
     #[serde(skip)]
     pub dialog_margin: Option<Pixels>,
-    /// GitTurtle patch: the 1 px edge a bordered secondary Button draws at
+    /// diffbrew patch: the 1 px edge a bordered secondary Button draws at
     /// rest, hovered, pressed and selected, or `None` for the shared
     /// `border`, as upstream draws it. Disabled, an outline secondary Button
     /// draws it at half strength, as upstream drew `border`; a bordered one
@@ -284,7 +284,7 @@ pub struct Theme {
     /// caller gives it, and the page's `border` is fitted against the page.
     #[serde(skip)]
     pub secondary_edge: Option<Hsla>,
-    /// GitTurtle patch: the 1 px edge a disabled Button that keeps a fill
+    /// diffbrew patch: the 1 px edge a disabled Button that keeps a fill
     /// draws (a primary or secondary Button, or a custom variant that sets
     /// its own disabled fill), or `None` for none, as upstream draws none.
     /// Where [`Self::input_fill_base`] is set too, a disabled Input draws it
@@ -295,7 +295,7 @@ pub struct Theme {
     /// can nearly equal them, and the Button then drew only its dim label.
     #[serde(skip)]
     pub disabled_edge: Option<Hsla>,
-    /// GitTurtle patch: the 1 px edge an enabled control that rests on a fill
+    /// diffbrew patch: the 1 px edge an enabled control that rests on a fill
     /// of its own draws over its bounds, or `None` for none, as upstream
     /// draws none: a Button that keeps a resting fill and has no border of
     /// its own (a secondary one, or a custom variant whose resting fill, or
@@ -308,7 +308,7 @@ pub struct Theme {
     /// edge is a layer over the control's bounds and moves nothing.
     #[serde(skip)]
     pub resting_edge: Option<Hsla>,
-    /// GitTurtle patch: the colour a field's fills derive from, or `None` for
+    /// diffbrew patch: the colour a field's fills derive from, or `None` for
     /// `input`, the field's outline, as upstream derives them: a dark field's
     /// fill is this base at 30% ([`Self::input_background`]; a light field
     /// rests on `background`) and a disabled field's fill this base at 80% in
@@ -333,7 +333,7 @@ pub struct Theme {
     /// reads about 2:1 on a light surface.
     #[serde(skip)]
     pub disabled_label: Option<Hsla>,
-    /// GitTurtle patch: the text size of a menu label, the text that titles
+    /// diffbrew patch: the text size of a menu label, the text that titles
     /// or explains the items around it, or `None` for the items' own size. A
     /// label draws at medium weight either way ([`crate::MENU_LABEL_WEIGHT`]).
     ///
@@ -343,7 +343,7 @@ pub struct Theme {
     /// nearly as strong as its text.
     #[serde(skip)]
     pub menu_label_size: Option<Pixels>,
-    /// GitTurtle patch: the page a popup leaves between its drawn edge, the
+    /// diffbrew patch: the page a popup leaves between its drawn edge, the
     /// ring outside its fill ([`crate::POPOVER_EDGE_WIDTH`]), and the
     /// trigger it opened from, or `None` for upstream's quarter rem between
     /// the trigger and its fill ([`crate::popup_offset`]).
@@ -641,7 +641,7 @@ impl Theme {
     /// For dark, use a transparent color mixed with the input border: `cx.theme().input`,
     /// otherwise use the `cx.theme().background` color.
     ///
-    /// GitTurtle patch: for dark, mixed with [`Self::input_fill_base`] where the application
+    /// diffbrew patch: for dark, mixed with [`Self::input_fill_base`] where the application
     /// sets one.
     #[inline]
     pub fn input_background(&self) -> Hsla {
@@ -652,7 +652,7 @@ impl Theme {
         }
     }
 
-    /// GitTurtle patch: the fill of a disabled field, light or dark: a transparent color mixed
+    /// diffbrew patch: the fill of a disabled field, light or dark: a transparent color mixed
     /// with [`Self::input_fill_base`] where the application sets one, else with the input
     /// border, `cx.theme().input`, as upstream draws it.
     #[inline]
@@ -660,7 +660,7 @@ impl Theme {
         self.input_fills_from().mix_oklab(self.transparent, 0.8)
     }
 
-    /// GitTurtle patch: the colour a field's fills derive from, [`Self::input_fill_base`] where
+    /// diffbrew patch: the colour a field's fills derive from, [`Self::input_fill_base`] where
     /// the application sets one, else `input`.
     #[inline]
     fn input_fills_from(&self) -> Hsla {
@@ -946,7 +946,7 @@ mod semantic_token_tests {
         assert_eq!(system_scrollbar_mode(false, false), ScrollbarMode::Hover);
     }
 
-    /// GitTurtle patch: a field's fills derive from `input`, the field's
+    /// diffbrew patch: a field's fills derive from `input`, the field's
     /// outline, as upstream derives them, until an application sets
     /// `input_fill_base`; set, they derive from that base and `input` is
     /// untouched. A dark field's fill is its base at 30%, a light one rests

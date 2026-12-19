@@ -899,8 +899,8 @@ class DashboardTests(unittest.TestCase):
             "website/public/llms.txt",
             "website/public/llms-full.txt",
             "website/guides/reference/",
-            "packaging/homebrew/gitturtle.rb",
-            "packaging/aur/gitturtle-bin/",
+            "packaging/homebrew/diffbrew.rb",
+            "packaging/aur/diffbrew-bin/",
             "README.md",
             "docs/linux.md",
             "docs/user-guide.md",
@@ -918,7 +918,7 @@ class DashboardTests(unittest.TestCase):
                 "website/public/apt/dists/stable/InRelease",
                 "website/public/apt/dists/stable/main/binary-amd64/Packages",
                 "website/public/apt/dists/stable/main/binary-arm64/Packages.gz",
-                "website/public/apt/gitturtle-archive-keyring.asc",
+                "website/public/apt/diffbrew-archive-keyring.asc",
             ],
             "website/public/install/": [
                 "website/public/install/index.html",
@@ -934,9 +934,9 @@ class DashboardTests(unittest.TestCase):
                 "website/guides/reference/install/macos.html",
                 "website/guides/reference/releases.html",
             ],
-            "packaging/aur/gitturtle-bin/": [
-                "packaging/aur/gitturtle-bin/PKGBUILD",
-                "packaging/aur/gitturtle-bin/.SRCINFO",
+            "packaging/aur/diffbrew-bin/": [
+                "packaging/aur/diffbrew-bin/PKGBUILD",
+                "packaging/aur/diffbrew-bin/.SRCINFO",
             ],
         }
         expanded: list[bytes] = []

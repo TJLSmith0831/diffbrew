@@ -1,13 +1,12 @@
 //! Explicit, prepared recovery actions, host bridge, and recovery menus.
 use crate::*;
-use futures::channel::oneshot;
-use gitturtle_core::{
+use diffbrew_core::{
     CheckoutDetachedPlan, CommitRecoveryPlan, ComparisonMode, GitRepository, HistoryCancellation,
     LfsDownloadTarget, PublicationInspection, RecoveryCommand, RecoveryKind, RemoteConfig,
     ResetMode, ResetPlan, RewriteReview, StashEntry, Tag, WriteCommand,
 };
-use gitturtle_preview_ui::{PreviewHost, lfs_download::Asker, rich_preview, types::ImageSide};
-use gitturtle_recovery_ui::{
+use diffbrew_preview_ui::{PreviewHost, lfs_download::Asker, rich_preview, types::ImageSide};
+use diffbrew_recovery_ui::{
     RecoveryHost,
     host::{
         FailureCallback, LfsDownloadHostStatus, ReopenCallback, ReviewContent, ReviewWorker,
@@ -19,22 +18,23 @@ use gitturtle_recovery_ui::{
         build_stash_form_dialog, build_stashes_dialog, pause_ended_line, refusal_ended,
     },
 };
+use futures::channel::oneshot;
 use gpui_kit::component::{
     WindowExt,
     menu::{PopupMenu, PopupMenuItem},
 };
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
-pub(crate) use gitturtle_recovery_ui::recovery::{
+pub(crate) use diffbrew_recovery_ui::recovery::{
     CommitTarget, PREPARING, StashBrowser, append_paths, commit_actions_trigger, commit_target,
     working_actions_trigger,
 };
 #[cfg(test)]
-pub(crate) use gitturtle_recovery_ui::recovery::{PAUSE_ENDED, PAUSED_REFUSAL, stash_row_id};
-pub(crate) use gitturtle_ui::text_layout::first_line;
+pub(crate) use diffbrew_recovery_ui::recovery::{PAUSE_ENDED, PAUSED_REFUSAL, stash_row_id};
+pub(crate) use diffbrew_ui::text_layout::first_line;
 
-type Failure = Box<dyn FnOnce(String, &mut Window, &mut Context<GitTurtle>)>;
-type Reviewing = Box<dyn FnOnce(&mut Window, &mut Context<GitTurtle>) -> bool>;
+type Failure = Box<dyn FnOnce(String, &mut Window, &mut Context<Diffbrew>)>;
+type Reviewing = Box<dyn FnOnce(&mut Window, &mut Context<Diffbrew>) -> bool>;
 
 #[derive(Default)]
 pub(super) struct State {
@@ -113,7 +113,7 @@ impl ReviewWorker for AppReviewWorker {
         repo: GitRepository,
         oid: String,
         parent: usize,
-    ) -> oneshot::Receiver<anyhow::Result<Vec<gitturtle_core::FileChange>>> {
+    ) -> oneshot::Receiver<anyhow::Result<Vec<diffbrew_core::FileChange>>> {
         let rx = self
             .worker
             .submit(crate::worker::Job::Changes { repo, oid, parent });
@@ -136,7 +136,7 @@ impl ReviewWorker for AppReviewWorker {
     fn submit_preview(
         &self,
         repo: GitRepository,
-        file: gitturtle_core::FileChange,
+        file: diffbrew_core::FileChange,
     ) -> oneshot::Receiver<anyhow::Result<Arc<ReviewContent>>> {
         let rx = self.worker.submit(crate::worker::Job::Preview {
             repo,
@@ -177,7 +177,7 @@ impl ReviewWorker for AppReviewWorker {
     }
 }
 
-pub(crate) struct AppRecoveryHost(pub(crate) WeakEntity<GitTurtle>);
+pub(crate) struct AppRecoveryHost(pub(crate) WeakEntity<Diffbrew>);
 
 impl RecoveryHost for AppRecoveryHost {
     fn is_current_repository(&self, path: Option<&std::path::Path>, cx: &App) -> bool {
@@ -225,7 +225,7 @@ impl RecoveryHost for AppRecoveryHost {
             .map(|this| this.read(cx).focus_ring.clone())
     }
 
-    fn operations(&self, cx: &App) -> Option<gitturtle_ui::operations::SerialExecutor> {
+    fn operations(&self, cx: &App) -> Option<diffbrew_ui::operations::SerialExecutor> {
         self.0
             .upgrade()
             .map(|this| this.read(cx).operations.clone())
@@ -741,17 +741,11 @@ impl RecoveryHost for AppRecoveryHost {
         cx: &App,
     ) -> Option<(SharedString, bool)> {
         let Some(owner) = self.0.upgrade() else {
-            return Some((
-                gitturtle_recovery_ui::rewrite_review::NOT_SHOWN.into(),
-                true,
-            ));
+            return Some((diffbrew_recovery_ui::rewrite_review::NOT_SHOWN.into(), true));
         };
         let owner = owner.read(cx);
         if owner.path.as_deref() != Some(repo_path) || owner.page != AppPage::Repository {
-            return Some((
-                gitturtle_recovery_ui::rewrite_review::NOT_SHOWN.into(),
-                true,
-            ));
+            return Some((diffbrew_recovery_ui::rewrite_review::NOT_SHOWN.into(), true));
         }
         let reason =
             owner.menu_command_reason(crate::command_palette::CommandId::Rebase, window, cx)?;
@@ -776,7 +770,7 @@ impl RecoveryHost for AppRecoveryHost {
         browser: WeakEntity<crate::rewrite_review::SeriesBrowser>,
         window: &mut Window,
         cx: &mut App,
-    ) -> Option<gitturtle_recovery_ui::PublicationCheckStarted> {
+    ) -> Option<diffbrew_recovery_ui::PublicationCheckStarted> {
         let owner = self.0.upgrade()?;
         owner.update(cx, |owner, cx| {
             if owner.operation_busy.is_some() {
@@ -841,7 +835,7 @@ impl RecoveryHost for AppRecoveryHost {
                 });
             }));
             cx.notify();
-            Some(gitturtle_recovery_ui::PublicationCheckStarted {
+            Some(diffbrew_recovery_ui::PublicationCheckStarted {
                 control: Some(control),
             })
         })
@@ -874,7 +868,7 @@ enum Prepared {
     },
 }
 
-impl GitTurtle {
+impl Diffbrew {
     pub(super) fn cancel_recovery_read(&mut self) {
         self.recovery.generation = self.recovery.generation.wrapping_add(1);
         self.recovery.task = None;
@@ -912,7 +906,7 @@ impl GitTurtle {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let message = gitturtle_core::paused_recovery_refusal(
+        let message = diffbrew_core::paused_recovery_refusal(
             self.integration_state
                 .as_ref()
                 .map(|operation| operation.kind),
@@ -947,7 +941,7 @@ impl GitTurtle {
         if self
             .operation_error
             .as_deref()
-            .and_then(gitturtle_core::paused_recovery_operation)
+            .and_then(diffbrew_core::paused_recovery_operation)
             .flatten()
             .is_some()
         {
@@ -965,7 +959,7 @@ impl GitTurtle {
             return;
         }
         self.recovery_refusals_ended(true, window, cx);
-        if self.operation_error.as_deref() == Some(gitturtle_core::paused_recovery_refusal(None)) {
+        if self.operation_error.as_deref() == Some(diffbrew_core::paused_recovery_refusal(None)) {
             self.operation_error = None;
         }
     }
@@ -1081,7 +1075,7 @@ impl GitTurtle {
                     cx.notify();
                     return;
                 }
-                let refused_for_pause = matches!(&result, Err(error) if gitturtle_core::is_paused_recovery_refusal(&format!("{error:#}")));
+                let refused_for_pause = matches!(&result, Err(error) if diffbrew_core::is_paused_recovery_refusal(&format!("{error:#}")));
                 if refused_for_pause != this.integration_state.is_some() {
                     this.read_pause_again(window, cx);
                 }
@@ -1162,7 +1156,7 @@ impl GitTurtle {
         let ignore_entry = self
             .working_selected
             .and_then(|(index, area)| {
-                (area == gitturtle_core::ChangeArea::Unstaged).then_some(index)
+                (area == diffbrew_core::ChangeArea::Unstaged).then_some(index)
             })
             .and_then(|index| self.work_status.as_ref()?.entries.get(index))
             .filter(|entry| entry.untracked)
@@ -1422,7 +1416,7 @@ impl GitTurtle {
         owner: WeakEntity<Self>,
         repository: Option<PathBuf>,
         commit: Arc<CommitTarget>,
-    ) -> impl Fn(PopupMenu, &GitTurtle, &mut Window, &mut Context<PopupMenu>) -> PopupMenu + 'static
+    ) -> impl Fn(PopupMenu, &Diffbrew, &mut Window, &mut Context<PopupMenu>) -> PopupMenu + 'static
     {
         move |menu, app, window, cx| {
             let (paused, wait, current) = app.commit_menu_state(&commit);
@@ -1845,7 +1839,7 @@ impl GitTurtle {
     ) {
         let host: Rc<dyn RecoveryHost> = Rc::new(AppRecoveryHost(cx.entity().downgrade()));
         let reopen_owner = cx.entity().downgrade();
-        let reopen: gitturtle_recovery_ui::recovery::ReopenStashFn = Rc::new(move |window, cx| {
+        let reopen: diffbrew_recovery_ui::recovery::ReopenStashFn = Rc::new(move |window, cx| {
             let (browser, acted) = (browser.clone(), acted.clone());
             let _ = reopen_owner.update(cx, |this, cx| {
                 this.reopen_stashes(browser, acted, window, cx);
@@ -1948,9 +1942,9 @@ fn working_menu_item(
     label: &'static str,
     refused: bool,
     wait: Option<native_accessibility::MenuWait>,
-    owner: &WeakEntity<GitTurtle>,
+    owner: &WeakEntity<Diffbrew>,
     repository: &Option<PathBuf>,
-    action: impl Fn(&mut GitTurtle, &mut Window, &mut Context<GitTurtle>) + 'static,
+    action: impl Fn(&mut Diffbrew, &mut Window, &mut Context<Diffbrew>) + 'static,
 ) -> PopupMenu {
     menu.item(working_item(
         label, refused, wait, owner, repository, action,
@@ -1961,9 +1955,9 @@ fn working_item(
     label: impl Into<SharedString>,
     refused: bool,
     wait: Option<native_accessibility::MenuWait>,
-    owner: &WeakEntity<GitTurtle>,
+    owner: &WeakEntity<Diffbrew>,
     repository: &Option<PathBuf>,
-    action: impl Fn(&mut GitTurtle, &mut Window, &mut Context<GitTurtle>) + 'static,
+    action: impl Fn(&mut Diffbrew, &mut Window, &mut Context<Diffbrew>) + 'static,
 ) -> PopupMenuItem {
     let owner = owner.clone();
     let repository = repository.clone();
@@ -1982,7 +1976,7 @@ fn working_item(
 #[expect(clippy::too_many_arguments)]
 fn commit_menu(
     mut menu: PopupMenu,
-    owner: &WeakEntity<GitTurtle>,
+    owner: &WeakEntity<Diffbrew>,
     repository: &Option<PathBuf>,
     commit: &Arc<CommitTarget>,
     (paused, wait): (bool, Option<native_accessibility::MenuWait>),
@@ -2230,7 +2224,7 @@ fn commit_menu(
 }
 
 #[cfg(test)]
-pub(crate) async fn open_selected_stash(app: &Entity<GitTurtle>, cx: &mut gpui::VisualTestContext) {
+pub(crate) async fn open_selected_stash(app: &Entity<Diffbrew>, cx: &mut gpui::VisualTestContext) {
     cx.update(|window, cx| app.update(cx, |app, cx| app.open_stashes(window, cx)));
     let browser = app
         .read_with(cx, |app, _| app.recovery.browser.clone())
@@ -2249,14 +2243,14 @@ pub(crate) async fn open_selected_stash(app: &Entity<GitTurtle>, cx: &mut gpui::
 }
 
 #[cfg(test)]
-pub(crate) fn stash_restore_line(app: &GitTurtle, cx: &App) -> Option<String> {
+pub(crate) fn stash_restore_line(app: &Diffbrew, cx: &App) -> Option<String> {
     let browser = app.recovery.browser.as_ref()?.upgrade()?;
     browser.read(cx).restore_line.clone()
 }
 
 #[cfg(test)]
 pub(crate) fn open_stash_list(
-    app: &GitTurtle,
+    app: &Diffbrew,
     cx: &App,
 ) -> Option<(Entity<StashBrowser>, FocusHandle)> {
     let browser = app.recovery.browser.as_ref()?.upgrade()?;
@@ -2275,16 +2269,16 @@ impl crate::focus_ring::sweep::Opened for Option<Entity<StashBrowser>> {
 
 #[cfg(test)]
 pub(crate) fn prepare_amend(
-    app: &mut GitTurtle,
+    app: &mut Diffbrew,
     head: String,
     window: &mut Window,
-    cx: &mut Context<GitTurtle>,
+    cx: &mut Context<Diffbrew>,
 ) {
     app.prepare_commit_recovery(RecoveryKind::Amend, head, None, window, cx);
 }
 
 #[cfg(test)]
-pub(crate) fn amend_description(app: &GitTurtle, cx: &App) -> Option<Entity<TextareaState>> {
+pub(crate) fn amend_description(app: &Diffbrew, cx: &App) -> Option<Entity<TextareaState>> {
     let form = app.recovery.amend.as_ref()?;
     Some(form.read(cx).fields.as_ref()?.description.clone())
 }

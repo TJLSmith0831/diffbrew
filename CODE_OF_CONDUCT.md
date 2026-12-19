@@ -1,6 +1,6 @@
 # Community conduct
 
-GitTurtle welcomes people of every background and experience level. Help make
+diffbrew welcomes people of every background and experience level. Help make
 issues, pull requests, reviews, and other project spaces useful and respectful.
 
 - Discuss ideas and code without personal attacks. Give specific, constructive
@@ -20,6 +20,6 @@ as well as contributors.
 
 Use GitHub's **Report content** menu or
 [report abuse to GitHub](https://support.github.com/contact/report-abuse) for
-conduct concerns. Do not publish sensitive details in an issue. GitTurtle has
+conduct concerns. Do not publish sensitive details in an issue. diffbrew has
 no separate confidential maintainer contact for conduct reports; GitHub's
 security advisory channel is reserved for software vulnerabilities.

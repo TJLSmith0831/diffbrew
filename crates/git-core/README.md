@@ -1,6 +1,6 @@
-# `gitturtle-core`
+# `diffbrew-core`
 
-Headless Git inspection and explicit repository-operation engine for GitTurtle (`#![forbid(unsafe_code)]`, `#![cfg_attr(not(test), deny(clippy::unwrap_used))]`, zero GPUI dependencies — enforced by `scripts/dev/check_invariants.py`).
+Headless Git inspection and explicit repository-operation engine for diffbrew (`#![forbid(unsafe_code)]`, `#![cfg_attr(not(test), deny(clippy::unwrap_used))]`, zero GPUI dependencies — enforced by `scripts/dev/check_invariants.py`).
 
 ## Budgets and behavior
 

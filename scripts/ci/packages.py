@@ -32,7 +32,7 @@ ROOT = Path(__file__).resolve().parents[2]
 _spec = importlib.util.spec_from_file_location("ci_package_identity", ROOT / "scripts/package-identity.py")
 identity = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(identity)
-_mb_spec = importlib.util.spec_from_file_location("gitturtle_macos_bundle", ROOT / "scripts/release/macos_bundle.py")
+_mb_spec = importlib.util.spec_from_file_location("diffbrew_macos_bundle", ROOT / "scripts/release/macos_bundle.py")
 macos_bundle = importlib.util.module_from_spec(_mb_spec)
 _mb_spec.loader.exec_module(macos_bundle)
 Error = identity.PackageError
@@ -317,7 +317,7 @@ def extract(archive, destination):
                     if member.is_dir() or member.filename.endswith("/") or (mode & 0o7000):
                         raise Error("Archive links/special/encrypted entries are forbidden")
                     relative = entry_path(member.filename, seen)
-                    if relative.parts[0] != "GitTurtle.app" or len(relative.parts) < 2:
+                    if relative.parts[0] != "diffbrew.app" or len(relative.parts) < 2:
                         raise Error("Archive links/special/encrypted entries are forbidden")
                     rel_in_app = "/".join(relative.parts[1:])
                     expected_target = macos_bundle.ALLOWED_SYMLINKS.get(rel_in_app)
@@ -351,7 +351,7 @@ def extract(archive, destination):
         raise Error("Unsupported archive format")
 
 
-def verify_macos_zip(archive, *, roots=("GitTurtle.app", "build-info.json"), require_sparkle=False):
+def verify_macos_zip(archive, *, roots=("diffbrew.app", "build-info.json"), require_sparkle=False):
     """Require normalized 0755/0644 modes, exact Sparkle symlink payloads, and zero AppleDouble entries."""
     identity.regular(archive, identity.MAX_BINARY)
     zip_metadata_bound(archive)
@@ -405,7 +405,7 @@ def verify_payload(directory, expected, *, complete, probe=True, manifest_valida
         raise Error("Detached checksum does not match the archive")
     target = expected["target"]
     if platform_of(target) == "macos":
-        verify_macos_zip(archive, roots=("GitTurtle.app", "build-info.json"))
+        verify_macos_zip(archive, roots=("diffbrew.app", "build-info.json"))
     unpacked = directory / "extracted"
     extract(archive, unpacked)
     if platform_of(target) == "linux":
@@ -413,13 +413,13 @@ def verify_payload(directory, expected, *, complete, probe=True, manifest_valida
         if set(p.name for p in unpacked.iterdir()) != {payload.name}:
             raise Error("Unexpected Linux archive root")
         info = payload / "build-info.json"
-        binary, licenses = payload / "bin/gitturtle", payload / "licenses"
+        binary, licenses = payload / "bin/diffbrew", payload / "licenses"
     else:
-        if set(p.name for p in unpacked.iterdir()) != {"GitTurtle.app", "build-info.json"}:
+        if set(p.name for p in unpacked.iterdir()) != {"diffbrew.app", "build-info.json"}:
             raise Error("Unexpected macOS archive root")
-        payload = unpacked / "GitTurtle.app"
+        payload = unpacked / "diffbrew.app"
         info = unpacked / "build-info.json"
-        binary, licenses = payload / "Contents/MacOS/gitturtle", payload / "Contents/Resources/licenses"
+        binary, licenses = payload / "Contents/MacOS/diffbrew", payload / "Contents/Resources/licenses"
     if identity.digest(info) != outer.get("package_manifest_sha256"):
         raise Error("Extracted package manifest differs from the archive metadata")
     package = identity.read_json(info)
@@ -447,7 +447,7 @@ def platform_checks(payload, binary, package, directory):
         home.mkdir()
         env = dict(HOME=str(home), XDG_DATA_HOME=str(home / ".local/share"), PATH="/usr/bin:/bin")
         run([sys.executable, payload / "install.py"], cwd=directory, env=env)
-        installed = home / ".local/bin/gitturtle"
+        installed = home / ".local/bin/diffbrew"
         if identity.digest(installed) != identity.digest(binary) or identity.probe(installed) != package["compiled_identity"]:
             raise Error("Installed executable differs from the downloaded package")
         run(["desktop-file-validate", home / f".local/share/applications/{identity.APP_ID}.desktop"])
@@ -455,7 +455,7 @@ def platform_checks(payload, binary, package, directory):
         if "not found" in linked:
             raise Error("Installed package has unresolved native libraries")
         status, diagnostic = run([installed], cwd=directory, env=env, allowed=(1,), timeout=10)
-        if status != 1 or "GitTurtle needs a Wayland or X11 desktop session" not in diagnostic:
+        if status != 1 or "diffbrew needs a Wayland or X11 desktop session" not in diagnostic:
             raise Error("No-display startup did not fail with the expected explanation")
     else:
         spec = importlib.util.spec_from_file_location("ci_macos_package", ROOT / "scripts/package-macos.py")
@@ -481,7 +481,7 @@ def prepare(args):
         raise Error("CI packaging requires a clean source checkout")
     output = args.directory.resolve()
     output.mkdir(mode=0o700)  # A rerun requires a new output directory.
-    binary = ROOT / "target" / args.target / "release/gitturtle"
+    binary = ROOT / "target" / args.target / "release/diffbrew"
     original = identity.digest(binary)
     identity.validate_identity(identity.probe(binary), revision=revision, version=version,
                                target=args.target, profile="release", distribution=True)
@@ -495,7 +495,7 @@ def prepare(args):
     listed = platform in HOSTED_UPLOAD_PLATFORMS
     scheduled = args.event == "schedule"
     upload = complete and listed and not scheduled
-    stem = f"GitTurtle-{version}-{revision[:12]}-{TARGETS[args.target]}-release"
+    stem = f"diffbrew-{version}-{revision[:12]}-{TARGETS[args.target]}-release"
     prepared = output / "prepared"
     prepared.mkdir()
     command = [ROOT / f"scripts/package-{platform}.sh",
@@ -507,10 +507,10 @@ def prepare(args):
         command.append(prepared / stem)
         archive = prepared / (stem + ".tar.gz")
     else:
-        sparkle_archive = os.environ.get("GITTURTLE_SPARKLE_ARCHIVE")
+        sparkle_archive = os.environ.get("DIFFBREW_SPARKLE_ARCHIVE")
         if sparkle_archive:
             command += ["--sparkle-archive", sparkle_archive]
-        command += ["--archive-dir", prepared, output / "GitTurtle.app"]
+        command += ["--archive-dir", prepared, output / "diffbrew.app"]
         archive = prepared / (stem + ".zip")
     run(command)
     if identity.digest(binary) != original:

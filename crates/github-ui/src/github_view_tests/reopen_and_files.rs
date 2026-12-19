@@ -8,16 +8,16 @@ use crate::test_support::{
     text_mark,
 };
 use core::prelude::v1::test;
-use gitturtle_core::OperationControl;
-use gitturtle_github::{
+use diffbrew_core::OperationControl;
+use diffbrew_github::{
     self as github, Action, Client, PullRequest, Repository, conversations::CapturedThread,
     review::UiTransport,
 };
-use gitturtle_ui::a11y::written;
-use gitturtle_ui::appearance::{self, palette};
-use gitturtle_ui::copy_feedback::test_probes::click;
-use gitturtle_ui::focus_ring;
-use gitturtle_ui::scroll_cue::ScrollCue;
+use diffbrew_ui::a11y::written;
+use diffbrew_ui::appearance::{self, palette};
+use diffbrew_ui::copy_feedback::test_probes::click;
+use diffbrew_ui::focus_ring;
+use diffbrew_ui::scroll_cue::ScrollCue;
 use gpui_kit::component::WindowExt;
 use gpui_kit::*;
 use std::cell::RefCell;
@@ -32,7 +32,7 @@ use std::cell::RefCell;
 async fn files_rows_are_lines_of_the_body(cx: &mut TestAppContext) {
     let (_fixture, app, panel, pull, cx) = fixture_panel(cx).await;
     hold_quiet_reads_for_test();
-    let captured = pull.capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+    let captured = pull.capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let files = Client(UiTransport::Fixture { moved: false })
         .files(&captured, 1, &OperationControl::default())
         .unwrap()
@@ -183,7 +183,7 @@ async fn files_rows_are_lines_of_the_body(cx: &mut TestAppContext) {
 async fn files_fits_a_narrow_body(cx: &mut TestAppContext) {
     let (_fixture, app, panel, pull, cx) = fixture_panel(cx).await;
     hold_quiet_reads_for_test();
-    let captured = pull.capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+    let captured = pull.capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let files = Client(UiTransport::Fixture { moved: false })
         .files(&captured, 1, &OperationControl::default())
         .unwrap()
@@ -335,7 +335,7 @@ async fn files_fits_a_narrow_body(cx: &mut TestAppContext) {
 async fn files_fits_the_body_a_pinned_top_line_leaves(cx: &mut TestAppContext) {
     let (_fixture, app, panel, pull, cx) = fixture_panel(cx).await;
     hold_quiet_reads_for_test();
-    let captured = pull.capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+    let captured = pull.capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let files = Client(UiTransport::Fixture { moved: false })
         .files(&captured, 1, &OperationControl::default())
         .unwrap()
@@ -503,7 +503,7 @@ async fn files_fits_the_body_a_pinned_top_line_leaves(cx: &mut TestAppContext) {
 async fn files_settles_in_a_frame_after_a_resize(cx: &mut TestAppContext) {
     let (_fixture, app, panel, pull, cx) = fixture_panel(cx).await;
     hold_quiet_reads_for_test();
-    let captured = pull.capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+    let captured = pull.capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let files = Client(UiTransport::Fixture { moved: false })
         .files(&captured, 1, &OperationControl::default())
         .unwrap()
@@ -571,7 +571,7 @@ async fn show_first_file(
     pull: &PullRequest,
     cx: &mut VisualTestContext,
 ) {
-    let captured = pull.capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+    let captured = pull.capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let files = Client(UiTransport::Fixture { moved: false })
         .files(&captured, 1, &OperationControl::default())
         .unwrap()
@@ -601,7 +601,7 @@ async fn show_first_file(
 async fn the_range_hint_wraps_inside_its_column(cx: &mut TestAppContext) {
     let (_fixture, app, panel, pull, cx) = fixture_panel(cx).await;
     hold_quiet_reads_for_test();
-    let captured = pull.capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+    let captured = pull.capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let files = Client(UiTransport::Fixture { moved: false })
         .files(&captured, 1, &OperationControl::default())
         .unwrap()
@@ -824,7 +824,7 @@ async fn reopening_gives_no_focus_to_the_cancel_closing_takes_away(cx: &mut Test
 async fn the_files_lists_name_carries_the_single_page_reading(cx: &mut TestAppContext) {
     let (_fixture, app, panel, pull, cx) = fixture_panel(cx).await;
     hold_quiet_reads_for_test();
-    let captured = pull.capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+    let captured = pull.capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let files = Client(UiTransport::Fixture { moved: false })
         .files(&captured, 1, &OperationControl::default())
         .unwrap()
@@ -1072,7 +1072,7 @@ type Confirming = (&'static str, fn() -> Confirmation);
 /// its target has, after the fixture PR's full head and base commit IDs, and its text
 /// `lines` lines long, ending "The reply's last line.".
 fn confirmed_long_reply(lines: usize) -> Confirmation {
-    let repository = Repository::parse("gitturtle-fixture/native-review").unwrap();
+    let repository = Repository::parse("diffbrew-fixture/native-review").unwrap();
     let target = CapturedThread {
         pull: github::review::fixture_pull(false).capture(repository),
         account: "offline-reviewer".into(),
@@ -2813,7 +2813,7 @@ async fn the_bodys_last_control_focused_again_is_revealed_again(cx: &mut TestApp
 async fn rows_files_hides_past_its_edges_are_no_lines_of_the_body(cx: &mut TestAppContext) {
     let (_fixture, app, panel, pull, cx) = fixture_panel(cx).await;
     hold_quiet_reads_for_test();
-    let captured = pull.capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+    let captured = pull.capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let listed = Client(UiTransport::Fixture { moved: false })
         .files(&captured, 1, &OperationControl::default())
         .unwrap()
@@ -3191,7 +3191,7 @@ async fn reopening_after_the_held_patch_moves_out_of_view_focuses_the_file_list(
 ) {
     let (_fixture, app, panel, pull, cx) = fixture_panel(cx).await;
     hold_quiet_reads_for_test();
-    let captured = pull.capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+    let captured = pull.capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let files = Client(UiTransport::Fixture { moved: false })
         .files(&captured, 1, &OperationControl::default())
         .unwrap()
@@ -3290,7 +3290,7 @@ async fn reopening_after_the_held_patch_moves_out_of_view_focuses_the_file_list(
 async fn reopening_gives_focus_back_to_a_body_button(cx: &mut TestAppContext) {
     let (_fixture, app, panel, pull, cx) = fixture_panel(cx).await;
     hold_quiet_reads_for_test();
-    let captured = pull.capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+    let captured = pull.capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let files = Client(UiTransport::Fixture { moved: false })
         .files(&captured, 1, &OperationControl::default())
         .unwrap()
@@ -3674,7 +3674,7 @@ async fn assert_held_row_reopens_whole(
 async fn reopening_draws_the_sections_first_stop_whole_in_its_first_frame(cx: &mut TestAppContext) {
     let (_fixture, app, panel, pull, cx) = fixture_panel(cx).await;
     hold_quiet_reads_for_test();
-    let captured = pull.capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+    let captured = pull.capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let files = Client(UiTransport::Fixture { moved: false })
         .files(&captured, 1, &OperationControl::default())
         .unwrap()
@@ -3929,7 +3929,7 @@ async fn reopening_draws_a_held_form_the_body_cut_whole_in_its_first_frame(
 async fn every_frame_of_a_reopen_draws_the_held_patch_whole(cx: &mut TestAppContext) {
     let (_fixture, app, panel, pull, cx) = fixture_panel(cx).await;
     hold_quiet_reads_for_test();
-    let captured = pull.capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+    let captured = pull.capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let files = Client(UiTransport::Fixture { moved: false })
         .files(&captured, 1, &OperationControl::default())
         .unwrap()
@@ -4111,7 +4111,7 @@ async fn the_confirmation_is_one_stop_whole_beside_send_at(
     sizes: std::ops::Range<usize>,
     cx: &mut TestAppContext,
 ) {
-    use gitturtle_ui::test_support::sweep;
+    use diffbrew_ui::test_support::sweep;
     let (_fixture, app, panel, pull, cx) = fixture_panel(cx).await;
     hold_quiet_reads_for_test();
     let region = panel.read_with(cx, |panel, _| panel.conversations.confirm_focus.clone());
@@ -4427,14 +4427,14 @@ async fn the_confirmation_region_scrolls_a_long_reply_by_keys(cx: &mut TestAppCo
 #[gpui::test]
 async fn the_busy_row_keeps_cancel_inside_it_whatever_it_says(cx: &mut TestAppContext) {
     thread_local! {
-        static CANCEL: gitturtle_ui::TextWidth = const { RefCell::new(None) };
+        static CANCEL: diffbrew_ui::TextWidth = const { RefCell::new(None) };
     }
     let (_fixture, _app, panel, pull, cx) = fixture_panel(cx).await;
     hold_quiet_reads_for_test();
     open_reply_confirmation((&panel, &pull), None, (18, 461., 490.), cx);
     let width = cx.update(|window, _| {
-        gitturtle_ui::placed_button_width(
-            gitturtle_ui::label_text_width("Cancel", &CANCEL, window),
+        diffbrew_ui::placed_button_width(
+            diffbrew_ui::label_text_width("Cancel", &CANCEL, window),
             false,
             window,
         )
@@ -4500,7 +4500,7 @@ async fn the_busy_row_keeps_cancel_inside_it_whatever_it_says(cx: &mut TestAppCo
 async fn reopening_past_a_source_editor_out_of_view_focuses_the_file_list(cx: &mut TestAppContext) {
     let (_fixture, app, panel, pull, cx) = fixture_panel(cx).await;
     hold_quiet_reads_for_test();
-    let captured = pull.capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+    let captured = pull.capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let files = Client(UiTransport::Fixture { moved: false })
         .files(&captured, 1, &OperationControl::default())
         .unwrap()
@@ -4605,7 +4605,7 @@ async fn a_conversation_action_focused_again_is_revealed_again(cx: &mut TestAppC
         last = now;
     }
     assert!(
-        last.contains("GitTurtleGithubConversation=2") && list.offset().y < px(0.),
+        last.contains("diffbrewGithubConversation=2") && list.offset().y < px(0.),
         "Tab reached the last conversation's last action, the list scrolled to it: {last}"
     );
     list.set_offset(point(px(0.), px(0.)));
@@ -4636,7 +4636,7 @@ async fn a_conversation_action_focused_again_is_revealed_again(cx: &mut TestAppC
 /// the text Send sends lay below.
 #[gpui::test]
 async fn the_confirmation_region_fades_the_edges_more_lies_past(cx: &mut TestAppContext) {
-    use gitturtle_ui::test_support::draw as cue_draw;
+    use diffbrew_ui::test_support::draw as cue_draw;
     let (_fixture, _app, panel, pull, cx) = fixture_panel(cx).await;
     hold_quiet_reads_for_test();
     let stroke = appearance::BUTTON_FOCUS_RING.width;

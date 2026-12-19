@@ -131,8 +131,8 @@ class WritesSpecTest(unittest.TestCase):
                 (spec(writes={"refs": {"refs/heads/main": "refs/heads/main"}}), "equal to itself"),
                 (spec(fixture=upstream), r"operations\[5\]\.set_upstream: expected true or false"),
                 (spec(fixture=dict(RECIPE, operations=RECIPE["operations"][:1] + [
-                    {"remote": "o", "bare": ".gitturtle-fixture-copy.json"}])),
-                 "'.gitturtle-fixture-copy.json' overlaps '.gitturtle-fixture-copy.json'"),
+                    {"remote": "o", "bare": ".diffbrew-fixture-copy.json"}])),
+                 "'.diffbrew-fixture-copy.json' overlaps '.diffbrew-fixture-copy.json'"),
                 (spec(fixture=dict(RECIPE, operations=RECIPE["operations"][:1] + [
                     {"worktree": ".fixture-manifest.json.partial/w", "at": "@0"}])), "overlaps"),
         ):
@@ -450,13 +450,13 @@ class CopyTest(GitCase):
         rogue_home = self.root / "rogue-home"
         rogue_home.mkdir()
         rogue_config = rogue_home / ".gitconfig"
-        rogue_config.write_text("[gitturtle]\n\tleaked = yes\n[gc]\n\tauto = 99\n")
+        rogue_config.write_text("[diffbrew]\n\tleaked = yes\n[gc]\n\tauto = 99\n")
         with mock.patch.dict(os.environ, {"HOME": str(rogue_home), "GIT_CONFIG_GLOBAL": str(rogue_config)}):
             home_a = writes._isolated_home(writes.HELPER_CONFIG)
             home_b = writes._isolated_home(writes.HELPER_CONFIG)
             self.assertEqual(home_a, home_b)
             self.assertNotEqual(home_a, rogue_home)
-            self.assertEqual(writes.git(self.source / "repo", "config", "--get", "gitturtle.leaked", codes=(0, 1)), "")
+            self.assertEqual(writes.git(self.source / "repo", "config", "--get", "diffbrew.leaked", codes=(0, 1)), "")
             self.assertEqual(writes.git(self.source / "repo", "config", "--get", "gc.auto").strip(), "0")
             self.assertEqual(writes.git(self.source / "repo", "config", "--get", "maintenance.auto").strip(), "false")
         # Batched QUIET / QUIET_BARE config writes match `git config --local` both on fresh and pre-existing sections.
@@ -627,7 +627,7 @@ class LaunchTest(GitCase):
 
     def test_the_attestation_says_each_launch_wrote_to_its_own_copy(self) -> None:
         record, _ = self.launch(self.root / "run" / "one")
-        summary = "/tmp/gitturtle-evidence/fixtures/vanished-scope/repo (3 commits)"
+        summary = "/tmp/diffbrew-evidence/fixtures/vanished-scope/repo (3 commits)"
         run = dict(fixture=dict(summary=summary, writes=self.plan.record()), launches=[record])
         self.assertEqual(evidence.fixture_line(run), f"{summary}, unchanged by every launch; each launch wrote only to "
                                                      f"its own fresh copy at {self.plan.root}, which changed exactly "

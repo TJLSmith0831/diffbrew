@@ -4,11 +4,11 @@ use crate::host::{
     RecoveryHost, dialog_max_height, dialog_refusal, dialog_refusing, display_remote_url,
     short_oid, tab_leaves,
 };
-use gitturtle_core::{
+use diffbrew_core::{
     DeleteRemoteTagPlan, RemoteConfig, Tag, TagCommand, TagDetails, TagList, WriteCommand,
 };
-use gitturtle_theme::text_cut::floor_cluster;
-use gitturtle_ui::{
+use diffbrew_theme::text_cut::floor_cluster;
+use diffbrew_ui::{
     a11y::{self as native_accessibility, static_text},
     appearance::{self, palette},
     controls::{button, refusing},
@@ -60,7 +60,7 @@ pub fn alert_error_line(
     cx: &mut App,
 ) -> copy_feedback::Alerted {
     let text = text.into();
-    let text = match gitturtle_core::strip_bidi_controls(&text) {
+    let text = match diffbrew_core::strip_bidi_controls(&text) {
         std::borrow::Cow::Borrowed(_) => text,
         std::borrow::Cow::Owned(stripped) => stripped,
     };
@@ -192,7 +192,7 @@ thread_local! {
 fn kept_line(id: &'static str, text: &str) -> (ElementId, SharedString) {
     #[cfg(any(test, feature = "test-support"))]
     let before = alloc_count();
-    let text = gitturtle_core::strip_bidi_controls(text);
+    let text = diffbrew_core::strip_bidi_controls(text);
     let kept = KEPT_LINES.with_borrow_mut(|lines| {
         let line = lines.entry(id).or_insert_with(|| KeptLine {
             key: SharedString::from(format!("{id}/laid-out")).into(),
@@ -262,7 +262,7 @@ fn report_cut(report: &SharedString, size: Pixels, width: Pixels, window: &Windo
 
 /// The first lines of `report`, bounded for a tooltip.
 pub fn error_tooltip(report: &str) -> SharedString {
-    let report = gitturtle_core::strip_bidi_controls(report);
+    let report = diffbrew_core::strip_bidi_controls(report);
     let mut lines = report.lines();
     let mut shown = lines
         .by_ref()
@@ -385,7 +385,7 @@ pub fn build_tag_details_dialog(
         })
         .when_some(annotation.as_ref(), |element, annotation| {
             element.child(
-                gitturtle_diff_ui::editor_find::Editor::new(annotation)
+                diffbrew_diff_ui::editor_find::Editor::new(annotation)
                     .readonly(true)
                     .h(px(160.))
                     .aria_label("Tag annotation and signature, if present"),
@@ -928,7 +928,7 @@ impl Render for TagBrowser {
                                     .aria_label("Filter local tags")
                                     .cleanable(true),
                             )
-                            .child(gitturtle_ui::placeholder_fit(
+                            .child(diffbrew_ui::placeholder_fit(
                                 self.query.clone(),
                                 &FILTER_FIT,
                                 FILTER_PLACEHOLDERS,
@@ -1074,7 +1074,7 @@ pub const FILTER_PLACEHOLDERS: &[&str] =
 const FIELD_TEXT: f32 = 13. * 0.875;
 
 thread_local! {
-    static FILTER_FIT: gitturtle_ui::PlaceholderFit = const { std::cell::RefCell::new(None) };
+    static FILTER_FIT: diffbrew_ui::PlaceholderFit = const { std::cell::RefCell::new(None) };
 }
 
 pub fn row_text(selector: String, text: String) -> Div {

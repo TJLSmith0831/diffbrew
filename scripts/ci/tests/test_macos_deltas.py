@@ -15,9 +15,9 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[3]
 DELTAS_PATH = ROOT / "scripts/release/macos_deltas.py"
-spec = importlib.util.spec_from_file_location("gitturtle_macos_deltas", DELTAS_PATH)
+spec = importlib.util.spec_from_file_location("diffbrew_macos_deltas", DELTAS_PATH)
 macos_deltas = importlib.util.module_from_spec(spec)
-sys.modules["gitturtle_macos_deltas"] = macos_deltas
+sys.modules["diffbrew_macos_deltas"] = macos_deltas
 spec.loader.exec_module(macos_deltas)
 
 UF_TEST_PATH = Path(__file__).with_name("test_update_feed.py")
@@ -43,8 +43,8 @@ def _make_full_macos_zip(
     name = update_feed.expected_macos_zip_name(version, commit)
     path = directory / name
     plist_bytes = plistlib.dumps({
-        "CFBundleIdentifier": "com.gitturtle.GitTurtle",
-        "CFBundleExecutable": "gitturtle",
+        "CFBundleIdentifier": "com.diffbrew.diffbrew",
+        "CFBundleExecutable": "diffbrew",
         "CFBundlePackageType": "APPL",
         "CFBundleShortVersionString": version,
         "CFBundleVersion": str(build),
@@ -52,20 +52,20 @@ def _make_full_macos_zip(
         **macos_bundle.REQUIRED_UPDATER_PLIST_VALUES,
     })
     arm64 = macos_bundle.ARM64_MACHO_PREFIX + b"\x00" * 4096
-    fw = "GitTurtle.app/Contents/Frameworks/Sparkle.framework"
+    fw = "diffbrew.app/Contents/Frameworks/Sparkle.framework"
     vb = f"{fw}/Versions/B"
     res = f"{vb}/Resources"
     build_info = json.dumps({
         "format": 2,
-        "application": "GitTurtle",
-        "bundle_id": "com.gitturtle.GitTurtle",
+        "application": "diffbrew",
+        "bundle_id": "com.diffbrew.diffbrew",
         "target": "aarch64-apple-darwin",
         "version": version,
         "packaged_from_revision": commit,
         "signing": "developer-id-notarized",
         "distribution": "complete-notices",
         "compiled_identity": {
-            "application": "GitTurtle",
+            "application": "diffbrew",
             "version": version,
             "build": build,
             "source_revision": commit,
@@ -77,11 +77,11 @@ def _make_full_macos_zip(
 
     with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_STORED) as zf:
         dirs = [
-            "GitTurtle.app/",
-            "GitTurtle.app/Contents/",
-            "GitTurtle.app/Contents/MacOS/",
-            "GitTurtle.app/Contents/Resources/",
-            "GitTurtle.app/Contents/Frameworks/",
+            "diffbrew.app/",
+            "diffbrew.app/Contents/",
+            "diffbrew.app/Contents/MacOS/",
+            "diffbrew.app/Contents/Resources/",
+            "diffbrew.app/Contents/Frameworks/",
             f"{fw}/", f"{fw}/Versions/", f"{vb}/", f"{res}/",
             *(f"{res}/{loc}.lproj/" for loc in locales),
             f"{vb}/Updater.app/", f"{vb}/Updater.app/Contents/", f"{vb}/Updater.app/Contents/MacOS/",
@@ -94,9 +94,9 @@ def _make_full_macos_zip(
 
         files = [
             ("build-info.json", 0o644, build_info),
-            ("GitTurtle.app/Contents/Info.plist", 0o644, plist_bytes),
-            ("GitTurtle.app/Contents/CodeResources", 0o644, b"stapled-ticket"),
-            ("GitTurtle.app/Contents/MacOS/gitturtle", 0o755, arm64 + main_extra),
+            ("diffbrew.app/Contents/Info.plist", 0o644, plist_bytes),
+            ("diffbrew.app/Contents/CodeResources", 0o644, b"stapled-ticket"),
+            ("diffbrew.app/Contents/MacOS/diffbrew", 0o755, arm64 + main_extra),
             (f"{vb}/Sparkle", 0o755, arm64 + sparkle_exec_extra),
             (f"{vb}/Autoupdate", 0o755, arm64),
             (f"{vb}/Updater.app/Contents/MacOS/Updater", 0o755, arm64),
@@ -119,7 +119,7 @@ def _make_full_macos_zip(
             fi.external_attr = (stat.S_IFREG | mode) << 16
             zf.writestr(fi, data)
         for rel, tgt in sorted(macos_bundle.ALLOWED_SYMLINKS.items()):
-            li = zipfile.ZipInfo(f"GitTurtle.app/{rel}")
+            li = zipfile.ZipInfo(f"diffbrew.app/{rel}")
             li.create_system = 3
             li.external_attr = (stat.S_IFLNK | 0o755) << 16
             zf.writestr(li, tgt.encode("ascii"))
@@ -144,7 +144,7 @@ def _portable_zip_extractor(zip_path: Path, dest_dir: Path) -> Path:
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(zf.read(entry))
                 os.chmod(target, mode)
-    return dest_dir / "GitTurtle.app"
+    return dest_dir / "diffbrew.app"
 
 
 class MacosDeltaTests(unittest.TestCase):
@@ -253,7 +253,7 @@ class MacosDeltaTests(unittest.TestCase):
         self.assertEqual(manifest["deltas"][0]["sparkle_executable_size"], base_size + 30)
         self.assertEqual(manifest["deltas"][1]["sparkle_executable_size"], base_size + 20)
         self.assertEqual(manifest["deltas"][2]["sparkle_executable_size"], base_size + 10)
-        self.assertTrue((out / "GitTurtle-0.1.7-from-0.1.6-aarch64-apple-darwin.delta").is_file())
+        self.assertTrue((out / "diffbrew-0.1.7-from-0.1.6-aarch64-apple-darwin.delta").is_file())
 
         # Verify generated deltas plug cleanly into update_feed.sign_macos!
         sres4 = uf_helpers._make_signing_result(self.root, "0.1.7", c4, z4, build=8, public_key=self.pub)
@@ -414,9 +414,9 @@ class MacosDeltaTests(unittest.TestCase):
         self.assertIn("EdDSA signature verification", manifest["warnings"][0])
         # Zero leftover .partial files in output_dir.
         self.assertEqual(sorted(p.name for p in out.iterdir()), [
-            "GitTurtle-0.1.7-from-0.1.4-aarch64-apple-darwin.delta",
-            "GitTurtle-0.1.7-from-0.1.6-aarch64-apple-darwin.delta",
             "deltas-manifest.json",
+            "diffbrew-0.1.7-from-0.1.4-aarch64-apple-darwin.delta",
+            "diffbrew-0.1.7-from-0.1.6-aarch64-apple-darwin.delta",
         ])
 
     def test_run_binary_delta_isolates_tmpdir_inside_candidate_cwd(self):

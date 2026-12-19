@@ -89,7 +89,7 @@ impl Fixture {
 fn app_window(
     cx: &mut TestAppContext,
     repo: GitRepository,
-) -> (Entity<GitTurtle>, &mut VisualTestContext) {
+) -> (Entity<Diffbrew>, &mut VisualTestContext) {
     cx.executor().allow_parking();
     crate::views::tests::init_app(cx);
     cx.update(|cx| {
@@ -99,7 +99,7 @@ fn app_window(
     let observed = captured.clone();
     let (_, cx) = cx.add_window_view(move |window, cx| {
         let app = cx.new(|cx| {
-            let mut app = GitTurtle::new(
+            let mut app = Diffbrew::new(
                 None,
                 Preferences::default(),
                 repository_tabs::Session::default(),
@@ -157,7 +157,7 @@ fn click(cx: &mut VisualTestContext, selector: &'static str) {
     cx.executor().run_until_parked();
 }
 
-async fn prepared(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+async fn prepared(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     let task = app
         .update(cx, |app, _| app.discard_actions.task.take())
         .expect("discard preparation task");
@@ -168,7 +168,7 @@ async fn prepared(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
     app.read_with(cx, |app, _| assert!(app.operation_busy.is_none()));
 }
 
-async fn completed(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+async fn completed(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     let task = app
         .update(cx, |app, _| app.operation_task.take())
         .expect("operation task");
@@ -245,7 +245,7 @@ async fn discard_reviews_exact_entry_and_restores_tracked_file_from_head(cx: &mu
     );
     assert_eq!(
         fixture.entry("other.txt").staged,
-        Some(gitturtle_core::ChangeStatus::Modified)
+        Some(diffbrew_core::ChangeStatus::Modified)
     );
     assert!(fixture.root().join("note.txt").is_file());
 }
@@ -515,7 +515,7 @@ async fn working_path_tooltip_wraps_and_yields_to_the_discard_menu(cx: &mut Test
         app.work_status = Some(Arc::new(status));
         app.working_rows = vec![workspace::WorkingRow::File(
             index,
-            gitturtle_core::ChangeArea::Unstaged,
+            diffbrew_core::ChangeArea::Unstaged,
         )];
         cx.notify();
     });

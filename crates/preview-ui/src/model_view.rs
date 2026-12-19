@@ -3,11 +3,11 @@
 //! Native retained-geometry comparison. A single active render and one replaceable
 //! pending pair bound CPU preparation; idle/hidden viewers request no frames.
 use crate::{gif_playback, rich_preview};
+use diffbrew_preview::model3d::{self, ModelBounds, ModelCamera, ModelScene, ModelStandardView};
+use diffbrew_ui::a11y::{self as native_accessibility, LiveRegion as _};
+use diffbrew_ui::appearance::{self, palette};
+use diffbrew_ui::{self, controls::*, copy_feedback, menu::AppMenu as _};
 use futures::channel::oneshot;
-use gitturtle_preview::model3d::{self, ModelBounds, ModelCamera, ModelScene, ModelStandardView};
-use gitturtle_ui::a11y::{self as native_accessibility, LiveRegion as _};
-use gitturtle_ui::appearance::{self, palette};
-use gitturtle_ui::{self, controls::*, copy_feedback, menu::AppMenu as _};
 use gpui_kit::base::ElementExt;
 use gpui_kit::component::menu::PopupMenuItem;
 use gpui_kit::prelude::FluentBuilder;
@@ -39,7 +39,7 @@ impl Lane {
             Arc::new((Mutex::new(None), Condvar::new()));
         let worker = slot.clone();
         let unavailable = std::thread::Builder::new()
-            .name("gitturtle-model-frames".into())
+            .name("diffbrew-model-frames".into())
             .spawn(move || {
                 loop {
                     let work = {
@@ -116,7 +116,7 @@ struct State {
     /// The clip menu's widest reading, "Default pose" or one of the scene's
     /// clip names, laid out in whole pixels, by what it was laid out with
     /// (`playback::clip_control`).
-    clip_menu: Option<(gitturtle_ui::LineKey, Pixels)>,
+    clip_menu: Option<(diffbrew_ui::LineKey, Pixels)>,
 }
 impl State {
     fn edge(&self) -> u32 {
@@ -387,7 +387,7 @@ fn request_pair<T: 'static>(documents: &[Arc<Document>], window: &mut Window, cx
     // Optional native evidence: request dispatch through the frame callback
     // after publication. This includes lane wait, CPU raster/pixel conversion
     // and UI delivery, but excludes input delivery and completed GPU work.
-    let trace_started = std::env::var_os("GITTURTLE_TRACE")
+    let trace_started = std::env::var_os("DIFFBREW_TRACE")
         .is_some()
         .then(std::time::Instant::now);
     let consumers: Vec<_> = requests
@@ -504,7 +504,7 @@ fn request_pair<T: 'static>(documents: &[Arc<Document>], window: &mut Window, cx
                             if let Some(document) = weak.upgrade() {
                                 let state = document.state.lock().unwrap_or_else(|e| e.into_inner());
                                 if state.generation == generation && !state.pending {
-                                    eprintln!("gitturtle.model_frame_callback_ms={:.3} edge={edge} triangles={}", start.elapsed().as_secs_f64() * 1000., document.scene.triangle_count());
+                                    eprintln!("diffbrew.model_frame_callback_ms={:.3} edge={edge} triangles={}", start.elapsed().as_secs_f64() * 1000., document.scene.triangle_count());
                                 }
                             }
                         }
@@ -566,7 +566,7 @@ pub fn render_comparison<T: 'static>(
                     .py_1()
                     .text_size(appearance::ui_text(10.))
                     .text_color(rgb(colors.muted))
-                    .child(gitturtle_ui::PhraseLine::new(
+                    .child(diffbrew_ui::PhraseLine::new(
                         "model-gesture-hint",
                         GESTURE_HINT,
                     )),
@@ -639,17 +639,17 @@ fn selected_standard_view(camera: ModelCamera) -> Option<ModelStandardView> {
 
 thread_local! {
     /// Each side's source label, laid out.
-    static BEFORE_LABEL: gitturtle_ui::TextWidth = const { std::cell::RefCell::new(None) };
-    static AFTER_LABEL: gitturtle_ui::TextWidth = const { std::cell::RefCell::new(None) };
+    static BEFORE_LABEL: diffbrew_ui::TextWidth = const { std::cell::RefCell::new(None) };
+    static AFTER_LABEL: diffbrew_ui::TextWidth = const { std::cell::RefCell::new(None) };
     /// The Copy source control's label, laid out.
-    static COPY_SOURCE: gitturtle_ui::TextWidth = const { std::cell::RefCell::new(None) };
+    static COPY_SOURCE: diffbrew_ui::TextWidth = const { std::cell::RefCell::new(None) };
     /// The views menu's widest reading laid out in whole pixels, by what it
     /// was laid out with ([`views_menu_width`]).
-    static VIEWS_MENU: std::cell::RefCell<Option<(gitturtle_ui::LineKey, Pixels)>> =
+    static VIEWS_MENU: std::cell::RefCell<Option<(diffbrew_ui::LineKey, Pixels)>> =
         const { std::cell::RefCell::new(None) };
     /// The camera's Reset, laid out; Edges and the link are toggles, laid
     /// out at both their readings (`system_preview::HeaderControl::toggle`).
-    static RESET: gitturtle_ui::TextWidth = const { std::cell::RefCell::new(None) };
+    static RESET: diffbrew_ui::TextWidth = const { std::cell::RefCell::new(None) };
 }
 
 #[cfg(any(any(test, feature = "test-support"), feature = "test-support"))]
@@ -664,14 +664,14 @@ thread_local! {
 
 /// The views menu labelled at its widest reading, a standard view's name or
 /// "Custom view", whatever the view, as layout places it on this display's
-/// device pixels (`gitturtle_ui::placed_menu_width`). Its readings never change,
+/// device pixels (`diffbrew_ui::placed_menu_width`). Its readings never change,
 /// so its label is laid out once per font and size and kept by what it was
 /// laid out with, as the clip menu's is (`playback::clip_control`): the
 /// seven views' names were once gathered and joined on every frame, a
 /// drag's orbit and a clip's playback among them, to look the width up.
 fn views_menu_width(window: &Window) -> Pixels {
     let text =
-        gitturtle_ui::cached_width(&VIEWS_MENU, &gitturtle_ui::LineKey::current(window), || {
+        diffbrew_ui::cached_width(&VIEWS_MENU, &diffbrew_ui::LineKey::current(window), || {
             #[cfg(any(any(test, feature = "test-support"), feature = "test-support"))]
             VIEW_READINGS_BUILT.with(|built| built.set(built.get() + 1));
             let names: Vec<&str> = ModelStandardView::ALL
@@ -679,9 +679,9 @@ fn views_menu_width(window: &Window) -> Pixels {
                 .map(|view| view.label())
                 .chain(["Custom view"])
                 .collect();
-            gitturtle_ui::widest_label_now(&names, window)
+            diffbrew_ui::widest_label_now(&names, window)
         });
-    gitturtle_ui::placed_menu_width(text, window)
+    diffbrew_ui::placed_menu_width(text, window)
 }
 
 /// The room side `index`'s source row leaves its open control in a side
@@ -701,9 +701,9 @@ fn source_room(
         &AFTER_LABEL
     };
     let rem = window.rem_size();
-    let text = gitturtle_ui::cached_text_width(cache, label, window, || {
+    let text = diffbrew_ui::cached_text_width(cache, label, window, || {
         let size = window.text_style().font_size.to_pixels(rem);
-        gitturtle_ui::shaped_width(label, size, FontWeight::SEMIBOLD, window).ceil()
+        diffbrew_ui::shaped_width(label, size, FontWeight::SEMIBOLD, window).ceil()
     });
     let copy = copy.map_or(px(0.), |copy| copy + rem * 0.5);
     side - px(1.) - rem * (0.5 * 2. + 0.5) - text - copy
@@ -749,7 +749,7 @@ fn render_side<T: 'static>(
     let lfs_pointer = side
         .captured
         .as_deref()
-        .is_some_and(|bytes| gitturtle_preview::detect_lfs_pointer(bytes).is_some());
+        .is_some_and(|bytes| diffbrew_preview::detect_lfs_pointer(bytes).is_some());
     let source_label = if side.present {
         format!("{label} · {format}")
     } else {
@@ -1069,7 +1069,7 @@ fn render_side<T: 'static>(
     }
     let summary = format!(
         "{} · view span {:.4} {}",
-        gitturtle_ui::counted(document.scene.triangle_count(), "triangle", "triangles"),
+        diffbrew_ui::counted(document.scene.triangle_count(), "triangle", "triangles"),
         camera.span,
         document.scene.units.label()
     );
@@ -1231,7 +1231,7 @@ fn render_side<T: 'static>(
                                             .child(format!(
                                                 "{} · {} · {}",
                                                 document.scene.appearance_label(),
-                                                gitturtle_ui::counted(
+                                                diffbrew_ui::counted(
                                                     document.scene.triangle_count(),
                                                     "triangle",
                                                     "triangles"
@@ -1276,7 +1276,7 @@ fn model_canvas<T: 'static>(
     document: Arc<Document>,
     partner: Option<Arc<Document>>,
     focus: FocusHandle,
-    ring: &gitturtle_ui::focus_ring::FocusRing,
+    ring: &diffbrew_ui::focus_ring::FocusRing,
     frame: Option<Arc<RenderImage>>,
     camera: ModelCamera,
     failed: bool,
@@ -1301,7 +1301,7 @@ fn model_canvas<T: 'static>(
     let has_frame = frame.is_some();
     div().id(("model-canvas",index)).flex_1().min_h_0().min_w_0().relative().overflow_hidden().bg(rgb(0x1c222a)).border_1().border_color(rgb(if ringed { colors.accent } else { colors.border }))
         .debug_selector(move || format!("model-canvas-{index}")).tab_stop(true).track_focus(&focus).role(Role::Image)
-        .aria_label(format!("{label} interactive 3D model, {}",gitturtle_ui::counted(document.scene.triangle_count(), "triangle", "triangles")))
+        .aria_label(format!("{label} interactive 3D model, {}",diffbrew_ui::counted(document.scene.triangle_count(), "triangle", "triangles")))
         .aria_description(format!(
             "{} Orientation: yaw {:.1} degrees, elevation {:.1} degrees. Target X {:.4}, Y {:.4}, Z {:.4}; view span {:.4} {}. Arrows orbit; Shift and arrows pan; plus and minus zoom; F fits; zero resets; W toggles edges. The captured original is available above.",
             if has_frame { "Completed view." } else { "No completed view yet." }, camera.yaw.to_degrees(), camera.pitch.to_degrees(), camera.target[0], camera.target[1], camera.target[2], camera.span, document.scene.units.label()
@@ -1417,7 +1417,7 @@ pub mod tests {
     use super::*;
     use core::prelude::v1::test;
     #[cfg(target_os = "linux")]
-    use gitturtle_ui::appearance::ThemeChoiceExt as _;
+    use diffbrew_ui::appearance::ThemeChoiceExt as _;
     fn document() -> Document {
         Document::new(
             model3d::decode_geometry(b"v 0 0 0\nv 2 0 0\nv 0 3 4\nf 1 2 3\n", "model.obj", || {
@@ -1665,7 +1665,7 @@ pub mod tests {
     /// Independent and the clip menu) and Copy source, wherever labelled and
     /// shown in its header's region, paints its whole label and is at least
     /// as wide as layout places that
-    /// label in its frame (`gitturtle_ui::placed_button_width`), its caret after
+    /// label in its frame (`diffbrew_ui::placed_button_width`), its caret after
     /// it in a menu's. Drawn at the unrounded sums of their insets and
     /// labels, at scale 1.2 Reset and Edges were a device pixel narrower
     /// than that at 13 pt, where their labels were cut, and two at 18 pt.
@@ -1780,12 +1780,12 @@ pub mod tests {
                                 .fold(Pixels::ZERO, |sum, width| sum + width);
                             let size = appearance::ui_text(12.);
                             let weight = window.text_style().font_weight;
-                            let whole = gitturtle_ui::shaped_width(&shows, size, weight, window);
-                            let label = gitturtle_ui::line_widths(&[(&shows, size)], window);
+                            let whole = diffbrew_ui::shaped_width(&shows, size, weight, window);
+                            let label = diffbrew_ui::line_widths(&[(&shows, size)], window);
                             let placed = if menu {
-                                gitturtle_ui::placed_menu_width(label, window)
+                                diffbrew_ui::placed_menu_width(label, window)
                             } else {
-                                gitturtle_ui::placed_button_width(label, icon, window)
+                                diffbrew_ui::placed_button_width(label, icon, window)
                             };
                             (painted, whole, placed)
                         });

@@ -1,4 +1,4 @@
-"""Unit tests for packaging/homebrew/gitturtle.rb and scripts/release/update-homebrew-cask.py."""
+"""Unit tests for packaging/homebrew/diffbrew.rb and scripts/release/update-homebrew-cask.py."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 
 ROOT = Path(__file__).resolve().parents[3]
-CASK_PATH = ROOT / "packaging/homebrew/gitturtle.rb"
+CASK_PATH = ROOT / "packaging/homebrew/diffbrew.rb"
 SCRIPT_PATH = ROOT / "scripts/release/update-homebrew-cask.py"
 UPDATER_CONFIG_PATH = ROOT / "scripts/release/updater-config.json"
 APPCAST_PATH = ROOT / "website/public/updates/macos/appcast.xml"
@@ -30,8 +30,8 @@ def load_module(name: str, path: Path):
     return module
 
 
-updater = load_module("gitturtle_update_homebrew_cask", SCRIPT_PATH)
-macos_bundle = load_module("gitturtle_hb_macos_bundle", ROOT / "scripts/release/macos_bundle.py")
+updater = load_module("diffbrew_update_homebrew_cask", SCRIPT_PATH)
+macos_bundle = load_module("diffbrew_hb_macos_bundle", ROOT / "scripts/release/macos_bundle.py")
 
 
 def make_fixture(
@@ -46,8 +46,8 @@ def make_fixture(
     min_os: str = "12.0",
 ) -> tuple[Path, Path, Path]:
     commit12 = commit[:12]
-    dmg_name = f"GitTurtle-{version}-aarch64-apple-darwin-{commit12}-notarized.dmg"
-    zip_name = f"GitTurtle-{version}-aarch64-apple-darwin-{commit12}-notarized.zip"
+    dmg_name = f"diffbrew-{version}-aarch64-apple-darwin-{commit12}-notarized.dmg"
+    zip_name = f"diffbrew-{version}-aarch64-apple-darwin-{commit12}-notarized.zip"
     sums_text = f"{dmg_sha256}  {dmg_name}\n{zip_sha256}  {zip_name}\n"
     sums_path = root / "SHA256SUMS"
     sums_path.write_text(sums_text, encoding="utf-8")
@@ -93,9 +93,9 @@ def make_fixture(
         '<?xml version="1.0" encoding="utf-8"?>\n'
         '<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">\n'
         "  <channel>\n"
-        "    <title>GitTurtle Updates</title>\n"
+        "    <title>diffbrew Updates</title>\n"
         "    <item>\n"
-        f"      <title>GitTurtle {version}</title>\n"
+        f"      <title>diffbrew {version}</title>\n"
         "      <sparkle:version>6</sparkle:version>\n"
         f"      <sparkle:shortVersionString>{version}</sparkle:shortVersionString>\n"
         f"      <sparkle:minimumSystemVersion>{min_os}</sparkle:minimumSystemVersion>\n"
@@ -134,7 +134,7 @@ class CheckedInCaskTests(unittest.TestCase):
         data = updater.ReleaseCaskData(
             version=version,
             commit12=commit12,
-            dmg_name=f"GitTurtle-{version}-aarch64-apple-darwin-{commit12}-notarized.dmg",
+            dmg_name=f"diffbrew-{version}-aarch64-apple-darwin-{commit12}-notarized.dmg",
             dmg_sha256=sha256,
         )
         self.assertEqual(text, updater.render_cask(data, feed_url=feed_url, min_macos_symbol=min_symbol))
@@ -145,7 +145,7 @@ class CheckedInCaskTests(unittest.TestCase):
         self.assertIn("  depends_on macos: :monterey\n", text)
         self.assertIn(f'    url "{feed_url}"\n', text)
         self.assertIn("    strategy :sparkle do |item, regex|\n", text)
-        self.assertIn('  app "GitTurtle.app"\n', text)
+        self.assertIn('  app "diffbrew.app"\n', text)
         self.assertNotIn("x86_64", text)
         self.assertNotIn(":intel", text)
         self.assertNotIn("verified:", text)
@@ -170,7 +170,7 @@ class UpdateHomebrewCaskTests(unittest.TestCase):
                 commit="abcdef0123456789abcdef0123456789abcdef01",
                 dmg_sha256="9" * 64,
             )
-            out = root / "gitturtle.rb"
+            out = root / "diffbrew.rb"
             stdout, stderr = io.StringIO(), io.StringIO()
             with redirect_stdout(stdout), redirect_stderr(stderr):
                 code = updater.main(
@@ -227,7 +227,7 @@ class UpdateHomebrewCaskTests(unittest.TestCase):
                 commit="deadbeefcafe0000000000000000000000000000",
                 dmg_sha256="f" * 64,
             )
-            out = root / "gitturtle.rb"
+            out = root / "diffbrew.rb"
             with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
                 code = updater.main(["--sha256sums", str(sums), "--output", str(out)])
             self.assertEqual(code, 0)
@@ -258,7 +258,7 @@ class UpdateHomebrewCaskTests(unittest.TestCase):
             root = Path(tmp)
             sums = root / "SHA256SUMS"
             sums.write_text(
-                f"{'1' * 64}  GitTurtle-0.2.0-aaaaaaaaaaaa-macos-arm64-release.dmg\n",
+                f"{'1' * 64}  diffbrew-0.2.0-aaaaaaaaaaaa-macos-arm64-release.dmg\n",
                 encoding="utf-8",
             )
             entries, _ = updater.parse_sha256sums(sums)
@@ -269,14 +269,14 @@ class UpdateHomebrewCaskTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             sums = root / "SHA256SUMS"
-            sums.write_text(f"{'2' * 64}  GitTurtle-0.2.0-aarch64-apple-darwin-aaaaaaaaaaaa-notarized.zip\n", encoding="utf-8")
+            sums.write_text(f"{'2' * 64}  diffbrew-0.2.0-aarch64-apple-darwin-aaaaaaaaaaaa-notarized.zip\n", encoding="utf-8")
             entries, _ = updater.parse_sha256sums(sums)
             with self.assertRaisesRegex(updater.CaskUpdateError, "expected exactly 1"):
                 updater.extract_from_sha256sums(entries)
 
             sums.write_text(
-                f"{'1' * 64}  GitTurtle-0.2.0-aarch64-apple-darwin-aaaaaaaaaaaa-notarized.dmg\n"
-                f"{'3' * 64}  GitTurtle-0.2.1-aarch64-apple-darwin-bbbbbbbbbbbb-notarized.dmg\n",
+                f"{'1' * 64}  diffbrew-0.2.0-aarch64-apple-darwin-aaaaaaaaaaaa-notarized.dmg\n"
+                f"{'3' * 64}  diffbrew-0.2.1-aarch64-apple-darwin-bbbbbbbbbbbb-notarized.dmg\n",
                 encoding="utf-8",
             )
             entries, _ = updater.parse_sha256sums(sums)

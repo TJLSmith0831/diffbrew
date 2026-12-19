@@ -91,7 +91,7 @@ pub(crate) struct BlinkCursor {
 impl BlinkCursor {
     pub(crate) fn new(cx: &mut Context<Self>) -> Self {
         Self {
-            // GitTurtle patch: shown, so the frame that first focuses an
+            // diffbrew patch: shown, so the frame that first focuses an
             // input draws its caret.
             visible: true,
             paused: false,
@@ -115,7 +115,7 @@ impl BlinkCursor {
     }
 
     pub(crate) fn start(&mut self, cx: &mut Context<Self>) {
-        // GitTurtle patch: a pause blinks again as it ends, without restarting
+        // diffbrew patch: a pause blinks again as it ends, without restarting
         // the pause timer; ensure visible immediately.
         self.set_visible(true, cx);
         if self.paused {
@@ -131,7 +131,7 @@ impl BlinkCursor {
         self.last_activity = None;
         self.paused = false;
         self._task = Task::ready(());
-        // GitTurtle patch: shown for the next focus, which draws it in its
+        // diffbrew patch: shown for the next focus, which draws it in its
         // first frame; an unfocused input draws no caret.
         self.visible = true;
         cx.notify();
@@ -164,7 +164,7 @@ impl BlinkCursor {
         let last_activity = self.last_activity?;
         let interval = self.policy.interval()?;
 
-        // GitTurtle patch: hold a paused caret for a full blink interval
+        // diffbrew patch: hold a paused caret for a full blink interval
         // rather than upstream's 300 ms, so each key/edit/move keeps it shown
         // for one full visible phase before blinking off.
         let elapsed = cx.background_executor().now() - last_activity;

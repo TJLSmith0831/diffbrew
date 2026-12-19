@@ -1,11 +1,11 @@
 <!-- title: Worktrees and recovery -->
 <!-- description: Run parallel worktrees, inspect submodules, resolve syntax-highlighted 3-way conflicts, pause interactive rebases, bisect, and recover from reflog. -->
-<!-- page_title: Worktrees, Submodules, Conflicts & Recovery | GitTurtle -->
+<!-- page_title: Worktrees, Submodules, Conflicts & Recovery | diffbrew -->
 <h2 id="worktrees">Open two branches side by side</h2>
 <ol>
   <li>From the current-branch menu, open <strong>Worktrees…</strong> and choose <strong>Create</strong>.</li>
   <li>Select an available local branch, or name a new branch and choose its starting branch, tag, or commit. Pick an existing parent folder and enter a new folder name.</li>
-  <li>Review the resolved commit, branch, and absolute destination. Confirm, then open the new worktree in GitTurtle or your editor. The original checkout stays open with its own draft and working files.</li>
+  <li>Review the resolved commit, branch, and absolute destination. Confirm, then open the new worktree in diffbrew or your editor. The original checkout stays open with its own draft and working files.</li>
 </ol>
 <p>In <strong>Manage</strong>, select a worktree to read its branch, commit, and status. Ordinary removal protects dirty worktrees, while <strong>Force remove worktree…</strong> previews every file that will be deleted before running. A worktree can only be removed from a different, eligible checkout.</p>
 <p>For repositories using <strong>submodules</strong>, the sidebar lists each submodule’s state (such as Clean, Not initialized, New commit, Modified, or Conflict) with row actions to <strong>Open in tab</strong>, <strong>Initialize submodule…</strong>, or <strong>Update submodule…</strong> (plus recursive clone support). Adding, removing, or syncing submodules remains with Git’s own tools.</p>

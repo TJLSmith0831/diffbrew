@@ -2783,7 +2783,7 @@ fn drawable_size(size: Size<Pixels>, scale: f32) -> Size<DevicePixels> {
 /// The content size the window reports for a surface `size` logical pixels
 /// at `scale`, which GPUI lays the root out at: the drawable's device size
 /// divided by the scale, so the root's edges, which GPUI's layout rounds half
-/// toward zero, land on the drawable's last device pixel. GitTurtle patch:
+/// toward zero, land on the drawable's last device pixel. diffbrew patch:
 /// upstream reported the surface's logical size, so where a side falls on half a
 /// device pixel (461 px at 1.5 is 691.5, 490 px at 1.25 is 612.5) the
 /// drawable rounded up and the root down, and the window never painted its

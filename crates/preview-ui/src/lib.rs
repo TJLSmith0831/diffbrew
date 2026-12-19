@@ -15,10 +15,10 @@ pub mod types;
 
 use gpui_kit::App;
 
-/// Host boundary connecting `gitturtle-preview-ui` widgets to the owning
-/// application (`GitTurtle` in production or `TestPreviewHost` in tests).
+/// Host boundary connecting `diffbrew-preview-ui` widgets to the owning
+/// application (`diffbrew` in production or `TestPreviewHost` in tests).
 pub trait PreviewHost: 'static {
-    fn preferences_writer(&self, cx: &App) -> Option<gitturtle_ui::operations::SerialExecutor>;
+    fn preferences_writer(&self, cx: &App) -> Option<diffbrew_ui::operations::SerialExecutor>;
 
     #[cfg(target_os = "linux")]
     fn active_window_identifier(

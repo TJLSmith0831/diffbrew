@@ -1,9 +1,9 @@
-pub(crate) use gitturtle_preview_ui::lfs_download::*;
-pub(crate) use gitturtle_worker::preview_targets;
+pub(crate) use diffbrew_preview_ui::lfs_download::*;
+pub(crate) use diffbrew_worker::preview_targets;
 
 use crate::native_accessibility::text as label;
 use crate::*;
-use gitturtle_core::{LfsDownloadPlan, LfsDownloadTarget, WriteCommand};
+use diffbrew_core::{LfsDownloadPlan, LfsDownloadTarget, WriteCommand};
 use gpui_kit::prelude::FluentBuilder as _;
 
 /// A window's LFS downloads: the form open, the caller whose form last
@@ -26,7 +26,7 @@ impl Downloads {
     /// `asker`, the rewritten-series review, closed or was released: a
     /// download it asked for that still runs is handed over to Compare,
     /// whose preview, kept as the write began where Compare showed the
-    /// object it fetches ([`GitTurtle::lfs_download_begins`]), its end reads
+    /// object it fetches ([`diffbrew::lfs_download_begins`]), its end reads
     /// again, and a confirmation it opened runs for Compare. Left to the
     /// review, its end reached no one, so Compare, showing the same file,
     /// kept "not downloaded" after a success.
@@ -52,7 +52,7 @@ impl Downloads {
     }
 }
 
-impl GitTurtle {
+impl Diffbrew {
     /// What the failing sides of the shown text say above it, where they say
     /// it nowhere else: Rendered and Diagrams say it in the side's own place,
     /// so the line would say it twice and take the comparison's room. A
@@ -382,7 +382,7 @@ impl GitTurtle {
 }
 
 struct LfsDownloadForm {
-    owner: WeakEntity<GitTurtle>,
+    owner: WeakEntity<Diffbrew>,
     repo: GitRepository,
     target: LfsDownloadTarget,
     /// Who asked: the confirmation says where its Cancel stands.
@@ -391,7 +391,7 @@ struct LfsDownloadForm {
     remotes: Vec<String>,
     reader: operations::SerialExecutor,
     task: Option<Task<()>>,
-    cancellation: gitturtle_core::HistoryCancellation,
+    cancellation: diffbrew_core::HistoryCancellation,
     plan: Option<LfsDownloadPlan>,
     pending: bool,
     error: Option<String>,
@@ -406,7 +406,7 @@ impl Drop for LfsDownloadForm {
 }
 impl LfsDownloadForm {
     fn new(
-        owner: WeakEntity<GitTurtle>,
+        owner: WeakEntity<Diffbrew>,
         repo: GitRepository,
         // The object to download, and who asked for it.
         (target, asker): (LfsDownloadTarget, Asker),
@@ -481,7 +481,7 @@ impl LfsDownloadForm {
         let repo = self.repo.clone();
         let target = self.target.clone();
         let response = self.reader.submit_read(move || {
-            gitturtle_core::run_cancellable_inspection(cancellation, || {
+            diffbrew_core::run_cancellable_inspection(cancellation, || {
                 repo.lfs_download_plan(&target, &remote)
             })
         });
@@ -521,7 +521,7 @@ impl LfsDownloadForm {
             window.close_dialog(cx);
             // The write this confirmation starts runs for who asked.
             owner.lfs_downloads.confirming = Some(asker);
-            owner.confirm_git_write("Download selected LFS object".into(), format!("File: {}\nObject: sha256:{}\nSize: {}\nRemote: {}\n{}\n\nThis explicit transfer fetches only this object's pointer. Git LFS uses your configured credentials and SSH host verification. {}\n\nGitTurtle verifies the object's SHA-256 and size before previewing it. Working files and the index remain unchanged; no checkout, smudge, prune, or push is performed.", plan.target.path.display(), plan.oid, crate::counted(plan.size, "byte", "bytes"), plan.remote, plan.source, asker.cancel_place()), DOWNLOAD_OBJECT, WriteCommand::DownloadLfs(Arc::new(plan)), window, cx);
+            owner.confirm_git_write("Download selected LFS object".into(), format!("File: {}\nObject: sha256:{}\nSize: {}\nRemote: {}\n{}\n\nThis explicit transfer fetches only this object's pointer. Git LFS uses your configured credentials and SSH host verification. {}\n\ndiffbrew verifies the object's SHA-256 and size before previewing it. Working files and the index remain unchanged; no checkout, smudge, prune, or push is performed.", plan.target.path.display(), plan.oid, crate::counted(plan.size, "byte", "bytes"), plan.remote, plan.source, asker.cancel_place()), DOWNLOAD_OBJECT, WriteCommand::DownloadLfs(Arc::new(plan)), window, cx);
         });
     }
 }
@@ -533,7 +533,7 @@ fn this_path(repo: &GitRepository) -> &std::path::Path {
 impl Render for LfsDownloadForm {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let p = palette(cx);
-        let pointer = gitturtle_preview::detect_lfs_pointer(&self.target.pointer);
+        let pointer = diffbrew_preview::detect_lfs_pointer(&self.target.pointer);
         // The remotes and Read configured source, ghost Buttons at the
         // dialog's text edge, stand the label or icon of each line's first
         // on that edge, their frames their pull before it (DESIGN.md, "One

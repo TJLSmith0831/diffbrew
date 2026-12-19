@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs><linearGradient id="brew" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8A5530"/><stop offset="1" stop-color="#5E3519"/></linearGradient></defs>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M476 250 C446 212 506 188 476 140 M548 250 C518 212 578 188 548 140" stroke="#F7F3EA" stroke-width="30"/>
+    <path d="M292 300 L732 300 L574 556 L450 556 Z" stroke="#F7F3EA" stroke-width="40"/>
+    <path d="M436 388 V452 M454 460 C470 418 500 404 540 396 L574 378" stroke="#91A879" stroke-width="22"/>
+    <circle cx="436" cy="362" r="24" stroke="#91A879" stroke-width="22"/>
+    <circle cx="436" cy="478" r="24" stroke="#91A879" stroke-width="22"/>
+    <circle cx="598" cy="366" r="24" stroke="#91A879" stroke-width="22"/>
+    <clipPath id="flask"><path d="M454 600 C454 660 300 700 300 812 Q300 894 384 894 L640 894 Q724 894 724 812 C724 700 570 660 570 600 Z"/></clipPath>
+    <g clip-path="url(#flask)"><path d="M280 760 C380 735 450 790 520 770 C590 750 650 735 760 760 L760 920 L280 920 Z" fill="url(#brew)" opacity="1"/></g>
+    <path d="M454 600 C454 660 300 700 300 812 Q300 894 384 894 L640 894 Q724 894 724 812 C724 700 570 660 570 600" stroke="#F7F3EA" stroke-width="40"/>
+    <rect x="422" y="548" width="180" height="62" rx="20" fill="#B87D4B" stroke="none"/>
+    <path d="M600 568 C650 572 668 610 652 676 M626 590 C664 610 690 640 688 690" stroke="#B87D4B" stroke-width="18"/>
+  </g></svg>

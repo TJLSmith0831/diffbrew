@@ -85,7 +85,7 @@ class ReportTests(unittest.TestCase):
 
     def test_run_and_runner_identity_are_preserved(self):
         completed = self.runs[101]
-        self.assertEqual(completed["repository"], "example/gitturtle")
+        self.assertEqual(completed["repository"], "example/diffbrew")
         self.assertEqual(completed["workflow_id"], 500)
         self.assertEqual(completed["workflow_name"], "Quality")
         self.assertEqual(completed["workflow_path"], ".github/workflows/quality.yml")
@@ -211,7 +211,7 @@ class ReportTests(unittest.TestCase):
         log = (
             "    Finished `test` profile [unoptimized + debuginfo] target(s) in 2m 03s\n"
             "\x1b[32m     Summary\x1b[0m [  61.250s] 961 tests run: 961 passed, 5 skipped\n"
-            "        PASS [   1.000s] (  1/961) gitturtle-core history::loads\n"
+            "        PASS [   1.000s] (  1/961) diffbrew-core history::loads\n"
             "     Summary [   2.000s] 8/10 tests run: 5 passed, 3 failed, 2 skipped\n"
             "test result: ok. 0 passed; 0 failed; finished in 0.25s\n"
         )
@@ -306,7 +306,7 @@ class ReportTests(unittest.TestCase):
     def test_duplicate_push_pr_observations_remain_distinct_billed_work(self):
         duplicate = self.report["duplicate_push_pr"]
         self.assertEqual(len(duplicate), 1)
-        self.assertEqual(duplicate[0]["repository"], "example/gitturtle")
+        self.assertEqual(duplicate[0]["repository"], "example/diffbrew")
         self.assertEqual(duplicate[0]["workflow_id"], 500)
         self.assertEqual(duplicate[0]["commit"], "a" * 40)
         self.assertEqual(set(duplicate[0]["run_ids"]), {101, 102})
@@ -329,7 +329,7 @@ class ReportTests(unittest.TestCase):
             data["runs"].append(entry)
         report = self.report_for(data)
         self.assertEqual(report["duplicate_push_pr"], [{
-            "repository": "example/gitturtle", "workflow_id": 500,
+            "repository": "example/diffbrew", "workflow_id": 500,
             "commit": "a" * 40, "run_ids": [101, 102],
         }])
         for run in report["runs"][-3:]:
@@ -499,9 +499,9 @@ class RejectionTests(unittest.TestCase):
 class BoundedCollectionTests(unittest.TestCase):
     def test_collector_requires_explicit_repository_and_run(self):
         for arguments in (
-            ("report",), ("report", "--repo", "example/gitturtle"),
+            ("report",), ("report", "--repo", "example/diffbrew"),
             ("report", "--repo", "../private", "--run-id", "101"),
-            ("report", "--repo", "example/gitturtle", "--run-id", "0"),
+            ("report", "--repo", "example/diffbrew", "--run-id", "0"),
         ):
             with self.subTest(arguments=arguments):
                 result = invoke(*arguments)
@@ -537,11 +537,11 @@ class BoundedCollectionTests(unittest.TestCase):
                 entry["run"], {"total_count": 101, "jobs": jobs[:100]},
                 {"total_count": 101, "jobs": jobs[100:]},
             ]
-            export = metrics.collect("example/gitturtle", [106, 106])
+            export = metrics.collect("example/diffbrew", [106, 106])
         self.assertEqual(api.return_value.get.call_args_list, [
-            mock.call("/repos/example/gitturtle/actions/runs/106"),
-            mock.call("/repos/example/gitturtle/actions/runs/106/attempts/2/jobs?per_page=100&page=1"),
-            mock.call("/repos/example/gitturtle/actions/runs/106/attempts/2/jobs?per_page=100&page=2"),
+            mock.call("/repos/example/diffbrew/actions/runs/106"),
+            mock.call("/repos/example/diffbrew/actions/runs/106/attempts/2/jobs?per_page=100&page=1"),
+            mock.call("/repos/example/diffbrew/actions/runs/106/attempts/2/jobs?per_page=100&page=2"),
         ])
         self.assertEqual(len(export["runs"]), 1)
         self.assertTrue(export["runs"][0]["jobs_complete"])
@@ -557,7 +557,7 @@ class BoundedCollectionTests(unittest.TestCase):
             with self.subTest(page=page["total_count"]), mock.patch.object(metrics, "GitHub") as api:
                 api.return_value.get.side_effect = [entry["run"], page]
                 with self.assertRaises(metrics.MetricsError):
-                    metrics.collect("example/gitturtle", [101])
+                    metrics.collect("example/diffbrew", [101])
                 self.assertEqual(api.return_value.get.call_count, 2)
 
     def test_pagination_never_exceeds_five_job_pages(self):
@@ -567,7 +567,7 @@ class BoundedCollectionTests(unittest.TestCase):
                 {"total_count": 500, "jobs": [entry["jobs"][0]]}
             ] * 5
             with self.assertRaisesRegex(metrics.MetricsError, "pagination limit"):
-                metrics.collect("example/gitturtle", [101])
+                metrics.collect("example/diffbrew", [101])
             self.assertEqual(api.return_value.get.call_count, 6)
 
     def test_api_request_is_get_to_fixed_host_with_timeout(self):
@@ -575,10 +575,10 @@ class BoundedCollectionTests(unittest.TestCase):
         api.opener = mock.Mock()
         api.opener.open.return_value = io.BytesIO(b'{"id":101}')
         with mock.patch.dict(os.environ, {"GH_TOKEN": "private-token-marker"}):
-            self.assertEqual(api.get("/repos/example/gitturtle/actions/runs/101"), {"id": 101})
+            self.assertEqual(api.get("/repos/example/diffbrew/actions/runs/101"), {"id": 101})
         request = api.opener.open.call_args.args[0]
         self.assertEqual(request.get_method(), "GET")
-        self.assertEqual(request.full_url, "https://api.github.com/repos/example/gitturtle/actions/runs/101")
+        self.assertEqual(request.full_url, "https://api.github.com/repos/example/diffbrew/actions/runs/101")
         self.assertEqual(api.opener.open.call_args.kwargs, {"timeout": 20})
 
     def test_http_failure_does_not_expose_response_body_or_token(self):
@@ -589,14 +589,14 @@ class BoundedCollectionTests(unittest.TestCase):
             io.BytesIO(b"private-response-marker"),
         )
         with self.assertRaises(metrics.MetricsError) as caught:
-            api.get("/repos/example/gitturtle/actions/runs/101")
+            api.get("/repos/example/diffbrew/actions/runs/101")
         message = str(caught.exception)
         self.assertIn("HTTP 403", message)
         self.assertNotIn("private-", message)
         with mock.patch.object(metrics, "collect", side_effect=caught.exception):
             stdout, stderr = io.StringIO(), io.StringIO()
             with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
-                code = metrics.main(["report", "--repo", "example/gitturtle", "--run-id", "101"])
+                code = metrics.main(["report", "--repo", "example/diffbrew", "--run-id", "101"])
         self.assertEqual(code, 2)
         self.assertEqual(stdout.getvalue(), "")
         self.assertIn("HTTP 403", stderr.getvalue())
@@ -607,12 +607,12 @@ class BoundedCollectionTests(unittest.TestCase):
         api.opener = mock.Mock()
         api.opener.open.side_effect = TimeoutError("private-network-marker")
         with self.assertRaisesRegex(metrics.MetricsError, "network or timeout"):
-            api.get("/repos/example/gitturtle/actions/runs/101")
+            api.get("/repos/example/diffbrew/actions/runs/101")
         api.opener.open.side_effect = None
         api.remaining = 10
         api.opener.open.return_value = io.BytesIO(b" " * 11)
         with self.assertRaisesRegex(metrics.MetricsError, "byte budget"):
-            api.get("/repos/example/gitturtle/actions/runs/101")
+            api.get("/repos/example/diffbrew/actions/runs/101")
 
     def test_http_transport_failures_emit_no_report_or_private_exception(self):
         for failure in (
@@ -635,7 +635,7 @@ class BoundedCollectionTests(unittest.TestCase):
                     stdout, stderr = io.StringIO(), io.StringIO()
                     with mock.patch.object(metrics.urllib.request, "build_opener", return_value=opener):
                         with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
-                            code = metrics.main(["report", "--repo", "example/gitturtle", "--run-id", "101"])
+                            code = metrics.main(["report", "--repo", "example/diffbrew", "--run-id", "101"])
                     self.assertEqual(code, 2)
                     self.assertEqual(stdout.getvalue(), "")
                     self.assertIn("network or timeout", stderr.getvalue())
@@ -645,7 +645,7 @@ class BoundedCollectionTests(unittest.TestCase):
 
     def test_api_redirect_cannot_forward_authentication_to_another_host(self):
         handler = metrics.NoRedirect()
-        request = urllib.request.Request("https://api.github.com/repos/example/gitturtle")
+        request = urllib.request.Request("https://api.github.com/repos/example/diffbrew")
         with self.assertRaisesRegex(metrics.MetricsError, "redirect refused"):
             handler.redirect_request(request, None, 302, "Found", {}, "https://other.example/private")
 
@@ -873,12 +873,12 @@ class CommandDiagnosticsTests(unittest.TestCase):
 
     def test_summary_reports_runner_identity_and_unavailable_cache(self):
         with tempfile.TemporaryDirectory(dir=METRICS.parent / "tests") as directory:
-            env = dict(os.environ, GITHUB_REPOSITORY="example/gitturtle", GITHUB_RUN_ID="101",
+            env = dict(os.environ, GITHUB_REPOSITORY="example/diffbrew", GITHUB_RUN_ID="101",
                        GITHUB_RUN_ATTEMPT="1", GITHUB_SHA="a" * 40, GITHUB_EVENT_NAME="push",
                        RUNNER_OS="Linux", RUNNER_ARCH="X64", ImageOS="ubuntu24", ImageVersion="fixture-image")
             result = invoke("summary", "--directory", directory, env=env)
         self.assertEqual(result.returncode, 0, result.stderr)
-        for value in ("example/gitturtle", "101", "Linux", "X64", "fixture-image"):
+        for value in ("example/diffbrew", "101", "Linux", "X64", "fixture-image"):
             self.assertIn(value, result.stdout)
         self.assertIn("Command measurements unavailable", result.stdout)
         self.assertIn("Cache restore duration: unavailable", result.stdout)
@@ -1220,7 +1220,7 @@ class WorkflowCommandTests(unittest.TestCase):
             "# [ ## #[ [##] #x23[ ##( ]##", "::notice::behind the prefix",
             "warning: unused variable: `x`, see #[warn(unused_variables)] and #![deny(warnings)]",
             "error[E0308]: mismatched types",
-            "        PASS [   0.012s] (1/5) gitturtle::bin/gitturtle activity::tests::retains_nothing",
+            "        PASS [   0.012s] (1/5) diffbrew::bin/diffbrew activity::tests::retains_nothing",
             "     Summary [  61.600s] 5 tests run: 4 passed (1 slow), 1 failed, 1 skipped",
             "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 121 filtered out; finished in 0.04s",
             "Ran 3 tests in 0.001s",
@@ -1330,7 +1330,7 @@ class WorkflowCommandTests(unittest.TestCase):
 
     def test_a_refusal_cannot_spell_a_workflow_command(self):
         # argparse quotes the argument it refuses.
-        result = invoke("report", "--repo", "example/gitturtle", "--run-id", "##[error]x")
+        result = invoke("report", "--repo", "example/diffbrew", "--run-id", "##[error]x")
         self.assertEqual(result.returncode, 2)
         self.assertIn("argument --run-id: invalid int value: '#\\x23[error]x'", result.stderr)
         self.assertNotIn("##[", result.stderr)

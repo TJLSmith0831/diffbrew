@@ -3,22 +3,22 @@
 
 pub use crate::host::QUICK_SOURCE_FOCUS_PATH;
 use crate::host::{InspectionWorker, RevisionInspectionHost, node_path_probe, short_oid};
-use gitturtle_core::{
+use diffbrew_core::{
     ComparisonMode, GitRepository, HistoryCancellation, PathScope, RevisionComparison, TrackedPath,
     TrackedPaths,
 };
-use gitturtle_preview_ui::image_compare::IMAGE_ROOT;
-use gitturtle_ui::ClearSearch;
-use gitturtle_ui::a11y::{self as native_accessibility, LiveRegion as _};
-use gitturtle_ui::appearance::{self, palette};
-use gitturtle_ui::controls::{LABEL_INSET, button, edge_button, edge_row, ghost_pull};
-use gitturtle_ui::copy_feedback;
-use gitturtle_ui::counted;
-use gitturtle_ui::focus_reveal::{FocusReveal, Trigger};
-use gitturtle_ui::focus_ring::FocusRing;
-use gitturtle_ui::scroll_cue::{ScrollCue, dialog_cancel};
-use gitturtle_ui::shortcuts::ENTER;
-use gitturtle_ui::text_layout::{PhraseLine, status_bar_top};
+use diffbrew_preview_ui::image_compare::IMAGE_ROOT;
+use diffbrew_ui::ClearSearch;
+use diffbrew_ui::a11y::{self as native_accessibility, LiveRegion as _};
+use diffbrew_ui::appearance::{self, palette};
+use diffbrew_ui::controls::{LABEL_INSET, button, edge_button, edge_row, ghost_pull};
+use diffbrew_ui::copy_feedback;
+use diffbrew_ui::counted;
+use diffbrew_ui::focus_reveal::{FocusReveal, Trigger};
+use diffbrew_ui::focus_ring::FocusRing;
+use diffbrew_ui::scroll_cue::{ScrollCue, dialog_cancel};
+use diffbrew_ui::shortcuts::ENTER;
+use diffbrew_ui::text_layout::{PhraseLine, status_bar_top};
 use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::dialog::{Cancel as DialogCancel, DialogFooter};
 use gpui_kit::component::input::{
@@ -513,7 +513,7 @@ pub fn open_apply_patch_dialog(
         checking: bool,
         check_gen: u64,
         status: String,
-        plan: Option<(gitturtle_core::PatchApplyPlan, Vec<u8>)>,
+        plan: Option<(diffbrew_core::PatchApplyPlan, Vec<u8>)>,
         _input_sub: Option<Subscription>,
     }
     let state = cx.new(|cx| {

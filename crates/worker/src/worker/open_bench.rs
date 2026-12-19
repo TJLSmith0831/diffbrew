@@ -13,17 +13,17 @@
 //! fetch leaves them, with nothing transferred), and twenty
 //! tracked files of which two are modified beside one untracked file. After
 //! 5 untimed rounds, 60 rounds each write two lines, `open,nanoseconds` and
-//! `working,nanoseconds`, to the file `GITTURTLE_OPEN_BENCH_OUT` names; with
+//! `working,nanoseconds`, to the file `DIFFBREW_OPEN_BENCH_OUT` names; with
 //! the variable unset the test does nothing. It asserts what the two reads
 //! returned and never a time.
 //!
-//! Build with `cargo test --locked --release -p gitturtle --bin gitturtle
+//! Build with `cargo test --locked --release -p diffbrew --bin diffbrew
 //! --no-run`, then run the executable Cargo names:
 //!
 //! ```text
 //! GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null \
-//!   GITTURTLE_OPEN_BENCH_OUT=/absolute/path/open.csv \
-//!   target/release/deps/gitturtle-<hash> --ignored --exact \
+//!   DIFFBREW_OPEN_BENCH_OUT=/absolute/path/open.csv \
+//!   target/release/deps/diffbrew-<hash> --ignored --exact \
 //!   worker::open_bench::open_and_working_read_release_benchmark --nocapture
 //! ```
 //!
@@ -49,12 +49,12 @@
 //! (`check_local_watcher`), and its further reads of the working state.
 
 use super::*;
+use diffbrew_core::ChangeStatus;
 use futures::executor::block_on;
-use gitturtle_core::ChangeStatus;
 use std::fmt::Write as _;
 use std::io::Write as _;
 
-const OUTPUT: &str = "GITTURTLE_OPEN_BENCH_OUT";
+const OUTPUT: &str = "DIFFBREW_OPEN_BENCH_OUT";
 const WARM_UPS: usize = 5;
 const SAMPLES: usize = 60;
 const COMMITS: usize = 200;
@@ -238,7 +238,7 @@ fn median(samples: &[(&str, Duration)], kind: &str) -> (usize, u128) {
 }
 
 #[test]
-#[ignore = "Opt-in release benchmark: set GITTURTLE_OPEN_BENCH_OUT and run with --release --ignored"]
+#[ignore = "Opt-in release benchmark: set DIFFBREW_OPEN_BENCH_OUT and run with --release --ignored"]
 fn open_and_working_read_release_benchmark() {
     let Some(output) = std::env::var_os(OUTPUT).filter(|path| !path.is_empty()) else {
         eprintln!("{OUTPUT} names no output file: nothing is measured");
@@ -338,7 +338,7 @@ fn open_and_working_read_release_benchmark() {
 
         let state = state.expect("the working read");
         let entries = &state.status.entries;
-        let modified = |entry: &&gitturtle_core::StatusEntry| {
+        let modified = |entry: &&diffbrew_core::StatusEntry| {
             !entry.untracked && entry.unstaged == Some(ChangeStatus::Modified)
         };
         assert_eq!(entries.len(), 3, "two modified files and one untracked");

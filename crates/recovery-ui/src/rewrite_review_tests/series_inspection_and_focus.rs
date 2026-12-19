@@ -880,7 +880,7 @@ async fn an_inspected_comparison_takes_its_form_in_the_frame_it_is_drawn(
 async fn an_inspected_side_header_keeps_its_floor_in_the_file_box(
     cx: &mut gpui_kit::TestAppContext,
 ) {
-    use gitturtle_ui::focus_reveal::tests::control;
+    use diffbrew_ui::focus_reveal::tests::control;
     use system_preview::test_support::{Shown, assert_a_header_keeps_its_floor};
     use {draw, git, tagged_repository, window};
     let fixture = tempfile::tempdir().unwrap();
@@ -1340,10 +1340,10 @@ fn listed_review(
         browser
     });
     lands(&browser, cx);
-    let row = gitturtle_core::SeriesRow {
+    let row = diffbrew_core::SeriesRow {
         original: None,
         rewritten: None,
-        change: gitturtle_core::SeriesChange::Changed,
+        change: diffbrew_core::SeriesChange::Changed,
         reordered: false,
         ambiguous: false,
     };

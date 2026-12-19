@@ -3,8 +3,8 @@
 use super::*;
 use std::sync::{Arc, Mutex, OnceLock};
 
-const REPOSITORY_ID: &str = "R_GitTurtleFixture";
-const PULL_ID: &str = "PR_GitTurtleFixture42";
+const REPOSITORY_ID: &str = "R_diffbrewFixture";
+const PULL_ID: &str = "PR_diffbrewFixture42";
 const HEAD: &str = "1111111111111111111111111111111111111111";
 
 #[derive(Default)]
@@ -21,7 +21,7 @@ pub fn session() -> Arc<Mutex<Session>> {
 }
 
 fn repository() -> Value {
-    json!({"id":REPOSITORY_ID,"nameWithOwner":"gitturtle-fixture/native-review"})
+    json!({"id":REPOSITORY_ID,"nameWithOwner":"diffbrew-fixture/native-review"})
 }
 fn pull(moved: bool) -> Value {
     let pull = review::fixture_pull(moved);
@@ -38,7 +38,7 @@ fn comment(id: &str, author: &str, body: &str, root: Option<&str>, old: bool) ->
         HEAD
     };
     json!({"id":id,"author":{"login":author},"body":body,"createdAt":"2026-09-10T14:00:00Z",
-        "url":format!("https://github.com/gitturtle-fixture/native-review/pull/42#discussion_{id}"),
+        "url":format!("https://github.com/diffbrew-fixture/native-review/pull/42#discussion_{id}"),
         "replyTo":root.map(|id|json!({"id":id})),"commit":{"oid":oid},"originalCommit":{"oid":oid}})
 }
 impl Session {
@@ -161,9 +161,9 @@ impl Session {
             .ok_or_else(|| anyhow!("Missing offline query"))?;
         let variables = &body["variables"];
         let viewer = json!({"id":"U_OfflineReviewer","login":"offline-reviewer"});
-        let data = if query.starts_with("query GitTurtleReviewThreads") {
+        let data = if query.starts_with("query diffbrewReviewThreads") {
             ensure!(
-                variables["owner"] == "gitturtle-fixture"
+                variables["owner"] == "diffbrew-fixture"
                     && variables["name"] == "native-review"
                     && variables["number"] == 42,
                 "Offline fixture refuses another repository or PR"
@@ -199,9 +199,9 @@ impl Session {
             let id = variables["thread"]
                 .as_str()
                 .ok_or_else(|| anyhow!("Missing offline conversation identity"))?;
-            if query.starts_with("query GitTurtleThreadComments") {
+            if query.starts_with("query diffbrewThreadComments") {
                 json!({"viewer":viewer,"node":self.thread(id,moved,variables["after"].as_str(),false)?})
-            } else if query.starts_with("mutation GitTurtleReply") {
+            } else if query.starts_with("mutation diffbrewReply") {
                 let thread = self.thread(id, moved, None, false)?;
                 ensure!(
                     thread["viewerCanReply"] == true && id != "PRRT_incomplete",
@@ -240,7 +240,7 @@ impl Session {
                 pr["repository"] = repository();
                 reply["pullRequest"] = pr;
                 json!({"addPullRequestReviewThreadReply":{"comment":reply}})
-            } else if query.starts_with("mutation GitTurtleThreadResolution") {
+            } else if query.starts_with("mutation diffbrewThreadResolution") {
                 let thread = self.thread(id, moved, None, false)?;
                 let resolved = !query.contains("unresolveReviewThread");
                 ensure!(
@@ -295,7 +295,7 @@ mod tests {
     }
     fn captured() -> CapturedPull {
         review::fixture_pull(false)
-            .capture(Repository::parse("gitturtle-fixture/native-review").unwrap())
+            .capture(Repository::parse("diffbrew-fixture/native-review").unwrap())
     }
     #[test]
     fn native_fixture_conversation_pages_replies_and_resolution_are_authoritative() {

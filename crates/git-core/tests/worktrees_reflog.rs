@@ -1,4 +1,4 @@
-use gitturtle_core::{GitRepository, WorktreeCommand, WorktreeDetails, WriteCommand};
+use diffbrew_core::{GitRepository, WorktreeCommand, WorktreeDetails, WriteCommand};
 use std::{
     fs,
     path::{Path, PathBuf},

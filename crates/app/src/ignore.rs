@@ -1,6 +1,6 @@
 //! Contextual ignore choices followed by an exact rule and destination review.
 use crate::*;
-use gitturtle_core::{IgnoreDestination, StatusEntry, WriteCommand};
+use diffbrew_core::{IgnoreDestination, StatusEntry, WriteCommand};
 use gpui_kit::{
     component::{WindowExt, checkbox::Checkbox},
     prelude::FluentBuilder,
@@ -40,7 +40,7 @@ fn still_untracked(repo: &GitRepository, path: &std::path::Path) -> anyhow::Resu
     Ok(())
 }
 
-impl GitTurtle {
+impl Diffbrew {
     pub(super) fn cancel_ignore_action(&mut self) {
         self.ignore_actions.generation = self.ignore_actions.generation.wrapping_add(1);
         self.ignore_actions.task = None;
@@ -171,7 +171,7 @@ impl GitTurtle {
 }
 
 struct IgnoreForm {
-    owner: WeakEntity<GitTurtle>,
+    owner: WeakEntity<Diffbrew>,
     repository: Option<PathBuf>,
     path: PathBuf,
     directory: bool,
@@ -184,7 +184,7 @@ struct IgnoreForm {
 impl IgnoreForm {
     /// Whether the read this form started still runs: the window's ignore
     /// read of its generation, which ends when it lands or is cancelled, as
-    /// a page switch cancels it (`GitTurtle::end_preparations`), as
+    /// a page switch cancels it (`diffbrew::end_preparations`), as
     /// Create tag's form reads its own (`TagForm::pending`). A flag only the
     /// read's reply cleared stayed set once Settings cancelled the read, so
     /// Preview rule refused every later press. A form whose window has gone
@@ -521,7 +521,7 @@ pub(crate) mod tests {
         cx: &mut TestAppContext,
     ) -> (
         tempfile::TempDir,
-        Entity<GitTurtle>,
+        Entity<Diffbrew>,
         &mut VisualTestContext,
         PathBuf,
         StatusEntry,
@@ -562,13 +562,13 @@ pub(crate) mod tests {
     /// of the file before the form opens included, and draws the outcome.
     /// It runs on the executor's thread, which `run_until_parked` cannot
     /// wait for.
-    pub(crate) fn ignore_lands(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+    pub(crate) fn ignore_lands(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
         app.read_with(cx, |app, _| app.operations.drain());
         crate::views::tests::draw(cx);
     }
 
     /// Preview rule asked for again once Settings has cancelled the rule's
-    /// preparation (`GitTurtle::end_preparations`) previews the rule: the
+    /// preparation (`diffbrew::end_preparations`) previews the rule: the
     /// form reads its preparation from the window's, which the cancel
     /// ended (`IgnoreForm::pending`). A flag only the read's reply cleared
     /// kept the form saying it was preparing, and refusing every later
@@ -639,7 +639,7 @@ pub(crate) mod tests {
     }
 
     /// Ignore… reads the file's status again before its form opens, as
-    /// Discard… reviews its row (`GitTurtle::open_ignore`): a file staged
+    /// Discard… reviews its row (`diffbrew::open_ignore`): a file staged
     /// outside the app since Changes read it opens no form, and the
     /// window's error says why, in the words Preview rule refuses it in, an
     /// alert heard at once and again each time it is asked. The form trusted

@@ -20,7 +20,7 @@ from unittest.mock import patch
 
 
 SCRIPT = Path(__file__).with_name("install-linux.py")
-SPEC = importlib.util.spec_from_file_location("gitturtle_installer", SCRIPT)
+SPEC = importlib.util.spec_from_file_location("diffbrew_installer", SCRIPT)
 installer = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(installer)
 PACKAGE_SPEC = importlib.util.spec_from_file_location("package_identity_fixture", SCRIPT.with_name("package-identity.py"))
@@ -31,12 +31,12 @@ BUNDLE = None
 
 class BackupTests(unittest.TestCase):
     def setUp(self):
-        self.temporary = tempfile.TemporaryDirectory(prefix="gitturtle-install-test-")
+        self.temporary = tempfile.TemporaryDirectory(prefix="diffbrew-install-test-")
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
         self.home = self.root / "home with spaces"
         self.data = self.root / "data with spaces"
-        self.binary = self.home / ".local/bin/gitturtle"
+        self.binary = self.home / ".local/bin/diffbrew"
         self.binary.parent.mkdir(parents=True)
         self.binary.write_bytes(b"previous executable")
         self.binary.chmod(0o755)
@@ -44,10 +44,10 @@ class BackupTests(unittest.TestCase):
     def test_restore_is_complete_and_preserves_unrelated_settings(self):
         settings = self.root / "settings.json"
         settings.write_text("retain this draft")
-        metadata = self.data / "gitturtle/build-info.json"
+        metadata = self.data / "diffbrew/build-info.json"
         metadata.parent.mkdir(parents=True)
         metadata.write_text("old identity")
-        new_notice = "gitturtle/licenses/new/LICENSE"
+        new_notice = "diffbrew/licenses/new/LICENSE"
         targets = installer.installed_targets(self.home, self.data)
         targets.add(("data", new_notice))
         backup = installer.save_backup(targets, self.home, self.data)
@@ -75,24 +75,24 @@ class BackupTests(unittest.TestCase):
 
     def test_published_recovery_point_can_restore_an_interrupted_upgrade(self):
         backup = installer.save_backup(installer.installed_targets(self.home, self.data), self.home, self.data)
-        installer.write_json({"backup": backup.name}, self.data / "gitturtle/previous-installation.json")
+        installer.write_json({"backup": backup.name}, self.data / "diffbrew/previous-installation.json")
         self.binary.write_bytes(b"partially upgraded executable")
         with patch.object(installer, "refresh_desktop"):
             installer.rollback(self.home, self.data)
         self.assertEqual(self.binary.read_bytes(), b"previous executable")
 
     def test_backup_rejects_unowned_paths_and_symlink_destinations(self):
-        with self.assertRaisesRegex(RuntimeError, "outside GitTurtle"):
+        with self.assertRaisesRegex(RuntimeError, "outside diffbrew"):
             installer.owned_target("home", ".ssh/config", self.home, self.data)
         with self.assertRaisesRegex(RuntimeError, "Invalid path"):
-            installer.owned_target("data", "gitturtle/licenses/../../other", self.home, self.data)
+            installer.owned_target("data", "diffbrew/licenses/../../other", self.home, self.data)
         self.binary.unlink()
         self.binary.symlink_to(self.root / "other")
         with self.assertRaisesRegex(RuntimeError, "symlink"):
             installer.save_backup(installer.installed_targets(self.home, self.data), self.home, self.data)
 
     def test_restore_rejects_symlink_parent_before_changing_any_file(self):
-        notice = self.data / "gitturtle/licenses/dependency/LICENSE"
+        notice = self.data / "diffbrew/licenses/dependency/LICENSE"
         notice.parent.mkdir(parents=True)
         notice.write_text("old license")
         backup = installer.save_backup(installer.installed_targets(self.home, self.data), self.home, self.data)
@@ -129,7 +129,7 @@ class BackupTests(unittest.TestCase):
     def test_running_installed_executable_is_refused_without_stopping_it(self):
         # A copy of this interpreter, not of sleep: a multicall coreutils
         # (uutils, as on Ubuntu 26.04) picks its program from its own file
-        # name and exits at once as "gitturtle". The installer matches
+        # name and exits at once as "diffbrew". The installer matches
         # /proc/<pid>/exe, never the name.
         shutil.copyfile(sys.executable, self.binary)
         self.binary.chmod(0o755)
@@ -139,7 +139,7 @@ class BackupTests(unittest.TestCase):
                 installer.refuse_running(self.binary)
             self.assertIsNone(process.poll())
         finally:
-            # This is our disposable sleep fixture, never GitTurtle or Git.
+            # This is our disposable sleep fixture, never diffbrew or Git.
             process.terminate()
             process.wait(timeout=5)
 
@@ -149,12 +149,12 @@ class BackupTests(unittest.TestCase):
         marker = external / "keep"
         marker.write_text("unchanged")
         self.data.mkdir()
-        (self.data / "gitturtle").symlink_to(external, target_is_directory=True)
+        (self.data / "diffbrew").symlink_to(external, target_is_directory=True)
         with self.assertRaisesRegex(RuntimeError, "invalid installation directory"):
             installer.save_backup(installer.installed_targets(self.home, self.data), self.home, self.data)
-        (self.data / "gitturtle").unlink()
-        (self.data / "gitturtle").mkdir()
-        (self.data / "gitturtle/install-backups").symlink_to(external, target_is_directory=True)
+        (self.data / "diffbrew").unlink()
+        (self.data / "diffbrew").mkdir()
+        (self.data / "diffbrew/install-backups").symlink_to(external, target_is_directory=True)
         with self.assertRaisesRegex(RuntimeError, "invalid installation directory"):
             installer.save_backup(installer.installed_targets(self.home, self.data), self.home, self.data)
         self.assertEqual(marker.read_text(), "unchanged")
@@ -165,7 +165,7 @@ class RealBundleTests(unittest.TestCase):
     def setUp(self):
         if BUNDLE is None:
             self.skipTest("Supply --bundle to validate a checksummed native bundle")
-        self.temporary = tempfile.TemporaryDirectory(prefix="gitturtle-real-install-test-")
+        self.temporary = tempfile.TemporaryDirectory(prefix="diffbrew-real-install-test-")
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
         self.bundle = self.root / "extracted bundle"
@@ -177,20 +177,20 @@ class RealBundleTests(unittest.TestCase):
         self.settings.write_bytes(b"settings and commit drafts stay unchanged\n")
         self.environment = dict(os.environ, HOME=str(self.home), XDG_DATA_HOME=str(self.data),
                                 XDG_CONFIG_HOME=str(self.config))
-        self.binary = self.home / ".local/bin/gitturtle"
+        self.binary = self.home / ".local/bin/diffbrew"
 
     def run_installer(self, script, *args):
         return subprocess.run([sys.executable, str(script), *args], env=self.environment,
                               text=True, capture_output=True, timeout=60)
 
     def test_install_upgrade_and_rollback_work_after_bundle_removal(self):
-        expected = installer.digest_file(self.bundle / "bin/gitturtle")
+        expected = installer.digest_file(self.bundle / "bin/diffbrew")
         initial = self.run_installer(self.bundle / "install.py")
         self.assertEqual(initial.returncode, 0, initial.stderr)
         self.assertEqual(installer.digest_file(self.binary), expected)
-        metadata = self.data / "gitturtle/build-info.json"
+        metadata = self.data / "diffbrew/build-info.json"
         self.assertTrue(metadata.is_file())
-        self.assertTrue((self.data / "gitturtle/licenses/THIRD_PARTY_NOTICES.md").is_file())
+        self.assertTrue((self.data / "diffbrew/licenses/THIRD_PARTY_NOTICES.md").is_file())
         desktop_text = (self.data / f"applications/{installer.APP_ID}.desktop").read_text()
         self.assertIn(str(self.binary), desktop_text)
         self.assertIn("SingleMainWindow=true\n", desktop_text)
@@ -202,7 +202,7 @@ class RealBundleTests(unittest.TestCase):
         self.assertEqual(upgrade.returncode, 0, upgrade.stderr)
         self.assertEqual(installer.digest_file(self.binary), expected)
         shutil.rmtree(self.bundle)
-        recovery = self.data / "gitturtle/install.py"
+        recovery = self.data / "diffbrew/install.py"
         rollback = self.run_installer(recovery, "--rollback")
         self.assertEqual(rollback.returncode, 0, rollback.stderr)
         self.assertEqual(self.binary.read_bytes(), b"prior installed executable fixture")
@@ -225,12 +225,12 @@ class RealBundleTests(unittest.TestCase):
 class BundlePayloadTests(unittest.TestCase):
     """Synthetic payload tests; native probes and desktop commands are mocked."""
     def setUp(self):
-        self.temporary = tempfile.TemporaryDirectory(prefix="gitturtle-bundle-test-")
+        self.temporary = tempfile.TemporaryDirectory(prefix="diffbrew-bundle-test-")
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
         self.bundle, self.home, self.data = (self.root / name for name in ("bundle", "home", "data"))
-        self.binary = self.home / ".local/bin/gitturtle"
-        self.names = {"bin/gitturtle", "install.py", "package_identity.py", "README.md", "build-info.json",
+        self.binary = self.home / ".local/bin/diffbrew"
+        self.names = {"bin/diffbrew", "install.py", "package_identity.py", "README.md", "build-info.json",
                       "icons/app-icon.png", "licenses/LICENSE", "licenses/THIRD_PARTY_NOTICES.md",
                       "licenses/dependencies.json"}
         self.names.update(f"icons/hicolor/{size}x{size}/apps/{installer.APP_ID}.png"
@@ -250,19 +250,19 @@ class BundlePayloadTests(unittest.TestCase):
         header = bytearray(32)
         header[:6] = b"\x7fELF\x02\x01"
         header[18:20] = elf_machine.to_bytes(2, "little")
-        (self.bundle / "bin/gitturtle").write_bytes(header)
-        self.compiled = dict(application="GitTurtle", version="0.1.0", build=1, source_revision="a" * 40,
+        (self.bundle / "bin/diffbrew").write_bytes(header)
+        self.compiled = dict(application="diffbrew", version="0.1.0", build=1, source_revision="a" * 40,
                              source_tree="clean", target=target, profile="release",
                              rustc="rustc 1.98.0", build_unix_seconds="1789492155")
         inventory = dict(target=target, cargo_lock_sha256="b" * 64,
                          review_required=[], dependencies=[{"name": "fixture"}])
         (self.bundle / "licenses/dependencies.json").write_text(json.dumps(inventory))
-        self.info = dict(format=2, application="GitTurtle", bundle_id=installer.APP_ID,
+        self.info = dict(format=2, application="diffbrew", bundle_id=installer.APP_ID,
                          distribution="development", target=target,
                          compiled_identity=self.compiled,
                          packaged_from_revision=self.compiled["source_revision"], packaging_tree_status="clean",
-                         binary_sha256=installer.digest_file(self.bundle / "bin/gitturtle"),
-                         input_binary_sha256=installer.digest_file(self.bundle / "bin/gitturtle"),
+                         binary_sha256=installer.digest_file(self.bundle / "bin/diffbrew"),
+                         input_binary_sha256=installer.digest_file(self.bundle / "bin/diffbrew"),
                          cargo_lock_sha256=inventory["cargo_lock_sha256"],
                          license_inventory_sha256=installer.digest_file(self.bundle / "licenses/dependencies.json"),
                          license_review_required=[], signing="unsigned")
@@ -300,7 +300,7 @@ class BundlePayloadTests(unittest.TestCase):
         with context:
             installer.install_bundle(self.home, self.data)
         self.assertEqual(destination.read_bytes(), b"keep unrelated icon")
-        self.assertEqual(self.binary.read_bytes(), (self.bundle / "bin/gitturtle").read_bytes())
+        self.assertEqual(self.binary.read_bytes(), (self.bundle / "bin/diffbrew").read_bytes())
 
     def test_checksum_mismatch_missing_required_and_duplicate_entries_do_not_probe_or_install(self):
         valid = (self.bundle / "SHA256SUMS").read_text()
@@ -358,7 +358,7 @@ class BundlePayloadTests(unittest.TestCase):
         context, _ = self.native_doubles(machine="aarch64")
         with context:
             installer.install_bundle(self.home, self.data)
-        self.assertEqual(self.binary.read_bytes(), (self.bundle / "bin/gitturtle").read_bytes())
+        self.assertEqual(self.binary.read_bytes(), (self.bundle / "bin/diffbrew").read_bytes())
 
     def test_unchecked_license_is_refused_before_installation(self):
         (self.bundle / "licenses/extra-notice.txt").write_text("unchecked")
@@ -398,7 +398,7 @@ class BundlePayloadTests(unittest.TestCase):
         self.assert_preserved()
 
     def test_partial_copy_failure_restores_installed_payload_and_keeps_recovery(self):
-        metadata = self.data / "gitturtle/build-info.json"
+        metadata = self.data / "diffbrew/build-info.json"
         metadata.parent.mkdir(parents=True)
         metadata.write_text("previous build identity")
         launcher = self.data / f"applications/{installer.APP_ID}.desktop"
@@ -422,10 +422,10 @@ class BundlePayloadTests(unittest.TestCase):
         self.assert_preserved()
         self.assertEqual(metadata.read_text(), "previous build identity")
         self.assertEqual(launcher.read_text(), "previous launcher")
-        marker = json.loads((self.data / "gitturtle/previous-installation.json").read_text())
-        backup = self.data / "gitturtle/install-backups" / marker["backup"]
+        marker = json.loads((self.data / "diffbrew/previous-installation.json").read_text())
+        backup = self.data / "diffbrew/install-backups" / marker["backup"]
         installer.backup_entries(backup, self.home, self.data)
-        self.assertFalse((self.data / "gitturtle/licenses/LICENSE").exists())
+        self.assertFalse((self.data / "diffbrew/licenses/LICENSE").exists())
 
     def test_umask_0002_enforces_0755_and_tightens_existing_0775_managed_dirs(self):
         old_umask = os.umask(0o002)
@@ -449,8 +449,8 @@ class BundlePayloadTests(unittest.TestCase):
             for managed in (
                 fresh_home / ".local",
                 fresh_home / ".local/bin",
-                fresh_data / "gitturtle",
-                fresh_data / "gitturtle/licenses",
+                fresh_data / "diffbrew",
+                fresh_data / "diffbrew/licenses",
                 fresh_data / "applications",
                 fresh_data / "icons",
                 fresh_data / "icons/hicolor/16x16/apps",
@@ -461,12 +461,12 @@ class BundlePayloadTests(unittest.TestCase):
                     f"expected 0755 for {managed}",
                 )
 
-            # 2. Pre-existing 0775 user-owned ~/.local, ~/.local/bin, and ~/.local/share/gitturtle
+            # 2. Pre-existing 0775 user-owned ~/.local, ~/.local/bin, and ~/.local/share/diffbrew
             #    are tightened to 0755 on upgrade, and install-backups is 0700.
             for dir_path in (
                 fresh_home / ".local",
                 fresh_home / ".local/bin",
-                fresh_data / "gitturtle",
+                fresh_data / "diffbrew",
             ):
                 os.chmod(dir_path, 0o775)
                 self.assertEqual(stat.S_IMODE(dir_path.stat().st_mode), 0o775)
@@ -479,7 +479,7 @@ class BundlePayloadTests(unittest.TestCase):
             for dir_path in (
                 fresh_home / ".local",
                 fresh_home / ".local/bin",
-                fresh_data / "gitturtle",
+                fresh_data / "diffbrew",
             ):
                 self.assertEqual(
                     stat.S_IMODE(dir_path.stat().st_mode),
@@ -487,7 +487,7 @@ class BundlePayloadTests(unittest.TestCase):
                     f"expected tightened 0755 for {dir_path}",
                 )
             self.assertEqual(
-                stat.S_IMODE((fresh_data / "gitturtle/install-backups").stat().st_mode),
+                stat.S_IMODE((fresh_data / "diffbrew/install-backups").stat().st_mode),
                 0o700,
             )
 
@@ -537,8 +537,8 @@ class BundlePayloadTests(unittest.TestCase):
                 private_home / ".local",
                 private_home / ".local/bin",
                 private_data,
-                private_data / "gitturtle",
-                private_data / "gitturtle/licenses",
+                private_data / "diffbrew",
+                private_data / "diffbrew/licenses",
             ):
                 self.assertEqual(
                     stat.S_IMODE(managed.stat().st_mode),
@@ -561,16 +561,16 @@ class BundlePayloadTests(unittest.TestCase):
 
         with patch.object(installer.os, "fstat", side_effect=fake_foreign_fstat):
             with self.assertRaisesRegex(RuntimeError, "invalid installation directory"):
-                installer.ensure_owned_subdir(self.data, "gitturtle")
+                installer.ensure_owned_subdir(self.data, "diffbrew")
 
 
 class InstallationLockTests(unittest.TestCase):
     def setUp(self):
-        self.temporary = tempfile.TemporaryDirectory(prefix="gitturtle-lock-test-")
+        self.temporary = tempfile.TemporaryDirectory(prefix="diffbrew-lock-test-")
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
         self.home, self.data = self.root / "home", self.root / "data"
-        self.support = self.data / "gitturtle"
+        self.support = self.data / "diffbrew"
         self.support.mkdir(parents=True)
 
     def invoke(self, machine="x86_64"):
@@ -588,7 +588,7 @@ class InstallationLockTests(unittest.TestCase):
     def test_concurrent_installation_is_refused_without_touching_payload(self):
         with (self.support / "install.lock").open("a") as held:
             fcntl.flock(held, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            with self.assertRaisesRegex(RuntimeError, "Another GitTurtle installation"):
+            with self.assertRaisesRegex(RuntimeError, "Another diffbrew installation"):
                 self.invoke()
 
     def test_unsupported_architecture_is_refused_before_locking(self):

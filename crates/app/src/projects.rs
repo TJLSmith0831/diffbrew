@@ -1,5 +1,5 @@
 use crate::{
-    GitTurtle,
+    Diffbrew,
     preferences::{Preferences, directory_name},
 };
 use gpui_kit::component::{
@@ -16,12 +16,12 @@ use std::{
 };
 
 #[cfg(test)]
-pub(crate) use gitturtle_projects_ui::projects::location_drawn;
-pub use gitturtle_projects_ui::projects::{
+pub(crate) use diffbrew_projects_ui::projects::location_drawn;
+pub use diffbrew_projects_ui::projects::{
     ProjectEvent, ProjectHub, RenameProjectForm, RenameProjectHost,
 };
 
-struct AppRenameHost(WeakEntity<GitTurtle>);
+struct AppRenameHost(WeakEntity<Diffbrew>);
 
 impl RenameProjectHost for AppRenameHost {
     fn rename_project(
@@ -40,7 +40,7 @@ impl RenameProjectHost for AppRenameHost {
     }
 }
 
-impl GitTurtle {
+impl Diffbrew {
     /// The name this project shows in the client. Everything that lists a
     /// repository goes through here, so a rename is consistent across the
     /// hub, tabs, menus and status text.
@@ -195,7 +195,7 @@ impl GitTurtle {
 mod tests {
     use super::*;
     use core::prelude::v1::test;
-    use gitturtle_projects_ui::projects::{
+    use diffbrew_projects_ui::projects::{
         HUB_ICON_PATHS, RECENT_COUNTS_BUILT, RECENT_ROWS_BUILT, RECENT_TEXT,
     };
     use std::{cell::RefCell, rc::Rc};
@@ -248,7 +248,7 @@ mod tests {
     #[gpui::test]
     fn the_hub_formats_no_icon_path_at_rest(cx: &mut TestAppContext) {
         // Empty, as a GPUI test's seeds share the thread and its cache.
-        gitturtle_projects_ui::projects::register_alloc_probe(crate::test_support::allocations);
+        diffbrew_projects_ui::projects::register_alloc_probe(crate::test_support::allocations);
         crate::forget_symbol_text();
         cx.update(gpui_kit::init);
         let recent = vec![
@@ -313,7 +313,7 @@ mod tests {
              submit's, the recent heading's and two rows' two icons each: {clone}"
         );
 
-        gitturtle_projects_ui::projects::register_alloc_probe(crate::test_support::allocations);
+        diffbrew_projects_ui::projects::register_alloc_probe(crate::test_support::allocations);
         crate::forget_symbol_text();
         let before = formatted();
         HUB_ICON_PATHS.set((0, 0));
@@ -332,7 +332,7 @@ mod tests {
         );
         assert_eq!(at_rest("Clone again", cx), clone);
         assert_eq!(
-            gitturtle_projects_ui::projects::hub_icon_path("remote").as_ref(),
+            diffbrew_projects_ui::projects::hub_icon_path("remote").as_ref(),
             "icons/remote.svg",
             "a symbol's kept path"
         );
@@ -354,7 +354,7 @@ mod tests {
     /// cloned its path twice, and formatted the count.
     #[gpui::test]
     fn the_hub_builds_a_recent_row_s_text_only_when_its_project_changes(cx: &mut TestAppContext) {
-        gitturtle_projects_ui::projects::register_alloc_probe(crate::test_support::allocations);
+        diffbrew_projects_ui::projects::register_alloc_probe(crate::test_support::allocations);
         cx.update(gpui_kit::init);
         let client = PathBuf::from("/projects/turtle-client");
         let core = PathBuf::from("/projects/turtle-core");
@@ -537,7 +537,7 @@ mod tests {
     }
 
     /// An Open the worker drops unanswered, with no newer read in its
-    /// place, fails as an interrupted read does (`GitTurtle::request`): the
+    /// place, fails as an interrupted read does (`diffbrew::request`): the
     /// window returns to the hub, which is no longer busy, so its actions
     /// are available again, and says why, announced at once, as the window
     /// does. Ended as any other dropped read is, it left the window on the

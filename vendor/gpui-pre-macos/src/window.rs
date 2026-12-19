@@ -2412,7 +2412,7 @@ impl PlatformWindow for MacWindow {
             };
             let action_handler = A11yActionHandler(callbacks.action);
 
-            // GitTurtle: attach AccessKit to the rendering native_view (the first
+            // diffbrew: attach AccessKit to the rendering native_view (the first
             // responder) instead of NSWindow.contentView, and seed initial focus
             // state in case the window already became key before a11y_init ran.
             let mut adapter = unsafe {

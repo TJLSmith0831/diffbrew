@@ -323,7 +323,7 @@ fn refused_by_tab(
     cx: &mut TestAppContext,
 ) -> (
     tempfile::TempDir,
-    Entity<GitTurtle>,
+    Entity<Diffbrew>,
     FocusHandle,
     &mut VisualTestContext,
 ) {
@@ -486,7 +486,7 @@ async fn a_refused_keyboard_press_of_pull_requests_answers_on_the_button(cx: &mu
         cx.bind_keys([gpui::KeyBinding::new(
             "escape",
             crate::ClearSearch,
-            Some("GitTurtle"),
+            Some("diffbrew"),
         )])
     });
     let focused = |cx: &mut VisualTestContext| cx.update(|window, _| opener.is_focused(window));
@@ -583,7 +583,7 @@ async fn a_keyboard_answer_at_pull_requests_stands_clear_of_its_ring(cx: &mut Te
         cx.bind_keys([gpui::KeyBinding::new(
             "escape",
             crate::ClearSearch,
-            Some("GitTurtle"),
+            Some("diffbrew"),
         )]);
     });
     for (interface, width, height) in [(13, 1480., 973.), (18, 461., 490.)] {
@@ -608,7 +608,7 @@ async fn a_keyboard_answer_at_pull_requests_stands_clear_of_its_ring(cx: &mut Te
 /// `app`'s tab strip holding `count` repository tabs, its own repository's first and folders
 /// beside it after, as a restored session holds them.
 fn hold_tabs(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     root: &std::path::Path,
     count: usize,
     cx: &mut VisualTestContext,
@@ -712,7 +712,7 @@ async fn a_refused_pull_requests_answer_covers_no_other_header_control(cx: &mut 
         cx.bind_keys([gpui::KeyBinding::new(
             "escape",
             crate::ClearSearch,
-            Some("GitTurtle"),
+            Some("diffbrew"),
         )]);
     });
     use gpui_kit::base::Placement;
@@ -1062,7 +1062,7 @@ fn header_forms() -> [HeaderForm; 2] {
 /// pointer away from the header and past the kit's grace period, so a test of one form
 /// starts as the first did.
 fn rearm_in_form(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     opener: &FocusHandle,
     form: fn(&mut VisualTestContext),
     cx: &mut VisualTestContext,
@@ -1599,7 +1599,7 @@ fn assert_no_tooltip(cx: &mut VisualTestContext, own: &[Bounds<Pixels>], at: &st
 /// opened from the repository with the pointer away from every control and no tooltip
 /// shown or waiting, then left for the repository again.
 fn own_popups(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     page: AppPage,
     cx: &mut VisualTestContext,
 ) -> Vec<Bounds<Pixels>> {
@@ -1920,7 +1920,7 @@ async fn a_page_change_hides_the_tooltip_shown_or_waiting(cx: &mut TestAppContex
 
 /// Forgets the side the reason's popup at Pull requests last took and how many times it was
 /// laid out to choose one, so a test counts from a frame that chooses it afresh.
-fn forget_answer_side(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+fn forget_answer_side(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     app.update(cx, |app, _| app.github_refusal.placed.borrow_mut().take());
     ANSWER_SIDE_LAYOUTS.with(|layouts| layouts.set(0));
 }
@@ -1936,7 +1936,7 @@ fn answer_side_layouts() -> usize {
 /// the answer, laid out as the kit lays the pointer's tooltip out, and Escape then takes it
 /// away again.
 fn fresh_answer_side(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     opener: &FocusHandle,
     cx: &mut VisualTestContext,
 ) -> gpui_kit::base::Placement {
@@ -1977,7 +1977,7 @@ async fn the_pull_requests_answer_side_is_chosen_only_as_its_inputs_change(
         cx.bind_keys([gpui::KeyBinding::new(
             "escape",
             crate::ClearSearch,
-            Some("GitTurtle"),
+            Some("diffbrew"),
         )])
     });
     cx.simulate_mouse_move(point(px(1.), px(1.)), None, Modifiers::default());
@@ -2467,7 +2467,7 @@ async fn escape_ends_the_answer_at_pull_requests_under_a_resting_pointer(cx: &mu
         cx.bind_keys([gpui::KeyBinding::new(
             "escape",
             crate::ClearSearch,
-            Some("GitTurtle"),
+            Some("diffbrew"),
         )])
     });
     let focused = |cx: &mut VisualTestContext| cx.update(|window, _| opener.is_focused(window));

@@ -1,6 +1,6 @@
 use crate::{error_line, set_error_line};
-use gitturtle_prefs::profiles::{Definition, Mutation, Signing, Store};
-use gitturtle_ui::{
+use diffbrew_prefs::profiles::{Definition, Mutation, Signing, Store};
+use diffbrew_ui::{
     Measured,
     a11y::text as label,
     appearance::{self, palette},
@@ -69,7 +69,7 @@ pub const REPOSITORY_UNAVAILABLE: &str = "Repository unavailable";
 pub const PROFILES_SAVED: &str = "Profile preferences saved";
 
 /// The profile menu's groups of items, each refused for a reason of its
-/// own ([`GitTurtle::profile_menu_reason`]), in the menu's order.
+/// own ([`diffbrew::profile_menu_reason`]), in the menu's order.
 #[derive(Clone, Copy)]
 pub enum MenuGroup {
     /// The saved profiles, listed once they are read, each applied to the
@@ -83,12 +83,12 @@ pub enum MenuGroup {
 
 impl MenuGroup {
     /// Every group, which the menu's key reads
-    /// ([`GitTurtle::profile_menu_refusal`]).
+    /// ([`diffbrew::profile_menu_refusal`]).
     pub const ALL: [Self; 3] = [Self::Saved, Self::Create, Self::Manage];
 }
 
 /// Why a group of the profile menu's items is refused for the window's own
-/// state rather than a write's ([`GitTurtle::profile_menu_reason`]).
+/// state rather than a write's ([`diffbrew::profile_menu_reason`]).
 #[derive(Clone, Copy)]
 pub enum Refusal {
     /// A reason of its own, which no wait's end changes, drawn beside its
@@ -104,7 +104,7 @@ pub enum Refusal {
 
 impl Refusal {
     /// The text it states, which the menu's key compares
-    /// ([`GitTurtle::profile_menu_refusal`]): a reason of an item's own is
+    /// ([`diffbrew::profile_menu_refusal`]): a reason of an item's own is
     /// never the label of a wait.
     pub fn text(self) -> &'static str {
         match self {
@@ -131,7 +131,7 @@ impl Refusal {
 }
 
 /// What the header picker's label is made of
-/// ([`GitTurtle::profile_label`]): borrowed from the window's state where it
+/// ([`diffbrew::profile_label`]): borrowed from the window's state where it
 /// is compared, owned where a cache keeps it ([`Self::owned`]).
 #[derive(Clone, PartialEq)]
 pub enum ProfileLabel<'a> {
@@ -172,7 +172,7 @@ impl ProfileLabel<'_> {
 }
 
 /// Whether an assigned profile matches the effective identity, by both.
-type ProfileMatches = std::cell::RefCell<Measured<(Definition, gitturtle_core::GitProfile), bool>>;
+type ProfileMatches = std::cell::RefCell<Measured<(Definition, diffbrew_core::GitProfile), bool>>;
 /// The picker's label as drawn, with its accessible name, by what it is
 /// made of.
 type ProfileTitles =
@@ -183,15 +183,15 @@ type ProfileTooltips = std::cell::RefCell<Measured<Option<(String, String, bool)
 
 thread_local! {
     /// Whether each assigned profile drawn lately matches the effective
-    /// identity, by both ([`GitTurtle::profile_label`]).
+    /// identity, by both ([`diffbrew::profile_label`]).
     pub static PROFILE_MATCHES: ProfileMatches =
         const { std::cell::RefCell::new(Measured::new()) };
     /// The picker's label as drawn lately, by what it is made of
-    /// ([`GitTurtle::shown_profile_title`]).
+    /// ([`diffbrew::shown_profile_title`]).
     pub static PROFILE_TITLES: ProfileTitles =
         const { std::cell::RefCell::new(Measured::new()) };
     /// The picker's tooltip as drawn lately, by what it is made of
-    /// ([`GitTurtle::shown_profile_tooltip`]).
+    /// ([`diffbrew::shown_profile_tooltip`]).
     pub static PROFILE_TOOLTIPS: ProfileTooltips =
         const { std::cell::RefCell::new(Measured::new()) };
 }
@@ -226,7 +226,7 @@ thread_local! {
 /// The profile menu's first line: the identity Git authors with now, after
 /// "Current:", so it is not read as one of the saved profiles below it. A
 /// missing name or email is left out rather than drawn as empty brackets.
-pub fn current_identity(profile: &gitturtle_core::GitProfile) -> String {
+pub fn current_identity(profile: &diffbrew_core::GitProfile) -> String {
     let name = profile.name.trim();
     let email = profile.email.trim();
     match (name.is_empty(), email.is_empty()) {
@@ -321,7 +321,7 @@ impl ProfileForm {
     pub fn new(
         owner: Rc<dyn ProfilesHost>,
         previous: Option<Definition>,
-        effective: gitturtle_core::GitProfile,
+        effective: diffbrew_core::GitProfile,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -478,7 +478,7 @@ impl Render for ProfileForm {
 mod tests {
     use super::*;
     use core::prelude::v1::test;
-    use gitturtle_core::GitProfile;
+    use diffbrew_core::GitProfile;
 
     /// The identity line leaves out what Git has not set rather than drawing
     /// empty brackets.
@@ -492,10 +492,10 @@ mod tests {
             })
         };
         assert_eq!(
-            identity("GitTurtle QA", "qa@example.invalid"),
-            "Current: GitTurtle QA <qa@example.invalid>"
+            identity("diffbrew QA", "qa@example.invalid"),
+            "Current: diffbrew QA <qa@example.invalid>"
         );
-        assert_eq!(identity("GitTurtle QA", ""), "Current: GitTurtle QA");
+        assert_eq!(identity("diffbrew QA", ""), "Current: diffbrew QA");
         assert_eq!(
             identity(" ", "qa@example.invalid"),
             "Current: <qa@example.invalid>"

@@ -47,7 +47,7 @@ impl Button {
     pub fn new(id: impl Into<ElementId>) -> Self {
         let id = id.into();
         Self {
-            // GitTurtle patch: the Button's key context
+            // diffbrew patch: the Button's key context
             // (`crate::dialog::BUTTON_CONTEXT`), in which a dialog leaves
             // Enter to the Button. A caller's own `key_context` replaces it,
             // and that Button opts out of the dialog's Enter press: Enter on
@@ -94,7 +94,7 @@ impl Button {
         self.disabled
     }
 
-    /// GitTurtle patch: reports the button disabled to assistive technology
+    /// diffbrew patch: reports the button disabled to assistive technology
     /// while it keeps its enabled look and input, for a control its
     /// application refuses in its own handler before it dims it. A disabled
     /// button is reported disabled either way.
@@ -193,7 +193,7 @@ impl Button {
     }
 }
 
-/// GitTurtle patch: the Button's key context, [`crate::dialog::BUTTON_CONTEXT`],
+/// diffbrew patch: the Button's key context, [`crate::dialog::BUTTON_CONTEXT`],
 /// built from the static name rather than parsed from it. Given a `&str`,
 /// `key_context` parses it on every call, collecting the name into a new
 /// string, and a Button is built again in every frame that draws it; built
@@ -288,14 +288,14 @@ impl StatefulInteractiveElement for Button {
 impl RenderOnce for Button {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let focus_handle = self.focus_handle(window, cx);
-        // GitTurtle patch: the Button's own focus, which an Enter press must
+        // diffbrew patch: the Button's own focus, which an Enter press must
         // begin on to press it (`crate::dialog::enter_press_began_on`).
         let enter_focus = focus_handle.clone();
         let disabled = self.disabled;
         let selected = self.selected;
         let style = self.resolved_style();
         let on_click = self.on_click;
-        // GitTurtle patch: where the Button was laid out, for the keyboard
+        // diffbrew patch: where the Button was laid out, for the keyboard
         // click Enter makes in a dialog.
         let bounds = Rc::new(Cell::new(Bounds::default()));
         let enter = (!disabled && self.focusable)
@@ -326,7 +326,7 @@ impl RenderOnce for Button {
             // it, so a product that wants looser text still can.
             .line_height(relative(1.))
             .when_some(self.role.resolve(|| Role::Button), |this, role| {
-                // GitTurtle patch: a Tab role reports its selected state
+                // diffbrew patch: a Tab role reports its selected state
                 // without adding pressed/toggle metadata; ordinary Button
                 // selection remains presentation-only.
                 this.role(role)
@@ -360,7 +360,7 @@ impl RenderOnce for Button {
                     })
                 },
             )
-            // GitTurtle patch: Enter on the focused Button in a dialog
+            // diffbrew patch: Enter on the focused Button in a dialog
             // presses it as the key goes down, once per press
             // (`crate::dialog::enter_presses_button`). Taken in the capture
             // phase, it never reaches GPUI's key-up activation, which would
@@ -410,7 +410,7 @@ impl RenderOnce for Button {
     }
 }
 
-/// GitTurtle patch: records the Button's laid-out bounds during prepaint so
+/// diffbrew patch: records the Button's laid-out bounds during prepaint so
 /// its dialog Enter key-down activation carries them in `KeyboardClickEvent`,
 /// while transparently forwarding all element and accessibility hooks.
 struct ButtonBounds<E> {
@@ -605,7 +605,7 @@ mod tests {
         assert_eq!(keyboard_events.get(), 2);
     }
 
-    /// GitTurtle patch: a Button's key context is built from the static
+    /// diffbrew patch: a Button's key context is built from the static
     /// name `Button`, never parsed (`button_context`), so a frame that builds
     /// the Button again copies nothing of the name: the focused Button's
     /// context, read from two frames and both kept, names the one static

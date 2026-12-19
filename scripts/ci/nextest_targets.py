@@ -26,7 +26,7 @@ import sys
 MAX_METADATA_BYTES = 16 * 1024 * 1024
 MAX_SOURCE_BYTES = 256 * 1024
 MAX_CFG_DEPTH = 64
-APP_PACKAGE_NAME = "gitturtle"
+APP_PACKAGE_NAME = "diffbrew"
 APP_TESTS_REL_DIR = ("crates", "app", "tests")
 SUPPORTED_TARGET_OS = ("macos", "linux")
 LIBRARY_KINDS = ("lib", "rlib", "dylib", "cdylib", "staticlib", "proc-macro")

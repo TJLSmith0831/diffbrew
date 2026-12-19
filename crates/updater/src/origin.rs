@@ -22,7 +22,7 @@ const SYSTEM_PREFIXES: &[&[u8]] = &[
     b"/usr/", b"/opt/", b"/bin/", b"/sbin/", b"/lib/", b"/lib64/",
 ];
 
-/// Classification of how the currently running GitTurtle binary was installed.
+/// Classification of how the currently running diffbrew binary was installed.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum InstallOrigin {
     Flatpak,
@@ -76,8 +76,8 @@ impl InstallOrigin {
     #[must_use]
     pub const fn update_command(&self) -> Option<&'static str> {
         match self {
-            Self::Flatpak => Some("flatpak update com.gitturtle.GitTurtle"),
-            Self::Snap => Some("snap refresh gitturtle"),
+            Self::Flatpak => Some("flatpak update com.diffbrew.diffbrew"),
+            Self::Snap => Some("snap refresh diffbrew"),
             Self::Pacman { .. } => Some("paru -Syu"),
             Self::Dpkg {
                 apt_repo_configured: true,
@@ -104,7 +104,7 @@ impl InstallOrigin {
                 "Updates are managed by Flatpak. Run `flatpak update {APPLICATION_ID}` to install the latest release."
             ),
             Self::Snap => {
-                "Updates are managed by Snap. Run `snap refresh gitturtle` to update.".to_owned()
+                "Updates are managed by Snap. Run `snap refresh diffbrew` to update.".to_owned()
             }
             Self::Nix => {
                 "Updates are managed by Nix. Update your Nix profile, flake, or system configuration."
@@ -117,19 +117,19 @@ impl InstallOrigin {
                 package,
                 apt_repo_configured: true,
             } => format!(
-                "Installed via Debian package `{package}` (GitTurtle APT repository). Run `sudo apt update && sudo apt upgrade` to install the latest release."
+                "Installed via Debian package `{package}` (diffbrew APT repository). Run `sudo apt update && sudo apt upgrade` to install the latest release."
             ),
             Self::Dpkg {
                 package,
                 apt_repo_configured: false,
             } => format!(
-                "Installed via Debian package `{package}`. Set up the GitTurtle APT repository at {WEBSITE_URL}/install/ubuntu/ or download the updated `.deb` from {GITHUB_RELEASES_URL}."
+                "Installed via Debian package `{package}`. Download the updated `.deb` from {GITHUB_RELEASES_URL}."
             ),
             Self::SystemReadOnly { reason } => format!(
                 "In-app updates are disabled ({reason}). Download updates from {GITHUB_RELEASES_URL} or contact your system administrator."
             ),
             Self::UserLocal { .. } => {
-                "Eligible for verified in-app updates inside ~/.local/bin/gitturtle.".to_owned()
+                "Eligible for verified in-app updates inside ~/.local/bin/diffbrew.".to_owned()
             }
             Self::CustomOrDev { reason } => format!(
                 "In-app updates are disabled for custom or development builds ({reason}). See {WEBSITE_URL} for packaged releases."
@@ -142,7 +142,7 @@ impl InstallOrigin {
     }
 }
 
-/// Result of verifying Tier-7 `~/.local/bin/gitturtle` self-update preconditions.
+/// Result of verifying Tier-7 `~/.local/bin/diffbrew` self-update preconditions.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct UserLocalCheck {
     pub is_expected_path: bool,
@@ -178,14 +178,14 @@ pub trait OriginProbe {
     fn query_dpkg_owner(&self, exe: &[u8]) -> Option<String>;
     /// Returns `true` when `/etc/apt/sources.list.d/` (or `/etc/apt/sources.list`) configures
     /// an active `https://gitturtle.com/apt` APT repository source.
-    fn has_gitturtle_apt_source(&self) -> bool;
+    fn has_diffbrew_apt_source(&self) -> bool;
     fn uid(&self) -> u32;
     fn euid(&self) -> u32;
     fn gid(&self) -> u32;
     fn egid(&self) -> u32;
     /// Returns `true` when the executable's parent directory is owned by `euid` and writable.
     fn parent_owned_and_writable(&self, exe: &[u8]) -> bool;
-    /// Evaluates Tier-7 `~/.local/bin/gitturtle` preconditions.
+    /// Evaluates Tier-7 `~/.local/bin/diffbrew` preconditions.
     fn check_user_local(&self, exe: &[u8]) -> UserLocalCheck;
 }
 
@@ -242,7 +242,7 @@ pub fn classify_with_probes(probe: &impl OriginProbe) -> InstallOrigin {
     if let Some(package) = probe.query_dpkg_owner(&exe)
         && is_valid_package_name(&package)
     {
-        let apt_repo_configured = probe.has_gitturtle_apt_source();
+        let apt_repo_configured = probe.has_diffbrew_apt_source();
         return InstallOrigin::Dpkg {
             package,
             apt_repo_configured,
@@ -272,7 +272,7 @@ pub fn classify_with_probes(probe: &impl OriginProbe) -> InstallOrigin {
         };
     }
 
-    // Tier 7: User-local `~/.local/bin/gitturtle`
+    // Tier 7: User-local `~/.local/bin/diffbrew`
     let local = probe.check_user_local(&exe);
     if local.all_passed() {
         return InstallOrigin::UserLocal {
@@ -292,7 +292,7 @@ pub fn classify_with_probes(probe: &impl OriginProbe) -> InstallOrigin {
 
     // Tier 8: Custom / development binary
     InstallOrigin::CustomOrDev {
-        reason: "executable is outside ~/.local/bin/gitturtle".to_owned(),
+        reason: "executable is outside ~/.local/bin/diffbrew".to_owned(),
     }
 }
 
@@ -370,10 +370,10 @@ pub fn parse_dpkg_query_owner(stdout: &str) -> Option<String> {
     None
 }
 
-/// Returns `true` iff `uri` is the canonical GitTurtle APT HTTPS repository URI
+/// Returns `true` iff `uri` is the canonical diffbrew APT HTTPS repository URI
 /// (`https://gitturtle.com/apt` or `https://gitturtle.com/apt/`).
 #[must_use]
-fn is_gitturtle_apt_uri(uri: &str) -> bool {
+fn is_diffbrew_apt_uri(uri: &str) -> bool {
     let Some(rest) = uri
         .strip_prefix("https://")
         .or_else(|| uri.strip_prefix("HTTPS://"))
@@ -389,17 +389,17 @@ fn is_gitturtle_apt_uri(uri: &str) -> bool {
 /// Parses an APT `.sources` (`deb822`) or `.list` file and returns `true` iff it
 /// declares an enabled `deb` source pointing to `https://gitturtle.com/apt`.
 #[must_use]
-pub fn apt_sources_has_gitturtle_repo(filename: &str, contents: &str) -> bool {
+pub fn apt_sources_has_diffbrew_repo(filename: &str, contents: &str) -> bool {
     if filename.ends_with(".sources") {
-        return deb822_has_gitturtle_repo(contents);
+        return deb822_has_diffbrew_repo(contents);
     }
     if filename.ends_with(".list") || filename == "sources.list" {
-        return one_line_list_has_gitturtle_repo(contents);
+        return one_line_list_has_diffbrew_repo(contents);
     }
     false
 }
 
-fn deb822_has_gitturtle_repo(contents: &str) -> bool {
+fn deb822_has_diffbrew_repo(contents: &str) -> bool {
     let mut enabled = true;
     let mut has_deb_type = false;
     let mut has_apt_uri = false;
@@ -461,7 +461,7 @@ fn deb822_has_gitturtle_repo(contents: &str) -> bool {
             "types" if value.1.split_whitespace().any(|tok| tok == "deb") => {
                 has_deb_type = true;
             }
-            "uris" if value.1.split_whitespace().any(is_gitturtle_apt_uri) => {
+            "uris" if value.1.split_whitespace().any(is_diffbrew_apt_uri) => {
                 has_apt_uri = true;
             }
             _ => {}
@@ -470,7 +470,7 @@ fn deb822_has_gitturtle_repo(contents: &str) -> bool {
     finalize_stanza(enabled, has_deb_type, has_apt_uri)
 }
 
-fn one_line_list_has_gitturtle_repo(contents: &str) -> bool {
+fn one_line_list_has_diffbrew_repo(contents: &str) -> bool {
     for raw_line in contents.lines() {
         let line = raw_line.strip_suffix('\r').unwrap_or(raw_line);
         let before_comment = line.split('#').next().unwrap_or("");
@@ -493,7 +493,7 @@ fn one_line_list_has_gitturtle_repo(contents: &str) -> bool {
             rest = after_close.trim_start();
         }
         if let Some(uri) = rest.split_whitespace().next()
-            && is_gitturtle_apt_uri(uri)
+            && is_diffbrew_apt_uri(uri)
         {
             return true;
         }
@@ -504,7 +504,7 @@ fn one_line_list_has_gitturtle_repo(contents: &str) -> bool {
 /// Walks a trusted root-owned APT directory via `O_NOFOLLOW` and scans bounded
 /// regular `.sources`/`.list` files for an active `https://gitturtle.com/apt` entry.
 #[cfg(target_os = "linux")]
-fn probe_root_etc_apt_for_gitturtle_source() -> bool {
+fn probe_root_etc_apt_for_diffbrew_source() -> bool {
     use rustix::fs::CWD;
     let Some(root_fd) = open_trusted_apt_dir(CWD, "/", 0) else {
         return false;
@@ -591,7 +591,7 @@ pub(crate) fn probe_apt_root_fd(apt_fd: &std::os::fd::OwnedFd, expected_uid: u32
         let Ok(text) = std::str::from_utf8(&buf) else {
             return false;
         };
-        apt_sources_has_gitturtle_repo(filename_str, text)
+        apt_sources_has_diffbrew_repo(filename_str, text)
     }
 
     if let Some(parts_fd) = open_trusted_apt_dir(apt_fd, "sources.list.d", expected_uid)
@@ -957,8 +957,8 @@ impl OriginProbe for LiveLinuxProbe {
         parse_dpkg_query_owner(text)
     }
 
-    fn has_gitturtle_apt_source(&self) -> bool {
-        probe_root_etc_apt_for_gitturtle_source()
+    fn has_diffbrew_apt_source(&self) -> bool {
+        probe_root_etc_apt_for_diffbrew_source()
     }
 
     fn uid(&self) -> u32 {
@@ -1019,7 +1019,7 @@ impl OriginProbe for LiveLinuxProbe {
             return UserLocalCheck::default();
         }
         let bin_dir = home.join(".local/bin");
-        let expected_exe = bin_dir.join("gitturtle");
+        let expected_exe = bin_dir.join("diffbrew");
         let is_expected_path = expected_exe.as_os_str().as_bytes() == exe;
         if !is_expected_path {
             return UserLocalCheck::default();
@@ -1041,7 +1041,7 @@ impl OriginProbe for LiveLinuxProbe {
 
         let Ok(bin_fd) = openat(
             &bin_dir_fd,
-            "gitturtle",
+            "diffbrew",
             OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::CLOEXEC,
             Mode::empty(),
         ) else {

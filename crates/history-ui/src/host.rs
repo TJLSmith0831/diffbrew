@@ -1,6 +1,6 @@
-//! Host boundaries and shared lightweight view inputs for `gitturtle-history-ui`.
+//! Host boundaries and shared lightweight view inputs for `diffbrew-history-ui`.
 
-use gitturtle_preview_ui::{
+use diffbrew_preview_ui::{
     PreviewHost,
     image_compare::{Drag, Mode, State as ImageCompareState},
     types::ImageSide,
@@ -27,21 +27,21 @@ pub(crate) fn empty(title: &str, detail: &str) -> AnyElement {
         .gap_2()
         .child(
             div()
-                .text_size(gitturtle_ui::appearance::ui_text(14.))
+                .text_size(diffbrew_ui::appearance::ui_text(14.))
                 .child(title.to_owned()),
         )
         .child(
             div()
                 .max_w(px(600.))
                 .text_center()
-                .text_size(gitturtle_ui::appearance::ui_text(12.))
+                .text_size(diffbrew_ui::appearance::ui_text(12.))
                 .opacity(0.75)
                 .child(detail.to_owned()),
         );
-    gitturtle_ui::a11y::static_text(pane, read).into_any_element()
+    diffbrew_ui::a11y::static_text(pane, read).into_any_element()
 }
 
-pub(crate) fn checkerboard(colors: gitturtle_theme::Palette) -> AnyElement {
+pub(crate) fn checkerboard(colors: diffbrew_theme::Palette) -> AnyElement {
     gpui_canvas(
         |_, _, _| (),
         move |bounds, _, window, _| {
@@ -89,7 +89,7 @@ pub(crate) fn node_path_probe(key: impl FnOnce() -> String) -> Option<AnyElement
                             .collect::<Vec<_>>()
                             .join(".")
                     });
-                    gitturtle_ui::a11y::written::record_node_path(key, path);
+                    diffbrew_ui::a11y::written::record_node_path(key, path);
                 },
                 |_, _, _, _| {},
             )
@@ -124,7 +124,7 @@ pub struct ImageCompareView<'a> {
     pub state: &'a ImageCompareState,
     pub zoom: f32,
     pub quick_source: bool,
-    pub preview_showing: gitturtle_preview_ui::system_preview::Showing,
+    pub preview_showing: diffbrew_preview_ui::system_preview::Showing,
     pub quick_source_image_holds: bool,
     pub quick_source_reason: (SharedString, bool),
     pub source_focus: FocusHandle,
@@ -172,7 +172,7 @@ pub struct FileHistoryView<'a> {
     pub message_element: Option<AnyElement>,
     pub row_marker: gpui_kit::Rgba,
     pub file_focus: FocusHandle,
-    pub focus_ring: &'a gitturtle_ui::focus_ring::FocusRing,
+    pub focus_ring: &'a diffbrew_ui::focus_ring::FocusRing,
 }
 
 /// Non-generic host callback interface for `file_history`.
@@ -190,21 +190,21 @@ pub trait InspectionWorker: Send + Sync + 'static {
     fn cancel(&self);
     fn submit_revision_targets(
         &self,
-        repo: gitturtle_core::GitRepository,
+        repo: diffbrew_core::GitRepository,
     ) -> futures::future::BoxFuture<'static, anyhow::Result<Vec<String>>>;
     fn submit_compare_revisions(
         &self,
-        repo: gitturtle_core::GitRepository,
+        repo: diffbrew_core::GitRepository,
         before: String,
         after: String,
-        mode: gitturtle_core::ComparisonMode,
-    ) -> futures::future::BoxFuture<'static, anyhow::Result<gitturtle_core::RevisionComparison>>;
+        mode: diffbrew_core::ComparisonMode,
+    ) -> futures::future::BoxFuture<'static, anyhow::Result<diffbrew_core::RevisionComparison>>;
     fn submit_tracked_paths(
         &self,
-        repo: gitturtle_core::GitRepository,
-        scope: gitturtle_core::PathScope,
+        repo: diffbrew_core::GitRepository,
+        scope: diffbrew_core::PathScope,
         query: String,
-    ) -> futures::future::BoxFuture<'static, anyhow::Result<gitturtle_core::TrackedPaths>>;
+    ) -> futures::future::BoxFuture<'static, anyhow::Result<diffbrew_core::TrackedPaths>>;
     #[cfg(any(test, feature = "test-support"))]
     fn wait_idle(&self) {}
 }
@@ -217,15 +217,15 @@ pub trait RevisionInspectionHost: 'static {
     fn show_revision_comparison(
         &self,
         repo_path: &Path,
-        comparison: gitturtle_core::RevisionComparison,
+        comparison: diffbrew_core::RevisionComparison,
         window: &mut Window,
         cx: &mut App,
     );
     fn show_tracked_file(
         &self,
         repo_path: &Path,
-        scope: gitturtle_core::PathScope,
-        entry: gitturtle_core::TrackedPath,
+        scope: diffbrew_core::PathScope,
+        entry: diffbrew_core::TrackedPath,
         window: &mut Window,
         cx: &mut App,
     );
@@ -239,10 +239,10 @@ pub trait RevisionInspectionHost: 'static {
     );
     fn submit_patch_read(
         &self,
-        repo: gitturtle_core::GitRepository,
+        repo: diffbrew_core::GitRepository,
         base_oid: String,
         head_oid: String,
-        cancel: gitturtle_core::HistoryCancellation,
+        cancel: diffbrew_core::HistoryCancellation,
     ) -> Option<futures::future::BoxFuture<'static, anyhow::Result<String>>>;
     fn submit_save_patch(
         &self,
@@ -251,7 +251,7 @@ pub trait RevisionInspectionHost: 'static {
     ) -> Option<futures::future::BoxFuture<'static, anyhow::Result<()>>>;
     fn apply_patch_write(
         &self,
-        plan: Arc<gitturtle_core::PatchApplyPlan>,
+        plan: Arc<diffbrew_core::PatchApplyPlan>,
         patch_bytes: Vec<u8>,
         window: &mut Window,
         cx: &mut App,

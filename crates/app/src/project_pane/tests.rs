@@ -8,7 +8,7 @@ fn test_app(
     cx: &mut TestAppContext,
     settings: AppSettings,
     library: ProjectLibrary,
-) -> (Entity<GitTurtle>, &mut VisualTestContext) {
+) -> (Entity<Diffbrew>, &mut VisualTestContext) {
     cx.executor().allow_parking();
     crate::views::tests::init_app(cx);
     let preferences = Preferences {
@@ -20,7 +20,7 @@ fn test_app(
     let observed = captured.clone();
     let (_, cx) = cx.add_window_view(move |window, cx| {
         let app = cx.new(|cx| {
-            GitTurtle::new(
+            Diffbrew::new(
                 None,
                 preferences.clone(),
                 repository_tabs::Session::default(),
@@ -52,7 +52,7 @@ fn settle(cx: &mut VisualTestContext) {
     }
 }
 
-async fn settle_save(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+async fn settle_save(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     let barrier = app.read_with(cx, |app, _| app.preferences_writer.submit(|| Ok(())));
     barrier.await.unwrap().unwrap();
     settle(cx);
@@ -147,7 +147,7 @@ async fn collapsing_a_group_hides_its_projects_and_outlives_a_restart(cx: &mut T
 async fn the_keyboard_browses_the_tree_like_the_navigator(cx: &mut TestAppContext) {
     let (library, group, paths) = library_with_group();
     let (app, cx) = test_app(cx, enabled(), library);
-    let cursor = |app: &Entity<GitTurtle>, cx: &mut VisualTestContext| {
+    let cursor = |app: &Entity<Diffbrew>, cx: &mut VisualTestContext| {
         app.read_with(cx, |app, _| app.project_pane.cursor)
     };
 
@@ -1245,7 +1245,7 @@ async fn a_group_dialog_shows_its_own_failed_save_beside_a_newer_one(cx: &mut Te
 
 /// Opens the group dialog for `intent` and fills its field with `name`.
 fn group_form_with(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     intent: GroupIntent,
     name: &str,
     cx: &mut VisualTestContext,
@@ -1271,7 +1271,7 @@ fn group_form_with(
 /// and focus in its field, says why once, on one node heard once, and
 /// nothing is saved.
 async fn return_is_refused(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     form: &Entity<GroupForm>,
     typed: &str,
     reason: &str,

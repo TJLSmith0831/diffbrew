@@ -4,7 +4,7 @@
 //! ([`git_fixture`]).
 
 #[cfg(test)]
-pub(crate) use gitturtle_core::test_fixture as git_fixture;
+pub(crate) use diffbrew_core::test_fixture as git_fixture;
 
 /// The test binary's allocator: the system's, counting each thread's
 /// allocations ([`allocations`]). Each allocation costs one thread-local

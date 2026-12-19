@@ -28,7 +28,7 @@ def initialize(name, bare=False):
     repo = root / name
     repo.mkdir()
     git(repo, "init", *( ["--bare"] if bare else []), "-b", "main")
-    git(repo, "config", "user.name", "GitTurtle Recovery QA")
+    git(repo, "config", "user.name", "diffbrew Recovery QA")
     git(repo, "config", "user.email", "recovery-qa@example.invalid")
     git(repo, "config", "commit.gpgsign", "false")
     git(repo, "config", "core.hooksPath", "hooks" if bare else ".git/hooks")

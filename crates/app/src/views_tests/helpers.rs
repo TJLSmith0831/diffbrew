@@ -2,7 +2,7 @@ use super::super::*;
 
 pub(crate) fn draw(cx: &mut VisualTestContext) {
     crate::commit_message::State::forget_laid_out_toolbars();
-    gitturtle_ui::test_support::draw(cx);
+    diffbrew_ui::test_support::draw(cx);
 }
 
 /// Waits for the window's active repository-reader (`app.task`) and
@@ -11,10 +11,10 @@ pub(crate) fn draw(cx: &mut VisualTestContext) {
 ///
 /// Draining `app.worker` / `app.operations` directly before `run_until_parked`
 /// follows the same contract as `Worker::wait_idle` and `SerialExecutor::drain`:
-/// it waits on GitTurtle's OS worker threads while holding `TestClock` instead
+/// it waits on diffbrew's OS worker threads while holding `TestClock` instead
 /// of parking `TestScheduler` across real-time Git subprocess I/O (whose 15 s
 /// parking guard also advances `TestClock` by wall-clock time).
-pub(crate) async fn settle(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+pub(crate) async fn settle(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     for _ in 0..8 {
         cx.executor().run_until_parked();
         let (has_task, has_status) =
@@ -46,14 +46,14 @@ pub(crate) async fn settle(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) 
 
 /// Asserts what Changes says where the shown repository's working status
 /// is not read and no read of it runs
-/// (`GitTurtle::working_status_not_read`), as after a read that failed,
+/// (`diffbrew::working_status_not_read`), as after a read that failed,
 /// on the route `at`: the branch picker reads "Not read", says `failure`
 /// and the way back in its tooltip and offers no menu, and the header
 /// lays out the label it draws; the composer names no branch and draws
 /// no staged count; Fetch, Pull and Push refuse, looking it, and say
 /// why, as the palette's Branch does.
 pub(crate) fn assert_claims_no_branch(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     failure: &str,
     at: &str,
@@ -128,7 +128,7 @@ pub(crate) fn assert_claims_no_branch(
 /// events settle, and either lands at whatever park comes next: on a
 /// macOS host one replaced a profile set to "Al" with the fixture's
 /// identity, "Fixture", before the header drew it.
-pub(crate) fn hold_quiet_reads_for_test(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+pub(crate) fn hold_quiet_reads_for_test(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     cx.update(|_, cx| app.update(cx, |app, _| app.automatic.hold_quiet_reads(true)));
     for _ in 0..8 {
         if !app.read_with(cx, |app, _| app.automatic.quiet_read_running()) {
@@ -142,7 +142,7 @@ pub(crate) fn hold_quiet_reads_for_test(app: &Entity<GitTurtle>, cx: &mut Visual
 
 /// Lands the recent-project saves asked for so far. Every snapshot that
 /// lands remembers its repository on the preference thread
-/// (`GitTurtle::remember_repository`), and the save's reply adds the
+/// (`diffbrew::remember_repository`), and the save's reply adds the
 /// project to the window's list, which draws a frame, and gives the hub
 /// the store's own list. [`settle`] cannot wait for that thread, so the
 /// reply lands at whatever park follows the write. On a hosted Ubuntu
@@ -158,7 +158,7 @@ pub(crate) fn hold_quiet_reads_for_test(app: &Entity<GitTurtle>, cx: &mut Visual
 /// as well, whose reply draws a frame too: the filter's drain before
 /// this call, as the opener does, or `land_every_reply`, which lands
 /// every reply the window waits for.
-pub(crate) fn land_recent_saves_for_test(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+pub(crate) fn land_recent_saves_for_test(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     app.read_with(cx, |app, _| app.preferences_writer.drain());
     cx.executor().run_until_parked();
 }
@@ -167,7 +167,7 @@ pub(crate) fn land_recent_saves_for_test(app: &Entity<GitTurtle>, cx: &mut Visua
 /// commit selected. Keep the returned directory until the test ends.
 pub(crate) async fn history_window(
     cx: &mut TestAppContext,
-) -> (tempfile::TempDir, Entity<GitTurtle>, &mut VisualTestContext) {
+) -> (tempfile::TempDir, Entity<Diffbrew>, &mut VisualTestContext) {
     history_window_from(
         cx,
         "commit refs/heads/main\ncommitter Fixture <fixture@example.invalid> 1700000000 +0000\ndata 13\nfixture notes\nM 100644 inline notes.txt\ndata 6\nnotes\n\ndone\n",
@@ -202,7 +202,7 @@ pub(super) fn lfs_pointer(body: &[u8]) -> String {
     use sha2::{Digest, Sha256};
     format!(
         "version https://git-lfs.github.com/spec/v1\noid sha256:{}\nsize {}\n",
-        gitturtle_core::lower_hex(Sha256::digest(body)),
+        diffbrew_core::lower_hex(Sha256::digest(body)),
         body.len()
     )
 }
@@ -421,7 +421,7 @@ pub(super) struct RefusedBand {
 /// Rebuilds the image comparison's sides with `edit`'s changes, as a
 /// worker's answer carrying them would arrive.
 pub(crate) fn edit_image_sides(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     edit: impl Fn(usize, &mut crate::worker::ImageSide),
 ) {
@@ -456,8 +456,8 @@ pub(crate) fn edit_image_sides(
 /// Shows the first tracked file `query` finds as a source, as Quick Open
 /// does, once its read lands.
 #[cfg(target_os = "linux")]
-pub(crate) async fn show_source(app: &Entity<GitTurtle>, cx: &mut VisualTestContext, query: &str) {
-    use gitturtle_core::{HistoryCancellation, PathScope};
+pub(crate) async fn show_source(app: &Entity<Diffbrew>, cx: &mut VisualTestContext, query: &str) {
+    use diffbrew_core::{HistoryCancellation, PathScope};
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             let repo = app.repository.clone().expect("a repository");
@@ -613,7 +613,7 @@ pub(super) fn accessible_placeholders(
 
 /// The layout [`StepLayout`] reads, as the last frame drew it.
 pub(super) fn step_layout(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     history: bool,
     cx: &mut VisualTestContext,
 ) -> StepLayout {
@@ -663,7 +663,7 @@ pub(super) fn step_layout(
 /// A window still asking for reads after eight passes fails the test
 /// here, where it once went on with a read in flight.
 pub(super) async fn quiet_reader(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
 ) -> crate::worker::ReaderHeld {
     const PASSES: usize = 8;
@@ -802,7 +802,7 @@ pub(super) async fn assert_a_width_step_draws_one_frame(
 /// replies draw. Each executor answers on a thread of its own, which
 /// `run_until_parked` cannot wait for, so each is waited for in turn,
 /// holding the test clock.
-pub(super) fn land_every_reply(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+pub(super) fn land_every_reply(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     for _ in 0..16 {
         let asked = app.update(cx, |app, _| {
             app.worker.wait_idle();
@@ -826,7 +826,7 @@ pub(super) fn land_every_reply(app: &Entity<GitTurtle>, cx: &mut VisualTestConte
 
 /// A merge paused before its commit, with nothing left to resolve, in
 /// `app`'s repository, read into its banner.
-pub(super) async fn pause_a_merge(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+pub(super) async fn pause_a_merge(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     let repository = app.read_with(cx, |app, _| app.path.clone().expect("a repository"));
     let identity = [
         "-c",
@@ -879,11 +879,11 @@ impl<T: Copy + Default + 'static> Drop for Seam<T> {
 pub(crate) async fn history_window_from(
     cx: &mut TestAppContext,
     input: impl AsRef<[u8]>,
-) -> (tempfile::TempDir, Entity<GitTurtle>, &mut VisualTestContext) {
+) -> (tempfile::TempDir, Entity<Diffbrew>, &mut VisualTestContext) {
     styled_history_window(cx, input.as_ref(), |root| root).await
 }
 
-/// Readies a test to build `GitTurtle`: from empty settings stores, then
+/// Readies a test to build `diffbrew`: from empty settings stores, then
 /// with the kit and the renderer's image lifetime installed. Every test
 /// that builds the app starts here, before it writes any store of its
 /// own. A `#[gpui::test]` runs every seed on one thread, which keeps one
@@ -908,7 +908,7 @@ pub(crate) async fn styled_history_window<'a>(
     style: impl FnOnce(gpui_kit::component::Root) -> gpui_kit::component::Root + 'static,
 ) -> (
     tempfile::TempDir,
-    Entity<GitTurtle>,
+    Entity<Diffbrew>,
     &'a mut VisualTestContext,
 ) {
     styled_history_window_populated(cx, input, &[], &[], style).await
@@ -922,7 +922,7 @@ pub(super) async fn styled_history_window_populated<'a>(
     style: impl FnOnce(gpui_kit::component::Root) -> gpui_kit::component::Root + 'static,
 ) -> (
     tempfile::TempDir,
-    Entity<GitTurtle>,
+    Entity<Diffbrew>,
     &'a mut VisualTestContext,
 ) {
     use gpui_kit::component::Root;
@@ -938,11 +938,11 @@ pub(super) async fn styled_history_window_populated<'a>(
             .unwrap();
     }
     let initial = initial.canonicalize().unwrap_or(initial);
-    let captured: Rc<RefCell<Option<Entity<GitTurtle>>>> = Default::default();
+    let captured: Rc<RefCell<Option<Entity<Diffbrew>>>> = Default::default();
     let observed = captured.clone();
     let (_, cx) = cx.add_window_view(move |window, cx| {
         let app = cx.new(|cx| {
-            GitTurtle::new(
+            Diffbrew::new(
                 Some(initial),
                 Preferences::default(),
                 repository_tabs::Session::default(),
@@ -1012,7 +1012,7 @@ pub(super) fn files_script(older: usize, newer: usize) -> String {
 /// Visible diff lines: the patch editor's text within the preview's
 /// content area and the window.
 pub(super) fn visible_diff_lines(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     height: f32,
 ) -> f32 {
@@ -1033,7 +1033,7 @@ pub(super) fn visible_diff_lines(
 /// shows the ahead and behind counts. Nothing is fetched or pushed.
 pub(super) async fn track_a_local_origin(
     fixture: &std::path::Path,
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
 ) {
     let repository = fixture.join("narrow");
@@ -1057,9 +1057,9 @@ pub(super) async fn track_a_local_origin(
     press_refresh(app, cx).await;
 }
 
-/// The full chrome `GitTurtle::chrome` predicts, and the chrome drawn.
+/// The full chrome `diffbrew::chrome` predicts, and the chrome drawn.
 pub(super) fn predicted_chrome(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
 ) -> ((Pixels, Pixels), Chrome) {
     cx.update(|window, cx| {
@@ -1124,14 +1124,14 @@ pub(super) fn ringed(cx: &mut VisualTestContext) -> Option<&'static str> {
 /// once and its busy look waits for `workspace::BUSY_LOOK_DELAY`. The
 /// write runs once the returned guard drops.
 pub(super) fn hold_stage_all(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
 ) -> crate::operations::Held {
     let held = app.update(cx, |app, _| app.operations.hold());
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             app.write(
-                gitturtle_core::WriteCommand::StageAll,
+                diffbrew_core::WriteCommand::StageAll,
                 "Working…",
                 window,
                 cx,
@@ -1146,7 +1146,7 @@ pub(super) fn hold_stage_all(
 /// one modified file, as the native review's fixture has.
 pub(super) async fn working_window(
     cx: &mut TestAppContext,
-) -> (tempfile::TempDir, Entity<GitTurtle>, &mut VisualTestContext) {
+) -> (tempfile::TempDir, Entity<Diffbrew>, &mut VisualTestContext) {
     let (fixture, app, cx) = styled_history_window_populated(
         cx,
         history_script(40, 3).as_bytes(),
@@ -1412,7 +1412,7 @@ pub(crate) fn simulate_window_at_scale(cx: &mut VisualTestContext, size: Size<Pi
 /// Reads the working state again as the watcher asks after a change
 /// made outside the app, a quiet read that moves no focus, and draws
 /// once its rows have landed.
-pub(super) fn watcher_reload(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+pub(super) fn watcher_reload(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             app.queue_automatic_refresh(
@@ -1440,7 +1440,7 @@ pub(super) fn watcher_reload(app: &Entity<GitTurtle>, cx: &mut VisualTestContext
 
 /// What holds focus in Working Changes' Tab order: the list, the title,
 /// a row control by its selector, or something else.
-pub(crate) fn working_stop(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) -> String {
+pub(crate) fn working_stop(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) -> String {
     cx.update(|window, cx| {
         let app = app.read(cx);
         if app.file_focus.is_focused(window) {
@@ -1462,9 +1462,9 @@ pub(crate) fn working_stop(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) 
 /// Chooses the file row `index` in `area` and puts focus on the list, as
 /// an arrow key leaves them.
 pub(super) async fn choose_working_row(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     index: usize,
-    area: gitturtle_core::ChangeArea,
+    area: diffbrew_core::ChangeArea,
     cx: &mut VisualTestContext,
 ) {
     cx.update(|window, cx| {
@@ -1599,12 +1599,12 @@ pub(crate) fn interface_lines(
         .collect()
 }
 
-pub(crate) use gitturtle_ui::test_support::painted_edges;
+pub(crate) use diffbrew_ui::test_support::painted_edges;
 
 /// The boundaries of History's visible column headers, left to right, and
 /// the width History last recorded.
 pub(super) fn history_columns(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
 ) -> (f32, Vec<(Pixels, Pixels)>) {
     // The selector each header draws: `history-column-` and its
@@ -1704,7 +1704,7 @@ pub(crate) fn bounds_of(cx: &mut VisualTestContext, selector: String) -> Option<
 
 /// The index of the loaded commit whose subject is `subject`.
 pub(super) fn commit_index(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     subject: &str,
 ) -> usize {
@@ -1801,9 +1801,9 @@ pub(crate) fn fixture_repository(path: impl AsRef<std::path::Path>) -> GitReposi
 /// while the reader and operation executors answer on their threads.
 pub(crate) fn wait_until(
     cx: &mut VisualTestContext,
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     what: &str,
-    mut done: impl FnMut(&GitTurtle) -> bool,
+    mut done: impl FnMut(&Diffbrew) -> bool,
 ) {
     for _ in 0..1000 {
         cx.executor()
@@ -1818,7 +1818,7 @@ pub(crate) fn wait_until(
 }
 
 /// Press the platform's Refresh shortcut (Ctrl+R, Cmd+R on macOS).
-pub(super) async fn press_refresh(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+pub(super) async fn press_refresh(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     cx.update(|window, cx| {
         crate::shortcuts::bind_keys(cx);
         let focus = app.read(cx).app_focus.clone();
@@ -1834,8 +1834,8 @@ pub(super) async fn press_refresh(app: &Entity<GitTurtle>, cx: &mut VisualTestCo
 
 pub(crate) async fn opened_repository_window<'a>(
     cx: &'a mut TestAppContext,
-    repo: &gitturtle_core::GitRepository,
-) -> (Entity<GitTurtle>, &'a mut VisualTestContext) {
+    repo: &diffbrew_core::GitRepository,
+) -> (Entity<Diffbrew>, &'a mut VisualTestContext) {
     use gpui_kit::component::Root;
     use std::{cell::RefCell, rc::Rc};
 
@@ -1843,11 +1843,11 @@ pub(crate) async fn opened_repository_window<'a>(
     init_app(cx);
     cx.update(|cx| cx.set_reduce_motion(true));
     let initial = repo.path().to_owned();
-    let captured: Rc<RefCell<Option<Entity<GitTurtle>>>> = Default::default();
+    let captured: Rc<RefCell<Option<Entity<Diffbrew>>>> = Default::default();
     let observed = captured.clone();
     let (_, cx) = cx.add_window_view(move |window, cx| {
         let app = cx.new(|cx| {
-            GitTurtle::new(
+            Diffbrew::new(
                 Some(initial),
                 Preferences::default(),
                 repository_tabs::Session::default(),

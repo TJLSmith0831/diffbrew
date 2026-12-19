@@ -235,24 +235,24 @@ class GuardsTests(unittest.TestCase):
             bad = subprocess.run([str(ROOT / ".githooks/commit-msg"), str(msg)], cwd=ROOT, capture_output=True, text=True)
             self.assertEqual(bad.returncode, 1)
 
-    def test_pre_commit_honors_gitturtle_protect_paths_env(self):
+    def test_pre_commit_honors_diffbrew_protect_paths_env(self):
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp)
             subprocess.run(["git", "init", "-q", "-b", "main"], cwd=repo, check=True)
             (repo / "AGENTS.md").write_text("# Agents\n", encoding="utf-8")
             subprocess.run(["git", "add", "AGENTS.md"], cwd=repo, check=True)
-            previous_protect = os.environ.pop("GITTURTLE_PROTECT_PATHS", None)
-            previous_loop = os.environ.pop("GITTURTLE_LOOP", None)
+            previous_protect = os.environ.pop("DIFFBREW_PROTECT_PATHS", None)
+            previous_loop = os.environ.pop("DIFFBREW_LOOP", None)
             try:
                 self.assertEqual(guards.run_pre_commit(repo), 0)
-                os.environ["GITTURTLE_PROTECT_PATHS"] = "1"
+                os.environ["DIFFBREW_PROTECT_PATHS"] = "1"
                 self.assertEqual(guards.run_pre_commit(repo), 1)
             finally:
-                os.environ.pop("GITTURTLE_PROTECT_PATHS", None)
+                os.environ.pop("DIFFBREW_PROTECT_PATHS", None)
                 if previous_protect is not None:
-                    os.environ["GITTURTLE_PROTECT_PATHS"] = previous_protect
+                    os.environ["DIFFBREW_PROTECT_PATHS"] = previous_protect
                 if previous_loop is not None:
-                    os.environ["GITTURTLE_LOOP"] = previous_loop
+                    os.environ["DIFFBREW_LOOP"] = previous_loop
 
 
 if __name__ == "__main__":

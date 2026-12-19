@@ -7,7 +7,7 @@ use gpui_kit::component::{
 };
 use std::path::Path;
 
-pub(crate) use gitturtle_ui::actions::{
+pub(crate) use diffbrew_ui::actions::{
     BrowseStashes, CloseWindow, HideApplication, HideOtherApplications, MainMenu, MinimizeWindow,
     OpenEditor, OpenTerminal, RevealRepository, ShortcutHelp, ShowAllApplications, ShowHistory,
     ZoomWindow,
@@ -15,7 +15,7 @@ pub(crate) use gitturtle_ui::actions::{
 
 #[cfg(target_os = "linux")]
 pub(super) struct PrimaryMenu {
-    owner: WeakEntity<GitTurtle>,
+    owner: WeakEntity<Diffbrew>,
     menu: Option<Entity<gpui_kit::component::menu::PopupMenu>>,
     return_focus: Option<FocusHandle>,
     _dismiss: Option<Subscription>,
@@ -24,7 +24,7 @@ pub(super) struct PrimaryMenu {
     /// changes (`toggle`).
     _follows: Option<Subscription>,
     /// Whether the trigger shows "Menu" beside its icon, as the tab strip
-    /// decides each frame (`GitTurtle::tab_strip_labels`) before this view
+    /// decides each frame (`diffbrew::tab_strip_labels`) before this view
     /// renders inside it.
     labelled: bool,
     /// The trigger's bounds as the last frame painted them, below which the
@@ -83,7 +83,7 @@ impl PrimaryMenu {
         ]
     };
 
-    pub(super) fn new(owner: WeakEntity<GitTurtle>) -> Self {
+    pub(super) fn new(owner: WeakEntity<Diffbrew>) -> Self {
         Self {
             owner,
             menu: None,
@@ -107,7 +107,7 @@ impl PrimaryMenu {
     /// The Main Menu's rows as `app` reads them now: each command's reason
     /// is the palette's, and Browse stashes… waits for a write as the
     /// Working Changes Actions menu's item does, and says so.
-    fn rows(app: &GitTurtle, window: &Window, cx: &App) -> Vec<MainMenuRow> {
+    fn rows(app: &Diffbrew, window: &Window, cx: &App) -> Vec<MainMenuRow> {
         use command_palette::{COMMANDS, CommandId};
         #[cfg(test)]
         main_menu_tests::ROWS_READ.with(|read| read.set(read.get() + 1));
@@ -323,7 +323,7 @@ impl Render for PrimaryMenu {
         // (`gpui_kit::component::POPUP_WINDOW_MARGIN`): moved in from the
         // window's side at 13 pt, its fill stood 8 px in and its edge 7 px.
         let mut popup = Popup::new(
-            "gitturtle-primary-menu",
+            "diffbrew-primary-menu",
             trigger
                 .debug_selector(|| "main-menu".into())
                 .icon(Icon::new(IconName::Menu).size(appearance::ui_size(16.)))
@@ -366,14 +366,14 @@ impl Render for PrimaryMenu {
 
 /// What the native menus read from their window, compared with what they
 /// were last built from in each frame it draws
-/// ([`GitTurtle::update_native_menus`]), so they are built again only as it
+/// ([`diffbrew::update_native_menus`]), so they are built again only as it
 /// changes: whether a repository is open, the write or request that runs
 /// as the busy spell, by the label it runs under, whether Projects is
-/// refused (`GitTurtle::projects_refusal`), which a wait for a dropped
+/// refused (`diffbrew::projects_refusal`), which a wait for a dropped
 /// review's read never refuses, since Projects ends it, whether the
 /// repository's page is shown, whether a write runs or the reload after
-/// it has yet to land (`GitTurtle::write_unsettled`), and whether the shown
-/// tab is marked (`GitTurtle::shown_tab_unavailable`), which refuses Browse
+/// it has yet to land (`diffbrew::write_unsettled`), and whether the shown
+/// tab is marked (`diffbrew::shown_tab_unavailable`), which refuses Browse
 /// Stashes… as the palette refuses it: without it, a mark that landed or
 /// cleared built no menu, and View ▸ Browse Stashes… stayed as it was.
 /// Each is a read of a field or two; Browse Stashes… is offered or refused
@@ -626,8 +626,8 @@ pub(super) fn menus(
         ));
     }
     cx.set_menus(vec![
-        Menu::new("GitTurtle").items([
-            MenuItem::action("About GitTurtle", ShowAbout),
+        Menu::new("diffbrew").items([
+            MenuItem::action("About diffbrew", ShowAbout),
             action(
                 if update_ready_on_quit {
                     "Check for Updates… (Ready on Quit)"
@@ -642,11 +642,11 @@ pub(super) fn menus(
             MenuItem::separator(),
             MenuItem::os_submenu("Services", SystemMenuType::Services),
             MenuItem::separator(),
-            MenuItem::action("Hide GitTurtle", HideApplication),
+            MenuItem::action("Hide diffbrew", HideApplication),
             MenuItem::action("Hide Others", HideOtherApplications),
             MenuItem::action("Show All", ShowAllApplications),
             MenuItem::separator(),
-            action("Quit GitTurtle", Box::new(Quit), !any_busy),
+            action("Quit diffbrew", Box::new(Quit), !any_busy),
         ]),
         Menu::new("File").items([
             MenuItem::action("New Window", NewWindow),
@@ -719,7 +719,7 @@ pub(super) fn menus(
                 Box::new(BrowseStashes),
                 stashes == StashesItem::Offered,
             ),
-            action("GitTurtle Activity…", Box::new(ShowActivity), has_window),
+            action("diffbrew Activity…", Box::new(ShowActivity), has_window),
             action(
                 "Refresh Local State",
                 Box::new(Refresh),
@@ -756,19 +756,19 @@ pub(super) fn menus(
 
 #[cfg(test)]
 thread_local! {
-    /// How many times [`GitTurtle::apply_appearance`] has run on this
+    /// How many times [`diffbrew::apply_appearance`] has run on this
     /// thread, for tests that count theme applications.
     static APPEARANCE_APPLIED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
-/// Theme applications through [`GitTurtle::apply_appearance`] so far on
+/// Theme applications through [`diffbrew::apply_appearance`] so far on
 /// this thread.
 #[cfg(test)]
 pub(crate) fn appearance_applications() -> usize {
     APPEARANCE_APPLIED.with(std::cell::Cell::get)
 }
 
-impl GitTurtle {
+impl Diffbrew {
     /// Builds the native menus again where what they read
     /// ([`MenuState`]) has changed since this window last built them,
     /// Browse Stashes… then offered or refused for the palette's reason and
@@ -1133,7 +1133,7 @@ impl GitTurtle {
         // pt and started 150 px left of a 461 px window.
         window.open_alert_dialog(cx, move |dialog, window, _| {
             dialog
-                .title("About GitTurtle")
+                .title("About diffbrew")
                 .description("A native Git workspace for history inspection and everyday Git work.")
                 .width(appearance::dialog_width(appearance::ui_size(550.), window))
                 .max_h(appearance::dialog_max_height(window))
@@ -1153,7 +1153,7 @@ impl GitTurtle {
 /// Copy bug diagnostics' key context, where Enter is bound to no action, so
 /// the dialog's Done binding leaves its key-down to the button
 /// ([`AboutDetails::copy_key`]), as the GitHub panel's buttons do.
-const COPY_KEYS: &str = "GitTurtleAboutCopy";
+const COPY_KEYS: &str = "diffbrewAboutCopy";
 
 #[derive(Default)]
 struct AboutBindings;
@@ -1240,8 +1240,8 @@ impl Render for AboutDetails {
         let cue = crate::tags::ScrollCue::revealing(&self.body, room);
         cue.list(div()
             .on_children_prepainted(cue.observe(self.body.observe()))
-            .id("about-gitturtle-details")
-            .debug_selector(|| "about-gitturtle-details".into())
+            .id("about-diffbrew-details")
+            .debug_selector(|| "about-diffbrew-details".into())
             .min_h_0()
             .overflow_y_scroll()
             .track_scroll(self.body.scroll())
@@ -1256,7 +1256,7 @@ impl Render for AboutDetails {
             .text_size(appearance::ui_text(12.))
             .child(
                 native_accessibility::static_text(
-                    div().id("about-gitturtle-version"),
+                    div().id("about-diffbrew-version"),
                     build_info::summary(),
                 )
                 .child(format!("Version {} · Preview", build_info::VERSION)),
@@ -1280,7 +1280,7 @@ impl Render for AboutDetails {
                     .track_focus(&copy)
                     .flex_shrink(1.)
                     .on_click(cx.listener(|this, _, window, cx| this.copy_report(window, cx))),
-            )), "about-gitturtle-details-scrollbar")
+            )), "about-diffbrew-details-scrollbar")
         .min_h_0()
     }
 }
@@ -1440,7 +1440,7 @@ impl LaunchEnvironment {
             .map(PathBuf::from)
             .filter(|home| home.is_absolute());
         #[cfg(target_os = "macos")]
-        let path = Some(gitturtle_core::augmented_macos_path(
+        let path = Some(diffbrew_core::augmented_macos_path(
             std::env::var_os("PATH").as_deref(),
         ));
         #[cfg(not(target_os = "macos"))]
@@ -1564,7 +1564,7 @@ fn file_editor_command(
             && let Some(program) = environment.find(cli)
         {
             let mut command = std::process::Command::new(program);
-            gitturtle_core::apply_platform_path(&mut command);
+            diffbrew_core::apply_platform_path(&mut command);
             if use_goto {
                 command.arg("--goto").arg(with_colon(line));
             } else {
@@ -2299,7 +2299,7 @@ mod main_menu_tests {
     /// while the navigator holds focus, which a closing menu would give back
     /// there: the list holds it because the new tab gave it there. The menu
     /// stayed open over the new tab, where its items did nothing: each acts
-    /// only on the repository it opened for (`GitTurtle::run_menu_command`).
+    /// only on the repository it opened for (`diffbrew::run_menu_command`).
     #[gpui::test]
     async fn the_main_menu_closes_as_a_new_tab_opens(cx: &mut TestAppContext) {
         use crate::views::tests::{draw, history_window, settle};
@@ -2937,14 +2937,14 @@ mod about_tests {
             let menus = cx.get_menus().expect("menu bar installed");
             let app_menu = menus
                 .iter()
-                .find(|menu| menu.name.as_ref() == "GitTurtle")
-                .expect("GitTurtle application menu");
+                .find(|menu| menu.name.as_ref() == "diffbrew")
+                .expect("diffbrew application menu");
             assert!(
                 matches!(
                     app_menu.items.first(),
-                    Some(gpui::OwnedMenuItem::Action { name, .. }) if name == "About GitTurtle"
+                    Some(gpui::OwnedMenuItem::Action { name, .. }) if name == "About diffbrew"
                 ),
-                "About GitTurtle must lead the application menu"
+                "About diffbrew must lead the application menu"
             );
         });
         cx.dispatch_action(ShowAbout);

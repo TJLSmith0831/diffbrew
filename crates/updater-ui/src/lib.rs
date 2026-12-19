@@ -42,25 +42,25 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
-use futures::StreamExt as _;
-use futures::channel::{mpsc, oneshot};
-use gitturtle_prefs::updater_state::{
+use diffbrew_prefs::updater_state::{
     self, LoadOutcome, StartupRecord, StoreError, UpdateConsent, UpdaterState as StoredUpdaterState,
 };
-use gitturtle_ui::operations::{
+use diffbrew_ui::operations::{
     DrainOutcome, SerialExecutor, UpdateShutdownGate, global_shutdown_gate,
 };
 #[cfg(all(unix, not(target_os = "macos")))]
-use gitturtle_updater::CurlTransport;
+use diffbrew_updater::CurlTransport;
 #[cfg(any(test, feature = "test-support"))]
-use gitturtle_updater::HttpTransport;
+use diffbrew_updater::HttpTransport;
 #[cfg(any(test, feature = "test-support", all(unix, not(target_os = "macos"))))]
-use gitturtle_updater::KeyRing;
+use diffbrew_updater::KeyRing;
 #[cfg(unix)]
-use gitturtle_updater::{AvailableUpdate, UpdaterError};
-use gitturtle_updater::{
+use diffbrew_updater::{AvailableUpdate, UpdaterError};
+use diffbrew_updater::{
     DEFAULT_CHECK_INTERVAL_SECS, InstallOrigin, InstalledIdentity, UpdaterState as EngineState,
 };
+use futures::StreamExt as _;
+use futures::channel::{mpsc, oneshot};
 use gpui_kit::{App, AsyncApp, Global, Task};
 
 pub use ui::{
@@ -75,7 +75,7 @@ const CONFINED_HELPERS_STOP_TIMEOUT: Duration = Duration::from_secs(5);
 const HELPER_STOP_TIMEOUT_ERROR: &str =
     "Preview helper processes did not stop in time before restarting to update.";
 /// Bounded retry schedule (~2 s total) when startup backup pruning contends on
-/// the exclusive `.gitturtle-update.lock` held briefly by an exiting pre-relaunch
+/// the exclusive `.diffbrew-update.lock` held briefly by an exiting pre-relaunch
 /// instance while it finishes `cleanup_staging()`.
 #[cfg(unix)]
 const BACKUP_PRUNE_RETRY_DELAYS: &[Duration] = &[
@@ -105,7 +105,7 @@ pub enum TerminateDecision {
 #[cfg(target_os = "macos")]
 pub type ShouldTerminateCallback = Box<dyn Fn() -> TerminateDecision + Send + Sync>;
 
-/// Host application callbacks required by `gitturtle-updater-ui` to remain
+/// Host application callbacks required by `diffbrew-updater-ui` to remain
 /// decoupled from `crates/app`.
 #[derive(Clone, Copy)]
 pub struct UpdaterHost {
@@ -141,8 +141,7 @@ impl Global for FallbackPreferencesWriter {}
 
 fn fallback_preferences_writer(cx: &mut App) -> SerialExecutor {
     #[cfg(any(test, feature = "test-support"))]
-    let current_ptr =
-        Arc::as_ptr(&gitturtle_prefs::preferences::test_settings_directory()) as usize;
+    let current_ptr = Arc::as_ptr(&diffbrew_prefs::preferences::test_settings_directory()) as usize;
     if let Some(existing) = cx.try_global::<FallbackPreferencesWriter>()
         && let Some(executor) = &existing.executor
     {
@@ -153,7 +152,7 @@ fn fallback_preferences_writer(cx: &mut App) -> SerialExecutor {
         #[cfg(not(any(test, feature = "test-support")))]
         return executor.clone();
     }
-    let writer = SerialExecutor::new("gitturtle-preferences-fallback");
+    let writer = SerialExecutor::new("diffbrew-preferences-fallback");
     cx.set_global(FallbackPreferencesWriter {
         executor: Some(writer.clone()),
         #[cfg(any(test, feature = "test-support"))]
@@ -233,7 +232,7 @@ impl TestTempDir {
         static COUNTER: AtomicU64 = AtomicU64::new(0);
         let id = COUNTER.fetch_add(1, Ordering::Relaxed);
         let path = std::env::temp_dir().join(format!(
-            "gitturtle-updater-ui-test-{}-{id}",
+            "diffbrew-updater-ui-test-{}-{id}",
             std::process::id()
         ));
         std::fs::create_dir_all(&path).ok()?;
@@ -246,6 +245,14 @@ impl Drop for TestTempDir {
     fn drop(&mut self) {
         let _ = std::fs::remove_dir_all(&self.path);
     }
+}
+
+/// Returns `true` when this build may use the signed update feeds.
+///
+/// Tests and the `test-support` feature always exercise the full updater; a
+/// production build follows [`diffbrew_updater::UPDATE_FEED_ENABLED`].
+const fn feed_enabled() -> bool {
+    cfg!(any(test, feature = "test-support")) || diffbrew_updater::UPDATE_FEED_ENABLED
 }
 
 /// Immutable UI snapshot of process-wide updater status and preferences.
@@ -450,53 +457,53 @@ fn compute_status_summary(snapshot: &UpdaterSnapshot) -> String {
             total_bytes,
         } => match *total_bytes {
             Some(total) if total > 0 => format!(
-                "Downloading GitTurtle {} ({} of {})…",
+                "Downloading diffbrew {} ({} of {})…",
                 update.version,
                 format_bytes(*downloaded_bytes),
                 format_bytes(total),
             ),
             _ => format!(
-                "Downloading GitTurtle {} ({})…",
+                "Downloading diffbrew {} ({})…",
                 update.version,
                 format_bytes(*downloaded_bytes),
             ),
         },
         EngineState::Verifying { update } => {
-            format!("Verifying GitTurtle {}…", update.version)
+            format!("Verifying diffbrew {}…", update.version)
         }
         EngineState::WaitingForGitWrites { update } => {
             format!(
-                "Waiting for active Git work before installing GitTurtle {}…",
+                "Waiting for active Git work before installing diffbrew {}…",
                 update.version
             )
         }
         EngineState::Installing { update } => {
-            format!("Installing GitTurtle {}…", update.version)
+            format!("Installing diffbrew {}…", update.version)
         }
         EngineState::ReadyToInstall { update } => {
             if snapshot.ready_on_quit.is_some() {
-                format!("GitTurtle {} is ready to install on quit.", update.version)
+                format!("diffbrew {} is ready to install on quit.", update.version)
             } else {
-                format!("GitTurtle {} is ready to install.", update.version)
+                format!("diffbrew {} is ready to install.", update.version)
             }
         }
         EngineState::Available(update) => {
-            format!("GitTurtle {} is available.", update.version)
+            format!("diffbrew {} is available.", update.version)
         }
         EngineState::ManagedByPackageManager { origin, update } => {
             format!(
-                "GitTurtle {} is available ({}).",
+                "diffbrew {} is available ({}).",
                 update.version,
                 origin.label()
             )
         }
         EngineState::UpToDate { .. } => {
-            format!("GitTurtle {version} is up to date.")
+            format!("diffbrew {version} is up to date.")
         }
         EngineState::Error { message } => message.clone(),
         EngineState::Idle => {
             if let Some((version, _)) = &snapshot.ready_on_quit {
-                format!("GitTurtle {version} is ready to install on quit.")
+                format!("diffbrew {version} is ready to install on quit.")
             } else if matches!(snapshot.origin, InstallOrigin::MacosDevBuild) {
                 "In-app updates are unavailable in unbundled development builds.".to_owned()
             } else if !snapshot.origin.can_self_update() {
@@ -684,7 +691,9 @@ impl AppUpdater {
                 macos::install_should_terminate_handler(sparkle_tx.clone());
                 let event_task = Some(spawn_sparkle_event_task(sparkle_rx, cx));
 
-                if gitturtle_updater::detect_macos_origin() == InstallOrigin::MacosBundle {
+                if feed_enabled()
+                    && diffbrew_updater::detect_macos_origin() == InstallOrigin::MacosBundle
+                {
                     match macos::SparkleBridge::try_load(
                         installed.clone(),
                         Arc::clone(&highest_seen_build),
@@ -741,7 +750,7 @@ impl AppUpdater {
                 false,
             );
             #[cfg(all(target_os = "linux", any(test, feature = "test-support")))]
-            let (detected, is_resolved) = (gitturtle_updater::detect_linux_origin(), true);
+            let (detected, is_resolved) = (diffbrew_updater::detect_linux_origin(), true);
             #[cfg(not(target_os = "linux"))]
             let (detected, is_resolved) = (
                 InstallOrigin::CustomOrDev {
@@ -754,7 +763,7 @@ impl AppUpdater {
                     let (worker_tx, worker_rx) = mpsc::unbounded();
                     #[cfg(all(target_os = "linux", not(any(test, feature = "test-support"))))]
                     let origin_tx = worker_tx.clone();
-                    let transport: Arc<dyn gitturtle_updater::HttpTransport> =
+                    let transport: Arc<dyn diffbrew_updater::HttpTransport> =
                         Arc::new(CurlTransport::new(
                             host_app_version().to_owned(),
                             detected == InstallOrigin::Flatpak,
@@ -770,11 +779,11 @@ impl AppUpdater {
                     #[cfg(all(target_os = "linux", not(any(test, feature = "test-support"))))]
                     {
                         let spawn_err = std::thread::Builder::new()
-                            .name("gitturtle-origin".to_owned())
+                            .name("diffbrew-origin".to_owned())
                             .spawn({
                                 let tx = origin_tx.clone();
                                 move || {
-                                    let resolved = gitturtle_updater::detect_linux_origin();
+                                    let resolved = diffbrew_updater::detect_linux_origin();
                                     let _ =
                                         tx.unbounded_send(worker::WorkerEvent::OriginResolved {
                                             origin: resolved,
@@ -869,6 +878,22 @@ impl AppUpdater {
         }
         snapshot.recompute_derived(sparkle_can_check);
 
+        let (backend, event_task) = if feed_enabled() {
+            (backend, event_task)
+        } else {
+            snapshot.origin = InstallOrigin::CustomOrDev {
+                reason: diffbrew_updater::UPDATE_FEED_DISABLED_REASON.to_owned(),
+            };
+            snapshot.state = EngineState::Idle;
+            snapshot.uses_sparkle = false;
+            snapshot.auto_check_updates = false;
+            snapshot.auto_install_on_quit = false;
+            snapshot.recompute_derived(None);
+            (Backend::Inactive, None)
+        };
+        #[cfg(all(unix, not(target_os = "macos")))]
+        let linux_origin_resolved = linux_origin_resolved || !feed_enabled();
+
         cx.set_global(Self {
             backend,
             gate: Arc::clone(global_shutdown_gate()),
@@ -918,7 +943,7 @@ impl AppUpdater {
     /// Records a clean startup after the first interactive window settles:
     /// advances `highest_seen_build = max(stored, installed.build)` via
     /// `preferences_writer`, shows the non-blocking Linux second-launch
-    /// consent prompt when unasked, prunes stale `.gitturtle-prev-*` backups
+    /// consent prompt when unasked, prunes stale `.diffbrew-prev-*` backups
     /// off the UI thread on eligible user-local Linux installs, and starts the
     /// 24-hour periodic scheduler strictly after explicit consent.
     ///
@@ -986,17 +1011,21 @@ impl AppUpdater {
                         }
                         let origin_ready = updater.is_origin_resolved();
                         updater.snapshot.consent = record.state.update_consent;
-                        updater.snapshot.auto_check_updates = record.state.auto_check_updates;
-                        updater.snapshot.auto_install_on_quit =
-                            if origin_ready && updater.snapshot.origin.can_self_update() {
-                                record.state.auto_install_on_quit
-                            } else {
-                                false
-                            };
+                        updater.snapshot.auto_check_updates =
+                            record.state.auto_check_updates && feed_enabled();
+                        updater.snapshot.auto_install_on_quit = if feed_enabled()
+                            && origin_ready
+                            && updater.snapshot.origin.can_self_update()
+                        {
+                            record.state.auto_install_on_quit
+                        } else {
+                            false
+                        };
                         updater.snapshot.last_checked_unix = record.state.last_checked_unix;
                         updater.snapshot.skipped_build = record.state.skipped_build;
 
-                        if record.was_first_launch_recorded
+                        if feed_enabled()
+                            && record.was_first_launch_recorded
                             && record.state.update_consent == UpdateConsent::Unasked
                             && updater.snapshot.store_corrupt.is_none()
                             && !updater.consent_prompt_dismissed_session
@@ -1885,7 +1914,7 @@ impl AppUpdater {
                                     || skipped.as_ref().is_some_and(|entry| entry.install_on_quit))
                             {
                                 eprintln!(
-                                    "GitTurtle update on quit skipped: preview helper processes did not stop in time."
+                                    "diffbrew update on quit skipped: preview helper processes did not stop in time."
                                 );
                             }
                             if had_ready || skipped.is_some() {
@@ -1909,15 +1938,15 @@ impl AppUpdater {
                     cx.spawn(async move |cx| {
                         if should_apply {
                             let result =
-                                run_on_dedicated_thread("gitturtle-updater-quit", move || {
+                                run_on_dedicated_thread("diffbrew-updater-quit", move || {
                                     worker::execute_linux_swap_on_quit(entry.staged)
                                 })
                                 .await;
                             if let Some(Err(message)) = result {
-                                eprintln!("GitTurtle update on quit failed: {message}");
+                                eprintln!("diffbrew update on quit failed: {message}");
                             }
                         } else {
-                            let _ = run_on_dedicated_thread("gitturtle-updater-clean", move || {
+                            let _ = run_on_dedicated_thread("diffbrew-updater-clean", move || {
                                 entry.staged.cleanup();
                             })
                             .await;
@@ -2111,14 +2140,13 @@ impl AppUpdater {
                 // drop or cancel it once `EngineState::Installing` is latched.
                 let gate_for_swap = Arc::clone(&gate);
                 cx.spawn(async move |cx| {
-                    let swap_result =
-                        run_on_dedicated_thread("gitturtle-updater-swap", move || {
-                            worker::execute_linux_swap_and_relaunch(staged_entry.staged)
-                        })
-                        .await
-                        .unwrap_or_else(|| {
-                            Err("Unable to start update swap worker thread.".to_owned())
-                        });
+                    let swap_result = run_on_dedicated_thread("diffbrew-updater-swap", move || {
+                        worker::execute_linux_swap_and_relaunch(staged_entry.staged)
+                    })
+                    .await
+                    .unwrap_or_else(|| {
+                        Err("Unable to start update swap worker thread.".to_owned())
+                    });
 
                     match swap_result {
                         Ok(()) => {
@@ -2691,10 +2719,10 @@ fn clear_quit_staged_state(
 #[cfg(unix)]
 fn spawn_backup_prune(home: PathBuf) {
     let _ = std::thread::Builder::new()
-        .name("gitturtle-prune-bak".to_owned())
+        .name("diffbrew-prune-bak".to_owned())
         .spawn(move || {
             let _ = prune_previous_backups_with_retry(BACKUP_PRUNE_RETRY_DELAYS, || {
-                gitturtle_updater::prune_previous_backups(&home)
+                diffbrew_updater::prune_previous_backups(&home)
             });
         });
 }
@@ -2853,7 +2881,7 @@ fn handle_worker_event(event: worker::WorkerEvent, cx: &mut App) {
             #[cfg(any(test, all(target_os = "linux", not(feature = "test-support"))))]
             worker::WorkerEvent::OriginResolved { origin } => {
                 #[cfg(all(target_os = "linux", not(any(test, feature = "test-support"))))]
-                let transport: Option<Arc<dyn gitturtle_updater::HttpTransport>> =
+                let transport: Option<Arc<dyn diffbrew_updater::HttpTransport>> =
                     Some(Arc::new(CurlTransport::new(
                         host_app_version().to_owned(),
                         matches!(origin, InstallOrigin::Flatpak),
@@ -3348,7 +3376,7 @@ async fn drain_writes_and_drafts_with_stopper(
         let had_writes = gate.pending_writes() > 0;
         let gate_for_thread = Arc::clone(&gate);
         let writer_for_thread = writer.clone();
-        let Some(outcome) = run_on_dedicated_thread("gitturtle-drain", move || {
+        let Some(outcome) = run_on_dedicated_thread("diffbrew-drain", move || {
             let write_outcome = gate_for_thread.wait_writes_drained(None);
             if write_outcome != DrainOutcome::Drained {
                 return write_outcome;
@@ -3381,7 +3409,7 @@ async fn drain_writes_and_drafts_with_stopper(
     }
 
     let gate_for_helpers = Arc::clone(&gate);
-    let helper_outcome = run_on_dedicated_thread("gitturtle-drain-helpers", move || {
+    let helper_outcome = run_on_dedicated_thread("diffbrew-drain-helpers", move || {
         let helpers_stopped = match stop_helpers_override {
             Some(stop_fn) => stop_fn(CONFINED_HELPERS_STOP_TIMEOUT),
             None if gate_for_helpers.syncs_linux_helpers() => {

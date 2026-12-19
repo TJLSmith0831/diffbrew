@@ -50,8 +50,8 @@ class AdapterGuidanceTests(unittest.TestCase):
         )
         self.write(
             ".agents/hooks.json",
-            '{"gitturtle-stop": {"Stop": [{"type": "command", "command": "python3 ../scripts/dev/hooks/stop_gate.py", "timeout": 180}]}, '
-            '"gitturtle-pre": {"PreToolUse": [{"matcher": "run_command", "hooks": [{"type": "command", "command": "python3 ../scripts/dev/hooks/stop_gate.py", "timeout": 10}]}]}}',
+            '{"diffbrew-stop": {"Stop": [{"type": "command", "command": "python3 ../scripts/dev/hooks/stop_gate.py", "timeout": 180}]}, '
+            '"diffbrew-pre": {"PreToolUse": [{"matcher": "run_command", "hooks": [{"type": "command", "command": "python3 ../scripts/dev/hooks/stop_gate.py", "timeout": 10}]}]}}',
         )
         self.write(
             ".codex/hooks.json",

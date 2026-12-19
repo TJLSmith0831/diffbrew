@@ -1,4 +1,4 @@
-//! GPUI adapter over [`gitturtle_prefs`].
+//! GPUI adapter over [`diffbrew_prefs`].
 
-pub use gitturtle_prefs::*;
-pub use gitturtle_ui::AppSettingsExt;
+pub use diffbrew_prefs::*;
+pub use diffbrew_ui::AppSettingsExt;

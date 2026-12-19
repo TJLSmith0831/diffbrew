@@ -25,7 +25,7 @@ class SbomTests(unittest.TestCase):
             self.assertEqual(doc1["specVersion"], "1.5")
             self.assertGreater(len(doc1["components"]), 100)
             names = {comp["name"] for comp in doc1["components"]}
-            self.assertIn("gitturtle", names)
+            self.assertIn("diffbrew", names)
             self.assertIn("anyhow", names)
             parsed = json.loads(out1.read_text(encoding="utf-8"))
             self.assertEqual(parsed["metadata"]["component"]["version"], "0.1.0")

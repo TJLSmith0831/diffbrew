@@ -4,7 +4,7 @@ Research for the owner decision of 2026-10-28 in item 9 of phase 3 of [full Omar
 
 ## Decision and scope
 
-- **Question:** how GitTurtle reads the desktop's reduced-motion and contrast preferences on Linux and keeps following them while it runs, as `native_accessibility` does on macOS (`display_preferences`, `sync_preferences`, `crates/app/src/native_accessibility.rs:535-558`, which feed `cx.set_reduce_motion`).
+- **Question:** how diffbrew reads the desktop's reduced-motion and contrast preferences on Linux and keeps following them while it runs, as `native_accessibility` does on macOS (`display_preferences`, `sync_preferences`, `crates/app/src/native_accessibility.rs:535-558`, which feed `cx.set_reduce_motion`).
 - **Recommendation:** extend the existing settings-portal observer in `desktop_text::portal` (`crates/app/src/desktop_text.rs:697-1100`) rather than open a second connection. The same session, snapshot, deadline and focus refresh read five more values:
 
   | Namespace | Key | Type | Means |
@@ -16,9 +16,9 @@ Research for the owner decision of 2026-10-28 in item 9 of phase 3 of [full Omar
   | `org.gnome.desktop.a11y.interface` | `high-contrast` | `b` | true is higher contrast |
 
   Reduce motion when any motion source asks for it (appearance `reduced-motion` = 1, GNOME `reduced-motion` = `reduce`, or `enable-animations` = false). Ask for more contrast when appearance `contrast` = 1 or `high-contrast` = true. The observer's snapshot carries a `DisplayPreferences`; on Linux `native_accessibility::display_preferences()` returns the latest one from a global instead of `None`, so `sync_preferences` stays the one place that calls `cx.set_reduce_motion` on both platforms, and the window's `apply_motion_preferences` runs on each change. No dependency changes: the locked ashpd 0.13.13 already names both appearance keys.
-- **Why the GNOME keys too:** on Omarchy the only settings backend is xdg-desktop-portal-gtk 1.15.3, which publishes appearance `contrast` but not appearance `reduced-motion`; it does forward the GNOME namespaces. GTK 4.22 reads the same five sources, so GitTurtle would agree with its GTK neighbours.
+- **Why the GNOME keys too:** on Omarchy the only settings backend is xdg-desktop-portal-gtk 1.15.3, which publishes appearance `contrast` but not appearance `reduced-motion`; it does forward the GNOME namespaces. GTK 4.22 reads the same five sources, so diffbrew would agree with its GTK neighbours.
 - **Contrast** needs an owner decision on what it changes; the proposal is below. macOS reads Increase Contrast today but changes nothing with it ([native accessibility](../native-accessibility.md), line 35).
-- **Outside this decision:** `color-scheme` (GPUI's Linux backend already reads it for window appearance; Follow system uses it), `accent-color` (Omarchy themes carry the accent; the GTK backend does not publish it), reduce transparency (no portal key; GitTurtle's surfaces are opaque), Hyprland's own animation switch, and Orca.
+- **Outside this decision:** `color-scheme` (GPUI's Linux backend already reads it for window appearance; Follow system uses it), `accent-color` (Omarchy themes carry the accent; the GTK backend does not publish it), reduce transparency (no portal key; diffbrew's surfaces are opaque), Hyprland's own animation switch, and Orca.
 
 ## Evidence
 
@@ -50,7 +50,7 @@ Research for the owner decision of 2026-10-28 in item 9 of phase 3 of [full Omar
   - *Appearance keys only:* follows the specification alone, but on Omarchy and any desktop with the GTK backend it never sees reduced motion. Rejected.
   - *A second observer or connection:* duplicates connection, deadline, reconnect and focus-refresh code that `desktop_text::portal` already proves. Rejected.
   - *Reading GSettings or dconf directly:* bypasses the portal, needs the schemas installed and does not work in a sandbox. Rejected.
-  - *Hyprland `animations:enabled` (`hyprctl -j getoption`):* Omarchy's toggle exists for GPU-less machines, not as an accessibility preference, and it ties GitTurtle to one compositor's IPC. Not proposed; asking Omarchy to have its toggle also set `org.gnome.desktop.interface enable-animations` would reach every GTK app as well, and is the owner's call.
+  - *Hyprland `animations:enabled` (`hyprctl -j getoption`):* Omarchy's toggle exists for GPU-less machines, not as an accessibility preference, and it ties diffbrew to one compositor's IPC. Not proposed; asking Omarchy to have its toggle also set `org.gnome.desktop.interface enable-animations` would reach every GTK app as well, and is the owner's call.
 - **What "more contrast" should change (proposal):** one derived transform, `Palette::with_more_contrast()`, applied inside `Palette::apply` (`appearance.rs:1859`) whenever the desktop asks, for built-in, custom and Omarchy palettes alike, and never saved. Against the rules in [`DESIGN.md`](../../DESIGN.md#semantic-palette-ownership) and the [readability rules](themes/spec.md#readability-rules):
   - secondary text and line numbers move toward `text` until they reach 7:1 on the six surfaces (WCAG 1.4.6), or take `text` where `text` itself is lower; syntax roles are fitted at 7:1 instead of 4.75:1, with the same mixing toward `text`;
   - dividers, `border` and the popup edge step toward the text side until they hold 3:1 on canvas and panel (WCAG 1.4.11), up from 1.3:1 and 1.4:1;
@@ -84,7 +84,7 @@ Research for the owner decision of 2026-10-28 in item 9 of phase 3 of [full Omar
     org.freedesktop.portal.Settings ReadOne ss org.freedesktop.appearance contrast
   ```
 
-  Check each before launch and live while the app runs: a GIF in image comparison pauses and Play is unavailable, spinners hold still, turning the preference off does not resume playback, and focus return picks up a change made while the window was inactive. The appearance `reduced-motion` key cannot be produced on this host; it needs a GNOME 50 session (the planned Ubuntu GNOME check) or the unit tests above. `omarchy toggle animations` changes only Hyprland and is expected to leave GitTurtle unchanged.
+  Check each before launch and live while the app runs: a GIF in image comparison pauses and Play is unavailable, spinners hold still, turning the preference off does not resume playback, and focus return picks up a change made while the window was inactive. The appearance `reduced-motion` key cannot be produced on this host; it needs a GNOME 50 session (the planned Ubuntu GNOME check) or the unit tests above. `omarchy toggle animations` changes only Hyprland and is expected to leave diffbrew unchanged.
 - **Remaining uncertainty:** the contrast transform's look across palettes (needs the owner's decision, then frames in a dark, a light and an Omarchy palette); KDE, whose portal backend was not checked; macOS parity for the same transform, checked later on a Mac.
 
 ## Outcome

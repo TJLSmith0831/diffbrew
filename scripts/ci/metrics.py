@@ -415,7 +415,7 @@ class GitHub:
 
     def get(self, path):
         headers = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2026-03-10",
-                   "User-Agent": "gitturtle-ci-metrics"}
+                   "User-Agent": "diffbrew-ci-metrics"}
         token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
         if token:
             headers["Authorization"] = f"Bearer {token}"

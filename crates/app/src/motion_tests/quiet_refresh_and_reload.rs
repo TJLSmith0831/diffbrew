@@ -11,7 +11,7 @@ use core::prelude::v1::test;
 /// outside the app, through the repository's subscription, or as the
 /// status bar's Refresh does with `refresh`, and notifies, as any other
 /// change in the window would, which a keyboard's menu follows.
-fn quiet_read_asked(app: &Entity<GitTurtle>, cx: &mut VisualTestContext, refresh: bool) {
+fn quiet_read_asked(app: &Entity<Diffbrew>, cx: &mut VisualTestContext, refresh: bool) {
     if refresh {
         cx.update(|window, cx| app.update(cx, |app, cx| app.retry_automatic_refresh(window, cx)));
     } else {
@@ -51,7 +51,7 @@ async fn a_row_menu_waits_for_its_writes_reload(cx: &mut TestAppContext, opening
     let write = held(
         &app,
         cx,
-        gitturtle_core::WriteCommand::CreateBranch {
+        diffbrew_core::WriteCommand::CreateBranch {
             name: "side-q9".into(),
             start_point: None,
         },
@@ -112,7 +112,7 @@ async fn a_row_menu_waits_for_its_writes_status_read(cx: &mut TestAppContext, op
     let write = held(
         &app,
         cx,
-        gitturtle_core::WriteCommand::Stage {
+        diffbrew_core::WriteCommand::Stage {
             paths: vec![PathBuf::from("gamma.txt")],
         },
     );
@@ -186,7 +186,7 @@ async fn a_keyboard_menu_waits_for_a_refresh_in_place_of_its_writes_status_read(
     let write = held(
         &app,
         cx,
-        gitturtle_core::WriteCommand::Stage {
+        diffbrew_core::WriteCommand::Stage {
             paths: vec![PathBuf::from("zeta.txt")],
         },
     );
@@ -247,7 +247,7 @@ async fn a_keyboard_menu_waits_for_a_refresh_in_place_of_its_writes_status_read(
 /// Reads the working state again quietly, as the local watcher does
 /// after a change outside the app, and lands the read but not the rows
 /// it brings, which a hold on the filter's thread keeps preparing.
-fn quietly_read_while_rows_held(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+fn quietly_read_while_rows_held(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             app.queue_automatic_refresh(
@@ -309,7 +309,7 @@ async fn a_right_click_working_menu_is_built_once_per_change(cx: &mut TestAppCon
     let write = held(
         &app,
         cx,
-        gitturtle_core::WriteCommand::Stage {
+        diffbrew_core::WriteCommand::Stage {
             paths: vec![PathBuf::from("zeta.txt")],
         },
     );
@@ -394,7 +394,7 @@ async fn a_right_click_working_menu_is_built_once_per_change(cx: &mut TestAppCon
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             app.write(
-                gitturtle_core::WriteCommand::CreateBranch {
+                diffbrew_core::WriteCommand::CreateBranch {
                     name: "side-q9".into(),
                     start_point: None,
                 },
@@ -504,7 +504,7 @@ async fn a_right_click_working_menu_waits_for_its_rows(cx: &mut TestAppContext) 
     let write = held(
         &app,
         cx,
-        gitturtle_core::WriteCommand::Stage {
+        diffbrew_core::WriteCommand::Stage {
             paths: vec![PathBuf::from("zeta.txt")],
         },
     );
@@ -608,7 +608,7 @@ async fn a_row_menu_refuses_a_write_started_while_its_rows_are_prepared(
     let write = held(
         &app,
         cx,
-        gitturtle_core::WriteCommand::CreateBranch {
+        diffbrew_core::WriteCommand::CreateBranch {
             name: "side-q9".into(),
             start_point: None,
         },
@@ -762,7 +762,7 @@ async fn a_waiting_row_menu_states_why_by_its_cause(
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
                 app.write(
-                    gitturtle_core::WriteCommand::CreateBranch {
+                    diffbrew_core::WriteCommand::CreateBranch {
                         name: "side-q9".into(),
                         start_point: None,
                     },
@@ -921,7 +921,7 @@ async fn a_waiting_row_menu_follows_a_newer_status_under_the_filter(
             let write = held(
                 &app,
                 cx,
-                gitturtle_core::WriteCommand::CreateBranch {
+                diffbrew_core::WriteCommand::CreateBranch {
                     name: "side-q9".into(),
                     start_point: None,
                 },
@@ -987,8 +987,8 @@ async fn a_keyboard_menu_waiting_for_filtered_rows_follows_a_newer_status(cx: &m
 /// A Checkout of the branch already out: it changes nothing, and
 /// reloads the repository quietly as it ends, as every write that can
 /// move a ref does (`refresh_after_write`).
-fn checkout_main() -> gitturtle_core::WriteCommand {
-    gitturtle_core::WriteCommand::Checkout {
+fn checkout_main() -> diffbrew_core::WriteCommand {
+    diffbrew_core::WriteCommand::Checkout {
         branch: "main".into(),
     }
 }
@@ -1203,7 +1203,7 @@ async fn a_project_row_waits_for_no_writes_reload(cx: &mut TestAppContext) {
 
 /// Lets the quiet reload a write asked for as it ended, held until now,
 /// start, and leaves it running.
-fn reload_runs(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+fn reload_runs(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             app.automatic.hold_quiet_reads(false);
@@ -1218,7 +1218,7 @@ fn reload_runs(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
 
 /// Asserts that a selection's read runs, which has put the write's
 /// reload back to wait for it (`cancel_automatic_read`).
-fn selection_holds_the_reload(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+fn selection_holds_the_reload(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     assert!(
         app.read_with(cx, |app, _| app.loading.is_some()
             && !app.automatic.quiet_read_running()
@@ -1332,7 +1332,7 @@ async fn a_row_selected_as_a_writes_reload_runs_keeps_its_menu_refused(
     let write = held(
         &app,
         cx,
-        gitturtle_core::WriteCommand::CreateBranch {
+        diffbrew_core::WriteCommand::CreateBranch {
             name: "side-q9".into(),
             start_point: None,
         },
@@ -1484,7 +1484,7 @@ enum Away {
 
 /// Leaves the repository for `away`, as its button does, and draws the
 /// page, which takes focus on its first control.
-fn leave_for(app: &Entity<GitTurtle>, cx: &mut VisualTestContext, away: Away) {
+fn leave_for(app: &Entity<Diffbrew>, cx: &mut VisualTestContext, away: Away) {
     cx.update(|window, cx| {
         app.update(cx, |app, cx| match away {
             Away::Settings => app.show_settings(window, cx),
@@ -1501,7 +1501,7 @@ fn leave_for(app: &Entity<GitTurtle>, cx: &mut VisualTestContext, away: Away) {
 /// Returns to the repository through its own tab, as its entry in the
 /// tab strip does (`switch_repository_tab`), and draws the frames focus
 /// returns in.
-fn return_through_the_tab(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+fn return_through_the_tab(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     let tab = app.read_with(cx, |app, _| {
         app.repository_tabs.active.expect("the repository's tab")
     });
@@ -1519,7 +1519,7 @@ fn return_through_the_tab(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
 /// repository's own tab: focus is back on `focus` each time, as Back
 /// puts it back (`resume_repository_page`).
 fn focus_returns_through_the_tab(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     focus: &FocusHandle,
     what: &str,
@@ -1652,7 +1652,7 @@ async fn a_selection_with_nothing_to_show_runs_a_writes_reload_again(cx: &mut Te
     let write = held(
         &app,
         cx,
-        gitturtle_core::WriteCommand::CreateBranch {
+        diffbrew_core::WriteCommand::CreateBranch {
             name: "side-q9".into(),
             start_point: None,
         },
@@ -1694,12 +1694,12 @@ async fn a_selection_with_nothing_to_show_runs_a_writes_reload_again(cx: &mut Te
 
 /// Ends a write that reloads the repository quietly as it ends, as
 /// Create branch does, its reload held from starting.
-async fn writes_reload_waits(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+async fn writes_reload_waits(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     hold_quiet_reads(app, cx, true);
     let write = held(
         app,
         cx,
-        gitturtle_core::WriteCommand::CreateBranch {
+        diffbrew_core::WriteCommand::CreateBranch {
             name: "side-q9".into(),
             start_point: None,
         },
@@ -1719,7 +1719,7 @@ async fn writes_reload_waits(app: &Entity<GitTurtle>, cx: &mut VisualTestContext
 /// first, as the reload runs. The filter's lane is a thread
 /// `run_until_parked` cannot wait for: drained before the reload starts,
 /// its answer is queued on the window's thread ahead of the reload's.
-fn filter_lands_as_the_reload_runs(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+fn filter_lands_as_the_reload_runs(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     app.read_with(cx, |app, _| app.file_paths.drain());
     reload_runs(app, cx);
     cx.executor().run_until_parked();

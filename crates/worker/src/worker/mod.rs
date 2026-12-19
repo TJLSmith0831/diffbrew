@@ -34,11 +34,11 @@ pub use types::*;
 #[cfg(test)]
 use crate::{graph, text::PatchPresentation};
 use anyhow::{Result, anyhow, ensure};
+#[cfg(test)]
+use diffbrew_core::{Commit, FileChange, GitRepository};
+#[cfg(test)]
+use diffbrew_preview::ImagePreview;
 use futures::channel::oneshot;
-#[cfg(test)]
-use gitturtle_core::{Commit, FileChange, GitRepository};
-#[cfg(test)]
-use gitturtle_preview::ImagePreview;
 #[cfg(any(test, feature = "test-support"))]
 use std::time::Duration;
 use std::{
@@ -65,7 +65,7 @@ struct Request {
     options: PreviewRuntimeSnapshot,
     generation: u64,
     reply: oneshot::Sender<Result<Output>>,
-    cancellation: gitturtle_core::HistoryCancellation,
+    cancellation: diffbrew_core::HistoryCancellation,
 }
 
 #[derive(Default)]
@@ -77,9 +77,9 @@ struct PreviewRuntimeOptions {
 impl PreviewRuntimeOptions {
     fn snapshot(&self) -> PreviewRuntimeSnapshot {
         let diff_algorithm = match self.diff_algorithm.load(Ordering::Acquire) {
-            1 => gitturtle_core::DiffAlgorithm::Myers,
-            2 => gitturtle_core::DiffAlgorithm::Histogram,
-            _ => gitturtle_core::DiffAlgorithm::Patience,
+            1 => diffbrew_core::DiffAlgorithm::Myers,
+            2 => diffbrew_core::DiffAlgorithm::Histogram,
+            _ => diffbrew_core::DiffAlgorithm::Patience,
         };
         PreviewRuntimeSnapshot {
             dark_mermaid: self.dark_mermaid.load(Ordering::Acquire),
@@ -91,11 +91,11 @@ impl PreviewRuntimeOptions {
         self.dark_mermaid.store(dark, Ordering::Release);
     }
 
-    fn set_diff_algorithm(&self, algorithm: gitturtle_core::DiffAlgorithm) {
+    fn set_diff_algorithm(&self, algorithm: diffbrew_core::DiffAlgorithm) {
         let encoded = match algorithm {
-            gitturtle_core::DiffAlgorithm::Patience => 0,
-            gitturtle_core::DiffAlgorithm::Myers => 1,
-            gitturtle_core::DiffAlgorithm::Histogram => 2,
+            diffbrew_core::DiffAlgorithm::Patience => 0,
+            diffbrew_core::DiffAlgorithm::Myers => 1,
+            diffbrew_core::DiffAlgorithm::Histogram => 2,
         };
         self.diff_algorithm.store(encoded, Ordering::Release);
     }
@@ -191,7 +191,7 @@ impl Queues {
 /// The request the reader is running, which a newer request supersedes.
 enum Active {
     /// Stops at its next check; the Git processes it runs are terminated.
-    Read(gitturtle_core::HistoryCancellation),
+    Read(diffbrew_core::HistoryCancellation),
     /// A comparison preview's preparation (`Job::Preview`), with its token.
     /// It stays here until the reader finishes it unless a newer request
     /// stops it, so that a request for the same preview can take it over
@@ -199,7 +199,7 @@ enum Active {
     Preview {
         key: Box<PreviewKey>,
         preparation: Arc<Preparation>,
-        history: gitturtle_core::HistoryCancellation,
+        history: diffbrew_core::HistoryCancellation,
         adopted: Option<oneshot::Sender<Result<Output>>>,
     },
 }
@@ -323,7 +323,7 @@ impl Drop for ReaderHeld {
 struct Cancellation {
     generation: u64,
     latest: Arc<AtomicU64>,
-    history: gitturtle_core::HistoryCancellation,
+    history: diffbrew_core::HistoryCancellation,
     /// A comparison preview's preparation, which a newer request stops
     /// through its [`Preparation`] and its token rather than the generation,
     /// so that a request for the same preview can take over a phase that
@@ -381,9 +381,9 @@ impl Cancellation {
 type PreviewSpawner = Box<dyn FnOnce() -> std::io::Result<()> + Send>;
 
 /// Bounded two-lane repository worker:
-/// - **Metadata lane (`gitturtle-reader`)**: owns `RepositorySession` exclusively
+/// - **Metadata lane (`diffbrew-reader`)**: owns `RepositorySession` exclusively
 ///   (history, snapshots, commit changes, search, Quick Open paths, blame).
-/// - **Preview lane (`gitturtle-preview`, lazy-spawned on first preview job)**:
+/// - **Preview lane (`diffbrew-preview`, lazy-spawned on first preview job)**:
 ///   owns `PreviewCache` exclusively (diffs, image/PDF/mesh/Markdown decoding,
 ///   text review, split-diff preparation).
 ///
@@ -433,7 +433,7 @@ impl Worker {
         self.runtime.set_dark_mermaid(dark);
     }
 
-    pub fn set_diff_algorithm(&self, algorithm: gitturtle_core::DiffAlgorithm) {
+    pub fn set_diff_algorithm(&self, algorithm: diffbrew_core::DiffAlgorithm) {
         self.runtime.set_diff_algorithm(algorithm);
     }
 
@@ -476,11 +476,11 @@ impl Worker {
         #[cfg(any(test, feature = "test-support"))]
         let preparations = Arc::new(AtomicU64::new(0));
 
-        // Eagerly spawn the metadata lane (`gitturtle-reader`).
+        // Eagerly spawn the metadata lane (`diffbrew-reader`).
         let meta_queue = Arc::clone(&queue);
         let meta_latest = Arc::clone(&latest);
         let spawn = std::thread::Builder::new()
-            .name("gitturtle-reader".into())
+            .name("diffbrew-reader".into())
             .spawn(move || {
                 let mut session = RepositorySession::default();
                 loop {
@@ -560,14 +560,14 @@ impl Worker {
             state.startup_error = Some(format!("Cannot start repository worker: {error}"));
         }
 
-        // Lazy spawner for the preview/decoding lane (`gitturtle-preview`).
+        // Lazy spawner for the preview/decoding lane (`diffbrew-preview`).
         let prev_queue = Arc::clone(&queue);
         let prev_latest = Arc::clone(&latest);
         #[cfg(any(test, feature = "test-support"))]
         let prev_preparations = Arc::clone(&preparations);
         let preview_spawner: PreviewSpawner = Box::new(move || {
             std::thread::Builder::new()
-                .name("gitturtle-preview".into())
+                .name("diffbrew-preview".into())
                 .spawn(move || {
                     let mut cache = PreviewCache::default();
                     loop {
@@ -708,7 +708,7 @@ impl Worker {
         let preparations = Arc::new(AtomicU64::new(0));
         let worker_preparations = Arc::clone(&preparations);
         let spawn = std::thread::Builder::new()
-            .name("gitturtle-reader".into())
+            .name("diffbrew-reader".into())
             .spawn(move || {
                 let mut cache = PreviewCache::default();
                 loop {
@@ -896,7 +896,7 @@ impl Worker {
     #[cfg(any(test, feature = "test-support"))]
     #[track_caller]
     pub fn wait_idle(&self) {
-        self.wait_idle_within(gitturtle_ui::operations::test_wait());
+        self.wait_idle_within(diffbrew_ui::operations::test_wait());
     }
 
     /// [`wait_idle`](Self::wait_idle), failing after `limit`.
@@ -1027,7 +1027,7 @@ impl Worker {
                 options,
                 generation,
                 reply,
-                cancellation: gitturtle_core::HistoryCancellation::default(),
+                cancellation: diffbrew_core::HistoryCancellation::default(),
             });
             let need_spawn = target_lane == Lane::Preview && !state.preview_spawned;
             if need_spawn {

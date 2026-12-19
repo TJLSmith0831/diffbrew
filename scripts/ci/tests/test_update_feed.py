@@ -39,10 +39,10 @@ def _load(name: str, path: Path):
     return module
 
 
-ed25519 = _load("gitturtle_release_ed25519", RELEASE_DIR / "_ed25519.py")
-update_feed = _load("gitturtle_update_feed_test", RELEASE_DIR / "update_feed.py")
-macos_bundle = _load("gitturtle_macos_bundle_test", RELEASE_DIR / "macos_bundle.py")
-packages = _load("gitturtle_ci_packages_test", ROOT / "scripts/ci/packages.py")
+ed25519 = _load("diffbrew_release_ed25519", RELEASE_DIR / "_ed25519.py")
+update_feed = _load("diffbrew_update_feed_test", RELEASE_DIR / "update_feed.py")
+macos_bundle = _load("diffbrew_macos_bundle_test", RELEASE_DIR / "macos_bundle.py")
+packages = _load("diffbrew_ci_packages_test", ROOT / "scripts/ci/packages.py")
 
 COMMIT_1 = "1" * 40
 COMMIT_2 = "2" * 40
@@ -291,8 +291,8 @@ def _make_macos_zip(directory: Path, version: str, build: int, commit: str, pub_
                     min_os: str = "12.0") -> Path:
     zpath = directory / update_feed.expected_macos_zip_name(version, commit)
     plist = {
-        "CFBundleIdentifier": "com.gitturtle.GitTurtle",
-        "CFBundleExecutable": "gitturtle",
+        "CFBundleIdentifier": "com.diffbrew.diffbrew",
+        "CFBundleExecutable": "diffbrew",
         "CFBundlePackageType": "APPL",
         "CFBundleShortVersionString": version,
         "CFBundleVersion": str(build),
@@ -301,14 +301,14 @@ def _make_macos_zip(directory: Path, version: str, build: int, commit: str, pub_
     }
     build_info = {
         "format": 2,
-        "application": "GitTurtle",
-        "bundle_id": "com.gitturtle.GitTurtle",
+        "application": "diffbrew",
+        "bundle_id": "com.diffbrew.diffbrew",
         "target": "aarch64-apple-darwin",
         "signing": signing_status,
         "distribution": "complete-notices",
         "packaged_from_revision": commit,
         "compiled_identity": {
-            "application": "GitTurtle",
+            "application": "diffbrew",
             "version": version,
             "build": build,
             "source_revision": commit,
@@ -320,23 +320,23 @@ def _make_macos_zip(directory: Path, version: str, build: int, commit: str, pub_
         },
     }
     dirs = [
-        "GitTurtle.app/",
-        "GitTurtle.app/Contents/",
-        "GitTurtle.app/Contents/MacOS/",
-        "GitTurtle.app/Contents/Resources/",
+        "diffbrew.app/",
+        "diffbrew.app/Contents/",
+        "diffbrew.app/Contents/MacOS/",
+        "diffbrew.app/Contents/Resources/",
     ]
     files: list[tuple[str, int, bytes]] = [
-        ("GitTurtle.app/Contents/MacOS/gitturtle", 0o755, exe_bytes),
-        ("GitTurtle.app/Contents/Info.plist", 0o644, plistlib.dumps(plist)),
+        ("diffbrew.app/Contents/MacOS/diffbrew", 0o755, exe_bytes),
+        ("diffbrew.app/Contents/Info.plist", 0o644, plistlib.dumps(plist)),
     ]
     if include_ticket:
-        files.append(("GitTurtle.app/Contents/CodeResources", 0o644, b"stapled-ticket"))
+        files.append(("diffbrew.app/Contents/CodeResources", 0o644, b"stapled-ticket"))
     links: list[tuple[str, str]] = []
     if include_sparkle:
-        fw = "GitTurtle.app/Contents/Frameworks/Sparkle.framework"
+        fw = "diffbrew.app/Contents/Frameworks/Sparkle.framework"
         vb = f"{fw}/Versions/B"
         dirs.extend([
-            "GitTurtle.app/Contents/Frameworks/",
+            "diffbrew.app/Contents/Frameworks/",
             f"{fw}/", f"{fw}/Versions/", f"{vb}/", f"{vb}/Resources/",
             f"{vb}/Updater.app/", f"{vb}/Updater.app/Contents/", f"{vb}/Updater.app/Contents/MacOS/",
         ])
@@ -357,7 +357,7 @@ def _make_macos_zip(directory: Path, version: str, build: int, commit: str, pub_
                 "LSMinimumSystemVersion": macos_bundle.MIN_MACOS_VERSION,
             })),
         ])
-        links.extend((f"GitTurtle.app/{rel}", tgt) for rel, tgt in sorted(macos_bundle.ALLOWED_SYMLINKS.items()))
+        links.extend((f"diffbrew.app/{rel}", tgt) for rel, tgt in sorted(macos_bundle.ALLOWED_SYMLINKS.items()))
     if include_build_info:
         files.append(("build-info.json", 0o644, (json.dumps(build_info) + "\n").encode("utf-8")))
     with zipfile.ZipFile(zpath, "w") as zf:
@@ -431,14 +431,14 @@ def _make_linux_tarball(directory: Path, target: str, version: str, commit: str,
     elf[18:20] = machine.to_bytes(2, "little")
     binfo = (json.dumps({
         "format": 2,
-        "application": "GitTurtle",
-        "bundle_id": "com.gitturtle.GitTurtle",
+        "application": "diffbrew",
+        "bundle_id": "com.diffbrew.diffbrew",
         "target": target,
         "signing": "unsigned",
         "distribution": "complete-notices",
         "packaged_from_revision": commit,
         "compiled_identity": {
-            "application": "GitTurtle",
+            "application": "diffbrew",
             "version": version,
             "build": build,
             "source_revision": commit,
@@ -450,7 +450,7 @@ def _make_linux_tarball(directory: Path, target: str, version: str, commit: str,
         },
     }) + "\n").encode("utf-8")
     with gzip.GzipFile(path, "wb", mtime=0) as gz, tarfile.open(fileobj=gz, mode="w:") as tf:
-        ti = tarfile.TarInfo(f"{stem}/bin/gitturtle")
+        ti = tarfile.TarInfo(f"{stem}/bin/diffbrew")
         ti.size = len(elf)
         ti.mode = 0o755
         tf.addfile(ti, io.BytesIO(bytes(elf)))
@@ -477,17 +477,17 @@ def _make_sparkle_app_tree(parent: Path, *, exe_bytes: bytes = ARM64_MACHO,
                            pub_b64: str | None = None, build: int = 1, version: str = "0.1.0") -> Path:
     if pub_b64 is None:
         _, pub_b64 = _make_sparkle_keypair(bytes(range(32)))
-    app = parent / "GitTurtle.app"
+    app = parent / "diffbrew.app"
     (app / "Contents/MacOS").mkdir(parents=True)
     (app / "Contents/Resources").mkdir(parents=True)
-    main_exe = app / "Contents/MacOS/gitturtle"
+    main_exe = app / "Contents/MacOS/diffbrew"
     main_exe.write_bytes(exe_bytes)
     main_exe.chmod(0o755)
     (app / "Contents/Resources/AppIcon.icns").write_bytes(b"icns")
     (app / "Contents/Resources/Assets.car").write_bytes(b"car")
     info = {
         "CFBundleIdentifier": macos_bundle.APP_ID,
-        "CFBundleExecutable": "gitturtle",
+        "CFBundleExecutable": "diffbrew",
         "CFBundlePackageType": "APPL",
         "CFBundleShortVersionString": version,
         "CFBundleVersion": str(build),
@@ -526,7 +526,7 @@ def _zip_app_preserving_symlinks(app: Path, out_zip: Path, *, include_build_info
                                  override_symlink_payload: dict[str, bytes] | None = None) -> Path:
     override_symlink_payload = override_symlink_payload or {}
     with zipfile.ZipFile(out_zip, "w") as zf:
-        root_info = zipfile.ZipInfo("GitTurtle.app/")
+        root_info = zipfile.ZipInfo("diffbrew.app/")
         root_info.create_system = 3
         root_info.external_attr = (stat.S_IFDIR | 0o755) << 16
         zf.writestr(root_info, b"")
@@ -535,7 +535,7 @@ def _zip_app_preserving_symlinks(app: Path, out_zip: Path, *, include_build_info
             for name in sorted(dirs + files):
                 path = Path(directory) / name
                 rel = path.relative_to(app).as_posix()
-                arcname = f"GitTurtle.app/{rel}"
+                arcname = f"diffbrew.app/{rel}"
                 st = path.lstat()
                 if stat.S_ISLNK(st.st_mode):
                     zi = zipfile.ZipInfo(arcname)
@@ -670,7 +670,7 @@ class MacOSFeedSigningTests(unittest.TestCase):
         self.assertTrue(r1["post_staple_verified"])
         self.assertEqual(r1["appcast"]["item_count"], 1)
 
-        delta_path = self.root / "GitTurtle-0.1.1-from-0.1.0-aarch64-apple-darwin.delta"
+        delta_path = self.root / "diffbrew-0.1.1-from-0.1.0-aarch64-apple-darwin.delta"
         delta_path.write_bytes(b"synthetic-binary-delta-payload")
         delta_in = update_feed.DeltaInput(delta_path, from_build=1, sparkle_executable_size=468336, sparkle_locales="en,es")
 
@@ -694,7 +694,7 @@ class MacOSFeedSigningTests(unittest.TestCase):
             update_feed.verify_macos_feed(out2 / "appcast.xml", [self.k1_pub])
 
     def test_one_bit_tamper_on_zip_delta_notes_and_appcast_refused(self):
-        delta = self.root / "GitTurtle-0.1.1-from-0.1.0-aarch64-apple-darwin.delta"
+        delta = self.root / "diffbrew-0.1.1-from-0.1.0-aarch64-apple-darwin.delta"
         delta.write_bytes(b"delta-bytes-1234")
         _, out, zpath = self._sign_release(
             "0.1.1", 2, COMMIT_2, out_name="out-tamper",
@@ -722,7 +722,7 @@ class MacOSFeedSigningTests(unittest.TestCase):
         # 1-bit flip in appcast body
         apath = out / "appcast.xml"
         orig_a = apath.read_bytes()
-        apath.write_bytes(orig_a.replace(b"GitTurtle 0.1.1", b"GitTurtle 0.1.2", 1))
+        apath.write_bytes(orig_a.replace(b"diffbrew 0.1.1", b"diffbrew 0.1.2", 1))
         with self.assertRaises(update_feed.FeedError):
             update_feed.verify_macos_feed(apath, [self.k1_pub])
         # Trailing garbage after signature comment
@@ -1205,7 +1205,7 @@ class MacOSBundleAllowlistTests(unittest.TestCase):
         dest = self.root / "extracted"
         packages.extract(z, dest)
         self.assertEqual(
-            macos_bundle.snapshot_app(dest / "GitTurtle.app", ValueError),
+            macos_bundle.snapshot_app(dest / "diffbrew.app", ValueError),
             macos_bundle.snapshot_app(app, ValueError),
         )
 
@@ -1268,7 +1268,7 @@ class MacOSBundleAllowlistTests(unittest.TestCase):
         _, pub = _make_sparkle_keypair(bytes(range(32)))
         base = {
             "CFBundleIdentifier": macos_bundle.APP_ID,
-            "CFBundleExecutable": "gitturtle",
+            "CFBundleExecutable": "diffbrew",
             "CFBundlePackageType": "APPL",
             "CFBundleShortVersionString": "0.1.0",
             "CFBundleVersion": "1",
@@ -1401,21 +1401,21 @@ class SecurityAuditRegressionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             cases = (
-                ("upper-app-dir", [("GitTurtle.app/Contents/Resources/Evil.APP/", stat.S_IFDIR | 0o755, b"")]),
-                ("implicit-app-file", [("GitTurtle.app/Contents/Resources/Implicit.app/Contents/Info.plist", stat.S_IFREG | 0o644, b"x")]),
-                ("lower-frameworks", [("GitTurtle.app/Contents/frameworks/Evil.FRAMEWORK/Info.plist", stat.S_IFREG | 0o644, b"x")]),
-                ("bad-contents-top", [("GitTurtle.app/Contents/Sneaky/file", stat.S_IFREG | 0o644, b"x")]),
-                ("bad-app-root", [("GitTurtle.app/Sneaky", stat.S_IFREG | 0o644, b"x")]),
-                ("mixed-case-xpc", [("GitTurtle.app/Contents/Frameworks/Sparkle.framework/Versions/b/xpcservices/a", stat.S_IFREG | 0o644, b"x")]),
+                ("upper-app-dir", [("diffbrew.app/Contents/Resources/Evil.APP/", stat.S_IFDIR | 0o755, b"")]),
+                ("implicit-app-file", [("diffbrew.app/Contents/Resources/Implicit.app/Contents/Info.plist", stat.S_IFREG | 0o644, b"x")]),
+                ("lower-frameworks", [("diffbrew.app/Contents/frameworks/Evil.FRAMEWORK/Info.plist", stat.S_IFREG | 0o644, b"x")]),
+                ("bad-contents-top", [("diffbrew.app/Contents/Sneaky/file", stat.S_IFREG | 0o644, b"x")]),
+                ("bad-app-root", [("diffbrew.app/Sneaky", stat.S_IFREG | 0o644, b"x")]),
+                ("mixed-case-xpc", [("diffbrew.app/Contents/Frameworks/Sparkle.framework/Versions/b/xpcservices/a", stat.S_IFREG | 0o644, b"x")]),
             )
             for label, extra in cases:
                 zp = root / f"{label}.zip"
                 with zipfile.ZipFile(zp, "w") as zf:
                     for name, raw_mode, data in (
-                        ("GitTurtle.app/", stat.S_IFDIR | 0o755, b""),
-                        ("GitTurtle.app/Contents/", stat.S_IFDIR | 0o755, b""),
-                        ("GitTurtle.app/Contents/MacOS/", stat.S_IFDIR | 0o755, b""),
-                        ("GitTurtle.app/Contents/MacOS/gitturtle", stat.S_IFREG | 0o755, ARM64_MACHO),
+                        ("diffbrew.app/", stat.S_IFDIR | 0o755, b""),
+                        ("diffbrew.app/Contents/", stat.S_IFDIR | 0o755, b""),
+                        ("diffbrew.app/Contents/MacOS/", stat.S_IFDIR | 0o755, b""),
+                        ("diffbrew.app/Contents/MacOS/diffbrew", stat.S_IFREG | 0o755, ARM64_MACHO),
                         *extra,
                     ):
                         zi = zipfile.ZipInfo(name)
@@ -1423,7 +1423,7 @@ class SecurityAuditRegressionTests(unittest.TestCase):
                         zi.external_attr = raw_mode << 16
                         zf.writestr(zi, data)
                 with self.subTest(case=label), self.assertRaises(ValueError):
-                    macos_bundle.verify_zip_entries(zp, ValueError, roots=("GitTurtle.app",), require_sparkle=False)
+                    macos_bundle.verify_zip_entries(zp, ValueError, roots=("diffbrew.app",), require_sparkle=False)
 
     def test_non_lf_line_separators_refused_in_signature_parsers(self):
         sig_body = base64.b64encode(b"ED" + b"\x01" * 72).decode("ascii")

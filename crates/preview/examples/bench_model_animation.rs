@@ -1,7 +1,7 @@
 //! Supplied-byte release measurements for retained GLB appearance and animation.
 //! No asset resource resolution. File reads/output destruction/GPU are excluded.
 use anyhow::{Context, Result, ensure};
-use gitturtle_preview::{MAX_INPUT_BYTES, model3d};
+use diffbrew_preview::{MAX_INPUT_BYTES, model3d};
 use std::{hint::black_box, io::Read, path::PathBuf, time::Instant};
 
 fn main() -> Result<()> {

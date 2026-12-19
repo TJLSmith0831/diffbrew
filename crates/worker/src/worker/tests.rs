@@ -1,6 +1,6 @@
 use super::*;
+use diffbrew_core::ChangeStatus;
 use futures::executor::block_on;
-use gitturtle_core::ChangeStatus;
 use std::sync::mpsc;
 
 fn open_job(name: &str) -> Job {
@@ -177,9 +177,11 @@ fn text_cache_budget_includes_prepared_patch_metadata() {
     let new = "new\n".to_owned();
     let source_bytes = patch.capacity() + old.capacity() + new.capacity();
     let presentation = Arc::new(PatchPresentation::prepare(&patch));
-    let split = Arc::new(
-        gitturtle_diff_model::split_diff::SplitPresentation::prepare(&old, &new, &presentation),
-    );
+    let split = Arc::new(diffbrew_diff_model::split_diff::SplitPresentation::prepare(
+        &old,
+        &new,
+        &presentation,
+    ));
     let metadata_bytes = presentation.retained_bytes() + split.retained_bytes();
     let content = Arc::new(Content::Text {
         diagrams: None,
@@ -338,7 +340,7 @@ fn active() -> Cancellation {
     Cancellation {
         generation: 1,
         latest: Arc::new(AtomicU64::new(1)),
-        history: gitturtle_core::HistoryCancellation::default(),
+        history: diffbrew_core::HistoryCancellation::default(),
         preparation: None,
     }
 }
@@ -446,8 +448,8 @@ fn search_history_over_128_matches_produces_node_only_rows_with_no_graph_notice(
             .env("GIT_COMMITTER_NAME", "Tester")
             .env("GIT_COMMITTER_EMAIL", "tester@example.com")
             .env(
-                gitturtle_core::test_fixture::FSYNC_NONE_ENV.0,
-                gitturtle_core::test_fixture::FSYNC_NONE_ENV.1,
+                diffbrew_core::test_fixture::FSYNC_NONE_ENV.0,
+                diffbrew_core::test_fixture::FSYNC_NONE_ENV.1,
             )
             .status()
             .unwrap();
@@ -465,7 +467,7 @@ fn search_history_over_128_matches_produces_node_only_rows_with_no_graph_notice(
     let cancel = super::Cancellation {
         generation: 1,
         latest: std::sync::Arc::new(std::sync::atomic::AtomicU64::new(1)),
-        history: gitturtle_core::HistoryCancellation::default(),
+        history: diffbrew_core::HistoryCancellation::default(),
         preparation: None,
     };
     let output = super::execute(
@@ -519,8 +521,8 @@ fn lazy_split_defers_allocation_until_requested_and_keeps_cache_bytes_exact() {
             .env("GIT_COMMITTER_NAME", "Tester")
             .env("GIT_COMMITTER_EMAIL", "tester@example.invalid")
             .env(
-                gitturtle_core::test_fixture::FSYNC_NONE_ENV.0,
-                gitturtle_core::test_fixture::FSYNC_NONE_ENV.1,
+                diffbrew_core::test_fixture::FSYNC_NONE_ENV.0,
+                diffbrew_core::test_fixture::FSYNC_NONE_ENV.1,
             )
             .status()
             .unwrap();
@@ -543,7 +545,7 @@ fn lazy_split_defers_allocation_until_requested_and_keeps_cache_bytes_exact() {
     let cancel = Cancellation {
         generation: 1,
         latest: Arc::new(AtomicU64::new(1)),
-        history: gitturtle_core::HistoryCancellation::default(),
+        history: diffbrew_core::HistoryCancellation::default(),
         preparation: None,
     };
 
@@ -661,8 +663,8 @@ fn temp_repo_with_commits(count: usize) -> (tempfile::TempDir, GitRepository) {
             .env("GIT_CONFIG_GLOBAL", "/dev/null")
             .env("GIT_CONFIG_NOSYSTEM", "1")
             .env(
-                gitturtle_core::test_fixture::FSYNC_NONE_ENV.0,
-                gitturtle_core::test_fixture::FSYNC_NONE_ENV.1,
+                diffbrew_core::test_fixture::FSYNC_NONE_ENV.0,
+                diffbrew_core::test_fixture::FSYNC_NONE_ENV.1,
             )
             .status()
             .unwrap();
@@ -833,13 +835,13 @@ fn tracked_path_cache_bounds_entries_validates_fingerprint_and_evicts_repo() {
     let (_d1, repo1) = temp_repo_with_commits(1);
     let (_d2, repo2) = temp_repo_with_commits(1);
     let (_d3, repo3) = temp_repo_with_commits(1);
-    let cancel = gitturtle_core::HistoryCancellation::default();
+    let cancel = diffbrew_core::HistoryCancellation::default();
     let mut cache = TrackedPathCache::default();
 
     let fp1 = repo1.index_fingerprint().unwrap().unwrap();
     let idx1 = Arc::new(
         repo1
-            .load_tracked_paths(&gitturtle_core::PathScope::Worktree, &cancel)
+            .load_tracked_paths(&diffbrew_core::PathScope::Worktree, &cancel)
             .unwrap(),
     );
     cache.insert(repo1.path(), Some(fp1.clone()), Arc::clone(&idx1));
@@ -848,7 +850,7 @@ fn tracked_path_cache_bounds_entries_validates_fingerprint_and_evicts_repo() {
     let fp2 = repo2.index_fingerprint().unwrap().unwrap();
     let idx2 = Arc::new(
         repo2
-            .load_tracked_paths(&gitturtle_core::PathScope::Worktree, &cancel)
+            .load_tracked_paths(&diffbrew_core::PathScope::Worktree, &cancel)
             .unwrap(),
     );
     cache.insert(repo2.path(), Some(fp2.clone()), idx2);
@@ -858,7 +860,7 @@ fn tracked_path_cache_bounds_entries_validates_fingerprint_and_evicts_repo() {
     let fp3 = repo3.index_fingerprint().unwrap().unwrap();
     let idx3 = Arc::new(
         repo3
-            .load_tracked_paths(&gitturtle_core::PathScope::Worktree, &cancel)
+            .load_tracked_paths(&diffbrew_core::PathScope::Worktree, &cancel)
             .unwrap(),
     );
     cache.insert(repo3.path(), Some(fp3.clone()), idx3);
@@ -872,8 +874,8 @@ fn tracked_path_cache_bounds_entries_validates_fingerprint_and_evicts_repo() {
         .args(["add", "extra.txt"])
         .current_dir(repo2.path())
         .env(
-            gitturtle_core::test_fixture::FSYNC_NONE_ENV.0,
-            gitturtle_core::test_fixture::FSYNC_NONE_ENV.1,
+            diffbrew_core::test_fixture::FSYNC_NONE_ENV.0,
+            diffbrew_core::test_fixture::FSYNC_NONE_ENV.1,
         )
         .status()
         .unwrap();
@@ -896,17 +898,11 @@ fn chronological_history_page_emits_node_only_rows_and_clears_after_commit_graph
     };
     let cancel = active();
     let result = session
-        .history_page(
-            &repo,
-            &gitturtle_core::HistoryScope::AllRefs,
-            0,
-            10,
-            &cancel,
-        )
+        .history_page(&repo, &diffbrew_core::HistoryScope::AllRefs, 0, 10, &cancel)
         .unwrap();
     assert_eq!(
         result.page.order,
-        gitturtle_core::HistoryOrder::Chronological
+        diffbrew_core::HistoryOrder::Chronological
     );
     assert_eq!(result.page.commits.len(), 4);
     assert!(
@@ -927,22 +923,16 @@ fn chronological_history_page_emits_node_only_rows_and_clears_after_commit_graph
         .args(["commit-graph", "write", "--reachable"])
         .current_dir(repo.path())
         .env(
-            gitturtle_core::test_fixture::FSYNC_NONE_ENV.0,
-            gitturtle_core::test_fixture::FSYNC_NONE_ENV.1,
+            diffbrew_core::test_fixture::FSYNC_NONE_ENV.0,
+            diffbrew_core::test_fixture::FSYNC_NONE_ENV.1,
         )
         .status()
         .unwrap();
     assert!(status.success());
     let topo = session
-        .history_page(
-            &repo,
-            &gitturtle_core::HistoryScope::AllRefs,
-            0,
-            10,
-            &cancel,
-        )
+        .history_page(&repo, &diffbrew_core::HistoryScope::AllRefs, 0, 10, &cancel)
         .unwrap();
-    assert_eq!(topo.page.order, gitturtle_core::HistoryOrder::Topological);
+    assert_eq!(topo.page.order, diffbrew_core::HistoryOrder::Topological);
     assert!(topo.graph_notice.is_none());
     assert!(session.prefer_chronological.is_empty());
 }

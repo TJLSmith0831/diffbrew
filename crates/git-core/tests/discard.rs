@@ -1,4 +1,4 @@
-use gitturtle_core::{ChangeStatus, DiscardPlan, GitRepository, StatusEntry, WriteCommand};
+use diffbrew_core::{ChangeStatus, DiscardPlan, GitRepository, StatusEntry, WriteCommand};
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -279,7 +279,7 @@ fn discard_refuses_worktree_redirection_after_review() {
 
 #[test]
 fn discard_pins_write_target_despite_global_worktree_redirection() {
-    const FIXTURE_ROOT: &str = "GITTURTLE_DISCARD_TARGET_TEST_ROOT";
+    const FIXTURE_ROOT: &str = "DIFFBREW_DISCARD_TARGET_TEST_ROOT";
     if let Some(root) = std::env::var_os(FIXTURE_ROOT) {
         let root = PathBuf::from(root);
         let outside = root.parent().unwrap().join("outside");
@@ -491,7 +491,7 @@ fn discard_refuses_files_exceeding_the_review_byte_limit() {
     for path in ["tracked", "untracked"] {
         fs::File::create(f.root.join(path))
             .unwrap()
-            .set_len(gitturtle_core::MAX_BLOB_BYTES as u64 + 1)
+            .set_len(diffbrew_core::MAX_BLOB_BYTES as u64 + 1)
             .unwrap();
         let error = f.repo().discard_plan(&f.entry(path)).unwrap_err();
         assert!(
@@ -500,7 +500,7 @@ fn discard_refuses_files_exceeding_the_review_byte_limit() {
         );
         assert_eq!(
             fs::metadata(f.root.join(path)).unwrap().len(),
-            gitturtle_core::MAX_BLOB_BYTES as u64 + 1
+            diffbrew_core::MAX_BLOB_BYTES as u64 + 1
         );
     }
     assert_eq!(f.git(&["show", ":tracked"]), "base");

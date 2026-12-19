@@ -6,8 +6,8 @@ use crate::test_support::{
     TestRecoveryHost, TestWindowRoot, assert_room_for_rings, draw, git, holds, init_window,
     painted_thumb, rendered, set_interface_text_size, tagged_repository,
 };
-use gitturtle_core::GitRepository;
-use gitturtle_ui::{
+use diffbrew_core::GitRepository;
+use diffbrew_ui::{
     appearance::{self, palette},
     test_support::sweep,
 };
@@ -1169,7 +1169,7 @@ async fn the_rebase_form_opens_with_its_first_stop_focused_and_ringed(cx: &mut T
         let list = cx
             .debug_bounds("rebase-list-focus")
             .expect("the sequence is drawn");
-        gitturtle_ui::test_support::painted_outlines(cx, accent)
+        diffbrew_ui::test_support::painted_outlines(cx, accent)
             .into_iter()
             .find(|edge| {
                 (edge.bounds.left() - list.left()).abs() <= px(1.)
@@ -1189,7 +1189,7 @@ async fn the_rebase_form_opens_with_its_first_stop_focused_and_ringed(cx: &mut T
         cx.update(|window, _| base.is_focused(window)),
         "the base field holds focus as the form opens"
     );
-    gitturtle_ui::focus_ring::assert_input_ringed(cx, text, "the rebase base field");
+    diffbrew_ui::focus_ring::assert_input_ringed(cx, text, "the rebase base field");
     assert_room_for_rings(
         cx,
         &host,

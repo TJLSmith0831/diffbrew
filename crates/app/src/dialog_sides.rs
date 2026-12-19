@@ -180,7 +180,7 @@ impl Site {
             ],
             Site::WorktreeCreated => vec![row(
                 &[
-                    ("open-created-worktree", Some("Open in GitTurtle")),
+                    ("open-created-worktree", Some("Open in diffbrew")),
                     (
                         "reveal-created-worktree",
                         Some(if cfg!(target_os = "macos") {
@@ -269,7 +269,7 @@ impl Site {
         }
     }
 
-    async fn open(self, app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+    async fn open(self, app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
         use sweep::open_dialog;
         let name = format!("{self:?}");
         match self {
@@ -380,7 +380,7 @@ impl Site {
                 open_dialog(app, cx, &name, |app, window, cx| {
                     app.remote_name
                         .update(cx, |input, cx| input.set_value("", window, cx));
-                    let target = gitturtle_core::LfsDownloadTarget {
+                    let target = diffbrew_core::LfsDownloadTarget {
                         path: "assets/large.bin".into(),
                         blob_oid: None,
                         pointer: format!(
@@ -407,7 +407,7 @@ impl Site {
                         .create_worktree_plan(&destination, "walk-worktree", true, "HEAD")
                         .expect("a worktree plan");
                     let path = app.path.clone().expect("a repository path");
-                    let command = gitturtle_core::WorktreeCommand::Create(plan);
+                    let command = diffbrew_core::WorktreeCommand::Create(plan);
                     app.finish_worktree_write(&path, &command, true, window, cx)
                 })
                 .await

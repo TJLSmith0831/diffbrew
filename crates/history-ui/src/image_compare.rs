@@ -1,20 +1,20 @@
 //! Image comparison toolbar, dual/overlay/wipe canvas, GIF playback controls,
-//! and responsive caption layout over `gitturtle_preview_ui::image_compare`.
+//! and responsive caption layout over `diffbrew_preview_ui::image_compare`.
 
 use crate::host::{
     ImageCompareHost, ImageCompareView, QUICK_SOURCE_FOCUS_PATH, checkerboard, node_path_probe,
 };
-use gitturtle_preview_ui::gif_playback;
-pub use gitturtle_preview_ui::image_compare::*;
-use gitturtle_preview_ui::types::ImageSide;
-use gitturtle_ui::a11y::{self as native_accessibility};
-use gitturtle_ui::appearance::{self, palette};
-use gitturtle_ui::controls::{ICON_INSET, compact_control_label, note_compact_label};
-use gitturtle_ui::copy_feedback;
-use gitturtle_ui::image_lifetime;
-use gitturtle_ui::in_frame;
-use gitturtle_ui::menu::AppMenu as _;
-use gitturtle_ui::text_layout::{COMPARE_FOOTER_HEIGHT, CompareFooter, LineKey};
+use diffbrew_preview_ui::gif_playback;
+pub use diffbrew_preview_ui::image_compare::*;
+use diffbrew_preview_ui::types::ImageSide;
+use diffbrew_ui::a11y::{self as native_accessibility};
+use diffbrew_ui::appearance::{self, palette};
+use diffbrew_ui::controls::{ICON_INSET, compact_control_label, note_compact_label};
+use diffbrew_ui::copy_feedback;
+use diffbrew_ui::image_lifetime;
+use diffbrew_ui::in_frame;
+use diffbrew_ui::menu::AppMenu as _;
+use diffbrew_ui::text_layout::{COMPARE_FOOTER_HEIGHT, CompareFooter, LineKey};
 use gpui_kit::component::Disableable as _;
 use gpui_kit::component::menu::PopupMenuItem;
 use gpui_kit::prelude::FluentBuilder as _;
@@ -241,7 +241,7 @@ fn gif_controls(
                     .items_center()
                     .gap_2()
                     .child(
-                        gitturtle_ui::controls::button(
+                        diffbrew_ui::controls::button(
                             "gif-playback-toggle",
                             if playing { "Pause GIF" } else { "Play GIF" },
                             "",
@@ -257,11 +257,11 @@ fn gif_controls(
                         }),
                     )
                     .child(
-                        gitturtle_ui::controls::button("gif-first-frame", "First frame", "", false)
+                        diffbrew_ui::controls::button("gif-first-frame", "First frame", "", false)
                             .on_click(move |_, _, cx| first_host.seek_gif_start(cx)),
                     )
                     .child(
-                        gitturtle_ui::controls::button(
+                        diffbrew_ui::controls::button(
                             "gif-previous-frame",
                             "Previous frame",
                             "",
@@ -270,7 +270,7 @@ fn gif_controls(
                         .on_click(move |_, _, cx| prev_host.step_gif(false, cx)),
                     )
                     .child(
-                        gitturtle_ui::controls::button("gif-next-frame", "Next frame", "", false)
+                        diffbrew_ui::controls::button("gif-next-frame", "Next frame", "", false)
                             .on_click(move |_, _, cx| next_host.step_gif(true, cx)),
                     )
                     .child(
@@ -324,15 +324,15 @@ pub fn render_image_comparison(
     } else {
         ["Before", "After"]
     };
-    let opener = gitturtle_preview_ui::system_preview::Opener::new(
+    let opener = diffbrew_preview_ui::system_preview::Opener::new(
         host.preview_host(cx),
         view.preview_showing,
     );
     let mut offers: [Option<(
-        gitturtle_preview_ui::system_preview::Target,
-        gitturtle_preview_ui::system_preview::Offer,
+        diffbrew_preview_ui::system_preview::Target,
+        diffbrew_preview_ui::system_preview::Offer,
     )>; 2] = [None, None];
-    let mut answers: [Option<gitturtle_preview_ui::system_preview::Answer>; 2] = [None, None];
+    let mut answers: [Option<diffbrew_preview_ui::system_preview::Answer>; 2] = [None, None];
     for (index, side) in [view.old, view.new].into_iter().enumerate() {
         let label = if index == 0 { "Before" } else { "After" };
         let side_path = view.side_paths[index];
@@ -446,7 +446,7 @@ pub fn render_image_comparison(
         for (mode, label) in MODES {
             let mode_host = Rc::clone(&host);
             modes = modes.child(
-                gitturtle_ui::controls::button(label, label, "", state.mode == mode)
+                diffbrew_ui::controls::button(label, label, "", state.mode == mode)
                     .toggled(state.mode == mode)
                     .tooltip(mode_tooltip(mode))
                     .on_click(move |_, _, cx| mode_host.set_mode(mode, cx)),
@@ -459,7 +459,7 @@ pub fn render_image_comparison(
         let menu_host = Rc::clone(&host);
         in_frame::probed(
             compact_control_label(
-                gitturtle_ui::controls::button("image-mode-menu", label, "", false),
+                diffbrew_ui::controls::button("image-mode-menu", label, "", false),
                 "image-mode-menu",
                 format!("Comparison mode: {label}"),
             ),
@@ -492,7 +492,7 @@ pub fn render_image_comparison(
         for (zoom, label) in ZOOMS {
             let zoom_host = Rc::clone(&host);
             zooms = zooms.child(
-                gitturtle_ui::controls::button(label, label, "", view.zoom == zoom)
+                diffbrew_ui::controls::button(label, label, "", view.zoom == zoom)
                     .toggled(view.zoom == zoom)
                     .tooltip(scale.clone())
                     .on_click(move |_, _, cx| zoom_host.set_zoom(zoom, cx)),
@@ -506,7 +506,7 @@ pub fn render_image_comparison(
         let menu_host = Rc::clone(&host);
         in_frame::probed(
             compact_control_label(
-                gitturtle_ui::controls::button("image-zoom-menu", label, "", false),
+                diffbrew_ui::controls::button("image-zoom-menu", label, "", false),
                 "image-zoom-menu",
                 if pans {
                     format!("Zoom and pan: {label}")
@@ -554,7 +554,7 @@ pub fn render_image_comparison(
                 |arrows, (&(id, arrow, name, delta), &room)| {
                     let pan_host = Rc::clone(&host);
                     arrows.child(
-                        gitturtle_ui::controls::button(id, arrow, "", false)
+                        diffbrew_ui::controls::button(id, arrow, "", false)
                             .debug_selector(move || id.into())
                             .accessibility_label(name)
                             .tooltip(name)
@@ -570,7 +570,7 @@ pub fn render_image_comparison(
             Some(
                 in_frame::probed(
                     compact_control_label(
-                        gitturtle_ui::controls::button("image-pan-menu", "Pan", "", false),
+                        diffbrew_ui::controls::button("image-pan-menu", "Pan", "", false),
                         "image-pan-menu",
                         "Pan",
                     ),
@@ -634,7 +634,7 @@ pub fn render_image_comparison(
             let step_host = Rc::clone(&host);
             let next_amount = (state.amount + delta).clamp(0., 1.);
             adjust = adjust.child(
-                gitturtle_ui::controls::button(id, label, "", false)
+                diffbrew_ui::controls::button(id, label, "", false)
                     .accessibility_label(format!(
                         "{} {} · {:.0} percent",
                         if delta < 0. { "Decrease" } else { "Increase" },
@@ -655,7 +655,7 @@ pub fn render_image_comparison(
         }
         let center_host = Rc::clone(&host);
         adjust = adjust.child(
-            gitturtle_ui::controls::button("image-center", "50:50", "", false)
+            diffbrew_ui::controls::button("image-center", "50:50", "", false)
                 .disabled(!both)
                 .on_click(move |_, _, cx| center_host.set_amount(0.5, cx)),
         );
@@ -1379,8 +1379,8 @@ fn pan_items(
 pub(crate) mod note_tests {
     use super::*;
     use ::core::prelude::v1::test;
-    use gitturtle_preview_ui::test_support::{frame, init_app, phrase_tests::drawn_lines};
-    use gitturtle_ui::text_layout::{MEASURED, PREPARED, PreparedPhrases, WRAPPED};
+    use diffbrew_preview_ui::test_support::{frame, init_app, phrase_tests::drawn_lines};
+    use diffbrew_ui::text_layout::{MEASURED, PREPARED, PreparedPhrases, WRAPPED};
 
     /// A note of phrases that wraps breaks between them where its lines hold it that way,
     /// and stays the clamped text where they do not; on one line it is one text.

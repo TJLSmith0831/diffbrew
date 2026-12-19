@@ -1,9 +1,9 @@
 use super::*;
 use core::prelude::v1::test;
-use gitturtle_settings_ui::settings_widgets::rem;
+use diffbrew_settings_ui::settings_widgets::rem;
 use std::{cell::RefCell, rc::Rc};
 
-pub(super) fn open_app(cx: &mut TestAppContext) -> (Entity<GitTurtle>, &mut VisualTestContext) {
+pub(super) fn open_app(cx: &mut TestAppContext) -> (Entity<Diffbrew>, &mut VisualTestContext) {
     open_styled_app(cx, |root| root)
 }
 
@@ -12,18 +12,18 @@ pub(super) fn open_app(cx: &mut TestAppContext) -> (Entity<GitTurtle>, &mut Visu
 fn open_styled_app(
     cx: &mut TestAppContext,
     style: impl FnOnce(gpui_kit::component::Root) -> gpui_kit::component::Root + 'static,
-) -> (Entity<GitTurtle>, &mut VisualTestContext) {
-    // GitTurtle::new starts a real preferences worker; saves reply from it.
+) -> (Entity<Diffbrew>, &mut VisualTestContext) {
+    // diffbrew::new starts a real preferences worker; saves reply from it.
     cx.executor().allow_parking();
     crate::views::tests::init_app(cx);
     cx.update(|cx| {
         theme_editor::init(cx);
     });
-    let captured: Rc<RefCell<Option<Entity<GitTurtle>>>> = Default::default();
+    let captured: Rc<RefCell<Option<Entity<Diffbrew>>>> = Default::default();
     let output = captured.clone();
     let (_, cx) = cx.add_window_view(move |window, cx| {
         let app = cx.new(|cx| {
-            GitTurtle::new(
+            Diffbrew::new(
                 None,
                 Preferences::default(),
                 repository_tabs::Session::default(),
@@ -60,7 +60,7 @@ pub(super) fn settle(cx: &mut VisualTestContext) {
 /// selectors of its caption.
 fn miniature(
     cx: &mut VisualTestContext,
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     selection: ThemeSelection,
 ) -> EntityId {
     cx.read(|cx| app.read(cx).theme_preview_body(selection).entity_id())
@@ -1063,7 +1063,7 @@ fn tab_keeps_the_identity_form_in_view(cx: &mut TestAppContext) {
 /// Tab walks Settings from its first control until focus returns to it,
 /// then Shift-Tab walks back, through at least `controls` page controls.
 fn assert_tab_keeps_controls_in_view(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     controls: usize,
 ) {
@@ -1233,8 +1233,8 @@ fn a_focused_switch_draws_the_button_ring_whole_and_moves_nothing(cx: &mut TestA
     // so Tab rings and verifies every Settings switch track on all platforms.
     cx.update(|_, cx| {
         let mut snap = crate::updater::AppUpdater::snapshot(cx);
-        snap.origin = gitturtle_updater::InstallOrigin::UserLocal {
-            executable: std::path::PathBuf::from("/home/tester/.local/bin/gitturtle"),
+        snap.origin = diffbrew_updater::InstallOrigin::UserLocal {
+            executable: std::path::PathBuf::from("/home/tester/.local/bin/diffbrew"),
         };
         snap.auto_check_updates = true;
         snap.auto_install_on_quit = false;

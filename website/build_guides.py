@@ -175,7 +175,7 @@ def render(template, route, title, description, page_title, body):
             'mainEntityOfPage': {'@type': 'WebPage', '@id': ORIGIN + route},
             'isPartOf': {'@id': f'{ORIGIN}/#website'},
             'about': {'@id': f'{ORIGIN}/#software'},
-            'author': {'@type': 'Organization', 'name': 'GitTurtle'},
+            'author': {'@type': 'Organization', 'name': 'diffbrew'},
         }
         structured.append(f'  <script type="application/ld+json">{json_ld_dumps(tech_article)}</script>\n')
     faq_items = extract_faq_items(body)
@@ -198,7 +198,7 @@ def render(template, route, title, description, page_title, body):
         scripts.append('  <script defer src="/site.js"></script>\n')
     if PRE_TAG_RE.search(body):
         scripts.append('  <script defer src="/guide.js"></script>\n')
-    resolved_page_title = page_title if page_title else (title if 'GitTurtle' in title else f'{title} | GitTurtle')
+    resolved_page_title = page_title if page_title else (title if 'diffbrew' in title else f'{title} | diffbrew')
     return template.substitute(
         crumbs=crumbs,
         breadcrumb_data=json_ld_dumps(breadcrumb_data),
@@ -527,7 +527,7 @@ def _detect_release_version(pages, public_dir=PUBLIC):
 def render_llms_txt(pages, public_dir=PUBLIC):
     version = _detect_release_version(pages, public_dir)
     lines = [
-        '# GitTurtle',
+        '# diffbrew',
         '',
         (
             f'> Native Rust/GPUI Git client for Apple Silicon macOS 12+ and Linux (x86-64 and AArch64). '
@@ -535,7 +535,7 @@ def render_llms_txt(pages, public_dir=PUBLIC):
             f'searchable PDF diffs, and opt-in cryptographically signed auto-updates.'
         ),
         '',
-        f'- **Website**: [GitTurtle]({ORIGIN}/)',
+        f'- **Website**: [diffbrew]({ORIGIN}/)',
         '- **Launch & responsiveness**: 115 ms median warm launch (Apple M2 Pro, Linux), 21 ms commit changed files, 5 ms text diff (Apple M4 Max, 653-commit test repo)',
         '- **Themes & UI**: 20 built-in themes + up to 32 custom themes, Omarchy live theme/font tracking, and COSMIC / freedesktop desktop accent and high-contrast support',
         '- **Accessibility**: Native AccessKit semantics for macOS VoiceOver and Linux Orca/AT-SPI with keyboard-first navigation',
@@ -557,7 +557,7 @@ def render_llms_txt(pages, public_dir=PUBLIC):
 def render_llms_full_txt(pages, public_dir=PUBLIC):
     version = _detect_release_version(pages, public_dir)
     parts = [
-        '# GitTurtle — Complete Documentation',
+        '# diffbrew — Complete Documentation',
         '',
         f'Canonical website: {ORIGIN}/ (current release v{version}, MIT license).',
     ]
@@ -623,7 +623,7 @@ def render_legal_notices(repo_root=REPO_ROOT):
         raise ValueError('docs/licenses/assets/sources.json must be a non-empty list')
     expected_names = set()
     sections = [
-        'GitTurtle artwork, theme, font and native-library notices',
+        'diffbrew artwork, theme, font and native-library notices',
         '',
         'Each section reproduces a notice from the source checkout.',
     ]
@@ -654,7 +654,7 @@ def render_legal_notices(repo_root=REPO_ROOT):
     artwork_text = '\n'.join(sections) + '\n'
     notices_dir = public_root / 'legal' / 'notices'
     return {
-        notices_dir / 'gitturtle-license.txt': license_text,
+        notices_dir / 'diffbrew-license.txt': license_text,
         notices_dir / 'third-party-notices.txt': third_party_text,
         notices_dir / 'artwork-themes-fonts.txt': artwork_text,
     }

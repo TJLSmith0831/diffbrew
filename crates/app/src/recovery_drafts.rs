@@ -12,10 +12,10 @@ use gpui_kit::prelude::FluentBuilder;
 use std::{cell::RefCell, rc::Rc};
 
 #[cfg(test)]
-pub(super) use gitturtle_prefs::recovery_drafts::NO_CAPTURE;
+pub(super) use diffbrew_prefs::recovery_drafts::NO_CAPTURE;
 #[cfg(test)]
-use gitturtle_prefs::recovery_drafts::path_from_bytes;
-pub(super) use gitturtle_prefs::recovery_drafts::{
+use diffbrew_prefs::recovery_drafts::path_from_bytes;
+pub(super) use diffbrew_prefs::recovery_drafts::{
     Batch, Draft, Key, Kind, SavedRewrite, now, path_bytes, read, save_at, store_path,
     validate_budget,
 };
@@ -159,7 +159,7 @@ impl State {
     }
 }
 
-impl GitTurtle {
+impl Diffbrew {
     /// Await the accepted recovery save after normal quit or last-window close,
     /// without needing another slot in the serialized preference queue. Only a
     /// confirmed Saved state proves durability beyond GPUI's 200 ms quit grace.
@@ -179,12 +179,12 @@ impl GitTurtle {
     /// writer as drafts. The operation waits for this result before calling Git.
     pub(super) fn prepare_rewrite_capture(
         &mut self,
-        command: &gitturtle_core::WriteCommand,
+        command: &diffbrew_core::WriteCommand,
     ) -> Option<futures::channel::oneshot::Receiver<Result<()>>> {
-        let gitturtle_core::WriteCommand::InteractiveRebase(command) = command else {
+        let diffbrew_core::WriteCommand::InteractiveRebase(command) = command else {
             return None;
         };
-        let gitturtle_core::InteractiveRebaseCommand::Start { plan, .. } = command.as_ref() else {
+        let diffbrew_core::InteractiveRebaseCommand::Start { plan, .. } = command.as_ref() else {
             return None;
         };
         let key = Key {
@@ -348,7 +348,7 @@ impl GitTurtle {
 }
 
 struct RecoveryList {
-    owner: WeakEntity<GitTurtle>,
+    owner: WeakEntity<Diffbrew>,
     scroll: UniformListScrollHandle,
     rows: Vec<RecoveryRow>,
     status: String,
@@ -626,7 +626,7 @@ mod tests {
 
     #[test]
     fn crash_child() {
-        let Some(path) = std::env::var_os("GITTURTLE_RECOVERY_CRASH_FIXTURE") else {
+        let Some(path) = std::env::var_os("DIFFBREW_RECOVERY_CRASH_FIXTURE") else {
             return;
         };
         let path = PathBuf::from(path);
@@ -659,7 +659,7 @@ mod tests {
                 "recovery_drafts::tests::crash_child",
                 "--nocapture",
             ])
-            .env("GITTURTLE_RECOVERY_CRASH_FIXTURE", &path)
+            .env("DIFFBREW_RECOVERY_CRASH_FIXTURE", &path)
             // The child's own test directories, which its killed process
             // cannot remove at exit, go with this fixture.
             .env("TMPDIR", directory.path())

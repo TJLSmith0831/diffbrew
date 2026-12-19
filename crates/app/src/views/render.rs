@@ -8,7 +8,7 @@ const PROJECT_PANE_MIN: f32 = 180.;
 const PROJECT_PANE_MAX: f32 = 360.;
 /// The least width the page beside the project pane is laid out at: a
 /// window whose body cannot hold it beside the pane's least width holds the
-/// pane back ([`GitTurtle::project_pane_drawn`]).
+/// pane back ([`diffbrew::project_pane_drawn`]).
 const PROJECT_PAGE_MIN: f32 = 520.;
 
 /// The element ID of the panel group that holds the project pane and the
@@ -94,7 +94,7 @@ fn project_pane_most(body: Pixels, window: &Window) -> Pixels {
     px(((room + 1e-3).floor() / scale).min(PROJECT_PANE_MAX))
 }
 
-impl GitTurtle {
+impl Diffbrew {
     /// Whether the project pane is drawn in this window: where it is shown,
     /// on Repository and Settings, and where the body holds the pane's least
     /// width beside the page's floor. Below that the pane is held back, its
@@ -333,7 +333,7 @@ impl GitTurtle {
         let inspector_width = self.drawn_inspector_width(width, &columns, cx);
         // File History's panel lays them out in the room its overflow cue's
         // gutter leaves while it scrolls, and as icons where their labels'
-        // rows alone would make it scroll (`GitTurtle::message_toolbar`).
+        // rows alone would make it scroll (`diffbrew::message_toolbar`).
         self.inspector_message
             .lay_out_toolbar(Some(self.message_toolbar(
                 inspector_width,
@@ -549,7 +549,7 @@ fn divider_on_own_border() -> gpui_kit::base::ResizeHandleRenderer {
     })
 }
 
-impl Render for GitTurtle {
+impl Render for Diffbrew {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         #[cfg(test)]
         self.draws.push(appearance::palette(cx));
@@ -559,7 +559,7 @@ impl Render for GitTurtle {
         // One read of the window's line key for everything measured below.
         let _line = LineKey::frame(window);
         static TRACE_LAYOUT: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-        if *TRACE_LAYOUT.get_or_init(|| std::env::var_os("GITTURTLE_TRACE").is_some()) {
+        if *TRACE_LAYOUT.get_or_init(|| std::env::var_os("DIFFBREW_TRACE").is_some()) {
             let layout = (
                 window.viewport_size(),
                 self.settings.theme,
@@ -577,7 +577,7 @@ impl Render for GitTurtle {
                     appearance::custom::ThemeSelection::Omarchy => "omarchy".into(),
                 };
                 eprintln!(
-                    "gitturtle.layout viewport={:.0}x{:.0} configured_theme={} density={:?} interface={} code={} targets={}",
+                    "diffbrew.layout viewport={:.0}x{:.0} configured_theme={} density={:?} interface={} code={} targets={}",
                     f32::from(layout.0.width),
                     f32::from(layout.0.height),
                     configured_theme,
@@ -607,7 +607,7 @@ impl Render for GitTurtle {
             && let Some(Some(root)) = window.root::<Root>()
         {
             // Root owns WindowState's dialog and sheet layers as a sibling
-            // plugin. Observe it so GitTurtle updates modal focus repair and
+            // plugin. Observe it so diffbrew updates modal focus repair and
             // status hints when a modal opens or closes without calling
             // `window.refresh()` on every plugin animation frame (which would
             // invalidate cached subtrees like Settings theme cards).
@@ -724,7 +724,7 @@ impl Render for GitTurtle {
         // announcement are drawn beside it, inside the element whose actions
         // they dispatch through.
         let page_frame = div()
-            .id("gitturtle-page")
+            .id("diffbrew-page")
             .flex_1()
             .min_h_0()
             .flex()
@@ -793,7 +793,7 @@ impl Render for GitTurtle {
                 self.page == AppPage::Repository && self.operation_error.is_none(),
                 |el| {
                     el.children(self.operation_notice.as_ref().map(|notice| {
-                        let notice: SharedString = gitturtle_core::strip_bidi_controls(notice)
+                        let notice: SharedString = diffbrew_core::strip_bidi_controls(notice)
                             .into_owned()
                             .into();
                         div()
@@ -980,7 +980,7 @@ impl Render for GitTurtle {
                     })),
             );
         div()
-            .id("gitturtle")
+            .id("diffbrew")
             .relative()
             .track_focus(&self.app_focus)
             // Return's and Space's presses, noted for the mark's way back,
@@ -990,11 +990,11 @@ impl Render for GitTurtle {
             // Compare names itself, so the Find shortcut finds in the
             // comparison from anywhere in the window (`shortcuts::COMPARE`).
             .key_context(if self.comparing() {
-                "GitTurtle GitTurtleCompare"
+                "diffbrew diffbrewCompare"
             } else if self.page == AppPage::Repository && self.mode == WorkspaceMode::Working {
                 crate::workspace::WORKING_ROOT
             } else {
-                "GitTurtle"
+                "diffbrew"
             })
             .on_action(
                 cx.listener(|this, _: &crate::workspace::NextWorkingStop, window, cx| {
@@ -1448,7 +1448,7 @@ impl Render for GitTurtle {
             .children(copy_feedback::visual_toast(window, cx))
             .children(copy_feedback::alert_announcement(window, cx))
             // Deferred above the dialog layer: the last paint of the frame
-            // that shows an edited draft ends `gitturtle.theme_edit_frame_ms`.
+            // that shows an edited draft ends `diffbrew.theme_edit_frame_ms`.
             .children(
                 self.theme_editor
                     .take_edit_trace()

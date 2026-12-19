@@ -9,13 +9,13 @@ were retaken from 650a76e (debug) under the solid focus ring; see docs/validatio
 
 Custom theme editor (themes-editor): native flow verification
 ================================================================
-Build under test: 3927b57bbb913e35ee4a8b48f12b5c7eaa19f686 (GitTurtle 0.1.0, source_tree clean, release, x86_64-unknown-linux-gnu, rustc 1.98.0 (88d9e12ae 2026-08-18))
+Build under test: 3927b57bbb913e35ee4a8b48f12b5c7eaa19f686 (diffbrew 0.1.0, source_tree clean, release, x86_64-unknown-linux-gnu, rustc 1.98.0 (88d9e12ae 2026-08-18))
 Binary sha256: 1faff02061c9f07500cbf74827ae61d425d145caef6a153682230ef239bbe593
 Fixture: scripts/create-demo-repo.py repository at HEAD 52f471a1137c617fd8e36db2e6251a18f58c23eb (not modified)
 Backend: Linux 7.1.5-76070105-generic, GNOME on Wayland, app under XWayland (DISPLAY=:1, WAYLAND_DISPLAY unset), GPUI_X11_SCALE_FACTOR=1; windows 1000x680 and 1440x900 logical = physical
 Driver invocation: 2026-09-19T14:36:09-0500 .. 2026-09-19T14:51:56-0500; scenarios light-1000x680,light-1440x900,dark-1000x680,dark-1440x900,fixes-1440x900,fixes-1000x680,deletefocus-light-1000x680-1,deletefocus-dark-1000x680-1,deletefocus-light-1440x900-1,deletefocus-dark-1440x900-1,deletefocus-light-1000x680-2,deletefocus-dark-1000x680-2,deletefocus-light-1440x900-2,deletefocus-dark-1440x900-2; mode evidence
 Driver invocation: 2026-09-19T14:52:07-0500 .. 2026-09-19T14:56:20-0500; scenarios dark-1000x680,dark-1440x900; mode evidence
-Driver command: python3 tools/drive_editor.py --binary <abs>/gitturtle-3927b57 --output <abs>/run-evidence --source <abs>/src-3927b57 --mode evidence (all 14 scenarios), then the same with --scenarios dark-1000x680,dark-1440x900 after the D2 read of the # glyph cell was narrowed to the glyph's own columns; the second invocation replaced those two scenarios' captures and checks
+Driver command: python3 tools/drive_editor.py --binary <abs>/diffbrew-3927b57 --output <abs>/run-evidence --source <abs>/src-3927b57 --mode evidence (all 14 scenarios), then the same with --scenarios dark-1000x680,dark-1440x900 after the D2 read of the # glyph cell was narrowed to the glyph's own columns; the second invocation replaced those two scenarios' captures and checks
 Each launch: <binary> <fixture> with XDG_CONFIG_HOME=<absolute fresh dir>, WAYLAND_DISPLAY unset,
 DISPLAY=:1, seeded preferences.json {"version": 6, "settings": {"theme": <seed>}}.
 Frames: grabbed from the app's own X window, pointer parked on the status bar before each grab,

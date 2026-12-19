@@ -2,7 +2,7 @@
 
 //! Shared seconds, independent clip choices, and demand-driven 30 Hz sampling.
 use super::*;
-use gitturtle_ui::appearance::{self, palette};
+use diffbrew_ui::appearance::{self, palette};
 use gpui_kit::component::Disableable;
 use gpui_kit::{self, gpui};
 use std::sync::Arc;
@@ -199,7 +199,7 @@ pub(super) fn clip_control<T: 'static>(
     // The menu's widest reading is laid out once per font and size and kept
     // with the document, whose clips never change: its readings were once
     // gathered and joined on every frame, a clip's playback among them.
-    let key = gitturtle_ui::LineKey::current(window);
+    let key = diffbrew_ui::LineKey::current(window);
     let (selected, sampled, measured) = {
         let state = document.state.lock().unwrap_or_else(|e| e.into_inner());
         (
@@ -221,14 +221,14 @@ pub(super) fn clip_control<T: 'static>(
         let readings: Vec<&str> = std::iter::once("Default pose")
             .chain(clips.iter().map(|clip| clip.name.as_str()))
             .collect();
-        let reading = gitturtle_ui::widest_label_now(&readings, window);
+        let reading = diffbrew_ui::widest_label_now(&readings, window);
         let mut state = document.state.lock().unwrap_or_else(|e| e.into_inner());
         state.clip_menu = Some((key, reading));
         reading
     });
     // As layout places it on this display's device pixels, so the clip's
-    // name is never cut ([`gitturtle_ui::placed_menu_width`]).
-    let widest = gitturtle_ui::placed_menu_width(reading, window);
+    // name is never cut ([`diffbrew_ui::placed_menu_width`]).
+    let widest = diffbrew_ui::placed_menu_width(reading, window);
     let menu = crate::system_preview::HeaderControl::new(
         ("model-clip", index),
         format!("model-clip-{index}"),
@@ -298,7 +298,7 @@ pub(super) fn clip_control<T: 'static>(
 
 pub(super) fn controls<T: 'static>(
     documents: &[Arc<Document>],
-    ring: &gitturtle_ui::focus_ring::FocusRing,
+    ring: &diffbrew_ui::focus_ring::FocusRing,
     cx: &mut Context<T>,
 ) -> Option<AnyElement> {
     if !documents
@@ -420,7 +420,7 @@ fn scrubber<T: 'static>(
     documents: &[Arc<Document>],
     seconds: f64,
     total: f64,
-    ring: &gitturtle_ui::focus_ring::FocusRing,
+    ring: &diffbrew_ui::focus_ring::FocusRing,
     cx: &mut Context<T>,
 ) -> AnyElement {
     let colors = palette(cx);

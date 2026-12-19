@@ -3,7 +3,7 @@
 
 use crate::patch::PatchPresentation;
 use anyhow::{Result, ensure};
-use gitturtle_core::{PartialDiff, PartialHunk, PartialLineKind};
+use diffbrew_core::{PartialDiff, PartialHunk, PartialLineKind};
 use std::{collections::HashMap, sync::Arc};
 
 pub struct PartialActions {
@@ -124,7 +124,7 @@ fn prepare_rows(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use gitturtle_core::PartialLine;
+    use diffbrew_core::PartialLine;
 
     fn change(id: usize, added: bool, number: usize, text: &str) -> PartialLine {
         PartialLine {

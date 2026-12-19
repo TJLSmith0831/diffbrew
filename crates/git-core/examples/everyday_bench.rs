@@ -1,6 +1,6 @@
 //! Bounded, read-only backend measurements. See docs/benchmarks/everyday-bench.md.
 use anyhow::{Context, Result, bail, ensure};
-use gitturtle_core::{
+use diffbrew_core::{
     ChangeArea, GitRepository, HistoryCancellation, HistoryScope, RepositoryStatus, StatusEntry,
     TextPreview, WorktreePreview,
 };
@@ -211,7 +211,7 @@ fn optional(value: Option<&str>) -> Json {
     value.map_or(Json::Null, string)
 }
 fn digest(bytes: &[u8]) -> String {
-    gitturtle_core::lower_hex(Sha256::digest(bytes))
+    diffbrew_core::lower_hex(Sha256::digest(bytes))
 }
 fn path_info(path: &Path) -> Json {
     object([

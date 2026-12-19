@@ -12,7 +12,7 @@ use gpui_kit::{
 };
 
 gpui_kit::actions!(
-    gitturtle,
+    diffbrew,
     [
         NextNavigation,
         PreviousNavigation,
@@ -38,20 +38,20 @@ pub fn bind_keys(cx: &mut App) {
     cx.bind_keys([
         KeyBinding::new("tab", HoldMenuFocus, Some(MENU_CONTEXT)),
         KeyBinding::new("shift-tab", HoldMenuFocus, Some(MENU_CONTEXT)),
-        KeyBinding::new("down", NextNavigation, Some("GitTurtleNavigation")),
-        KeyBinding::new("up", PreviousNavigation, Some("GitTurtleNavigation")),
-        KeyBinding::new("home", FirstNavigation, Some("GitTurtleNavigation")),
-        KeyBinding::new("end", LastNavigation, Some("GitTurtleNavigation")),
-        KeyBinding::new("right", ExpandNavigation, Some("GitTurtleNavigation")),
-        KeyBinding::new("left", CollapseNavigation, Some("GitTurtleNavigation")),
-        KeyBinding::new("enter", ActivateNavigation, Some("GitTurtleNavigation")),
-        KeyBinding::new("space", ActivateNavigation, Some("GitTurtleNavigation")),
-        KeyBinding::new("shift-f10", ManageNavigation, Some("GitTurtleNavigation")),
+        KeyBinding::new("down", NextNavigation, Some("diffbrewNavigation")),
+        KeyBinding::new("up", PreviousNavigation, Some("diffbrewNavigation")),
+        KeyBinding::new("home", FirstNavigation, Some("diffbrewNavigation")),
+        KeyBinding::new("end", LastNavigation, Some("diffbrewNavigation")),
+        KeyBinding::new("right", ExpandNavigation, Some("diffbrewNavigation")),
+        KeyBinding::new("left", CollapseNavigation, Some("diffbrewNavigation")),
+        KeyBinding::new("enter", ActivateNavigation, Some("diffbrewNavigation")),
+        KeyBinding::new("space", ActivateNavigation, Some("diffbrewNavigation")),
+        KeyBinding::new("shift-f10", ManageNavigation, Some("diffbrewNavigation")),
         #[cfg(not(target_os = "macos"))]
-        KeyBinding::new("menu", ManageNavigation, Some("GitTurtleNavigation")),
-        KeyBinding::new("shift-f10", RowActions, Some("GitTurtleList")),
+        KeyBinding::new("menu", ManageNavigation, Some("diffbrewNavigation")),
+        KeyBinding::new("shift-f10", RowActions, Some("diffbrewList")),
         #[cfg(not(target_os = "macos"))]
-        KeyBinding::new("menu", RowActions, Some("GitTurtleList")),
+        KeyBinding::new("menu", RowActions, Some("diffbrewList")),
     ]);
 }
 

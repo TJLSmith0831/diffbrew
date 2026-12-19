@@ -99,7 +99,7 @@ def _load_update_feed(repo_root):
         script = ROOT.parent / "scripts/release/update_feed.py"
     if not script.is_file() or script.is_symlink():
         return None
-    name = "gitturtle_website_update_feed"
+    name = "diffbrew_website_update_feed"
     if name in sys.modules:
         return sys.modules[name]
     spec = importlib.util.spec_from_file_location(name, script)
@@ -115,7 +115,7 @@ def _load_apt_repo(repo_root):
         script = ROOT.parent / "scripts/release/apt_repo.py"
     if not script.is_file() or script.is_symlink():
         return None
-    name = "gitturtle_website_apt_repo"
+    name = "diffbrew_website_apt_repo"
     if name in sys.modules:
         return sys.modules[name]
     spec = importlib.util.spec_from_file_location(name, script)
@@ -126,7 +126,7 @@ def _load_apt_repo(repo_root):
 
 
 APT_MUTABLE_MAX_AGE = {
-    "/apt/gitturtle-archive-keyring.asc": 3600,
+    "/apt/diffbrew-archive-keyring.asc": 3600,
     "/apt/dists/stable/InRelease": 300,
     "/apt/dists/stable/main/binary-amd64/Packages": 300,
     "/apt/dists/stable/main/binary-amd64/Packages.gz": 300,
@@ -520,7 +520,7 @@ def matches_application(statement):
     if not isinstance(statement, dict):
         return False
     types = _statement_types(statement)
-    if ("SoftwareApplication" in types and statement.get("name") == "GitTurtle"
+    if ("SoftwareApplication" in types and statement.get("name") == "diffbrew"
             and statement.get("url") == ORIGIN + "/"):
         return True
     graph = statement.get("@graph", [])
@@ -706,7 +706,7 @@ def check_pages(public, documents, write_sitemap):
         errors.append(f"{source.relative_to(public)}: no hyperlink path from homepage")
 
     if homepage in documents and not any(matches_application(item) for item in documents[homepage].statements):
-        errors.append("index.html: expected SoftwareApplication JSON-LD for GitTurtle at its canonical URL")
+        errors.append("index.html: expected SoftwareApplication JSON-LD for diffbrew at its canonical URL")
 
     urls = sorted(page_url(public, source) for source in searchable)
     errors.extend(check_llms_files(public, urls, documents))

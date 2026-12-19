@@ -716,7 +716,7 @@ def display_p3_icc() -> bytes:
     def xyz(x, y, z):
         return b"XYZ \0\0\0\0" + s15(x) + s15(y) + s15(z)
 
-    description = b"Display P3 (GitTurtle fixture)\0"
+    description = b"Display P3 (diffbrew fixture)\0"
     desc = (b"desc\0\0\0\0" + struct.pack(">I", len(description)) + description
             + b"\0" * 8 + b"\0" * 3 + b"\0" * 67)
     gamma = b"curv\0\0\0\0" + struct.pack(">IH", 1, round(2.2 * 256)) + b"\0\0"

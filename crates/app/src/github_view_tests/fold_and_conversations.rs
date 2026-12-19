@@ -265,7 +265,7 @@ async fn the_panel_cues_its_fold_only_while_its_body_overflows(cx: &mut TestAppC
     set_interface_text_size(cx, &app, appearance::DEFAULT_INTERFACE_TEXT_SIZE);
 
     let pull = github::review::fixture_pull(false);
-    let captured = pull.capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+    let captured = pull.capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let files = Client(UiTransport::Fixture { moved: false })
         .files(&captured, 1, &OperationControl::default())
         .unwrap()

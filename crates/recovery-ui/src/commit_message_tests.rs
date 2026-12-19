@@ -1,7 +1,7 @@
 use super::commit_message::*;
 use ::core::prelude::v1::test;
-use gitturtle_core::Commit;
-use gitturtle_ui::appearance::{ThemeChoice, custom::contrast};
+use diffbrew_core::Commit;
+use diffbrew_ui::appearance::{ThemeChoice, custom::contrast};
 use gpui_kit::*;
 use std::collections::HashSet;
 use std::sync::Arc;

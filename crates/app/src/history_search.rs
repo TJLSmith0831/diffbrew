@@ -1,6 +1,6 @@
 //! Repository-wide search shares the replaceable reader with previews.
 use crate::*;
-use gitturtle_core::{HistoryScope, HistorySearchFilter, HistorySearchStop, PickaxeMode};
+use diffbrew_core::{HistoryScope, HistorySearchFilter, HistorySearchStop, PickaxeMode};
 use gpui_kit::component::WindowExt as _;
 use gpui_kit::prelude::FluentBuilder;
 use std::time::Duration;
@@ -147,7 +147,7 @@ impl Progress {
     fn exhausted(&self) -> bool {
         self.stop == Some(HistorySearchStop::Exhausted)
     }
-    fn accept(&mut self, page: &gitturtle_core::HistorySearchPage, bytes: usize) {
+    fn accept(&mut self, page: &diffbrew_core::HistorySearchPage, bytes: usize) {
         self.pinned = Some(page.scope.clone());
         self.scanned += page.scanned;
         self.next_offset = page.next_offset.unwrap_or(self.next_offset + page.scanned);
@@ -161,7 +161,7 @@ impl Progress {
 /// typing pause, then its read, awaited rather than polled.
 #[cfg(test)]
 pub(crate) async fn settle_history_search(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut gpui::VisualTestContext,
 ) {
     for _ in 0..8 {
@@ -177,7 +177,7 @@ pub(crate) async fn settle_history_search(
     assert!(!app.read_with(cx, |app, _| app.history_search_pending()));
 }
 
-impl GitTurtle {
+impl Diffbrew {
     pub(super) fn history_search_active(&self) -> bool {
         self.history_search.progress.is_some()
     }
@@ -937,7 +937,7 @@ impl GitTurtle {
 }
 
 struct JumpToRevisionForm {
-    owner: WeakEntity<GitTurtle>,
+    owner: WeakEntity<Diffbrew>,
     repository: Option<PathBuf>,
     input: Entity<InputState>,
     error: Option<String>,
@@ -946,7 +946,7 @@ struct JumpToRevisionForm {
 
 impl JumpToRevisionForm {
     fn new(
-        owner: WeakEntity<GitTurtle>,
+        owner: WeakEntity<Diffbrew>,
         repository: Option<PathBuf>,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -1006,7 +1006,7 @@ impl JumpToRevisionForm {
                     }
                     Err(error) => {
                         form.error = Some(
-                            gitturtle_core::strip_bidi_controls(&format!("{error:#}")).into_owned(),
+                            diffbrew_core::strip_bidi_controls(&format!("{error:#}")).into_owned(),
                         );
                         cx.notify();
                     }
@@ -1044,7 +1044,7 @@ impl Render for JumpToRevisionForm {
     }
 }
 
-impl GitTurtle {
+impl Diffbrew {
     pub(super) fn history_search_empty(&self) -> Option<(&'static str, String)> {
         let progress = self.history_search.progress.as_ref()?;
         if let Some(error) = &progress.error {
@@ -1327,7 +1327,7 @@ fn search_reply_current(
 /// The test clock moves only by a debounce, and by one more whenever one is
 /// still armed, as a change the app handles while it settles arms it again.
 #[cfg(test)]
-pub(crate) fn search_lands(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+pub(crate) fn search_lands(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     for _ in 0..8 {
         if app.read_with(cx, |app, _| app.history_search.debounce.is_some()) {
             cx.executor().advance_clock(SEARCH_DEBOUNCE);
@@ -1351,7 +1351,7 @@ mod tests {
         let mut progress = Progress::default();
         let scope = HistoryScope::PinnedRefs(vec!["a".repeat(40)]);
         progress.accept(
-            &gitturtle_core::HistorySearchPage {
+            &diffbrew_core::HistorySearchPage {
                 scope: scope.clone(),
                 commits: Vec::new(),
                 scanned: 50_000,
@@ -1364,7 +1364,7 @@ mod tests {
         assert_eq!(progress.next_offset, 50_000);
         assert_eq!(progress.pinned, Some(scope));
         progress.accept(
-            &gitturtle_core::HistorySearchPage {
+            &diffbrew_core::HistorySearchPage {
                 scope: progress.pinned.clone().unwrap(),
                 commits: Vec::new(),
                 scanned: 3,
@@ -1385,7 +1385,7 @@ mod tests {
             ..Default::default()
         };
         progress.accept(
-            &gitturtle_core::HistorySearchPage {
+            &diffbrew_core::HistorySearchPage {
                 scope: HistoryScope::FromCommit("b".repeat(40)),
                 commits: Vec::new(),
                 scanned: 0,

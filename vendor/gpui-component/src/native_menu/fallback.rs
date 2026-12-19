@@ -4,12 +4,12 @@
 //! [`crate::Root`]. Unlike a real native menu it is clipped to the window, but it keeps
 //! the [`super::NativeMenu`] API working on every platform.
 //!
-//! GitTurtle patch: its actions go to the focus the window held as it
+//! diffbrew patch: its actions go to the focus the window held as it
 //! opened, which for an input's right-click is that input, and focus it
 //! holds returns there when it closes, by Escape, an item or a resized
 //! window.
 //!
-//! GitTurtle patch: placed at the pointer by the base `Positioner`, its
+//! diffbrew patch: placed at the pointer by the base `Positioner`, its
 //! drawn edge inside the window less 8 px and above the room an application keeps at its foot
 //! (`gpui_base::popup_bottom_inset`), and never over the point it was opened
 //! at: below the pointer where it fits, otherwise above it, its drawn edge
@@ -40,7 +40,7 @@ struct ActiveMenu {
     _subscriptions: [Subscription; 2],
 }
 
-/// GitTurtle patch: how the menu opened at `position` is placed: wholly
+/// diffbrew patch: how the menu opened at `position` is placed: wholly
 /// below the point or wholly above it ([`gpui_base::Positioner::point`]),
 /// its drawn edge, the ring painted in the band outside its fill
 /// ([`crate::POPOVER_EDGE_WIDTH`]), clear of the pixel row the point lies
@@ -62,7 +62,7 @@ fn placement(position: Point<Pixels>, window: &Window, cx: &App) -> gpui_base::P
         .bottom_inset(gpui_base::popup_bottom_inset(window, cx))
 }
 
-/// GitTurtle patch: the device pixel row the menu opened at `position` was
+/// diffbrew patch: the device pixel row the menu opened at `position` was
 /// opened from, which nothing it draws reaches ([`crate::Opener::Row`]).
 fn pointer_row(position: Point<Pixels>, window: &Window) -> crate::Opener {
     let (top, bottom) = gpui_base::point_device_row(position.y, window.scale_factor());
@@ -79,7 +79,7 @@ impl FallbackMenuOverlay {
     /// `action_context` is the focus handle the selected action is dispatched
     /// to, matching the native backends (which dispatch to the window's focus).
     ///
-    /// GitTurtle patch: it is also where focus the menu holds returns when
+    /// diffbrew patch: it is also where focus the menu holds returns when
     /// the menu closes, by Escape, an item or a resized window.
     #[allow(dead_code)] // Only used where the native menu falls back (e.g. Linux).
     fn show(
@@ -90,7 +90,7 @@ impl FallbackMenuOverlay {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        // GitTurtle patch: its items are no taller than the room the point
+        // diffbrew patch: its items are no taller than the room the point
         // leaves on its roomier side, and scroll past that, so in a window
         // too short to hold them below or above the point it still lies
         // wholly on one side of it rather than clamped over it.
@@ -101,7 +101,7 @@ impl FallbackMenuOverlay {
             this.active = None;
             cx.notify();
         });
-        // GitTurtle patch: a resized window, as a tiling compositor re-tiles
+        // diffbrew patch: a resized window, as a tiling compositor re-tiles
         // it, closes the menu, as it closes the application's other menus:
         // its side and its cap were chosen for the size it opened in, and
         // the field it was opened on may have moved. Focus the menu holds
@@ -137,11 +137,11 @@ impl FallbackMenuOverlay {
 
 /// Recursively build a [`PopupMenu`] entity from native menu items.
 ///
-/// GitTurtle patch: a menu given a `cap` scrolls its items past it, with the
+/// diffbrew patch: a menu given a `cap` scrolls its items past it, with the
 /// kit's capped-menu fold and scrollbar, unless it holds a submenu, which a
 /// scrolling menu cannot show; a submenu is never capped.
 ///
-/// GitTurtle patch: an item is a check item only where it is ticked. A
+/// diffbrew patch: an item is a check item only where it is ticked. A
 /// native item says only whether it is ticked, as a macOS or Windows menu
 /// item's state does, and every item of the plain builders (`menu`,
 /// `menu_with_disabled`, the icon builders) is unticked, so each was built
@@ -220,14 +220,14 @@ impl Render for FallbackMenuOverlay {
         if let Some(active) = self.active.as_ref() {
             root = root.child(
                 deferred(
-                    // GitTurtle patch: placed wholly below or above the
+                    // diffbrew patch: placed wholly below or above the
                     // pointer, inside the window less its margin and above
                     // the room the application keeps at its foot. GPUI's
                     // `anchored` snap kept it only inside the window, so it
                     // could end over a status bar, and a clamp that moved it
                     // up covered the point it was opened at.
                     //
-                    // GitTurtle patch: and drawn only on its side of the pixel
+                    // diffbrew patch: and drawn only on its side of the pixel
                     // row the pointer lies in, so its shadow never darkens
                     // the row clicked ([`crate::ClearOfOpener`]): the ring
                     // keeps that row clear by its own width, and a menu
@@ -258,7 +258,7 @@ pub(super) fn show(
     window: &mut Window,
     cx: &mut App,
 ) {
-    // GitTurtle patch: the focus the window holds as the menu opens, where
+    // diffbrew patch: the focus the window holds as the menu opens, where
     // its actions go and its focus returns. For an input's right-click it
     // is the input: GPUI focuses a focusable element under any mouse-down,
     // the right button's included, and the input opens its menu on the
@@ -294,7 +294,7 @@ mod tests {
         }
     }
 
-    /// GitTurtle patch: a ticked native item stays a check item, ticked,
+    /// diffbrew patch: a ticked native item stays a check item, ticked,
     /// with an icon or without, and an unticked one is a plain item, not an
     /// unchecked check item.
     #[gpui::test]

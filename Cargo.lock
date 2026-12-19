@@ -1435,6 +1435,380 @@ dependencies = [
 ]
 
 [[package]]
+name = "diffbrew"
+version = "0.1.5"
+dependencies = [
+ "accesskit_atspi_common",
+ "accesskit_consumer",
+ "anyhow",
+ "ashpd",
+ "block2 0.6.2",
+ "diffbrew-core",
+ "diffbrew-diff-model",
+ "diffbrew-diff-ui",
+ "diffbrew-github",
+ "diffbrew-github-ui",
+ "diffbrew-helper",
+ "diffbrew-history-ui",
+ "diffbrew-prefs",
+ "diffbrew-preview",
+ "diffbrew-preview-ui",
+ "diffbrew-projects-ui",
+ "diffbrew-recovery-ui",
+ "diffbrew-settings-ui",
+ "diffbrew-theme",
+ "diffbrew-ui",
+ "diffbrew-updater",
+ "diffbrew-updater-ui",
+ "diffbrew-worker",
+ "futures",
+ "gpui-kit",
+ "gpui-pre-linux",
+ "gpui-pre-macos",
+ "gpui-pre-wgpu",
+ "image",
+ "jiff",
+ "libc",
+ "markdown",
+ "notify",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
+ "rust-embed",
+ "rustix",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "tempfile",
+ "unicode-segmentation",
+]
+
+[[package]]
+name = "diffbrew-core"
+version = "0.1.5"
+dependencies = [
+ "anyhow",
+ "ignore",
+ "proptest",
+ "rustix",
+ "sha2 0.11.3",
+ "similar 3.3.0",
+ "tempfile",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "diffbrew-diff-model"
+version = "0.1.5"
+dependencies = [
+ "anyhow",
+ "diffbrew-core",
+]
+
+[[package]]
+name = "diffbrew-diff-ui"
+version = "0.1.5"
+dependencies = [
+ "diffbrew-core",
+ "diffbrew-diff-model",
+ "diffbrew-prefs",
+ "diffbrew-theme",
+ "diffbrew-ui",
+ "gpui-kit",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "diffbrew-github"
+version = "0.1.5"
+dependencies = [
+ "anyhow",
+ "ashpd",
+ "async-io",
+ "diffbrew-core",
+ "diffbrew-prefs",
+ "futures",
+ "oo7",
+ "rustix",
+ "security-framework",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "tempfile",
+]
+
+[[package]]
+name = "diffbrew-github-ui"
+version = "0.1.5"
+dependencies = [
+ "accesskit_consumer",
+ "anyhow",
+ "ashpd",
+ "diffbrew-core",
+ "diffbrew-diff-ui",
+ "diffbrew-github",
+ "diffbrew-prefs",
+ "diffbrew-theme",
+ "diffbrew-ui",
+ "futures",
+ "gpui-kit",
+ "rustix",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "diffbrew-helper"
+version = "0.1.5"
+dependencies = [
+ "anyhow",
+ "diffbrew-preview",
+ "libc",
+ "rustix",
+]
+
+[[package]]
+name = "diffbrew-history-ui"
+version = "0.1.5"
+dependencies = [
+ "accesskit_consumer",
+ "anyhow",
+ "diffbrew-core",
+ "diffbrew-diff-model",
+ "diffbrew-diff-ui",
+ "diffbrew-prefs",
+ "diffbrew-preview",
+ "diffbrew-preview-ui",
+ "diffbrew-theme",
+ "diffbrew-ui",
+ "futures",
+ "gpui-kit",
+ "image",
+ "tempfile",
+ "unicode-segmentation",
+]
+
+[[package]]
+name = "diffbrew-prefs"
+version = "0.1.5"
+dependencies = [
+ "anyhow",
+ "diffbrew-core",
+ "diffbrew-diff-model",
+ "diffbrew-theme",
+ "libc",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "diffbrew-preview"
+version = "0.1.5"
+dependencies = [
+ "anyhow",
+ "bytemuck",
+ "hayro",
+ "hayro-jpeg2000",
+ "image",
+ "libc",
+ "mermaid-rs-renderer",
+ "meshopt",
+ "moxcms",
+ "mp4parse",
+ "objc2 0.6.5",
+ "objc2-core-foundation",
+ "objc2-core-graphics",
+ "objc2-foundation 0.3.2",
+ "proptest",
+ "resvg 0.51.0",
+ "roxmltree 0.21.3",
+ "serde",
+ "serde_json",
+ "stl_io",
+ "tempfile",
+ "thiserror 2.0.21",
+ "ufbx",
+ "zip",
+]
+
+[[package]]
+name = "diffbrew-preview-ui"
+version = "0.1.5"
+dependencies = [
+ "accesskit_consumer",
+ "anyhow",
+ "ashpd",
+ "block2 0.6.2",
+ "diffbrew-core",
+ "diffbrew-diff-ui",
+ "diffbrew-helper",
+ "diffbrew-prefs",
+ "diffbrew-preview",
+ "diffbrew-theme",
+ "diffbrew-ui",
+ "futures",
+ "gpui-kit",
+ "image",
+ "markdown",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
+ "rustix",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "unicode-segmentation",
+]
+
+[[package]]
+name = "diffbrew-projects-ui"
+version = "0.1.5"
+dependencies = [
+ "accesskit_consumer",
+ "anyhow",
+ "diffbrew-core",
+ "diffbrew-prefs",
+ "diffbrew-theme",
+ "diffbrew-ui",
+ "futures",
+ "gpui-kit",
+ "tempfile",
+ "unicode-segmentation",
+]
+
+[[package]]
+name = "diffbrew-recovery-ui"
+version = "0.1.5"
+dependencies = [
+ "accesskit_consumer",
+ "anyhow",
+ "diffbrew-core",
+ "diffbrew-diff-model",
+ "diffbrew-diff-ui",
+ "diffbrew-prefs",
+ "diffbrew-preview",
+ "diffbrew-preview-ui",
+ "diffbrew-theme",
+ "diffbrew-ui",
+ "futures",
+ "gpui-kit",
+ "tempfile",
+ "unicode-segmentation",
+]
+
+[[package]]
+name = "diffbrew-settings-ui"
+version = "0.1.5"
+dependencies = [
+ "accesskit_consumer",
+ "anyhow",
+ "diffbrew-core",
+ "diffbrew-prefs",
+ "diffbrew-theme",
+ "diffbrew-ui",
+ "gpui-kit",
+ "gpui-pre-wgpu",
+ "tempfile",
+ "unicode-segmentation",
+]
+
+[[package]]
+name = "diffbrew-theme"
+version = "0.1.5"
+dependencies = [
+ "serde",
+ "serde_json",
+ "unicode-segmentation",
+]
+
+[[package]]
+name = "diffbrew-ui"
+version = "0.1.5"
+dependencies = [
+ "anyhow",
+ "ashpd",
+ "diffbrew-core",
+ "diffbrew-prefs",
+ "diffbrew-theme",
+ "futures",
+ "gpui-kit",
+ "gpui-pre-linux",
+ "gpui-pre-wgpu",
+ "image",
+ "libc",
+ "notify",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "rustix",
+ "serde_json",
+ "tempfile",
+ "unicode-segmentation",
+]
+
+[[package]]
+name = "diffbrew-updater"
+version = "0.1.5"
+dependencies = [
+ "flate2",
+ "getrandom 0.4.4",
+ "minisign-verify",
+ "proptest",
+ "rustix",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "tempfile",
+]
+
+[[package]]
+name = "diffbrew-updater-ui"
+version = "0.1.5"
+dependencies = [
+ "accesskit_consumer",
+ "anyhow",
+ "block2 0.6.2",
+ "diffbrew-prefs",
+ "diffbrew-theme",
+ "diffbrew-ui",
+ "diffbrew-updater",
+ "futures",
+ "gpui-kit",
+ "jiff",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "diffbrew-worker"
+version = "0.1.5"
+dependencies = [
+ "anyhow",
+ "diffbrew-core",
+ "diffbrew-diff-model",
+ "diffbrew-diff-ui",
+ "diffbrew-helper",
+ "diffbrew-prefs",
+ "diffbrew-preview",
+ "diffbrew-preview-ui",
+ "diffbrew-theme",
+ "diffbrew-ui",
+ "futures",
+ "gpui-kit",
+ "image",
+ "notify",
+ "sha2 0.11.3",
+ "tempfile",
+ "unicode-segmentation",
+]
+
+[[package]]
 name = "digest"
 version = "0.10.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2257,380 +2631,6 @@ name = "gimli"
 version = "0.34.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2b83c778dfa203a4d6e56e6669997027f9ff599f84068cb77b1384f4f2a6628b"
-
-[[package]]
-name = "gitturtle"
-version = "0.1.5"
-dependencies = [
- "accesskit_atspi_common",
- "accesskit_consumer",
- "anyhow",
- "ashpd",
- "block2 0.6.2",
- "futures",
- "gitturtle-core",
- "gitturtle-diff-model",
- "gitturtle-diff-ui",
- "gitturtle-github",
- "gitturtle-github-ui",
- "gitturtle-helper",
- "gitturtle-history-ui",
- "gitturtle-prefs",
- "gitturtle-preview",
- "gitturtle-preview-ui",
- "gitturtle-projects-ui",
- "gitturtle-recovery-ui",
- "gitturtle-settings-ui",
- "gitturtle-theme",
- "gitturtle-ui",
- "gitturtle-updater",
- "gitturtle-updater-ui",
- "gitturtle-worker",
- "gpui-kit",
- "gpui-pre-linux",
- "gpui-pre-macos",
- "gpui-pre-wgpu",
- "image",
- "jiff",
- "libc",
- "markdown",
- "notify",
- "objc2 0.6.5",
- "objc2-app-kit 0.3.2",
- "objc2-foundation 0.3.2",
- "rust-embed",
- "rustix",
- "serde",
- "serde_json",
- "sha2 0.11.3",
- "tempfile",
- "unicode-segmentation",
-]
-
-[[package]]
-name = "gitturtle-core"
-version = "0.1.5"
-dependencies = [
- "anyhow",
- "ignore",
- "proptest",
- "rustix",
- "sha2 0.11.3",
- "similar 3.3.0",
- "tempfile",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "gitturtle-diff-model"
-version = "0.1.5"
-dependencies = [
- "anyhow",
- "gitturtle-core",
-]
-
-[[package]]
-name = "gitturtle-diff-ui"
-version = "0.1.5"
-dependencies = [
- "gitturtle-core",
- "gitturtle-diff-model",
- "gitturtle-prefs",
- "gitturtle-theme",
- "gitturtle-ui",
- "gpui-kit",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
-name = "gitturtle-github"
-version = "0.1.5"
-dependencies = [
- "anyhow",
- "ashpd",
- "async-io",
- "futures",
- "gitturtle-core",
- "gitturtle-prefs",
- "oo7",
- "rustix",
- "security-framework",
- "serde",
- "serde_json",
- "sha2 0.11.3",
- "tempfile",
-]
-
-[[package]]
-name = "gitturtle-github-ui"
-version = "0.1.5"
-dependencies = [
- "accesskit_consumer",
- "anyhow",
- "ashpd",
- "futures",
- "gitturtle-core",
- "gitturtle-diff-ui",
- "gitturtle-github",
- "gitturtle-prefs",
- "gitturtle-theme",
- "gitturtle-ui",
- "gpui-kit",
- "rustix",
- "serde",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
-name = "gitturtle-helper"
-version = "0.1.5"
-dependencies = [
- "anyhow",
- "gitturtle-preview",
- "libc",
- "rustix",
-]
-
-[[package]]
-name = "gitturtle-history-ui"
-version = "0.1.5"
-dependencies = [
- "accesskit_consumer",
- "anyhow",
- "futures",
- "gitturtle-core",
- "gitturtle-diff-model",
- "gitturtle-diff-ui",
- "gitturtle-prefs",
- "gitturtle-preview",
- "gitturtle-preview-ui",
- "gitturtle-theme",
- "gitturtle-ui",
- "gpui-kit",
- "image",
- "tempfile",
- "unicode-segmentation",
-]
-
-[[package]]
-name = "gitturtle-prefs"
-version = "0.1.5"
-dependencies = [
- "anyhow",
- "gitturtle-core",
- "gitturtle-diff-model",
- "gitturtle-theme",
- "libc",
- "serde",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
-name = "gitturtle-preview"
-version = "0.1.5"
-dependencies = [
- "anyhow",
- "bytemuck",
- "hayro",
- "hayro-jpeg2000",
- "image",
- "libc",
- "mermaid-rs-renderer",
- "meshopt",
- "moxcms",
- "mp4parse",
- "objc2 0.6.5",
- "objc2-core-foundation",
- "objc2-core-graphics",
- "objc2-foundation 0.3.2",
- "proptest",
- "resvg 0.51.0",
- "roxmltree 0.21.3",
- "serde",
- "serde_json",
- "stl_io",
- "tempfile",
- "thiserror 2.0.21",
- "ufbx",
- "zip",
-]
-
-[[package]]
-name = "gitturtle-preview-ui"
-version = "0.1.5"
-dependencies = [
- "accesskit_consumer",
- "anyhow",
- "ashpd",
- "block2 0.6.2",
- "futures",
- "gitturtle-core",
- "gitturtle-diff-ui",
- "gitturtle-helper",
- "gitturtle-prefs",
- "gitturtle-preview",
- "gitturtle-theme",
- "gitturtle-ui",
- "gpui-kit",
- "image",
- "markdown",
- "objc2 0.6.5",
- "objc2-app-kit 0.3.2",
- "objc2-foundation 0.3.2",
- "rustix",
- "serde",
- "serde_json",
- "tempfile",
- "unicode-segmentation",
-]
-
-[[package]]
-name = "gitturtle-projects-ui"
-version = "0.1.5"
-dependencies = [
- "accesskit_consumer",
- "anyhow",
- "futures",
- "gitturtle-core",
- "gitturtle-prefs",
- "gitturtle-theme",
- "gitturtle-ui",
- "gpui-kit",
- "tempfile",
- "unicode-segmentation",
-]
-
-[[package]]
-name = "gitturtle-recovery-ui"
-version = "0.1.5"
-dependencies = [
- "accesskit_consumer",
- "anyhow",
- "futures",
- "gitturtle-core",
- "gitturtle-diff-model",
- "gitturtle-diff-ui",
- "gitturtle-prefs",
- "gitturtle-preview",
- "gitturtle-preview-ui",
- "gitturtle-theme",
- "gitturtle-ui",
- "gpui-kit",
- "tempfile",
- "unicode-segmentation",
-]
-
-[[package]]
-name = "gitturtle-settings-ui"
-version = "0.1.5"
-dependencies = [
- "accesskit_consumer",
- "anyhow",
- "gitturtle-core",
- "gitturtle-prefs",
- "gitturtle-theme",
- "gitturtle-ui",
- "gpui-kit",
- "gpui-pre-wgpu",
- "tempfile",
- "unicode-segmentation",
-]
-
-[[package]]
-name = "gitturtle-theme"
-version = "0.1.5"
-dependencies = [
- "serde",
- "serde_json",
- "unicode-segmentation",
-]
-
-[[package]]
-name = "gitturtle-ui"
-version = "0.1.5"
-dependencies = [
- "anyhow",
- "ashpd",
- "futures",
- "gitturtle-core",
- "gitturtle-prefs",
- "gitturtle-theme",
- "gpui-kit",
- "gpui-pre-linux",
- "gpui-pre-wgpu",
- "image",
- "libc",
- "notify",
- "objc2 0.6.5",
- "objc2-app-kit 0.3.2",
- "rustix",
- "serde_json",
- "tempfile",
- "unicode-segmentation",
-]
-
-[[package]]
-name = "gitturtle-updater"
-version = "0.1.5"
-dependencies = [
- "flate2",
- "getrandom 0.4.4",
- "minisign-verify",
- "proptest",
- "rustix",
- "serde",
- "serde_json",
- "sha2 0.11.3",
- "tempfile",
-]
-
-[[package]]
-name = "gitturtle-updater-ui"
-version = "0.1.5"
-dependencies = [
- "accesskit_consumer",
- "anyhow",
- "block2 0.6.2",
- "futures",
- "gitturtle-prefs",
- "gitturtle-theme",
- "gitturtle-ui",
- "gitturtle-updater",
- "gpui-kit",
- "jiff",
- "objc2 0.6.5",
- "objc2-app-kit 0.3.2",
- "objc2-foundation 0.3.2",
- "serde",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
-name = "gitturtle-worker"
-version = "0.1.5"
-dependencies = [
- "anyhow",
- "futures",
- "gitturtle-core",
- "gitturtle-diff-model",
- "gitturtle-diff-ui",
- "gitturtle-helper",
- "gitturtle-prefs",
- "gitturtle-preview",
- "gitturtle-preview-ui",
- "gitturtle-theme",
- "gitturtle-ui",
- "gpui-kit",
- "image",
- "notify",
- "sha2 0.11.3",
- "tempfile",
- "unicode-segmentation",
-]
 
 [[package]]
 name = "gl_generator"

@@ -4,16 +4,16 @@ use crate::diff_view::{DiffView, DiffViewEvent, new_partial};
 use crate::text::editor_with_decorations;
 use crate::text_review::{MenuItem, *};
 use core::prelude::v1::test;
-use gitturtle_core::{
+use diffbrew_core::{
     ChangeArea, GitRepository, TextPreview, WriteCommand,
     test_fixture::{import_fast_import_repo, populate_working_tree},
 };
-use gitturtle_diff_model::{
+use diffbrew_diff_model::{
     partial_view::{self, PartialActions},
     patch::PatchPresentation,
     text_review::next_change,
 };
-use gitturtle_ui::{
+use diffbrew_ui::{
     a11y::written,
     controls::CONTROL_TOOLTIPS,
     copy_feedback,
@@ -689,7 +689,7 @@ async fn hunks_shown<'a>(
 }
 
 fn hunk_rows(host: &Entity<TestReviewHost>, cx: &mut VisualTestContext) -> Vec<usize> {
-    use gitturtle_diff_model::partial_view::PartialRow;
+    use diffbrew_diff_model::partial_view::PartialRow;
     host.read_with(cx, |host, _| {
         let partial = host
             .partial
@@ -985,7 +985,7 @@ fn captions_name_what_the_content_area_shows() {
 /// list, and the hunk's own write moved nothing to the text.
 async fn a_hunk_press_lands_focus_in_the_text(
     cx: &mut TestAppContext,
-    area: gitturtle_core::ChangeArea,
+    area: diffbrew_core::ChangeArea,
 ) {
     let (fixture, host, cx, route, _, held) = press_a_hunk(cx, area, false).await;
     let hunk = route.view.read_with(cx, |view, _| view.hunk_focus_handle());
@@ -998,7 +998,7 @@ async fn a_hunk_press_lands_focus_in_the_text(
     let staged = staged_patch(&fixture);
     assert_eq!(
         staged.contains("+added one\n+added two\n"),
-        area == gitturtle_core::ChangeArea::Unstaged,
+        area == diffbrew_core::ChangeArea::Unstaged,
         "{area:?}: the hunk's write landed: {staged}"
     );
     assert_eq!(
@@ -1015,12 +1015,12 @@ async fn a_hunk_press_lands_focus_in_the_text(
 
 #[gpui::test]
 async fn a_stage_hunk_press_lands_focus_in_the_text(cx: &mut TestAppContext) {
-    a_hunk_press_lands_focus_in_the_text(cx, gitturtle_core::ChangeArea::Unstaged).await;
+    a_hunk_press_lands_focus_in_the_text(cx, diffbrew_core::ChangeArea::Unstaged).await;
 }
 
 #[gpui::test]
 async fn an_unstage_hunk_press_lands_focus_in_the_text(cx: &mut TestAppContext) {
-    a_hunk_press_lands_focus_in_the_text(cx, gitturtle_core::ChangeArea::Staged).await;
+    a_hunk_press_lands_focus_in_the_text(cx, diffbrew_core::ChangeArea::Staged).await;
 }
 
 /// A Return held on the Stage hunk its press focused, through that
@@ -1034,7 +1034,7 @@ async fn a_return_held_on_a_pressed_stage_hunk_through_its_failed_write_starts_n
     cx: &mut TestAppContext,
 ) {
     let (fixture, host, cx, route, row, held) =
-        press_a_hunk(cx, gitturtle_core::ChangeArea::Unstaged, true).await;
+        press_a_hunk(cx, diffbrew_core::ChangeArea::Unstaged, true).await;
     let hunk = route.view.read_with(cx, |view, _| view.hunk_focus_handle());
     cx.simulate_keystrokes("enter");
     repeat_key(cx, "enter", Repeats::Held, 2);
@@ -1122,7 +1122,7 @@ fn tail_notes() -> String {
 async fn a_quiet_read_moving_the_pressed_row_ends_its_focus(cx: &mut TestAppContext, key: &str) {
     let (fixture, host, cx, route, row, held) = press_the_hunk(
         cx,
-        gitturtle_core::ChangeArea::Unstaged,
+        diffbrew_core::ChangeArea::Unstaged,
         &hunks_abc(true, 1),
         1,
         true,
@@ -1179,7 +1179,7 @@ async fn a_quiet_read_moving_the_pressed_row_onto_context_focuses_the_text(
 ) {
     let (fixture, host, cx, route, row, held) = press_the_hunk(
         cx,
-        gitturtle_core::ChangeArea::Unstaged,
+        diffbrew_core::ChangeArea::Unstaged,
         &hunks_abc(true, 2),
         1,
         true,
@@ -1213,7 +1213,7 @@ async fn a_quiet_read_moving_the_pressed_row_onto_context_focuses_the_text(
 #[gpui::test]
 async fn a_quiet_read_reverting_the_pressed_hunk_stages_nothing_on_return(cx: &mut TestAppContext) {
     let (fixture, host, cx, route, row, held) =
-        press_a_hunk(cx, gitturtle_core::ChangeArea::Unstaged, true).await;
+        press_a_hunk(cx, diffbrew_core::ChangeArea::Unstaged, true).await;
     fail_held_write(&fixture, &host, cx, held).await;
     edit_outside(&fixture, &host, cx, &tail_notes());
     assert_eq!(hunk_rows(&host, cx), [row], "the tail's hunk heads the row");
@@ -1249,7 +1249,7 @@ async fn a_quiet_read_reverting_the_pressed_hunk_stages_nothing_on_return(cx: &m
 #[gpui::test]
 async fn a_return_held_across_a_quiet_read_does_nothing_as_it_comes_up(cx: &mut TestAppContext) {
     let (fixture, host, cx, route, _, held) =
-        press_a_hunk(cx, gitturtle_core::ChangeArea::Unstaged, true).await;
+        press_a_hunk(cx, diffbrew_core::ChangeArea::Unstaged, true).await;
     fail_held_write(&fixture, &host, cx, held).await;
     cx.simulate_keystrokes("enter");
     edit_outside(&fixture, &host, cx, &tail_notes());
@@ -1330,7 +1330,7 @@ async fn pointer_up(
 /// pressed (FU45-A8's security re-check, F1).
 async fn a_pointer_press_ends_with_a_read_of_another_diff(
     cx: &mut TestAppContext,
-    area: gitturtle_core::ChangeArea,
+    area: diffbrew_core::ChangeArea,
     left: &str,
 ) {
     let (fixture, host, cx, route) = hunks_shown(cx, area, &hunks_named("ABC")).await;
@@ -1364,7 +1364,7 @@ async fn a_pointer_press_ends_with_a_read_of_another_diff(
     // The hunk that heads the pressed row now, which a fresh click
     // presses: staged from the unstaged area, unstaged from the staged.
     let under = &left[1..];
-    let written = if area == gitturtle_core::ChangeArea::Staged {
+    let written = if area == diffbrew_core::ChangeArea::Staged {
         unpressed.replace(under, "")
     } else {
         under.to_owned()
@@ -1385,13 +1385,13 @@ async fn a_pointer_press_ends_with_a_read_of_another_diff(
 async fn a_pointer_press_on_stage_hunk_ends_as_a_read_moves_another_hunk_under_it(
     cx: &mut TestAppContext,
 ) {
-    let area = gitturtle_core::ChangeArea::Unstaged;
+    let area = diffbrew_core::ChangeArea::Unstaged;
     a_pointer_press_ends_with_a_read_of_another_diff(cx, area, "BC").await;
 }
 
 #[gpui::test]
 async fn a_pointer_press_on_stage_hunk_ends_as_a_read_reverts_its_hunk(cx: &mut TestAppContext) {
-    let area = gitturtle_core::ChangeArea::Unstaged;
+    let area = diffbrew_core::ChangeArea::Unstaged;
     a_pointer_press_ends_with_a_read_of_another_diff(cx, area, "AC").await;
 }
 
@@ -1399,7 +1399,7 @@ async fn a_pointer_press_on_stage_hunk_ends_as_a_read_reverts_its_hunk(cx: &mut 
 async fn a_pointer_press_on_stage_hunk_ends_as_a_read_reverts_a_later_hunk(
     cx: &mut TestAppContext,
 ) {
-    let area = gitturtle_core::ChangeArea::Unstaged;
+    let area = diffbrew_core::ChangeArea::Unstaged;
     a_pointer_press_ends_with_a_read_of_another_diff(cx, area, "AB").await;
 }
 
@@ -1407,13 +1407,13 @@ async fn a_pointer_press_on_stage_hunk_ends_as_a_read_reverts_a_later_hunk(
 async fn a_pointer_press_on_unstage_hunk_ends_as_a_read_moves_another_hunk_under_it(
     cx: &mut TestAppContext,
 ) {
-    let area = gitturtle_core::ChangeArea::Staged;
+    let area = diffbrew_core::ChangeArea::Staged;
     a_pointer_press_ends_with_a_read_of_another_diff(cx, area, "BC").await;
 }
 
 #[gpui::test]
 async fn a_pointer_press_on_unstage_hunk_ends_as_a_read_reverts_its_hunk(cx: &mut TestAppContext) {
-    let area = gitturtle_core::ChangeArea::Staged;
+    let area = diffbrew_core::ChangeArea::Staged;
     a_pointer_press_ends_with_a_read_of_another_diff(cx, area, "AC").await;
 }
 
@@ -1427,7 +1427,7 @@ async fn a_pointer_press_on_unstage_hunk_ends_as_a_read_reverts_its_hunk(cx: &mu
 async fn a_pointer_press_that_leaves_stage_hunk_and_comes_back_is_the_same_press(
     cx: &mut TestAppContext,
 ) {
-    let area = gitturtle_core::ChangeArea::Unstaged;
+    let area = diffbrew_core::ChangeArea::Unstaged;
     let (fixture, host, cx, _route) = hunks_shown(cx, area, &hunks_named("ABC")).await;
     let row = hunk_rows(&host, cx)[1];
     let stage = drawn_stage_hunk(cx, row);
@@ -1473,7 +1473,7 @@ async fn a_pointer_press_that_leaves_stage_hunk_and_comes_back_is_the_same_press
 /// it keeps a key's, so the release stages B, the hunk pressed, alone.
 #[gpui::test]
 async fn a_pointer_press_on_stage_hunk_outlasts_a_read_of_the_same_diff(cx: &mut TestAppContext) {
-    let area = gitturtle_core::ChangeArea::Unstaged;
+    let area = diffbrew_core::ChangeArea::Unstaged;
     let (fixture, host, cx, route) = hunks_shown(cx, area, &hunks_named("ABC")).await;
     let row = hunk_rows(&host, cx)[1];
     let stage = drawn_stage_hunk(cx, row);
@@ -1521,7 +1521,7 @@ async fn a_pointer_press_on_stage_hunk_outlasts_a_read_of_the_same_diff(cx: &mut
 async fn a_pointer_press_on_stage_hunk_ends_as_another_write_lands(cx: &mut TestAppContext) {
     let (fixture, host, cx, route, _, held) = press_the_hunk(
         cx,
-        gitturtle_core::ChangeArea::Unstaged,
+        diffbrew_core::ChangeArea::Unstaged,
         &hunks_named("ABC"),
         0,
         false,
@@ -1582,7 +1582,7 @@ async fn a_pointer_press_on_stage_hunk_ends_as_another_write_lands(cx: &mut Test
 async fn a_pointer_press_on_a_line_checkbox_ends_with_a_read_of_another_diff(
     cx: &mut TestAppContext,
 ) {
-    let area = gitturtle_core::ChangeArea::Unstaged;
+    let area = diffbrew_core::ChangeArea::Unstaged;
     let (fixture, host, cx, route) = hunks_shown(cx, area, &hunks_named("ABC")).await;
     let row = patch_row(&route.editor, cx, "-note 14");
     let selector: &'static str = format!("partial-line-{row}").leak();
@@ -1654,7 +1654,7 @@ fn click_events(at: Point<Pixels>, count: usize) -> [PlatformInput; 2] {
 /// drawn acts on the hunk it presses.
 async fn a_press_before_the_frame_of_a_read_writes_nothing(
     cx: &mut TestAppContext,
-    area: gitturtle_core::ChangeArea,
+    area: diffbrew_core::ChangeArea,
     held: bool,
 ) {
     let (fixture, host, cx, route) = hunks_shown(cx, area, &hunks_named("ABC")).await;
@@ -1664,7 +1664,7 @@ async fn a_press_before_the_frame_of_a_read_writes_nothing(
     let [down, up] = click_events(at, 1);
     let events = if held { vec![down] } else { vec![down, up] };
     as_the_read_lands(&fixture, &host, cx, area, &hunks_named("BC"), events);
-    let staged = area == gitturtle_core::ChangeArea::Staged;
+    let staged = area == diffbrew_core::ChangeArea::Staged;
     let unpressed = if staged { "BC" } else { "" };
     // A write the click started has run before the index is read.
     host.read_with(cx, |host, _| host.operations.drain());
@@ -1705,13 +1705,13 @@ async fn a_press_before_the_frame_of_a_read_writes_nothing(
 
 #[gpui::test]
 async fn a_click_on_stage_hunk_before_the_frame_of_a_read_stages_nothing(cx: &mut TestAppContext) {
-    let area = gitturtle_core::ChangeArea::Unstaged;
+    let area = diffbrew_core::ChangeArea::Unstaged;
     a_press_before_the_frame_of_a_read_writes_nothing(cx, area, false).await;
 }
 
 #[gpui::test]
 async fn a_press_on_stage_hunk_before_the_frame_of_a_read_stages_nothing(cx: &mut TestAppContext) {
-    let area = gitturtle_core::ChangeArea::Unstaged;
+    let area = diffbrew_core::ChangeArea::Unstaged;
     a_press_before_the_frame_of_a_read_writes_nothing(cx, area, true).await;
 }
 
@@ -1719,7 +1719,7 @@ async fn a_press_on_stage_hunk_before_the_frame_of_a_read_stages_nothing(cx: &mu
 async fn a_click_on_unstage_hunk_before_the_frame_of_a_read_unstages_nothing(
     cx: &mut TestAppContext,
 ) {
-    let area = gitturtle_core::ChangeArea::Staged;
+    let area = diffbrew_core::ChangeArea::Staged;
     a_press_before_the_frame_of_a_read_writes_nothing(cx, area, false).await;
 }
 
@@ -1727,7 +1727,7 @@ async fn a_click_on_unstage_hunk_before_the_frame_of_a_read_unstages_nothing(
 async fn a_press_on_unstage_hunk_before_the_frame_of_a_read_unstages_nothing(
     cx: &mut TestAppContext,
 ) {
-    let area = gitturtle_core::ChangeArea::Staged;
+    let area = diffbrew_core::ChangeArea::Staged;
     a_press_before_the_frame_of_a_read_writes_nothing(cx, area, true).await;
 }
 
@@ -1740,7 +1740,7 @@ async fn a_press_on_unstage_hunk_before_the_frame_of_a_read_unstages_nothing(
 async fn a_click_on_stage_hunk_before_the_frame_of_a_read_stages_no_part_of_a_hunk(
     cx: &mut TestAppContext,
 ) {
-    let area = gitturtle_core::ChangeArea::Unstaged;
+    let area = diffbrew_core::ChangeArea::Unstaged;
     let (fixture, host, cx, route) = hunks_shown(cx, area, &hunks_named("ABC")).await;
     let row = hunk_rows(&host, cx)[1];
     let at = drawn_stage_hunk(cx, row).center();
@@ -1782,7 +1782,7 @@ async fn a_press_on_a_line_checkbox_before_the_frame_of_a_read_selects_nothing(
     cx: &mut TestAppContext,
     held: bool,
 ) {
-    let area = gitturtle_core::ChangeArea::Unstaged;
+    let area = diffbrew_core::ChangeArea::Unstaged;
     let (fixture, host, cx, route) = hunks_shown(cx, area, &hunks_named("ABC")).await;
     let row = patch_row(&route.editor, cx, "-note 14");
     let selector: &'static str = format!("partial-line-{row}").leak();
@@ -1873,11 +1873,11 @@ async fn counted_click(
 /// button names.
 async fn a_double_click_writes_its_hunk_once(
     cx: &mut TestAppContext,
-    area: gitturtle_core::ChangeArea,
+    area: diffbrew_core::ChangeArea,
 ) {
     let (fixture, host, cx, route) = hunks_shown(cx, area, &hunks_named("ABCD")).await;
     // What the index holds staged once `written` have been pressed.
-    let staged = area == gitturtle_core::ChangeArea::Staged;
+    let staged = area == diffbrew_core::ChangeArea::Staged;
     let after = |written: &str| -> String {
         "ABCD"
             .chars()
@@ -1932,12 +1932,12 @@ async fn a_double_click_writes_its_hunk_once(
 
 #[gpui::test]
 async fn a_double_click_on_stage_hunk_stages_its_hunk_once(cx: &mut TestAppContext) {
-    a_double_click_writes_its_hunk_once(cx, gitturtle_core::ChangeArea::Unstaged).await;
+    a_double_click_writes_its_hunk_once(cx, diffbrew_core::ChangeArea::Unstaged).await;
 }
 
 #[gpui::test]
 async fn a_double_click_on_unstage_hunk_unstages_its_hunk_once(cx: &mut TestAppContext) {
-    a_double_click_writes_its_hunk_once(cx, gitturtle_core::ChangeArea::Staged).await;
+    a_double_click_writes_its_hunk_once(cx, diffbrew_core::ChangeArea::Staged).await;
 }
 
 /// A double-click on B's Stage hunk whose first press starts a write
@@ -1951,7 +1951,7 @@ async fn a_double_click_on_unstage_hunk_unstages_its_hunk_once(cx: &mut TestAppC
 async fn a_double_click_whose_first_write_failed_stages_its_hunk_on_the_second_press(
     cx: &mut TestAppContext,
 ) {
-    let area = gitturtle_core::ChangeArea::Unstaged;
+    let area = diffbrew_core::ChangeArea::Unstaged;
     let (fixture, host, cx, route) = hunks_shown(cx, area, &hunks_named("ABC")).await;
     let row = hunk_rows(&host, cx)[1];
     let lock = fixture
@@ -2003,7 +2003,7 @@ async fn a_double_click_whose_first_write_failed_stages_its_hunk_on_the_second_p
 /// first press, which the frame it went down on dates, not the view.
 #[gpui::test]
 async fn a_double_click_begun_before_the_frame_of_a_read_stages_nothing(cx: &mut TestAppContext) {
-    let area = gitturtle_core::ChangeArea::Unstaged;
+    let area = diffbrew_core::ChangeArea::Unstaged;
     let (fixture, host, cx, _route) = hunks_shown(cx, area, &hunks_named("ABC")).await;
     let row = hunk_rows(&host, cx)[1];
     let stage = drawn_stage_hunk(cx, row);
@@ -2043,7 +2043,7 @@ async fn a_double_click_begun_before_the_frame_of_a_read_stages_nothing(cx: &mut
 /// unstages A.
 #[gpui::test]
 async fn a_double_click_on_the_last_hunks_stage_hunk_unstages_nothing(cx: &mut TestAppContext) {
-    let area = gitturtle_core::ChangeArea::Unstaged;
+    let area = diffbrew_core::ChangeArea::Unstaged;
     let (fixture, host, cx, route) = hunks_shown(cx, area, &hunks_named("AB")).await;
     let row = hunk_rows(&host, cx)[0];
     let first = drawn_stage_hunk(cx, row).center();
@@ -2067,7 +2067,7 @@ async fn a_double_click_on_the_last_hunks_stage_hunk_unstages_nothing(cx: &mut T
         ),
         (
             false,
-            Some(gitturtle_core::ChangeArea::Staged),
+            Some(diffbrew_core::ChangeArea::Staged),
             "AB".to_owned(),
             stage
         ),
@@ -2095,7 +2095,7 @@ async fn a_double_click_on_the_last_hunks_stage_hunk_unstages_nothing(cx: &mut T
 #[gpui::test]
 async fn a_pressed_stage_hunk_out_of_view_goes_as_focus_leaves_it(cx: &mut TestAppContext) {
     let (fixture, host, cx, route, row, held) =
-        press_a_hunk(cx, gitturtle_core::ChangeArea::Unstaged, true).await;
+        press_a_hunk(cx, diffbrew_core::ChangeArea::Unstaged, true).await;
     fail_held_write(&fixture, &host, cx, held).await;
     route.editor.update(cx, |state, cx| {
         let height = state.line_height().expect("the text is laid out");
@@ -2279,7 +2279,7 @@ async fn hold_on_the_action_through_a_failure_with<'a>(
     Route,
 ) {
     let (fixture, host, cx, route, held) =
-        Route::press(cx, gitturtle_core::ChangeArea::Unstaged, &landing_notes()).await;
+        Route::press(cx, diffbrew_core::ChangeArea::Unstaged, &landing_notes()).await;
     cx.update(|window, _| window.activate_window());
     draw(cx);
     assert!(
@@ -2383,8 +2383,8 @@ async fn hold_a_key_through_a_partial_write(
     on_clear: bool,
 ) {
     let area = match ending {
-        Ending::Failed => gitturtle_core::ChangeArea::Unstaged,
-        Ending::Landed => gitturtle_core::ChangeArea::Staged,
+        Ending::Failed => diffbrew_core::ChangeArea::Unstaged,
+        Ending::Landed => diffbrew_core::ChangeArea::Staged,
     };
     let (fixture, host, cx, route, held) = Route::press(cx, area, &landing_notes()).await;
     let staged_before = staged_patch(&fixture);
@@ -2997,7 +2997,7 @@ async fn press_lines<'a>(
     cx: &'a mut TestAppContext,
     lines: usize,
     edits: &[(&str, &str)],
-    area: gitturtle_core::ChangeArea,
+    area: diffbrew_core::ChangeArea,
     path: &str,
     (top, bottom): (&str, bool),
     select: &[&str],
@@ -3011,7 +3011,7 @@ async fn press_lines<'a>(
     Held,
 ) {
     let (fixture, host, cx) = working_diff_edited(cx, &history_script(1, lines), edits).await;
-    if area == gitturtle_core::ChangeArea::Staged {
+    if area == diffbrew_core::ChangeArea::Staged {
         let root = fixture.path().join("narrow");
         let data = std::fs::read(root.join(path)).unwrap();
         populate_working_tree(&root, &[(path, &data)], &[]).unwrap();
@@ -3094,7 +3094,7 @@ async fn an_unstage_keeps_each_staged_added_line_in_its_place(cx: &mut TestAppCo
         cx,
         40,
         &[("notes.txt", &notes)],
-        gitturtle_core::ChangeArea::Staged,
+        diffbrew_core::ChangeArea::Staged,
         "notes.txt",
         ("+a2", false),
         &["+b1"],
@@ -3125,13 +3125,13 @@ async fn an_unstage_keeps_each_staged_added_line_in_its_place(cx: &mut TestAppCo
 /// caret is on `landed.0` and `landed.1` is the first visible line.
 async fn land_in_a_run(
     cx: &mut TestAppContext,
-    area: gitturtle_core::ChangeArea,
+    area: diffbrew_core::ChangeArea,
     notes: &str,
     (select, caret, top): (&[&str], &str, &str),
     written: &str,
     landed: (&str, &str),
 ) {
-    let said = if area == gitturtle_core::ChangeArea::Staged {
+    let said = if area == diffbrew_core::ChangeArea::Staged {
         "Selected changes unstaged"
     } else {
         "Selected changes staged"
@@ -3191,7 +3191,7 @@ fn removed_run() -> String {
 async fn an_unstage_above_the_caret_in_its_run_keeps_its_place(cx: &mut TestAppContext) {
     land_in_a_run(
         cx,
-        gitturtle_core::ChangeArea::Staged,
+        diffbrew_core::ChangeArea::Staged,
         &staged_run(),
         (&["+a2"], "+a4", "+a3"),
         "+a1\n+a3\n+a4\n+a5\n",
@@ -3207,7 +3207,7 @@ async fn an_unstage_above_the_caret_in_its_run_keeps_its_place(cx: &mut TestAppC
 async fn an_unstage_through_the_caret_in_its_run_lands_on_the_next_line(cx: &mut TestAppContext) {
     land_in_a_run(
         cx,
-        gitturtle_core::ChangeArea::Staged,
+        diffbrew_core::ChangeArea::Staged,
         &staged_run(),
         (&["+a1", "+a2"], "+a2", "+a2"),
         " note 10\n+a3\n+a4\n+a5\n",
@@ -3224,7 +3224,7 @@ async fn an_unstage_through_the_caret_in_its_run_lands_on_the_next_line(cx: &mut
 async fn an_unstage_of_a_runs_start_lands_on_the_line_it_leaves(cx: &mut TestAppContext) {
     land_in_a_run(
         cx,
-        gitturtle_core::ChangeArea::Staged,
+        diffbrew_core::ChangeArea::Staged,
         &staged_run(),
         (&["+a1", "+a2", "+a3"], "+a3", "+a3"),
         " note 10\n+a4\n+a5\n",
@@ -3240,7 +3240,7 @@ async fn an_unstage_of_a_runs_start_lands_on_the_line_it_leaves(cx: &mut TestApp
 async fn a_stage_above_the_caret_in_its_run_keeps_its_place(cx: &mut TestAppContext) {
     land_in_a_run(
         cx,
-        gitturtle_core::ChangeArea::Unstaged,
+        diffbrew_core::ChangeArea::Unstaged,
         &removed_run(),
         (&["-note 12"], "-note 14", "-note 13"),
         " note 11\n-note 12\n note 13\n",
@@ -3255,7 +3255,7 @@ async fn a_stage_above_the_caret_in_its_run_keeps_its_place(cx: &mut TestAppCont
 async fn a_stage_through_the_caret_in_its_run_lands_on_the_next_line(cx: &mut TestAppContext) {
     land_in_a_run(
         cx,
-        gitturtle_core::ChangeArea::Unstaged,
+        diffbrew_core::ChangeArea::Unstaged,
         &removed_run(),
         (&["-note 11", "-note 12"], "-note 12", "-note 12"),
         " note 10\n-note 11\n-note 12\n note 13\n",
@@ -3271,7 +3271,7 @@ async fn a_stage_through_the_caret_in_its_run_lands_on_the_next_line(cx: &mut Te
 async fn a_stage_of_a_runs_start_lands_on_the_line_it_leaves(cx: &mut TestAppContext) {
     land_in_a_run(
         cx,
-        gitturtle_core::ChangeArea::Unstaged,
+        diffbrew_core::ChangeArea::Unstaged,
         &removed_run(),
         (
             &["-note 11", "-note 12", "-note 13"],
@@ -3296,7 +3296,7 @@ async fn an_unstage_in_a_staged_new_file_keeps_the_caret_and_scroll(cx: &mut Tes
         cx,
         40,
         &[("notes.txt", &notes), ("zz-fresh.txt", &fresh)],
-        gitturtle_core::ChangeArea::Staged,
+        diffbrew_core::ChangeArea::Staged,
         "zz-fresh.txt",
         ("+fresh 20", false),
         &["+fresh 40"],
@@ -3343,7 +3343,7 @@ async fn a_landed_caret_out_of_view_is_revealed(cx: &mut TestAppContext) {
         cx,
         200,
         &[("notes.txt", &notes)],
-        gitturtle_core::ChangeArea::Staged,
+        diffbrew_core::ChangeArea::Staged,
         "notes.txt",
         ("+lone", true),
         &["+lone"],

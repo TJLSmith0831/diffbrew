@@ -368,7 +368,7 @@ class CacheFixture(unittest.TestCase):
         self.root.mkdir()
         self.runner = self.base / "runner"
         self.runner.mkdir()
-        self.cargo = self.runner / "gitturtle-cargo"
+        self.cargo = self.runner / "diffbrew-cargo"
         self.cargo.mkdir()
         self.paths = (self.root / "target", self.cargo / "registry", self.cargo / "git")
         self.env = {"GITHUB_WORKSPACE": str(self.root), "RUNNER_TEMP": str(self.runner),
@@ -504,7 +504,7 @@ class CacheFixture(unittest.TestCase):
         for doc in (
             "vendor/AGENTS.md",
             "vendor/CLAUDE.md",
-            "vendor/tool/GITTURTLE-PATCH.md",
+            "vendor/tool/DIFFBREW-PATCH.md",
             "vendor/tool/CHANGELOG.md",
         ):
             self.file(self.root / doc, b"doc v1\n")
@@ -515,7 +515,7 @@ class CacheFixture(unittest.TestCase):
         for doc in (
             "vendor/AGENTS.md",
             "vendor/CLAUDE.md",
-            "vendor/tool/GITTURTLE-PATCH.md",
+            "vendor/tool/DIFFBREW-PATCH.md",
             "vendor/tool/CHANGELOG.md",
         ):
             self.assertNotEqual((self.root / doc).stat().st_mtime_ns, cache.VENDOR_MTIME_NS)
@@ -546,7 +546,7 @@ class CacheFixture(unittest.TestCase):
                                if line.startswith("        ") and ": " in line and not line.strip().startswith("#"))
                 self.assertEqual(options["workspaces"], "crates -> ../target")
                 self.assertEqual(options["cache-workspace-crates"], "false")
-                self.assertEqual(options["prefix-key"], "gitturtle-rust-v2")
+                self.assertEqual(options["prefix-key"], "diffbrew-rust-v2")
 
     def test_vendor_reuse_is_opt_in_and_leaves_checkout_times_by_default(self):
         self.init_git()
@@ -1178,7 +1178,7 @@ class CacheFixture(unittest.TestCase):
             env = dict(line.strip().split(": ", 1) for line in lines[start:] if line.startswith("        "))
             return condition, env
 
-        main = "(github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main' && github.repository == 'FernandoX7/GitTurtle'"
+        main = "(github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main' && github.repository == 'TJLSmith0831/diffbrew'"
         # No event, ref or repository condition: pull requests, manual runs and the release workflow's build job compare too.
         condition, env = fields("compare")
         self.assertEqual(condition, "if: inputs.phase == 'finish'")
@@ -1371,7 +1371,7 @@ class CacheFixture(unittest.TestCase):
                 self.assertEqual([line.split(" -- ", 1)[1] for line in re.findall(r"^        run: (.*)$", install, re.M)], [shard_command])
                 self.assertNotIn("uses: ./.github/actions/setup-rust", job)
         # The executable's directory is no cached path: neither the isolated Cargo home nor the target.
-        self.assertNotIn("gitturtle-cargo", build_command.split("--archive-cache")[0])
+        self.assertNotIn("diffbrew-cargo", build_command.split("--archive-cache")[0])
         self.assertNotIn("target", build_command.split("--archive-cache")[0])
         self.assertEqual(sum(text.count("install-nextest") for text in workflows.values()), 6)
         # Clippy restores the same debug entry with the same inputs and installs nothing.
@@ -1418,7 +1418,7 @@ class CacheFixture(unittest.TestCase):
 
     def restore(self, hit="true", outcome="success"):
         self.file(self.root / "Cargo.lock", b"locked")
-        self.file(self.runner / "gitturtle-cache-start", b"1")
+        self.file(self.runner / "diffbrew-cache-start", b"1")
         for path in self.paths:
             self.file(path / "partial", b"cached")
         with patch.dict(os.environ, {"CACHE_HIT": hit, "CACHE_OUTCOME": outcome,
@@ -1922,8 +1922,8 @@ class CacheFixture(unittest.TestCase):
         with self.assertRaises(ValueError):
             cache.bound_payload(self.root, self.paths, "nightly", execute=execute)
 
-    @unittest.skipUnless(os.environ.get("GITTURTLE_CACHE_CARGO_QA") == "1" and shutil.which("cargo"),
-                         "Set GITTURTLE_CACHE_CARGO_QA=1 for the real Cargo recovery fixture")
+    @unittest.skipUnless(os.environ.get("DIFFBREW_CACHE_CARGO_QA") == "1" and shutil.which("cargo"),
+                         "Set DIFFBREW_CACHE_CARGO_QA=1 for the real Cargo recovery fixture")
     def test_real_cargo_cleanup_rebuilds_local_crate_and_native_generated_output(self):
         self.file(self.root / "Cargo.toml", b'[workspace]\n[package]\nname="cache_recovery_fixture"\nversion="0.1.0"\nedition="2021"\n')
         self.file(self.root / "build.rs", b'use std::{env,fs,path::Path}; fn main() { fs::write(Path::new(&env::var("OUT_DIR").unwrap()).join("answer.rs"), "pub const ANSWER:u32=42;").unwrap(); }')
@@ -1949,8 +1949,8 @@ class CacheFixture(unittest.TestCase):
             self.assertTrue(generated_answers(directory))
             self.assertIn(b"Compiling cache_recovery_fixture", second.stderr)
 
-    @unittest.skipUnless(os.environ.get("GITTURTLE_CACHE_CARGO_QA") == "1" and shutil.which("cargo"),
-                         "Set GITTURTLE_CACHE_CARGO_QA=1 for the real Cargo target-layout fixture")
+    @unittest.skipUnless(os.environ.get("DIFFBREW_CACHE_CARGO_QA") == "1" and shutil.which("cargo"),
+                         "Set DIFFBREW_CACHE_CARGO_QA=1 for the real Cargo target-layout fixture")
     def test_real_cargo_release_target_layout_is_cleaned_only_with_the_triple(self):
         self.file(self.root / "Cargo.toml", b'[workspace]\n[package]\nname="cache_recovery_fixture"\nversion="0.1.0"\nedition="2021"\n')
         self.file(self.root / "build.rs", b'use std::{env,fs,path::Path}; fn main() { fs::write(Path::new(&env::var("OUT_DIR").unwrap()).join("answer.rs"), "pub const ANSWER:u32=42;").unwrap(); }')
@@ -1994,8 +1994,8 @@ class CacheFixture(unittest.TestCase):
         self.assertTrue([*layout.glob("build/cache_recovery_fixture-*/out/answer.rs"),
                          *layout.glob("build/cache_recovery_fixture/*/out/answer.rs")])
 
-    @unittest.skipUnless(os.environ.get("GITTURTLE_CACHE_CARGO_QA") == "1" and shutil.which("cargo"),
-                         "Set GITTURTLE_CACHE_CARGO_QA=1 for the real Cargo vendored-reuse fixture")
+    @unittest.skipUnless(os.environ.get("DIFFBREW_CACHE_CARGO_QA") == "1" and shutil.which("cargo"),
+                         "Set DIFFBREW_CACHE_CARGO_QA=1 for the real Cargo vendored-reuse fixture")
     def test_real_cargo_vendored_path_package_is_fresh_only_after_rewinding_checkout_times(self):
         # Mirrors the workspace: an excluded vendor/ path package under the
         # root, a member under crates/, a build script watching a directory.
@@ -2287,7 +2287,7 @@ class PinnedToolchainAlone(unittest.TestCase):
         # RUST_BACKTRACE mismatches between Quality and Release.
         text = (ROOT / ".github/actions/setup-rust/action.yml").read_text()
         steps = text.split("uses: Swatinem/rust-cache@")[1:]
-        shared = {"prefix-key": "gitturtle-rust-v2", "shared-key": "${{ env.CI_RUST_CACHE_KEY }}",
+        shared = {"prefix-key": "diffbrew-rust-v2", "shared-key": "${{ env.CI_RUST_CACHE_KEY }}",
                   "workspaces": "crates -> ../target", "cache-bin": "false", "cache-workspace-crates": "false",
                   "cache-all-crates": "false", "cache-on-failure": "false",
                   "add-rust-environment-hash-key": "false",
@@ -3513,7 +3513,7 @@ class UbuntuKeyPreconditions(unittest.TestCase):
             root.mkdir()
             temp.mkdir()
             (root / "Cargo.lock").write_text('version = 4\n', encoding="utf-8")
-            (temp / "gitturtle-cache-start").write_text("0.0", encoding="utf-8")
+            (temp / "diffbrew-cache-start").write_text("0.0", encoding="utf-8")
             gh_env = base / "gh_env"
             gh_out = base / "gh_out"
             gh_env.write_text("", encoding="utf-8")
@@ -3530,7 +3530,7 @@ class UbuntuKeyPreconditions(unittest.TestCase):
                 "CI_RUST_CACHE_PROFILE": "debug",
                 "CACHE_PROFILE": "debug",
                 "CACHE_IDENTITY": cache.IDENTITY_UNCHANGED,
-                "CARGO_HOME": str(temp / "gitturtle-cargo"),
+                "CARGO_HOME": str(temp / "diffbrew-cargo"),
                 "CARGO_TARGET_DIR": str(root / "target"),
             }
             with patch.dict(os.environ, env, clear=True), patch.object(cache, "record"):
@@ -3583,10 +3583,10 @@ class CargoV2LayoutTests(unittest.TestCase):
              "targets": [{"name": "gpui", "kind": ["lib"]}]},
             {"id": "gpui-component-id", "name": "gpui-component", "version": "0.2.0", "source": "registry+https://example",
              "targets": [{"name": "gpui_component", "kind": ["lib"]}]},
-            {"id": "gitturtle-id", "name": "gitturtle", "version": "0.1.5", "source": None,
-             "targets": [{"name": "gitturtle", "kind": ["lib"]}]},
-            {"id": "gitturtle-core-id", "name": "gitturtle-core", "version": "0.1.5", "source": None,
-             "targets": [{"name": "gitturtle_core", "kind": ["lib"]}]},
+            {"id": "diffbrew-id", "name": "diffbrew", "version": "0.1.5", "source": None,
+             "targets": [{"name": "diffbrew", "kind": ["lib"]}]},
+            {"id": "diffbrew-core-id", "name": "diffbrew-core", "version": "0.1.5", "source": None,
+             "targets": [{"name": "diffbrew_core", "kind": ["lib"]}]},
             {"id": "clang-sys-id", "name": "clang-sys", "version": "1.8.1", "source": "registry+https://example",
              "targets": [{"name": "clang_sys", "kind": ["lib"]}]},
             {"id": "out-id", "name": "out", "version": "0.1.0", "source": "registry+https://example",
@@ -3597,8 +3597,8 @@ class CargoV2LayoutTests(unittest.TestCase):
         self.write_bytes(target / "debug/build/gpui/1111111111111111/fingerprint/lib-gpui", b"f" * 50)
         self.write_bytes(target / "debug/build/gpui-component/2222222222222222/out/libgpui_component-2222222222222222.rlib", b"b" * 9000)
         self.write_bytes(target / "debug/build/gpui-component/2222222222222222/fingerprint/lib-gpui_component", b"f" * 50)
-        self.write_bytes(target / "aarch64-apple-darwin/release/build/gitturtle-core/3333333333333333/out/libgitturtle_core-3333333333333333.rlib", b"c" * 5000)
-        self.write_bytes(target / "aarch64-apple-darwin/release/build/gitturtle-core/3333333333333333/fingerprint/lib-gitturtle_core", b"f" * 50)
+        self.write_bytes(target / "aarch64-apple-darwin/release/build/diffbrew-core/3333333333333333/out/libdiffbrew_core-3333333333333333.rlib", b"c" * 5000)
+        self.write_bytes(target / "aarch64-apple-darwin/release/build/diffbrew-core/3333333333333333/fingerprint/lib-diffbrew_core", b"f" * 50)
         self.write_bytes(target / "debug/build/clang-sys/4444444444444444/out/generated.rs", b"d" * 3000)
         self.write_bytes(target / "debug/build/clang-sys/4444444444444444/run/invoked.timestamp", b"t" * 10)
         # Edge case: a crate literally named "out".
@@ -3607,16 +3607,16 @@ class CargoV2LayoutTests(unittest.TestCase):
 
         measured = cache.entries((target,))
         sizes = cache.package_artifact_bytes(packages, measured, target)
-        # gpui-component must NOT truncate to gpui; gitturtle-core must NOT truncate to gitturtle.
-        self.assertNotIn("gitturtle-id", sizes)
-        self.assertIn("gitturtle-core-id", sizes)
-        self.assertGreater(sizes["gpui-component-id"], sizes["gitturtle-core-id"])
-        self.assertGreater(sizes["gitturtle-core-id"], sizes["clang-sys-id"])
+        # gpui-component must NOT truncate to gpui; diffbrew-core must NOT truncate to diffbrew.
+        self.assertNotIn("diffbrew-id", sizes)
+        self.assertIn("diffbrew-core-id", sizes)
+        self.assertGreater(sizes["gpui-component-id"], sizes["diffbrew-core-id"])
+        self.assertGreater(sizes["diffbrew-core-id"], sizes["clang-sys-id"])
         self.assertGreater(sizes["clang-sys-id"], sizes["gpui-id"])
         self.assertGreater(sizes["gpui-id"], sizes["out-id"])
         self.assertEqual(
             cache.largest_packages(packages, measured, target),
-            ["gpui-component-id", "gitturtle-core-id", "clang-sys-id", "gpui-id", "out-id"],
+            ["gpui-component-id", "diffbrew-core-id", "clang-sys-id", "gpui-id", "out-id"],
         )
 
     def test_v2_payload_snapshot_classifies_libraries_fingerprints_and_native_generated(self):
@@ -3854,15 +3854,15 @@ class CacheKeyStabilityTests(unittest.TestCase):
             app_ver_line = f'version = "{member_ver}"\n' if member_ver is not None else "version.workspace = true\n"
             app_toml = (
                 '[package]\n'
-                'name = "gitturtle"\n'
+                'name = "diffbrew"\n'
                 f'{app_ver_line}'
                 '[dependencies]\n'
-                'gitturtle-core = { path = "../core" }\n'
+                'diffbrew-core = { path = "../core" }\n'
                 f'serde = "{dep_ver}"\n'
             ).encode()
             core_toml = (
                 '[package]\n'
-                'name = "gitturtle-core"\n'
+                'name = "diffbrew-core"\n'
                 'version.workspace = true\n'
             ).encode()
             vendor_toml = (
@@ -3873,15 +3873,15 @@ class CacheKeyStabilityTests(unittest.TestCase):
             lock = (
                 'version = 4\n\n'
                 '[[package]]\n'
-                'name = "gitturtle"\n'
+                'name = "diffbrew"\n'
                 f'version = "{member_ver or ws_ver}"\n'
                 'dependencies = [\n'
-                ' "gitturtle-core",\n'
+                ' "diffbrew-core",\n'
                 ' "gpui-local",\n'
                 ' "serde",\n'
                 ']\n\n'
                 '[[package]]\n'
-                'name = "gitturtle-core"\n'
+                'name = "diffbrew-core"\n'
                 f'version = "{ws_ver}"\n\n'
                 '[[package]]\n'
                 'name = "gpui-local"\n'
@@ -3962,8 +3962,8 @@ class CacheKeyStabilityTests(unittest.TestCase):
         # (like 0.1.5 -> 0.1.6) keeps source_identity identical while bumping a vendored crate busts it.
         inputs = cache.keyed_inputs(ROOT)
         member_names, member_manifests = cache.workspace_member_info(ROOT, inputs)
-        self.assertIn("gitturtle", member_names)
-        self.assertIn("gitturtle-core", member_names)
+        self.assertIn("diffbrew", member_names)
+        self.assertIn("diffbrew-core", member_names)
         self.assertNotIn("gpui-pre", member_names)
         self.assertIn("crates/app/Cargo.toml", member_manifests)
         root_toml = (ROOT / "Cargo.toml").read_bytes()
@@ -4111,8 +4111,8 @@ class CacheKeyStabilityTests(unittest.TestCase):
 
         # Actually invoke cache.prepare() using the parsed workflow env dicts (plus sparse vs full checkout files).
         self.write("Cargo.toml", b'[workspace]\nmembers = ["crates/app"]\n[workspace.package]\nversion = "0.1.5"\n')
-        self.write("crates/app/Cargo.toml", b'[package]\nname = "gitturtle"\nversion.workspace = true\n')
-        self.write("Cargo.lock", b'version = 4\n\n[[package]]\nname = "gitturtle"\nversion = "0.1.5"\n')
+        self.write("crates/app/Cargo.toml", b'[package]\nname = "diffbrew"\nversion.workspace = true\n')
+        self.write("Cargo.lock", b'version = 4\n\n[[package]]\nname = "diffbrew"\nversion = "0.1.5"\n')
         self.write("rust-toolchain.toml", b'[toolchain]\nchannel = "1.100.1"\n')
         self.write("vendor/gpui/src/lib.rs", b"pub fn frame() {}\n")
         # Tracked files under sparse-excluded dirs (docs/, website/) must not change CI_RUST_CACHE_KEY.

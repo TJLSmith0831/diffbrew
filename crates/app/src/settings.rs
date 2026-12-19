@@ -4,37 +4,37 @@ use appearance::Density;
 use appearance::ThemeChoice;
 use appearance::custom::{CustomTheme, ThemeSelection};
 use columns::{ColumnId, ColumnSettings};
-use gitturtle_core::WriteCommand;
-use gitturtle_settings_ui::theme_editor::ThemeEditorHost;
+use diffbrew_core::WriteCommand;
+use diffbrew_settings_ui::theme_editor::ThemeEditorHost;
 use preferences::DisplayChoice;
 use std::rc::Rc;
 
 #[cfg(test)]
-pub(crate) use gitturtle_settings_ui::settings::SettingsPage;
-pub(crate) use gitturtle_settings_ui::settings::{
+pub(crate) use diffbrew_settings_ui::settings::SettingsPage;
+pub(crate) use diffbrew_settings_ui::settings::{
     PageKey, SettingsHost, SettingsRenderSnapshot, SettingsUi, ThemeCardStore, UpdatesSnapshot,
 };
 #[cfg(test)]
-pub(crate) use gitturtle_settings_ui::settings_widgets::{
+pub(crate) use diffbrew_settings_ui::settings_widgets::{
     CardPart, FOLLOW_SYSTEM, page_shows, shown, switch_built, switch_row,
 };
-pub(crate) use gitturtle_settings_ui::settings_widgets::{
+pub(crate) use diffbrew_settings_ui::settings_widgets::{
     CardSlots, DisplaySetting, ListScales, PageStep, ThemeCardBody, ThemePreviewBody,
     rescale_list_scroll,
 };
 #[cfg(target_os = "linux")]
-pub(crate) use gitturtle_settings_ui::settings_widgets::{OMARCHY_CHOICE_WAIT, OmarchyChoice};
+pub(crate) use diffbrew_settings_ui::settings_widgets::{OMARCHY_CHOICE_WAIT, OmarchyChoice};
 
 /// Baselines distinguish a saved value moving externally from an unfinished edit.
-pub(super) type DraftState = gitturtle_settings_ui::settings_widgets::DraftState<
+pub(super) type DraftState = diffbrew_settings_ui::settings_widgets::DraftState<
     crate::commit_drafts::CoalescingSaver<(), AppSettings>,
 >;
 
-struct AppSettingsHost(WeakEntity<GitTurtle>);
+struct AppSettingsHost(WeakEntity<Diffbrew>);
 
 impl SettingsHost for AppSettingsHost {
     fn prepare_render(&self, window: &Window, cx: &mut App) -> Option<SettingsRenderSnapshot> {
-        use gitturtle_updater::{InstallOrigin, UpdaterState as EngineState};
+        use diffbrew_updater::{InstallOrigin, UpdaterState as EngineState};
 
         self.0
             .update(cx, |app, cx| {
@@ -429,7 +429,7 @@ impl SettingsHost for AppSettingsHost {
     }
 }
 
-impl GitTurtle {
+impl Diffbrew {
     pub(super) fn subscribe_settings_inputs(
         &mut self,
         window: &mut Window,
@@ -505,7 +505,7 @@ impl GitTurtle {
     /// Lazily constructs the retained theme picker miniatures, card bodies, and
     /// card focus handles on first entry to Settings.
     pub(super) fn ensure_theme_cards(&mut self, cx: &mut Context<Self>) {
-        gitturtle_settings_ui::settings::ensure_theme_cards(
+        diffbrew_settings_ui::settings::ensure_theme_cards(
             ThemeCardStore {
                 ready: &mut self.theme_cards_ready,
                 custom_themes: &mut self.custom_themes,
@@ -616,7 +616,7 @@ impl GitTurtle {
         }
     }
 
-    /// The page for `GitTurtle::render`: the [`SettingsPage`] view, cached so
+    /// The page for `diffbrew::render`: the [`SettingsPage`] view, cached so
     /// a frame that alters nothing on it replays its layout and paint. GPUI
     /// collects accessibility nodes only while an element is prepainted, so
     /// while assistive technology is reading the window the page is embedded
@@ -629,7 +629,7 @@ impl GitTurtle {
         self.ensure_theme_cards(cx);
         let picker_cards = self.picker_cards.clone();
         let ui = self.ensure_settings_ui(window, cx);
-        gitturtle_settings_ui::settings::settings_page_element(ui, &picker_cards, window)
+        diffbrew_settings_ui::settings::settings_page_element(ui, &picker_cards, window)
     }
 
     /// Have the next frame build the Settings page again. Every site that
@@ -640,7 +640,7 @@ impl GitTurtle {
     /// This notifies the page's entity without leasing it, so it is safe from
     /// any app method, including ones the page's own render calls.
     pub(super) fn notify_settings_page(&self, cx: &mut App) {
-        gitturtle_settings_ui::settings::notify_settings_page(self.settings_ui.as_ref(), cx);
+        diffbrew_settings_ui::settings::notify_settings_page(self.settings_ui.as_ref(), cx);
     }
 
     /// Page Up and Page Down move the Settings page by most of its viewport,
@@ -651,7 +651,7 @@ impl GitTurtle {
             cx.propagate();
             return;
         }
-        gitturtle_settings_ui::settings::scroll_settings_page(
+        diffbrew_settings_ui::settings::scroll_settings_page(
             self.settings_ui.as_ref(),
             &self.theme_editor,
             step,
@@ -744,7 +744,7 @@ impl GitTurtle {
     /// so nothing showed where the keyboard stood until a Tab landed on the
     /// tab strip.
     fn settings_first_control(&self, cx: &mut App) -> FocusHandle {
-        gitturtle_settings_ui::settings::settings_first_control(
+        diffbrew_settings_ui::settings::settings_first_control(
             &self.settings,
             &self.theme_card_focus,
             &self.theme_editor,
@@ -779,7 +779,7 @@ impl GitTurtle {
     /// or nothing: Save, offered whenever none was held, wrote the Name and
     /// Email another repository's read had left in the fields into the one
     /// shown, and after a mark the ones read before it.
-    pub(super) fn loaded_identity(&self) -> Option<&gitturtle_core::GitProfile> {
+    pub(super) fn loaded_identity(&self) -> Option<&diffbrew_core::GitProfile> {
         (self.profile.as_ref()).filter(|_| self.repository.is_some() && self.read_since_the_mark())
     }
 
@@ -1210,7 +1210,7 @@ impl GitTurtle {
     /// A Reduce motion or Increase contrast segment pressed: the choice is
     /// kept, resolved with the desktop's answer and shown at once (a change
     /// of More contrast applies the theme again, traced as
-    /// `gitturtle.contrast_apply_frame_ms` from here to the next frame), and
+    /// `diffbrew.contrast_apply_frame_ms` from here to the next frame), and
     /// saved.
     fn choose_display(
         &mut self,
@@ -1247,7 +1247,7 @@ impl GitTurtle {
         &self,
         selection: ThemeSelection,
     ) -> &Entity<ThemePreviewBody> {
-        gitturtle_settings_ui::settings::theme_preview_body(&self.theme_previews, selection)
+        diffbrew_settings_ui::settings::theme_preview_body(&self.theme_previews, selection)
     }
 
     /// Replace the saved custom themes and keep their picker miniatures in
@@ -1258,7 +1258,7 @@ impl GitTurtle {
     /// drawn without its miniature.
     pub(super) fn set_custom_themes(&mut self, themes: Vec<CustomTheme>, cx: &mut Context<Self>) {
         let ui = self.settings_ui.take();
-        gitturtle_settings_ui::settings::set_custom_themes(
+        diffbrew_settings_ui::settings::set_custom_themes(
             ThemeCardStore {
                 ready: &mut self.theme_cards_ready,
                 custom_themes: &mut self.custom_themes,
@@ -1280,7 +1280,7 @@ impl GitTurtle {
     /// window opens; returns the card.
     #[cfg(target_os = "linux")]
     fn sync_omarchy_card(&mut self, cx: &mut Context<Self>) -> Option<appearance::omarchy::Card> {
-        gitturtle_settings_ui::settings::sync_omarchy_card(
+        diffbrew_settings_ui::settings::sync_omarchy_card(
             ThemeCardStore {
                 ready: &mut self.theme_cards_ready,
                 custom_themes: &mut self.custom_themes,
@@ -1296,9 +1296,9 @@ impl GitTurtle {
     /// shows changed. A selected Omarchy theme whose palette moved is applied
     /// through the one application path (not while the theme editor previews
     /// a draft, whose close applies the saved selection); anything else only
-    /// redraws the picker card. `gitturtle.omarchy_apply_frame_ms` measures an
+    /// redraws the picker card. `diffbrew.omarchy_apply_frame_ms` measures an
     /// application from the read's arrival to the next frame callback, except
-    /// the window's first take (deferred from `GitTurtle::new`): that applies
+    /// the window's first take (deferred from `diffbrew::new`): that applies
     /// what launch read before the window existed, before its first frame is
     /// requested, and is no switch.
     #[cfg(target_os = "linux")]
@@ -1338,12 +1338,12 @@ impl GitTurtle {
     /// stored beside it, as [`Self::theme_preview_body`] finds its miniature.
     #[cfg(test)]
     pub(super) fn theme_card_focus(&self, selection: ThemeSelection) -> &FocusHandle {
-        gitturtle_settings_ui::settings::theme_card_focus(&self.theme_card_focus, selection)
+        diffbrew_settings_ui::settings::theme_card_focus(&self.theme_card_focus, selection)
     }
 
     /// Theme switches restyle retained editors in place: no worker job, no
-    /// content re-preparation. `gitturtle.theme_apply_frame_ms` measures this
-    /// handler through the next frame callback under `GITTURTLE_TRACE`, for a
+    /// content re-preparation. `diffbrew.theme_apply_frame_ms` measures this
+    /// handler through the next frame callback under `DIFFBREW_TRACE`, for a
     /// built-in and a custom selection alike; for the Omarchy card, through
     /// the frame after the application its read decides (`choose_omarchy`).
     pub(super) fn choose_theme(
@@ -1522,7 +1522,7 @@ impl GitTurtle {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let host: Rc<dyn SettingsHost> = Rc::new(AppSettingsHost(cx.entity().downgrade()));
-        gitturtle_settings_ui::settings::render_columns_controls(
+        diffbrew_settings_ui::settings::render_columns_controls(
             &host,
             &self.settings,
             &self.theme_editor,
@@ -1540,18 +1540,14 @@ impl GitTurtle {
     /// marks no card.
     #[cfg(test)]
     pub(super) fn selected_theme_card(&self, cx: &App) -> Option<ThemeSelection> {
-        gitturtle_settings_ui::settings::selected_theme_card(
-            &self.settings,
-            &self.custom_themes,
-            cx,
-        )
+        diffbrew_settings_ui::settings::selected_theme_card(&self.settings, &self.custom_themes, cx)
     }
 
     /// Whether the Omarchy theme is the selection this desktop honours
     /// (`ThemeSelection::on_desktop`), which Follow system never overrides:
     /// never without its reader, so the switch is never locked without a card.
     pub(super) fn follows_desktop_theme(&self, cx: &App) -> bool {
-        gitturtle_settings_ui::settings::follows_desktop_theme(&self.settings, cx)
+        diffbrew_settings_ui::settings::follows_desktop_theme(&self.settings, cx)
     }
 
     /// Set every picker card body's [`CardKey`] from the app's state and the
@@ -1560,7 +1556,7 @@ impl GitTurtle {
     /// self-observer) and in every build of the page, and the frame that
     /// shows a change builds only the bodies it altered.
     pub(super) fn sync_theme_cards(&self, cx: &mut App) {
-        gitturtle_settings_ui::settings::sync_theme_cards(
+        diffbrew_settings_ui::settings::sync_theme_cards(
             self.theme_cards_ready,
             &self.settings,
             &self.custom_themes,
@@ -1622,17 +1618,17 @@ mod theme_apply_tests {
     /// A theme switch restyles the retained comparison in place. It must not
     /// submit a read, re-prepare content, replace an editor, or reset Find.
     /// The switches are real clicks on Settings theme cards, so they run the
-    /// same `choose_theme` handler that `gitturtle.theme_apply_frame_ms` traces.
+    /// same `choose_theme` handler that `diffbrew.theme_apply_frame_ms` traces.
     #[gpui::test]
     fn theme_switch_submits_no_job_and_keeps_editor_and_find(cx: &mut TestAppContext) {
-        // GitTurtle::new starts a real preferences worker; saves reply from it.
+        // diffbrew::new starts a real preferences worker; saves reply from it.
         cx.executor().allow_parking();
         crate::views::tests::init_app(cx);
-        let captured: Rc<RefCell<Option<Entity<GitTurtle>>>> = Default::default();
+        let captured: Rc<RefCell<Option<Entity<Diffbrew>>>> = Default::default();
         let output = captured.clone();
         let (_, cx) = cx.add_window_view(move |window, cx| {
             let app = cx.new(|cx| {
-                GitTurtle::new(
+                Diffbrew::new(
                     None,
                     Preferences::default(),
                     repository_tabs::Session::default(),
@@ -1686,7 +1682,7 @@ mod theme_apply_tests {
         assert_eq!(before.2.len(), 3, "the patch has three `row 12` lines");
         assert!(before.3 > 0, "Find advanced past the first match");
         // Every read reaches the reader through its queue, whether or not
-        // `GitTurtle::request` submits it, so the queue's own count is the
+        // `diffbrew::request` submits it, so the queue's own count is the
         // measure; the retained content `Arc` below proves nothing
         // re-prepared it.
         let submissions =
@@ -1893,7 +1889,7 @@ mod display_row_tests {
 
     /// The focus handle of `setting`'s segment `index`, as the page tracks it.
     fn segment_focus(
-        app: &Entity<GitTurtle>,
+        app: &Entity<Diffbrew>,
         setting: DisplaySetting,
         index: usize,
         cx: &mut VisualTestContext,
@@ -1913,7 +1909,7 @@ mod display_row_tests {
     /// its own thread, which settling the window does not wait for: read at
     /// once, the file held the save before (hosted run 42696574651) or none.
     fn stored(
-        app: &Entity<GitTurtle>,
+        app: &Entity<Diffbrew>,
         setting: DisplaySetting,
         cx: &mut VisualTestContext,
     ) -> serde_json::Value {

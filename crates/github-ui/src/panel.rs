@@ -5,11 +5,10 @@
 use crate::coalescing_saver;
 use crate::conversations;
 use crate::review::{self, Section};
-use futures::FutureExt;
-use gitturtle_core::{GitRepository, HistoryCancellation, OperationControl, RevisionComparison};
-use gitturtle_diff_ui::editor_find;
-use gitturtle_diff_ui::text;
-use gitturtle_github::{
+use diffbrew_core::{GitRepository, HistoryCancellation, OperationControl, RevisionComparison};
+use diffbrew_diff_ui::editor_find;
+use diffbrew_diff_ui::text;
+use diffbrew_github::{
     self as github, Action, Client, ComparisonTarget, NewPull, PullRequest, PullStatus, Repository,
     ReviewDraft, ReviewEvent,
     conversations::CapturedThread,
@@ -17,14 +16,15 @@ use gitturtle_github::{
     review::UiTransport,
     transport::SecureStore,
 };
-use gitturtle_ui::a11y::{self as native_accessibility, LiveRegion as _};
-use gitturtle_ui::appearance::{self, palette};
-use gitturtle_ui::copy_feedback;
-use gitturtle_ui::empty_state::{self, EmptyState};
-use gitturtle_ui::focus_ring::{self, FocusRing};
-use gitturtle_ui::operations::SerialExecutor;
-use gitturtle_ui::scroll_cue as tags;
-use gitturtle_ui::{LABEL_INSET, PhraseLine, button_frame, note_control_tooltip};
+use diffbrew_ui::a11y::{self as native_accessibility, LiveRegion as _};
+use diffbrew_ui::appearance::{self, palette};
+use diffbrew_ui::copy_feedback;
+use diffbrew_ui::empty_state::{self, EmptyState};
+use diffbrew_ui::focus_ring::{self, FocusRing};
+use diffbrew_ui::operations::SerialExecutor;
+use diffbrew_ui::scroll_cue as tags;
+use diffbrew_ui::{LABEL_INSET, PhraseLine, button_frame, note_control_tooltip};
+use futures::FutureExt;
 use gpui_kit::base::ElementExt as _;
 use gpui_kit::component::{
     Disableable, Selectable, WindowExt,
@@ -46,7 +46,7 @@ fn short_oid(oid: &str) -> String {
 
 /// Maximum height of a modal dialog's scrolling body in `window`.
 pub fn dialog_max_height(window: &Window) -> Pixels {
-    appearance::dialog_max_height(window, gitturtle_ui::text_layout::status_bar_top(window))
+    appearance::dialog_max_height(window, diffbrew_ui::text_layout::status_bar_top(window))
 }
 
 /// Two-stage off-UI-thread Markdown preparation handle: constructed on a worker
@@ -67,7 +67,7 @@ pub type BoxedOperation =
 pub type BoxedReply =
     futures::channel::oneshot::Receiver<anyhow::Result<Box<dyn std::any::Any + Send>>>;
 
-/// Host boundary decoupling [`Panel`] from `GitTurtle`.
+/// Host boundary decoupling [`Panel`] from `diffbrew`.
 pub trait GithubHost: 'static {
     fn host_entity_id(&self) -> Option<EntityId>;
     fn operations(&self, cx: &App) -> Option<SerialExecutor>;
@@ -559,7 +559,7 @@ impl Element for Failed {
 }
 /// One line of the panel's text, `prefix` and then `path` elided in its middle where the line
 /// is narrower than both, keeping the path's top directory and its last component, as the
-/// header elides the repository's path ([`gitturtle_ui::location_tail`]): "Local worktree:
+/// header elides the repository's path ([`diffbrew_ui::location_tail`]): "Local worktree:
 /// /tmp/…/compact". It works the path out for the width layout gives the line, as it
 /// prepaints, so the line keeps to one line at every width and text size (decided
 /// 2026-11-06): wrapped with a 120-character path, the connection pane's line took six lines
@@ -571,12 +571,12 @@ pub struct PathLine {
     pub size: Pixels,
 }
 /// What a [`PathLine`]'s text follows from: the font, interface scale and rem size the line
-/// is laid out in ([`gitturtle_ui::LineKey`], as the header's identity keys on), its text
+/// is laid out in ([`diffbrew_ui::LineKey`], as the header's identity keys on), its text
 /// size, the window's scale, the line's width and the path, so a frame at rest measures
 /// nothing and a line in another font is measured in it.
 #[derive(Clone, PartialEq)]
 pub(crate) struct PathLineKey {
-    line: gitturtle_ui::LineKey,
+    line: diffbrew_ui::LineKey,
     size: u32,
     scale: u32,
     width: u32,
@@ -588,15 +588,15 @@ type PathLineHeightKey = (u32, u32, u32);
 thread_local! {
     /// What [`PathLine`]s showed lately, for what each followed from, so windows drawing the
     /// line at other widths, scales or fonts in turn each keep theirs
-    /// ([`gitturtle_ui::Measured`]): a cache of one slot worked the line out again on each
+    /// ([`diffbrew_ui::Measured`]): a cache of one slot worked the line out again on each
     /// other's frames, every frame.
-    pub(crate) static PATH_LINES: std::cell::RefCell<gitturtle_ui::Measured<PathLineKey, SharedString>> =
-        const { std::cell::RefCell::new(gitturtle_ui::Measured::new()) };
+    pub(crate) static PATH_LINES: std::cell::RefCell<diffbrew_ui::Measured<PathLineKey, SharedString>> =
+        const { std::cell::RefCell::new(diffbrew_ui::Measured::new()) };
     /// The height of a [`PathLine`]'s one line for the text sizes, rem sizes and scales drawn
     /// lately: reading the window's text style for it in every frame allocates its font
     /// features.
-    static PATH_LINE_HEIGHTS: std::cell::RefCell<gitturtle_ui::Measured<PathLineHeightKey, Pixels>> =
-        const { std::cell::RefCell::new(gitturtle_ui::Measured::new()) };
+    static PATH_LINE_HEIGHTS: std::cell::RefCell<diffbrew_ui::Measured<PathLineHeightKey, Pixels>> =
+        const { std::cell::RefCell::new(diffbrew_ui::Measured::new()) };
     /// How many times a [`PathLine`]'s text was worked out, for a test.
     #[cfg(any(test, feature = "test-support"))]
     pub static PATH_LINE_MEASURED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
@@ -661,7 +661,7 @@ impl Element for PathLine {
         cx: &mut App,
     ) -> Option<AnyElement> {
         let key = PathLineKey {
-            line: gitturtle_ui::LineKey::current(window),
+            line: diffbrew_ui::LineKey::current(window),
             size: f32::from(self.size).to_bits(),
             scale: window.scale_factor().to_bits(),
             width: f32::from(bounds.size.width).to_bits(),
@@ -675,7 +675,7 @@ impl Element for PathLine {
         PATH_LINE_SHOWN.with_borrow_mut(|kept| *kept = Some(shown.clone()));
         // One line that fits its box whole, or, where not even "…/" and the path's last
         // component elided fit beside the prefix, elided in its middle inside it.
-        let mut line = gitturtle_ui::ellipsis_middle(div().child(shown)).into_any_element();
+        let mut line = diffbrew_ui::ellipsis_middle(div().child(shown)).into_any_element();
         line.layout_as_root(bounds.size.map(AvailableSpace::Definite), window, cx);
         line.prepaint_at(bounds.origin, window, cx);
         Some(line)
@@ -697,24 +697,24 @@ impl Element for PathLine {
 }
 impl PathLine {
     /// The line's text in `width`: the prefix and the path elided in the room the prefix
-    /// leaves ([`gitturtle_ui::location_tail`]).
+    /// leaves ([`diffbrew_ui::location_tail`]).
     fn work_out(&self, width: Pixels, window: &Window) -> SharedString {
         #[cfg(any(test, feature = "test-support"))]
         PATH_LINE_MEASURED.with(|measured| measured.set(measured.get() + 1));
         // Each part measured as layout places it; the line's own middle elision keeps its
-        // pixel of slack ([`gitturtle_ui::ellipsis_middle`]).
+        // pixel of slack ([`diffbrew_ui::ellipsis_middle`]).
         let measure = |text: &str| {
-            gitturtle_ui::laid_out_text_width(
-                gitturtle_ui::shaped_width(text, self.size, FontWeight::NORMAL, window),
+            diffbrew_ui::laid_out_text_width(
+                diffbrew_ui::shaped_width(text, self.size, FontWeight::NORMAL, window),
                 window,
             )
         };
         let room = width - px(1.) - measure(self.prefix);
-        let path = gitturtle_ui::location_tail(&self.path, room, measure);
+        let path = diffbrew_ui::location_tail(&self.path, room, measure);
         format!("{}{path}", self.prefix).into()
     }
 }
-pub use gitturtle_ui::scroll_cue::dialog_chrome;
+pub use diffbrew_ui::scroll_cue::dialog_chrome;
 /// The panel's width in `window`: at most 1,100 px, less where the window is narrower
 /// ([`appearance::dialog_width`]).
 pub fn panel_width(window: &Window) -> Pixels {
@@ -757,8 +757,8 @@ pub fn button(
 ) -> Button {
     let label = label.into();
     let labelled = !label.is_empty();
-    gitturtle_ui::button(id, label, symbol, active)
-        .key_context("GitTurtleGithubButton")
+    diffbrew_ui::button(id, label, symbol, active)
+        .key_context("diffbrewGithubButton")
         .when(labelled, |button| button.child(review::one_line()))
 }
 /// [`copy_feedback::copy_button`] with the same activation as [`button`], one
@@ -772,7 +772,7 @@ pub(crate) fn copy_button(
     let label = label.into();
     let labelled = !label.is_empty();
     copy_feedback::copy_button(mark, label, tooltip, cx)
-        .key_context("GitTurtleGithubButton")
+        .key_context("diffbrewGithubButton")
         .when(labelled, |button| button.child(review::one_line()))
 }
 
@@ -1194,7 +1194,7 @@ impl HeldKeys {
 /// body, where its Open #N is no part of the body ([`review::BODY`]), and of the dialog
 /// footer's Back to repository: with focus in any of them, the panel hears Return and Space
 /// come up ([`HeldKeys`]).
-const HELD: &str = "GitTurtleGithubHeldKeys";
+const HELD: &str = "diffbrewGithubHeldKeys";
 /// The key context the toolkit gives a text field, one line or many (`gpui_kit::base::input`):
 /// with focus in one of the panel's, a latched press types nothing ([`Panel::hear_keys`]).
 const FIELD: &str = "Input";
@@ -1257,7 +1257,7 @@ pub enum Origin {
 }
 /// What a request of the panel does, which its busy line names, as the
 /// window's operation bar does while it runs as the window's busy spell
-/// ([`GitTurtle::submit_github_request`]), and why the controls it refuses
+/// ([`diffbrew::submit_github_request`]), and why the controls it refuses
 /// wait ([`Self::reason`]). Connecting the account and Disconnect once read
 /// "Loading your requested PR context…" there.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1269,7 +1269,7 @@ pub enum RequestKind {
     Send,
     /// Connects the GitHub CLI's signed-in account.
     Connect,
-    /// Removes GitTurtle's stored authorization.
+    /// Removes diffbrew's stored authorization.
     Disconnect,
     /// Compares a PR's captured base and head in the local repository, for
     /// its Changes.
@@ -1279,7 +1279,7 @@ pub enum RequestKind {
     Templates,
 }
 /// `$lead`, then what a Connect stopped part-way may have left, from whether the platform's
-/// store holds GitTurtle's authorization ([`SecureStore::HOLDS`]): on macOS and Linux it may
+/// store holds diffbrew's authorization ([`SecureStore::HOLDS`]): on macOS and Linux it may
 /// already be stored, which Disconnect removes; elsewhere nothing is stored.
 macro_rules! after_stopped_connect {
     ($lead:literal) => {
@@ -1289,26 +1289,23 @@ macro_rules! after_stopped_connect {
                 " Authorization may already be stored; Disconnect removes it."
             )
         } else {
-            concat!(
-                $lead,
-                " GitTurtle stores no authorization on this platform."
-            )
+            concat!($lead, " diffbrew stores no authorization on this platform.")
         }
     };
 }
 /// The connection pane's help: what Connect does, from whether the platform's store holds
-/// GitTurtle's authorization ([`SecureStore::HOLDS`]), as a stopped Connect is worded
+/// diffbrew's authorization ([`SecureStore::HOLDS`]), as a stopped Connect is worded
 /// (`after_stopped_connect`): on macOS and Linux it saves the authorization in the store
 /// [`SecureStore::NAME`] names (macOS Keychain, or your desktop keyring); elsewhere the store
 /// saves none, so Connect cannot finish there.
 fn connection_help() -> String {
     let connect = if SecureStore::HOLDS {
         format!(
-            "Connect uses your current GitHub CLI account and saves GitTurtle authorization in {}.",
+            "Connect uses your current GitHub CLI account and saves diffbrew authorization in {}.",
             SecureStore::NAME
         )
     } else {
-        "Connect uses your current GitHub CLI account, but GitTurtle stores no authorization on \
+        "Connect uses your current GitHub CLI account, but diffbrew stores no authorization on \
          this platform, so Connect cannot finish here yet."
             .to_owned()
     };
@@ -1340,26 +1337,26 @@ impl RequestKind {
             Self::Load => "Loading your requested PR context…",
             Self::Send => "Sending the captured review…",
             Self::Connect => "Connecting your GitHub account…",
-            Self::Disconnect => "Disconnecting GitTurtle from GitHub…",
+            Self::Disconnect => "Disconnecting diffbrew from GitHub…",
             Self::Compare => "Comparing the PR's changes locally…",
             Self::Templates => "Reading the PR templates locally…",
         }
     }
     /// Why a control the window's busy spell refuses waits while this runs
-    /// as the spell ([`GitTurtle::busy_reason`]): a request to GitHub names
+    /// as the spell ([`diffbrew::busy_reason`]): a request to GitHub names
     /// GitHub, and the panel's local work names itself. One reason, "Wait
     /// for the GitHub request to finish", once stood for every kind, though
     /// Disconnect, a PR's Changes and its templates send nothing to GitHub.
     pub fn reason(self) -> &'static str {
         match self {
             Self::Load | Self::Send | Self::Connect => "Wait for the GitHub request to finish",
-            Self::Disconnect => "Wait for GitTurtle to disconnect from GitHub",
+            Self::Disconnect => "Wait for diffbrew to disconnect from GitHub",
             Self::Compare => "Wait for the pull request comparison to finish",
             Self::Templates => "Wait for the pull request templates to load",
         }
     }
     /// The operation bar's Cancel while this runs as the busy spell
-    /// (`GitTurtle::operation_cancel`): its accessible name, which says what
+    /// (`diffbrew::operation_cancel`): its accessible name, which says what
     /// it cancels, and its tooltip, which says what stops and what may
     /// already have happened. It once named "the running Git operation" and
     /// said it stopped Git and its child processes.
@@ -1378,8 +1375,8 @@ impl RequestKind {
                 after_stopped_connect!("Stop connecting."),
             ),
             Self::Disconnect => (
-                "Cancel disconnecting GitTurtle from GitHub",
-                "Keep GitTurtle's stored authorization, unless its removal has already begun.",
+                "Cancel disconnecting diffbrew from GitHub",
+                "Keep diffbrew's stored authorization, unless its removal has already begun.",
             ),
             Self::Compare => (
                 "Cancel the pull request comparison",
@@ -1406,7 +1403,7 @@ impl RequestKind {
             }
             Self::Connect => after_stopped_connect!("Cancellation requested."),
             Self::Disconnect => {
-                "Cancellation requested. GitTurtle keeps its stored authorization unless its removal has already begun."
+                "Cancellation requested. diffbrew keeps its stored authorization unless its removal has already begun."
             }
             Self::Compare => {
                 "Cancellation requested. Comparing the PR's changes locally changes nothing."
@@ -1419,7 +1416,7 @@ impl RequestKind {
     /// What the panel says in its failure's place once Cancel stopped this
     /// request before it changed anything ([`Panel::outcome`]), where the
     /// request can tell: a local read stopped by its cancellation ends with
-    /// [`gitturtle_core::ReadCancelled`], and Connect and Disconnect, asked
+    /// [`diffbrew_core::ReadCancelled`], and Connect and Disconnect, asked
     /// to stop before they reach the account, with [`NotStarted`]. A
     /// cancelled PR comparison once showed the failure telling the person to
     /// Fetch, and a cancelled Disconnect a failure saying the authorization
@@ -1433,7 +1430,7 @@ impl RequestKind {
             Self::Load | Self::Send => None,
             Self::Connect if connected => Some("Cancelled · the account is unchanged"),
             Self::Connect => Some("Cancelled · no account was connected"),
-            Self::Disconnect => Some("Cancelled · GitTurtle's authorization was kept"),
+            Self::Disconnect => Some("Cancelled · diffbrew's authorization was kept"),
             Self::Compare => Some("Cancelled · the PR's changes were not compared"),
             Self::Templates => Some("Cancelled · the PR templates were not read"),
         }
@@ -1444,7 +1441,7 @@ impl RequestKind {
         self == Self::Send
     }
     /// Whether it only reads, so that once cancelled it can drain behind a reopened panel
-    /// ([`GitTurtle::github_open_refusal`]). Connect and Disconnect change the stored
+    /// ([`diffbrew::github_open_refusal`]). Connect and Disconnect change the stored
     /// account, and Send what GitHub holds.
     pub fn reads_only(self) -> bool {
         matches!(self, Self::Load | Self::Compare | Self::Templates)
@@ -1465,7 +1462,7 @@ pub fn request_labels() -> [&'static str; RequestKind::ALL.len()] {
 /// Whether a request's failure is its cancellation, which stopped it before
 /// it changed anything, rather than a failure it met on its own.
 fn stopped_by_cancel(error: &anyhow::Error) -> bool {
-    gitturtle_core::is_read_cancelled(error) || error.downcast_ref::<NotStarted>().is_some()
+    diffbrew_core::is_read_cancelled(error) || error.downcast_ref::<NotStarted>().is_some()
 }
 /// The error a request ends with when Cancel came before it began, so it
 /// reached nothing: Connect read no token and Disconnect removed nothing.
@@ -1489,8 +1486,8 @@ fn not_cancelled(control: &OperationControl) -> anyhow::Result<()> {
 #[cfg(not(any(test, feature = "test-support")))]
 mod account {
     use super::GithubHost;
-    use gitturtle_core::OperationControl;
-    use gitturtle_github::transport::{GhTransport, SecureStore};
+    use diffbrew_core::OperationControl;
+    use diffbrew_github::transport::{GhTransport, SecureStore};
     #[cfg(target_os = "linux")]
     use std::time::Duration;
 
@@ -1584,7 +1581,7 @@ mod account {
 #[cfg(any(test, feature = "test-support"))]
 pub mod account {
     use super::GithubHost;
-    use gitturtle_core::OperationControl;
+    use diffbrew_core::OperationControl;
     use std::sync::Mutex;
     /// The account the stand-in connects.
     pub const LOGIN: &str = "stand-in-reviewer";
@@ -1598,7 +1595,7 @@ pub mod account {
     /// Every control a removal got, so a test can tell it was the request's own, whose
     /// Cancel stops the keyring's prompt, each with the settings directory of the test whose
     /// operation executor ran it, which an executor inherits from the test that started it
-    /// ([`gitturtle_prefs::preferences::test_settings_directory`]), so a test reads its own removals
+    /// ([`diffbrew_prefs::preferences::test_settings_directory`]), so a test reads its own removals
     /// only ([`removed_with`]). Every test in the process shares the record: read whole, a
     /// test running beside another that disconnects could take the other's control for its
     /// own.
@@ -1608,7 +1605,7 @@ pub mod account {
         Ok(LOGIN.into())
     }
     pub(super) fn remove(control: &OperationControl, _: ParentWindowHandle) -> anyhow::Result<()> {
-        let test = gitturtle_prefs::preferences::test_settings_directory();
+        let test = diffbrew_prefs::preferences::test_settings_directory();
         REMOVED_WITH
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
@@ -1617,7 +1614,7 @@ pub mod account {
     }
     /// The controls the removals this test's executors ran got ([`REMOVED_WITH`]).
     pub fn removed_with() -> Vec<OperationControl> {
-        let test = gitturtle_prefs::preferences::test_settings_directory();
+        let test = diffbrew_prefs::preferences::test_settings_directory();
         REMOVED_WITH
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
@@ -2059,7 +2056,7 @@ impl Panel {
         #[cfg(target_os = "linux")]
         cx.spawn(async move |panel, cx| {
             // Defer reading `owner` until after `open_github_returning_to`
-            // releases its mutable lease on `GitTurtle`.
+            // releases its mutable lease on `diffbrew`.
             let dismissed = panel
                 .read_with(cx, |this, cx| {
                     this.owner.linux_plaintext_keyring_note_dismissed(cx)
@@ -2104,7 +2101,7 @@ impl Panel {
         };
         if this.review.fixture {
             this.destination.update(cx, |input, cx| {
-                input.set_value("gitturtle-fixture/native-review", window, cx)
+                input.set_value("diffbrew-fixture/native-review", window, cx)
             });
             this.account = Some("offline-reviewer".into());
             this.notice=Some("Offline review fixture · fixed sample data; account connection and network transport are unavailable in this mode.".into());
@@ -2891,7 +2888,7 @@ impl Panel {
         self.presses.issue = self.presses.issue.wrapping_add(1);
     }
     /// Sends `operation`, a request of `kind`, as the window's busy spell
-    /// ([`GitTurtle::submit_github_request`]) and hands its reply to
+    /// ([`diffbrew::submit_github_request`]) and hands its reply to
     /// `receive`. Returns whether it was sent. Nothing is, and nothing more
     /// is said, while the panel's own request runs, which its busy line
     /// names and whose controls are disabled meanwhile, so no press reaches
@@ -2899,7 +2896,7 @@ impl Panel {
     /// Nothing is sent either while the window's busy spell runs a Git
     /// write, a preparation or a request the panel left running as it
     /// closed, and then the panel's failure line says why, in the spell's
-    /// own reason ([`GitTurtle::busy_reason`]). Its outcome answers on the panel's top line
+    /// own reason ([`diffbrew::busy_reason`]). Its outcome answers on the panel's top line
     /// ([`Origin::Panel`]).
     pub fn run<T: Send + 'static>(
         &mut self,
@@ -3069,7 +3066,7 @@ impl Panel {
             cx,
         );
     }
-    /// Removes GitTurtle's stored authorization, unless Cancel came before
+    /// Removes diffbrew's stored authorization, unless Cancel came before
     /// the removal began: then it keeps the authorization and says so. Its
     /// removal once ignored Cancel.
     fn disconnect(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -3083,7 +3080,7 @@ impl Panel {
             |result, this, _, _| match result {
                 Ok(()) => {
                     this.account = None;
-                    this.notice = Some("GitTurtle authorization removed. GitHub CLI and ordinary Git authentication retain their settings.".into());
+                    this.notice = Some("diffbrew authorization removed. GitHub CLI and ordinary Git authentication retain their settings.".into());
                 }
                 Err(error) => this.error = Some(error.to_string()),
             },
@@ -4422,7 +4419,7 @@ impl Panel {
         self.local_control = Some(cancellation.clone());
         let stop = cancellation.clone();
         let sent = self.run(RequestKind::Compare, move |_| {
-            let comparison = repo.compare_revisions(&target.pull.base.sha, &target.pull.head.sha, gitturtle_core::ComparisonMode::SinceBranching, &cancellation)?;
+            let comparison = repo.compare_revisions(&target.pull.base.sha, &target.pull.head.sha, diffbrew_core::ComparisonMode::SinceBranching, &cancellation)?;
             Ok((target.worktree, comparison))
         }, |result, this, window, cx| match result {
             Ok((path, comparison)) => {
@@ -4879,7 +4876,7 @@ impl Render for Panel {
                 .child(div().flex().flex_wrap().gap_2()
                     .child(self.part("connect",div(),cx).child(review::starts_block()).child(self.button("github-connect","Connect GitHub CLI account","",false, cx).debug_selector(||"github-connect".into()).disabled(pending||self.review.fixture).on_click(cx.listener(|this,_,window,cx|this.connect(window,cx)))))
                     .child(self.part("sign-in-help",div(),cx).child(review::starts_block()).child(self.held_button("github-sign-in-help",copy_button(copy_feedback::Mark::new("github-sign-in-help",SIGN_IN_COMMAND),"Copy sign-in command","",cx),cx).on_click(|_,window,cx|copy_feedback::copy(window,cx,Some(copy_feedback::Mark::new("github-sign-in-help",SIGN_IN_COMMAND)),"sign-in command",SIGN_IN_COMMAND.into()))))
-                    .child(self.part("disconnect",div(),cx).child(review::starts_block()).child(self.button("github-disconnect","Disconnect GitTurtle","",false, cx).debug_selector(||"github-disconnect".into()).disabled(pending||self.review.fixture).on_click(cx.listener(|this,_,window,cx|this.disconnect(window,cx))))))))))
+                    .child(self.part("disconnect",div(),cx).child(review::starts_block()).child(self.button("github-disconnect","Disconnect diffbrew","",false, cx).debug_selector(||"github-disconnect".into()).disabled(pending||self.review.fixture).on_click(cx.listener(|this,_,window,cx|this.disconnect(window,cx))))))))))
             .children(flowing_line)
             .when(!self.create && (self.review.show_list||self.pull.is_none()),|element|element
                 // The list scrolls, so it clips its rows on both axes. Its full-width rows keep
@@ -4920,7 +4917,7 @@ impl Render for Panel {
                         let pressed=!pending&&self.pressed.get()==Some(number);let (down,up,out)=(self.pressed.clone(),self.pressed.clone(),self.pressed.clone());
                         div().id(("github-pr-card",pull.number)).debug_selector(move||format!("github-pr-card-{number}")).child(review::one_line()).flex_shrink_0().rounded(px(7.)).bg(rgb(if selected||pressed{p.selected}else{p.panel})).when(!pending&&!pressed,|row|row.hover(move|row|row.bg(rgb(hover))))
                             .when(!pending,|row|row.capture_any_mouse_down(move|event,window,_|if event.button==MouseButton::Left{down.set(Some(number));window.refresh();}).capture_any_mouse_up(move|_,window,_|if up.take().is_some(){window.refresh();}).on_mouse_up_out(MouseButton::Left,move|_,window,_|if out.take().is_some(){window.refresh();})).flex().flex_col()
-                            .child(self.pull_part(part.clone(),div(),cx).child(title.key_context("GitTurtleGithubButton").debug_selector(move||format!("github-pr-{number}")).w_full().accessibility_label(name.clone()).tooltip(name.clone()).child(row_text(format!("github-pr-title-{number}"),name)).disabled(pending).on_click(cx.listener(move|this,event,window,cx|if !this.held.borrow().refuses(event){this.inspect(pull.clone(),window,cx)}))))
+                            .child(self.pull_part(part.clone(),div(),cx).child(title.key_context("diffbrewGithubButton").debug_selector(move||format!("github-pr-{number}")).w_full().accessibility_label(name.clone()).tooltip(name.clone()).child(row_text(format!("github-pr-title-{number}"),name)).disabled(pending).on_click(cx.listener(move|this,event,window,cx|if !this.held.borrow().refuses(event){this.inspect(pull.clone(),window,cx)}))))
                             .child(native_accessibility::static_text(div().id(("github-pr-context",number)),context.clone()).flex().px(text_inset()).pb_1().text_size(appearance::ui_text(12.)).text_color(rgb(p.muted)).tooltip({let context=context.clone();move|window,cx|Tooltip::new(context.clone()).build(window,cx)}).when(!pending,|line|line.on_click(cx.listener(move|this,_,window,cx|this.inspect(open.clone(),window,cx)))).child(row_text(format!("github-pr-context-{number}"),context)))
                     }))
                     // One line with the next step: a repository with no GitHub remote names
@@ -5109,7 +5106,7 @@ impl Render for Panel {
                                                     github::CheckConclusion::Neutral => "Neutral",
                                                     github::CheckConclusion::Skipped => "Skipped",
                                                 };
-                                                let clean_name = gitturtle_core::strip_bidi_controls(&run.name);
+                                                let clean_name = diffbrew_core::strip_bidi_controls(&run.name);
                                                 let safe_url = run
                                                     .details_url
                                                     .as_ref()

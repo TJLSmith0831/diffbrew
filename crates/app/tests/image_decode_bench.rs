@@ -5,15 +5,15 @@
 //!
 //! Opt-in and ignored by default. Every regular `*.avif`, `*.jp2`, `*.j2k`,
 //! `*.png` and `*.jpg` file in the directory named by
-//! `GITTURTLE_IMAGE_BENCH_DIR` is measured (`scripts/create-image-bench-inputs.py`
+//! `DIFFBREW_IMAGE_BENCH_DIR` is measured (`scripts/create-image-bench-inputs.py`
 //! writes section 5's set), never one reached through a symbolic link, and
 //! one past the 32 MiB input limit is refused from its size, unread. Each
-//! image is decoded `GITTURTLE_IMAGE_BENCH_RUNS` times (default 20) at
+//! image is decoded `DIFFBREW_IMAGE_BENCH_RUNS` times (default 20) at
 //! History's 1,600-pixel edge and routed by its content as the app routes it
 //! (`image_helper::decode_with`): AVIF and JPEG 2000 go to a new confined
 //! helper per request, timed phase by phase through an instrumented exchange
 //! and as a whole through the app's own client; PNG and JPEG go to
-//! `gitturtle_preview::decode_image` in this process, for comparison. The
+//! `diffbrew_preview::decode_image` in this process, for comparison. The
 //! helper's own peak resident memory, its `VmHWM`, is read from `/proc` in
 //! untimed requests of their own, while the helper waits in its reply's
 //! write (`wait4`'s `ru_maxrss` is no measure: the helper carries this
@@ -28,19 +28,19 @@
 //! security review's T) is reported with 32 times its time and with the
 //! side's time as the document's one-deadline total bounds it. The JSON
 //! goes to the file named by
-//! `GITTURTLE_IMAGE_BENCH_OUT`. It names each image by its file name in that
+//! `DIFFBREW_IMAGE_BENCH_OUT`. It names each image by its file name in that
 //! directory and its SHA-256, and the executable by its file name, the commit
 //! built into it (looked for in its first 256 MiB) and whether the source
 //! tree it was built from was clean, never by an absolute path, and no
 //! helper's reply is read past the largest the client accepts at that edge.
 //!
-//! Uses `gitturtle_helper::pdf_helper` and `gitturtle_helper::image_helper` directly.
+//! Uses `diffbrew_helper::pdf_helper` and `diffbrew_helper::image_helper` directly.
 #![cfg(all(
     target_os = "linux",
     any(target_arch = "x86_64", target_arch = "aarch64")
 ))]
 
-use gitturtle_helper::{image_helper, pdf_helper};
+use diffbrew_helper::{image_helper, pdf_helper};
 
 use std::fs;
 use std::io::{Read, Write};
@@ -50,8 +50,8 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
-use gitturtle_preview::MAX_INPUT_BYTES;
-use gitturtle_preview::pdf_helper::{
+use diffbrew_preview::MAX_INPUT_BYTES;
+use diffbrew_preview::pdf_helper::{
     ConfinedFormat, MAX_HELPER_IMAGE_EDGE, PROTOCOL_VERSION, encode_image_request,
     max_image_reply_bytes, read_image_reply,
 };
@@ -61,16 +61,16 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
 fn binary() -> std::ffi::OsString {
-    std::env::var_os("CARGO_BIN_EXE_gitturtle")
-        .unwrap_or_else(|| env!("CARGO_BIN_EXE_gitturtle").into())
+    std::env::var_os("CARGO_BIN_EXE_diffbrew")
+        .unwrap_or_else(|| env!("CARGO_BIN_EXE_diffbrew").into())
 }
 /// The commit the build script embeds in this package's targets, the
 /// executable's among them.
-const REVISION: &str = env!("GITTURTLE_BUILD_REVISION");
+const REVISION: &str = env!("DIFFBREW_BUILD_REVISION");
 /// Whether the source tree the build script saw was "clean", "modified" or
 /// "unknown", as `--build-info` reports it as `source_tree`: one script run
 /// builds this test and the executable.
-const TREE: &str = env!("GITTURTLE_BUILD_TREE");
+const TREE: &str = env!("DIFFBREW_BUILD_TREE");
 /// The most of the executable read to find its commit: a release build is
 /// about 100 MB.
 const MAX_EXECUTABLE_BYTES: usize = 256 * 1024 * 1024;
@@ -315,7 +315,7 @@ fn confined(child: &Child, inherited: u64) -> Option<String> {
             return None;
         }
         // One helper process serves PDF pages and images alike.
-        if status.contains("Name:\tgitturtle-pdf")
+        if status.contains("Name:\tdiffbrew-pdf")
             && status_value(&status, "Seccomp_filters:").unwrap_or(0) > inherited
         {
             return Some(status);
@@ -732,25 +732,25 @@ fn peak_lines(records: &[Value]) -> Value {
 }
 
 /// Measures every image and writes the JSON record. Release: `cargo test
-/// --locked --release -p gitturtle --test image_decode_bench -- --ignored
-/// --nocapture` with `GITTURTLE_IMAGE_BENCH_DIR` and
-/// `GITTURTLE_IMAGE_BENCH_OUT` set.
+/// --locked --release -p diffbrew --test image_decode_bench -- --ignored
+/// --nocapture` with `DIFFBREW_IMAGE_BENCH_DIR` and
+/// `DIFFBREW_IMAGE_BENCH_OUT` set.
 #[test]
-#[ignore = "a release measurement; set GITTURTLE_IMAGE_BENCH_OUT and GITTURTLE_IMAGE_BENCH_DIR"]
+#[ignore = "a release measurement; set DIFFBREW_IMAGE_BENCH_OUT and DIFFBREW_IMAGE_BENCH_DIR"]
 fn measure_images_through_the_helper() {
     let out = PathBuf::from(
-        std::env::var_os("GITTURTLE_IMAGE_BENCH_OUT").expect("GITTURTLE_IMAGE_BENCH_OUT"),
+        std::env::var_os("DIFFBREW_IMAGE_BENCH_OUT").expect("DIFFBREW_IMAGE_BENCH_OUT"),
     );
     let directory = PathBuf::from(
-        std::env::var_os("GITTURTLE_IMAGE_BENCH_DIR").expect("GITTURTLE_IMAGE_BENCH_DIR"),
+        std::env::var_os("DIFFBREW_IMAGE_BENCH_DIR").expect("DIFFBREW_IMAGE_BENCH_DIR"),
     );
-    let runs: usize = std::env::var("GITTURTLE_IMAGE_BENCH_RUNS")
+    let runs: usize = std::env::var("DIFFBREW_IMAGE_BENCH_RUNS")
         .ok()
         .and_then(|runs| runs.parse().ok())
         .unwrap_or(20)
         .max(2);
     let mut paths: Vec<PathBuf> = fs::read_dir(&directory)
-        .expect("GITTURTLE_IMAGE_BENCH_DIR is readable")
+        .expect("DIFFBREW_IMAGE_BENCH_DIR is readable")
         .filter_map(|entry| entry.ok().map(|entry| entry.path()))
         .filter(|path| listed(path))
         .collect();
@@ -774,7 +774,7 @@ fn measure_images_through_the_helper() {
             }
         };
         eprintln!("measuring {name}");
-        let format = gitturtle_preview::confined_image_format(&bytes);
+        let format = diffbrew_preview::confined_image_format(&bytes);
         let mut record = match format {
             Some(format) => through_helper(&bytes, &name, format, runs, &slots),
             None => in_process(&bytes, &name, runs, &slots),
@@ -928,7 +928,7 @@ fn inputs_and_replies_are_read_within_their_limits() {
 #[test]
 fn the_executable_is_read_within_its_limit() {
     let directory = tempfile::tempdir().expect("a directory");
-    let path = directory.path().join("gitturtle");
+    let path = directory.path().join("diffbrew");
     let mut bytes = vec![0; 4096];
     bytes.extend_from_slice(REVISION.as_bytes());
     fs::write(&path, &bytes).expect("an executable");
@@ -937,7 +937,7 @@ fn the_executable_is_read_within_its_limit() {
     assert_eq!(past["bytes"], json!(bytes.len()), "{past}");
     let within = executable_at(&path, bytes.len());
     assert_eq!(within["revision_embedded"], json!(true), "{within}");
-    assert_eq!(within["name"], json!("gitturtle"), "{within}");
+    assert_eq!(within["name"], json!("diffbrew"), "{within}");
     assert_eq!(within["source_tree"], json!(TREE), "{within}");
     assert!(["clean", "modified", "unknown"].contains(&TREE), "{TREE}");
 }
@@ -952,7 +952,7 @@ fn the_helpers_peak_is_its_own() {
     let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../preview/tests/fixtures/jpeg2000-large.jp2");
     let bytes = fs::read(fixture).expect("the fixture");
-    let format = gitturtle_preview::confined_image_format(&bytes).expect("a JP2");
+    let format = diffbrew_preview::confined_image_format(&bytes).expect("a JP2");
     let peak = peak_kib(&bytes, format).expect("the helper's peak, read in its reply's write");
     assert!(
         (1..128 << 10).contains(&peak),

@@ -4,7 +4,7 @@ use ::core::prelude::v1::test;
 /// Review restore…'s preparation cancelled, as another stash is chosen
 /// or Stashes closes, runs the working read Refresh asked for while the
 /// restoration was prepared, as a form's Cancel does
-/// (`GitTurtle::cancel_recovery_preparation`): the preparation's end,
+/// (`diffbrew::cancel_recovery_preparation`): the preparation's end,
 /// which would have read it, never runs. The read stayed noted, and the
 /// working state stayed as read before it until something else ended.
 #[gpui::test]

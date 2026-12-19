@@ -1,7 +1,7 @@
 //! Release-only supplied-byte geometry and retained-camera raster measurements.
 //! File I/O, image destruction, native scheduling, GPUI and GPU upload are excluded.
 use anyhow::{Context, Result, ensure};
-use gitturtle_preview::{MAX_INPUT_BYTES, model3d};
+use diffbrew_preview::{MAX_INPUT_BYTES, model3d};
 use std::{hint::black_box, io::Read, path::PathBuf, time::Instant};
 
 const USAGE: &str = "usage: bench_model MODEL [SAMPLES=30] [WARMUPS=3]";
@@ -59,7 +59,7 @@ fn print_sample(phase: &str, index: usize, value: &Sample) {
 fn main() -> Result<()> {
     ensure!(
         !cfg!(debug_assertions),
-        "Use cargo run --release --locked -p gitturtle-preview --example bench_model -- MODEL"
+        "Use cargo run --release --locked -p diffbrew-preview --example bench_model -- MODEL"
     );
     let mut arguments = std::env::args_os().skip(1);
     let path = PathBuf::from(arguments.next().context(USAGE)?);

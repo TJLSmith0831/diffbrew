@@ -2,7 +2,7 @@ use super::{
     commit_composer_height, display_remote_url, remote_defaults, retained_area, working_row_id,
 };
 use core::prelude::v1::test;
-use gitturtle_core::ChangeArea;
+use diffbrew_core::ChangeArea;
 use gpui_kit::gpui;
 
 /// Until an Open's status is read, the composer claims nothing that read
@@ -221,7 +221,7 @@ async fn a_quick_working_read_never_dims_the_bar(cx: &mut gpui::TestAppContext) 
     // Opens `repository` in a new tab with the operation executor held,
     // until its snapshot is installed and its status read waits.
     let open_held = |cx: &mut gpui::VisualTestContext,
-                     repository: &gitturtle_core::GitRepository| {
+                     repository: &diffbrew_core::GitRepository| {
         let held = app.read_with(cx, |app, _| app.operations.hold());
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
@@ -424,7 +424,7 @@ async fn a_marked_tab_s_banner_offers_nothing_from_before(cx: &mut gpui::TestApp
     let (fixture, app, cx) = crate::views::tests::history_window(cx).await;
     let root = app.read_with(cx, |app, _| app.path.clone().expect("a repository"));
     crate::views::tests::hold_quiet_reads_for_test(&app, cx);
-    let diverge = |app: &mut crate::GitTurtle| {
+    let diverge = |app: &mut crate::Diffbrew| {
         let status = std::sync::Arc::make_mut(app.work_status.as_mut().expect("read"));
         (status.ahead, status.behind) = (1, 2);
         status.upstream = Some("origin/main".into());
@@ -564,18 +564,18 @@ fn staging_preserves_path_selection_and_moves_area_only_when_needed() {
 #[test]
 fn remote_defaults_follow_the_new_branch_and_its_upstream() {
     let remotes = [
-        gitturtle_core::Remote {
+        diffbrew_core::Remote {
             name: "origin".into(),
             url: "local".into(),
             push_url: "local".into(),
         },
-        gitturtle_core::Remote {
+        diffbrew_core::Remote {
             name: "team/upstream".into(),
             url: "other".into(),
             push_url: "other".into(),
         },
     ];
-    let mut status = gitturtle_core::RepositoryStatus {
+    let mut status = diffbrew_core::RepositoryStatus {
         branch: Some("feature/new".into()),
         ..Default::default()
     };
@@ -817,7 +817,7 @@ mod background_clone_tests {
                     &projects::ProjectEvent::Clone {
                         source: source.display().to_string(),
                         destination: destination.clone(),
-                        options: gitturtle_core::CloneOptions::default(),
+                        options: diffbrew_core::CloneOptions::default(),
                     },
                     window,
                     cx,
@@ -1030,7 +1030,7 @@ mod git_actions_text_tests {
         // The text built by `update` and the frames that draw it.
         let builds =
             |cx: &mut VisualTestContext,
-             update: &dyn Fn(&mut GitTurtle, &mut Window, &mut Context<GitTurtle>)| {
+             update: &dyn Fn(&mut Diffbrew, &mut Window, &mut Context<Diffbrew>)| {
                 let before = built();
                 cx.update(|window, cx| {
                     app.update(cx, |app, cx| {
@@ -1046,11 +1046,11 @@ mod git_actions_text_tests {
         let change =
             |what: &str,
              cx: &mut VisualTestContext,
-             update: &dyn Fn(&mut GitTurtle, &mut Window, &mut Context<GitTurtle>)| {
+             update: &dyn Fn(&mut Diffbrew, &mut Window, &mut Context<Diffbrew>)| {
                 assert_eq!(builds(cx, update), 1, "{what}: the text is built once");
                 assert_eq!(at_rest(cx), 0, "{what}: and not again at rest");
             };
-        fn status(app: &mut GitTurtle) -> &mut gitturtle_core::RepositoryStatus {
+        fn status(app: &mut Diffbrew) -> &mut diffbrew_core::RepositoryStatus {
             Arc::make_mut(app.work_status.as_mut().expect("the status is read"))
         }
         let tooltip = |id: &str| {
@@ -1074,7 +1074,7 @@ mod git_actions_text_tests {
         );
 
         change("a remote", cx, &|app, window, cx| {
-            app.remotes.push(gitturtle_core::Remote {
+            app.remotes.push(diffbrew_core::Remote {
                 name: "origin".into(),
                 url: "https://example.invalid/fixture.git".into(),
                 push_url: "https://example.invalid/fixture.git".into(),
@@ -1255,7 +1255,7 @@ mod git_actions_text_tests {
         assert_eq!(edge().as_deref(), Some("No remote"));
 
         change("a remote Targets does not name", cx, &|app, _, _| {
-            app.remotes.push(gitturtle_core::Remote {
+            app.remotes.push(diffbrew_core::Remote {
                 name: "origin".into(),
                 url: "https://example.invalid/fixture.git".into(),
                 push_url: "https://example.invalid/fixture.git".into(),
@@ -1281,7 +1281,7 @@ mod git_actions_text_tests {
 #[cfg(test)]
 mod draft_autosave_tests {
     use crate::{
-        GitTurtle,
+        Diffbrew,
         operations::SerialExecutor,
         preferences::{CommitDraft, Preferences},
         workspace::REFUSED_SAVE_RETRY,
@@ -1289,12 +1289,12 @@ mod draft_autosave_tests {
     use gpui_kit::{Entity, TestAppContext, VisualTestContext, gpui};
     use std::path::Path;
 
-    fn writer_answers(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+    fn writer_answers(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
         app.read_with(cx, |app, _| app.preferences_writer.drain());
         cx.executor().run_until_parked();
     }
 
-    fn typed(app: &Entity<GitTurtle>, worktree: &Path, title: &str, cx: &mut VisualTestContext) {
+    fn typed(app: &Entity<Diffbrew>, worktree: &Path, title: &str, cx: &mut VisualTestContext) {
         let draft = CommitDraft {
             title: title.into(),
             description: String::new(),
@@ -1307,7 +1307,7 @@ mod draft_autosave_tests {
         cx.executor().run_until_parked();
     }
 
-    fn error(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) -> Option<String> {
+    fn error(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) -> Option<String> {
         app.read_with(cx, |app, _| app.draft_save_error.clone())
     }
 
@@ -1403,18 +1403,18 @@ mod write_outcome_tests {
         let fixture = tempfile::tempdir().unwrap();
         let repo = crate::tags::tests::tagged_repository(fixture.path());
         let (app, cx) = crate::tags::tests::window(cx, &repo);
-        let target = gitturtle_core::LfsDownloadTarget {
+        let target = diffbrew_core::LfsDownloadTarget {
             path: "flow.mmd".into(),
             blob_oid: None,
             pointer: b"version https://git-lfs.github.com/spec/v1\noid sha256:aa\nsize 1\n"
                 .to_vec(),
         };
-        let plan = gitturtle_core::LfsDownloadPlan::stand_in(target, "origin");
+        let plan = diffbrew_core::LfsDownloadPlan::stand_in(target, "origin");
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
                 app.repository = None;
                 app.write_from(
-                    gitturtle_core::WriteCommand::DownloadLfs(std::sync::Arc::new(plan)),
+                    diffbrew_core::WriteCommand::DownloadLfs(std::sync::Arc::new(plan)),
                     "Download object",
                     None,
                     window,
@@ -1437,7 +1437,7 @@ mod write_outcome_tests {
     /// step's progress before it on one line, "Rebasing (1/3)\rRebasing
     /// (2/3)\rRebasing (3/3)\rSuccessfully rebased and updated
     /// refs/heads/main.", and a terminal leaves only the outcome
-    /// (`gitturtle_core::GitRepository::execute`). QA-106e at 18 pt in a
+    /// (`diffbrew_core::GitRepository::execute`). QA-106e at 18 pt in a
     /// 461 × 490 half tile found the status reading "Rebasing (1/3)Rebasing
     /// (2/3)Rebasing (3/3)Successfully rebased…", the bar drawing
     /// "Rebasing (1/3) Reb…" and the banner wrapping all three steps before
@@ -1467,8 +1467,8 @@ mod write_outcome_tests {
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
                 app.write(
-                    gitturtle_core::WriteCommand::Integration(
-                        gitturtle_core::IntegrationCommand::Rebase { plan },
+                    diffbrew_core::WriteCommand::Integration(
+                        diffbrew_core::IntegrationCommand::Rebase { plan },
                     ),
                     "Rebasing…",
                     window,

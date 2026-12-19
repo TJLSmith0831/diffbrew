@@ -1,6 +1,6 @@
 #![no_main]
 
-use gitturtle_core::{ConflictBlockChoice, choose_conflict_block, text_conflict_blocks};
+use diffbrew_core::{ConflictBlockChoice, choose_conflict_block, text_conflict_blocks};
 use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|data: &[u8]| {

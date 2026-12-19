@@ -287,7 +287,7 @@ impl AlertDialog {
         self
     }
 
-    /// GitTurtle patch: sets the kind of modal, which decides the role
+    /// diffbrew patch: sets the kind of modal, which decides the role
     /// assistive technology announces, defaults to
     /// [`DialogKind::Dialog`](crate::dialog::DialogKind::Dialog). Only a
     /// confirmation that interrupts with a warning, or an error, is

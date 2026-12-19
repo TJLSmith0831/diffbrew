@@ -55,7 +55,7 @@ pub fn init(cx: &mut App) {
             let registry = cx.global::<Registry>();
             if registry.trace {
                 eprintln!(
-                    "gitturtle.image_window_closed retained_images={}",
+                    "diffbrew.image_window_closed retained_images={}",
                     registry.images.len()
                 );
             }
@@ -89,7 +89,7 @@ pub fn track(image: &Arc<RenderImage>, window: &Window, cx: &mut App) {
         let registry = cx.global::<Registry>();
         if registry.trace {
             eprintln!(
-                "gitturtle.image_track frames={} retained_images={}",
+                "diffbrew.image_track frames={} retained_images={}",
                 image.frame_count(),
                 registry.images.len()
             );
@@ -116,7 +116,7 @@ fn retire(window: Option<&mut Window>, cx: &mut App) {
     let registry = cx.global::<Registry>();
     if count > 0 && registry.trace {
         eprintln!(
-            "gitturtle.image_retire images={count} frames={frames} retained_images={}",
+            "diffbrew.image_retire images={count} frames={frames} retained_images={}",
             registry.images.len()
         );
     }

@@ -217,40 +217,40 @@ class DocsSyncTests(unittest.TestCase):
             '  <channel><item>'
             '<sparkle:shortVersionString>0.1.6</sparkle:shortVersionString>'
             '<sparkle:version>7</sparkle:version>'
-            f'<enclosure url="https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.6/GitTurtle-0.1.6-aarch64-apple-darwin-{c12}-notarized.zip" />'
+            f'<enclosure url="https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.6/diffbrew-0.1.6-aarch64-apple-darwin-{c12}-notarized.zip" />'
             '</item></channel></rss>\n',
         )
         self.write(
-            "packaging/homebrew/gitturtle.rb",
-            f'cask "gitturtle" do\n  version "0.1.6,{c12}"\n  sha256 "{"1" * 64}"\nend\n',
+            "packaging/homebrew/diffbrew.rb",
+            f'cask "diffbrew" do\n  version "0.1.6,{c12}"\n  sha256 "{"1" * 64}"\nend\n',
         )
         # Multi-stanza APT Packages (retaining older 0.1.5 beside current 0.1.6).
         self.write(
             "website/public/apt/dists/stable/main/binary-amd64/Packages",
-            "Package: gitturtle\nVersion: 0.1.5\nArchitecture: amd64\n"
-            "Filename: pool/main/g/gitturtle/GitTurtle-0.1.5-3e5c0be49198-linux-amd64.deb\n"
+            "Package: diffbrew\nVersion: 0.1.5\nArchitecture: amd64\n"
+            "Filename: pool/main/d/diffbrew/diffbrew-0.1.5-3e5c0be49198-linux-amd64.deb\n"
             f"SHA256: {'a' * 64}\n\n"
-            "Package: gitturtle\nVersion: 0.1.6\nArchitecture: amd64\n"
-            f"Filename: pool/main/g/gitturtle/GitTurtle-0.1.6-{c12}-linux-amd64.deb\n"
+            "Package: diffbrew\nVersion: 0.1.6\nArchitecture: amd64\n"
+            f"Filename: pool/main/d/diffbrew/diffbrew-0.1.6-{c12}-linux-amd64.deb\n"
             f"SHA256: {'3' * 64}\n",
         )
         self.write(
             "website/public/apt/dists/stable/main/binary-arm64/Packages",
-            "Package: gitturtle\nVersion: 0.1.6\nArchitecture: arm64\n"
-            f"Filename: pool/main/g/gitturtle/GitTurtle-0.1.6-{c12}-linux-arm64.deb\n"
+            "Package: diffbrew\nVersion: 0.1.6\nArchitecture: arm64\n"
+            f"Filename: pool/main/d/diffbrew/diffbrew-0.1.6-{c12}-linux-arm64.deb\n"
             f"SHA256: {'4' * 64}\n",
         )
         self.write(
             "README.md",
             "Selects Rust **1.100.0**. Minimum Rust 1.100. Twenty built-in themes and up to 32 custom themes, 64 MiB max.\n"
-            f"Install **`v0.1.6`** https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.6/GitTurtle-0.1.6-{c12}-linux-amd64.deb\n"
+            f"Install **`v0.1.6`** https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.6/diffbrew-0.1.6-{c12}-linux-amd64.deb\n"
             f"digests: {'1' * 64} {'3' * 64} {'4' * 64} {'5' * 64} {'6' * 64}\n",
         )
         manifest = json.loads((self.root / "docs/doc-manifest.json").read_text(encoding="utf-8"))
         manifest["published_release_sync"] = {
             "linux_feed": "website/public/updates/linux.json",
             "macos_appcast": "website/public/updates/macos/appcast.xml",
-            "homebrew_cask": "packaging/homebrew/gitturtle.rb",
+            "homebrew_cask": "packaging/homebrew/diffbrew.rb",
             "apt_packages": {
                 "amd64": "website/public/apt/dists/stable/main/binary-amd64/Packages",
                 "arm64": "website/public/apt/dists/stable/main/binary-arm64/Packages",
@@ -273,7 +273,7 @@ class DocsSyncTests(unittest.TestCase):
         self.write(
             "README.md",
             "Selects Rust **1.100.0**. Minimum Rust 1.100. Twenty built-in themes and up to 32 custom themes, 64 MiB max.\n"
-            "Install **`v0.1.5`** https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.5/GitTurtle-0.1.5-3e5c0be49198-linux-amd64.deb\n"
+            "Install **`v0.1.5`** https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.5/diffbrew-0.1.5-3e5c0be49198-linux-amd64.deb\n"
             f"digests: {'1' * 64} {'3' * 64} {'4' * 64} {'5' * 64} {'6' * 64}\n",
         )
         msg = self.messages()

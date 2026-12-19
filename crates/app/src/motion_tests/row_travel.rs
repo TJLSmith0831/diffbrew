@@ -250,7 +250,7 @@ async fn a_row_landing_from_a_flight_takes_no_stop(cx: &mut TestAppContext) {
 /// travel from where its row stood, over delta's, which took its place
 /// under the pointer that pressed it; the clock stands still. Returns
 /// that pointer.
-async fn epsilon_in_flight(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) -> Point<Pixels> {
+async fn epsilon_in_flight(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) -> Point<Pixels> {
     // [Staged 2, alpha, beta, Unstaged 4, delta, epsilon, gamma, zeta]
     let pointer = cx
         .debug_bounds("working-stage-5")
@@ -281,7 +281,7 @@ fn staged_files(fixture: &tempfile::TempDir) -> Vec<String> {
 /// read with the operation executor held across the press; then that
 /// write, its rows and its flight land ([`press_lands`]).
 async fn press_writes(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     pointer: Point<Pixels>,
     count: usize,
@@ -706,7 +706,7 @@ enum Way {
 /// operation executor held across it; then that write, its rows and its
 /// flight land ([`press_lands`]).
 async fn press_away_writes(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     rest: Point<Pixels>,
     (x, y): (f32, f32),
@@ -1177,7 +1177,7 @@ async fn no_other_press_in_place_reaches_the_stage_all_that_arrived(cx: &mut Tes
 
 /// Waits for the status read a write asked for; its rows are then
 /// prepared on the path filter's thread.
-async fn status_read(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+async fn status_read(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     for _ in 0..4 {
         cx.executor().run_until_parked();
         let tasks = app.update(cx, |app, _| {
@@ -1198,7 +1198,7 @@ async fn status_read(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
 
 /// [`press_lands`] until nothing runs: a second write a press started,
 /// and the reads and rows after each.
-async fn presses_land(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+async fn presses_land(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     for _ in 0..4 {
         press_lands(app, cx).await;
         let settled = app.read_with(cx, |app, _| {
@@ -1217,7 +1217,7 @@ async fn presses_land(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
 /// were, delta's Stage under the pointer, which has not moved. Returns
 /// that pointer and what holds the rows back.
 async fn delta_staged_with_its_rows_held(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
 ) -> (Point<Pixels>, crate::operations::Held) {
     // [Staged 2, alpha, beta, Unstaged 4, delta, epsilon, gamma, zeta]
@@ -1739,7 +1739,7 @@ async fn enter_and_space_act_on_a_focused_control_under_a_still_pointer(cx: &mut
 /// nothing. It unstaged that file, the press on the heading holding no
 /// still pointer for the row's guard.
 async fn double_click_stage_all(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     pointer: Point<Pixels>,
 ) {
@@ -1852,7 +1852,7 @@ async fn a_press_on_the_travelling_rows_control_draws_no_pressed_fill(cx: &mut T
 }
 
 /// The Working list's offset.
-fn list_offset(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) -> Pixels {
+fn list_offset(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) -> Pixels {
     app.read_with(cx, |app, _| {
         app.working_scroll.0.borrow().base_handle.offset().y
     })
@@ -2034,7 +2034,7 @@ enum ReadBy {
 }
 
 /// Reads the working state by `read` and draws what lands.
-async fn read_working(app: &Entity<GitTurtle>, cx: &mut VisualTestContext, read: ReadBy) {
+async fn read_working(app: &Entity<Diffbrew>, cx: &mut VisualTestContext, read: ReadBy) {
     match read {
         ReadBy::Watcher => quietly_refreshed(app, cx),
         ReadBy::Refresh => {
@@ -2048,7 +2048,7 @@ async fn read_working(app: &Entity<GitTurtle>, cx: &mut VisualTestContext, read:
 
 /// Whether the row of `name` in `area` is drawn selected.
 fn drawn_selected(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     name: &str,
     area: ChangeArea,
@@ -2066,7 +2066,7 @@ fn drawn_selected(
 
 /// Whether the cursor stands on the row of `name` in `area`.
 fn cursor_stands_on(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     name: &str,
     area: ChangeArea,
@@ -2578,7 +2578,7 @@ struct Flown {
 /// rest, and the row shows all of itself that lies in the list's
 /// viewport and under no heading: it passes above the rows and beneath
 /// the headings, which stay whole and on top.
-fn assert_headings_on_top(app: &Entity<GitTurtle>, cx: &mut VisualTestContext, at: &str) -> Flown {
+fn assert_headings_on_top(app: &Entity<Diffbrew>, cx: &mut VisualTestContext, at: &str) -> Flown {
     let scale = cx.update(|window, _| window.scale_factor());
     // The probe counts the frames the window draws, so none goes unread.
     app.update(cx, |app, _| {
@@ -2668,7 +2668,7 @@ fn assert_headings_on_top(app: &Entity<GitTurtle>, cx: &mut VisualTestContext, a
 /// Draws every frame of the flight under way, 16 ms apart, cuts as
 /// cleanly as [`assert_headings_on_top`], and says how many frames there
 /// were, at least nine of the 150 ms.
-fn assert_flight(app: &Entity<GitTurtle>, cx: &mut VisualTestContext, at: &str) -> Flown {
+fn assert_flight(app: &Entity<Diffbrew>, cx: &mut VisualTestContext, at: &str) -> Flown {
     let flown = assert_headings_on_top(app, cx, at);
     assert!(flown.frames >= 9, "{at}: flies for {} frames", flown.frames);
     flown
@@ -2677,7 +2677,7 @@ fn assert_flight(app: &Entity<GitTurtle>, cx: &mut VisualTestContext, at: &str) 
 /// Stages or unstages the row at `position`, as [`toggle`] does, and
 /// checks that it flies to `lands`.
 async fn toggle_flying(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     position: usize,
     lands: usize,
@@ -2692,7 +2692,7 @@ async fn toggle_flying(
 
 /// Stages or unstages the row at `position` with no flight, as reduced
 /// motion does, to set the list back between sizes.
-async fn toggle_still(app: &Entity<GitTurtle>, cx: &mut VisualTestContext, position: usize) {
+async fn toggle_still(app: &Entity<Diffbrew>, cx: &mut VisualTestContext, position: usize) {
     cx.update(|_, cx| cx.set_reduce_motion(true));
     toggle(app, cx, position).await;
     cx.update(|_, cx| cx.set_reduce_motion(false));
@@ -2831,7 +2831,7 @@ async fn a_travelling_row_passes_above_directory_rows(cx: &mut TestAppContext) {
     // A taller window keeps every row in view.
     cx.simulate_resize(size(px(1480.), px(1300.)));
     draw(cx);
-    let directory = |app: &Entity<GitTurtle>, cx: &mut VisualTestContext, place: usize| {
+    let directory = |app: &Entity<Diffbrew>, cx: &mut VisualTestContext, place: usize| {
         app.read_with(cx, |app, _| {
             matches!(
                 app.working_rows[place],
@@ -3018,7 +3018,7 @@ async fn a_tab_left_before_new_rows_land_keeps_no_earlier_rows(cx: &mut TestAppC
 /// window draws at once, laid out, after the frames the window drew since
 /// the last.
 fn one_frame(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     frames: &mut Vec<Frame>,
     at: String,
@@ -3034,7 +3034,7 @@ fn one_frame(
 /// Where the list and the composer settle with the probe line drawn as
 /// `line` says.
 fn settled_under(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     line: workspace::ProbeLine,
 ) -> (Bounds<Pixels>, Bounds<Pixels>) {
@@ -3067,7 +3067,7 @@ enum Press {
 /// run, before its reply lands, as a change made outside the app then
 /// would.
 async fn write_frames(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     name: &str,
     area: ChangeArea,
@@ -3254,7 +3254,7 @@ async fn the_list_keeps_its_bounds_in_every_frame_of_a_write(cx: &mut TestAppCon
 /// drawn, then the list's edge once rows without it land, the list
 /// holding focus.
 async fn a_keyboard_stage_rings_every_frame(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     press: Press,
     as_it_ends: impl FnOnce(),

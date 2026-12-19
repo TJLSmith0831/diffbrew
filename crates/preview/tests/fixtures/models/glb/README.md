@@ -2,12 +2,12 @@
 
 These files exercise captured-byte static geometry inspection. They are not
 application assets and must not be packaged with the executable. GLB appearance
-is intentionally omitted: all supported models render with GitTurtle's neutral
+is intentionally omitted: all supported models render with diffbrew's neutral
 surface shading, independent of their stored materials, textures and normals.
 
 ## Synthetic comparison and refusals
 
-The seven files listed below were authored for GitTurtle in September 2026 and follow
+The seven files listed below were authored for diffbrew in September 2026 and follow
 the repository license. Their deterministic source is
 [`scripts/create-glb-preview-fixtures.py`](../../../../../../scripts/create-glb-preview-fixtures.py).
 The generator uses only Python's standard library and never downloads resources.
@@ -24,7 +24,7 @@ The generator uses only Python's standard library and never downloads resources.
 
 The arch is authored in glTF's right-handed Y-up coordinates and meters. Applying
 `(x, y, z) -> (1000*x, -1000*z, 1000*y)` preserves handedness and converts it to
-GitTurtle's Z-up millimeters. Expected retained scene bounds, with floating-point
+diffbrew's Z-up millimeters. Expected retained scene bounds, with floating-point
 tolerance for composed transforms:
 
 | Scene | Minimum (mm) | Maximum (mm) |
@@ -36,7 +36,7 @@ tolerance for composed transforms:
 Create a new disposable repository outside the checkout:
 
 ```sh
-python3 scripts/create-glb-preview-fixtures.py /tmp/gitturtle-glb-fixture > /tmp/gitturtle-glb-fixture-manifest.json
+python3 scripts/create-glb-preview-fixtures.py /tmp/diffbrew-glb-fixture > /tmp/diffbrew-glb-fixture-manifest.json
 ```
 
 The first commit contains the original GLB and a matching existing-format OBJ
@@ -98,16 +98,16 @@ hash, encoder/decoder module hash, immutable upstream URL, runtime version and
 decoded buffer expectation. The fixture encoder
 [`encode-meshopt-glb.cjs`](../../../../../../scripts/encode-meshopt-glb.cjs)
 uses the official MIT-licensed [meshoptimizer 0.25 JavaScript/WASM modules](https://github.com/zeux/meshoptimizer/tree/6daea4695c48338363b08022d2fb15deaef6ac09/js),
-separate from GitTurtle's Rust/FFI adapter. It verifies POSITION bytes exactly and
+separate from diffbrew's Rust/FFI adapter. It verifies POSITION bytes exactly and
 each decoded triangle's cyclic vertex identity and winding before writing a GLB.
 It does not quantize or reorder geometry. Fixture generators never download
 resources; supply the two pinned upstream modules locally. Module hashes are
 checked before loading. These modules are fixture tooling and are not packaged
-with GitTurtle.
+with diffbrew.
 
 ```sh
 node scripts/encode-meshopt-glb.cjs /tmp/meshoptimizer-js crates/preview/tests/fixtures/models/glb/assembly-before.glb /tmp/meshopt-arch-before.glb
-python3 scripts/create-meshopt-preview-fixtures.py /tmp/gitturtle-meshopt-fixture --upstream-js /tmp/meshoptimizer-js > /tmp/gitturtle-meshopt-manifest.json
+python3 scripts/create-meshopt-preview-fixtures.py /tmp/diffbrew-meshopt-fixture --upstream-js /tmp/meshoptimizer-js > /tmp/diffbrew-meshopt-manifest.json
 ```
 
 The disposable History/Working fixture includes the changed arch, added/deleted
@@ -135,8 +135,8 @@ little-endian f64 coordinates for an independent geometry comparison. Store
 private inputs, path manifests, exports and results outside this repository.
 
 ```sh
-cargo build --release --locked -p gitturtle-preview --example probe_models
-target/release/examples/probe_models /tmp/gitturtle-meshopt-fixture/assembly.glb
+cargo build --release --locked -p diffbrew-preview --example probe_models
+target/release/examples/probe_models /tmp/diffbrew-meshopt-fixture/assembly.glb
 ```
 
 For complete transformed geometry expectations,
@@ -150,8 +150,8 @@ floating-point tolerance, since normalized integer divisions and transform
 arithmetic can differ in their final rounding between runtimes.
 
 ```sh
-node scripts/reference-glb-geometry.cjs /tmp/meshoptimizer-js /tmp/reference-triangles /tmp/gitturtle-meshopt-fixture/assembly.glb
-target/release/examples/probe_models --triangles-directory /tmp/actual-triangles /tmp/gitturtle-meshopt-fixture/assembly.glb
+node scripts/reference-glb-geometry.cjs /tmp/meshoptimizer-js /tmp/reference-triangles /tmp/diffbrew-meshopt-fixture/assembly.glb
+target/release/examples/probe_models --triangles-directory /tmp/actual-triangles /tmp/diffbrew-meshopt-fixture/assembly.glb
 ```
 
 ## Release measurement harness
@@ -161,9 +161,9 @@ separately from three `render_model` calls: a 360-pixel solid frame, a 720-pixel
 solid frame and a 720-pixel all-edge wireframe. The harness requires release mode:
 
 ```sh
-cargo build --release --locked -p gitturtle-preview --example bench_model
-target/release/examples/bench_model crates/preview/tests/fixtures/models/glb/Avocado.glb 30 3 > /tmp/gitturtle-avocado-bench.tsv
-target/release/examples/bench_model /tmp/gitturtle-glb-fixture/dense-torus.glb 30 3 > /tmp/gitturtle-torus-bench.tsv
+cargo build --release --locked -p diffbrew-preview --example bench_model
+target/release/examples/bench_model crates/preview/tests/fixtures/models/glb/Avocado.glb 30 3 > /tmp/diffbrew-avocado-bench.tsv
+target/release/examples/bench_model /tmp/diffbrew-glb-fixture/dense-torus.glb 30 3 > /tmp/diffbrew-torus-bench.tsv
 ```
 
 Input bytes are read once before timing and remain resident. Each row decodes a

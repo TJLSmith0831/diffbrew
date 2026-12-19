@@ -6,7 +6,7 @@ installed by the Omarchy 4.0.4 package (copied on September 28, 2026). All 22
 bundled themes are here: 17 dark and 5 light (`catppuccin-latte`, `flexoki-light`,
 `lupine`, `rose-pine`, `white`).
 
-`alacritty-dark.toml` and `alacritty-light.toml` are GitTurtle's own, written by
+`alacritty-dark.toml` and `alacritty-light.toml` are diffbrew's own, written by
 hand in the exact shape `omarchy-theme-colors-from-alacritty` gives a theme that
 ships only `alacritty.toml`. That shape is `accent` (the normal blue), `selection`
 (the foreground when Alacritty names none), `background`, `foreground` and

@@ -159,28 +159,28 @@ fn main() {
         // and non-global symbols on Mach-O while keeping `.symtab` and all
         // global/weak symbols intact for `scripts/package-linux.sh`'s
         // static-dav1d audit and release crash diagnostics.
-        println!("cargo:rustc-link-arg-bin=gitturtle=-Wl,-x");
+        println!("cargo:rustc-link-arg-bin=diffbrew=-Wl,-x");
     }
     if profile == "release" && target_os == "macos" {
         // Internalize cross-crate Rust symbols from extracted workspace `.rlib`s
         // on Mach-O and dead-strip unreferenced code so `__LINKEDIT` stays compact.
-        println!("cargo:rustc-link-arg-bin=gitturtle=-Wl,-exported_symbol,_main");
-        println!("cargo:rustc-link-arg-bin=gitturtle=-Wl,-dead_strip");
+        println!("cargo:rustc-link-arg-bin=diffbrew=-Wl,-exported_symbol,_main");
+        println!("cargo:rustc-link-arg-bin=diffbrew=-Wl,-dead_strip");
     }
     if target_os == "macos" {
         // Resolve embedded Contents/Frameworks/Sparkle.framework cleanly on macOS
         // without adding DT_RPATH/DT_RUNPATH to Linux ELF binaries.
-        println!("cargo:rustc-link-arg-bin=gitturtle=-Wl,-rpath,@executable_path/../Frameworks");
+        println!("cargo:rustc-link-arg-bin=diffbrew=-Wl,-rpath,@executable_path/../Frameworks");
     }
     let build_number = read_build_number(&root);
-    emit("GITTURTLE_BUILD_NUMBER", &build_number.to_string());
-    emit("GITTURTLE_BUILD_REVISION", &revision);
-    emit("GITTURTLE_BUILD_TREE", tree);
+    emit("DIFFBREW_BUILD_NUMBER", &build_number.to_string());
+    emit("DIFFBREW_BUILD_REVISION", &revision);
+    emit("DIFFBREW_BUILD_TREE", tree);
     emit(
-        "GITTURTLE_BUILD_TARGET",
+        "DIFFBREW_BUILD_TARGET",
         &env::var("TARGET").expect("Cargo target"),
     );
-    emit("GITTURTLE_BUILD_PROFILE", &profile);
-    emit("GITTURTLE_BUILD_RUSTC", &rustc);
-    emit("GITTURTLE_BUILD_TIME", &built_at.to_string());
+    emit("DIFFBREW_BUILD_PROFILE", &profile);
+    emit("DIFFBREW_BUILD_RUSTC", &rustc);
+    emit("DIFFBREW_BUILD_TIME", &built_at.to_string());
 }

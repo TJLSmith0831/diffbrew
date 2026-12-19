@@ -1,14 +1,14 @@
-pub(crate) use gitturtle_history_ui::image_compare::*;
+pub(crate) use diffbrew_history_ui::image_compare::*;
 
 use crate::*;
 use std::rc::Rc;
 
 struct AppImageCompareHost {
-    owner: WeakEntity<GitTurtle>,
+    owner: WeakEntity<Diffbrew>,
 }
 
-impl gitturtle_history_ui::host::ImageCompareHost for AppImageCompareHost {
-    fn preview_host(&self, _cx: &App) -> Rc<dyn gitturtle_preview_ui::PreviewHost> {
+impl diffbrew_history_ui::host::ImageCompareHost for AppImageCompareHost {
+    fn preview_host(&self, _cx: &App) -> Rc<dyn diffbrew_preview_ui::PreviewHost> {
         Rc::new(crate::system_preview::AppPreviewHost(self.owner.clone()))
     }
 
@@ -69,7 +69,7 @@ impl gitturtle_history_ui::host::ImageCompareHost for AppImageCompareHost {
 
     fn pinch_zoom(&self, delta: f32, extent: [f32; 2], cx: &mut App) {
         let _ = self.owner.update(cx, |this, cx| {
-            gitturtle_history_ui::image_compare::pinch_zoom_image(
+            diffbrew_history_ui::image_compare::pinch_zoom_image(
                 &mut this.image_comparison,
                 &mut this.zoom,
                 extent,
@@ -104,7 +104,7 @@ impl gitturtle_history_ui::host::ImageCompareHost for AppImageCompareHost {
     }
 }
 
-impl GitTurtle {
+impl Diffbrew {
     fn image_sides(&self) -> Option<[&worker::ImageSide; 2]> {
         match self.content.as_deref() {
             Some(Content::Images { old, new }) => Some([old, new]),
@@ -119,11 +119,11 @@ impl GitTurtle {
         u64,
         Option<Arc<gif_playback::Timeline>>,
     ) {
-        gitturtle_history_ui::image_compare::gif_context(&self.images, self.image_sides())
+        diffbrew_history_ui::image_compare::gif_context(&self.images, self.image_sides())
     }
 
     pub(super) fn apply_motion_preferences(&mut self, cx: &App) {
-        gitturtle_history_ui::image_compare::apply_motion_preferences(
+        diffbrew_history_ui::image_compare::apply_motion_preferences(
             &mut self.image_comparison,
             cx,
         );
@@ -134,7 +134,7 @@ impl GitTurtle {
             Some(Content::Images { old, new }) => Some([old.as_ref(), new.as_ref()]),
             _ => None,
         };
-        gitturtle_history_ui::image_compare::gif_step(
+        diffbrew_history_ui::image_compare::gif_step(
             &mut self.image_comparison,
             &self.images,
             sides,
@@ -144,7 +144,7 @@ impl GitTurtle {
     }
 
     fn image_geometry(&self) -> Geometry {
-        gitturtle_history_ui::image_compare::image_geometry_of(self.image_sides())
+        diffbrew_history_ui::image_compare::image_geometry_of(self.image_sides())
     }
 
     pub(super) fn move_image_drag(&mut self, event: &MouseMoveEvent, cx: &mut Context<Self>) {
@@ -185,12 +185,12 @@ impl GitTurtle {
 
     /// Shows the comparison in `mode`, from the start of its pan.
     pub(super) fn set_image_mode(&mut self, mode: Mode) {
-        gitturtle_history_ui::image_compare::set_image_mode(&mut self.image_comparison, mode);
+        diffbrew_history_ui::image_compare::set_image_mode(&mut self.image_comparison, mode);
     }
 
     /// Shows the comparison at `zoom` (0 fits it), from the start of its pan.
     pub(super) fn set_image_zoom(&mut self, zoom: f32) {
-        gitturtle_history_ui::image_compare::set_image_zoom(
+        diffbrew_history_ui::image_compare::set_image_zoom(
             &mut self.image_comparison,
             &mut self.zoom,
             zoom,
@@ -212,7 +212,7 @@ impl GitTurtle {
     /// Moves the zoomed images by `delta`, as a pan control does.
     fn pan_by(&mut self, delta: [f32; 2]) {
         let extent = self.image_geometry().extent;
-        gitturtle_history_ui::image_compare::pan_by(
+        diffbrew_history_ui::image_compare::pan_by(
             &mut self.image_comparison,
             self.zoom,
             extent,
@@ -222,7 +222,7 @@ impl GitTurtle {
 
     fn pan_image(&mut self, requested: [f32; 2]) {
         let extent = self.image_geometry().extent;
-        gitturtle_history_ui::image_compare::pan_image(
+        diffbrew_history_ui::image_compare::pan_image(
             &mut self.image_comparison,
             self.zoom,
             extent,
@@ -246,7 +246,7 @@ impl GitTurtle {
             selected_file.and_then(|file| file.old_path.as_deref()),
             selected_file.and_then(|file| file.new_path.as_deref()),
         ];
-        let view = gitturtle_history_ui::host::ImageCompareView {
+        let view = diffbrew_history_ui::host::ImageCompareView {
             old,
             new,
             side_paths,
@@ -259,11 +259,11 @@ impl GitTurtle {
             quick_source_reason: self.quick_source_reason(),
             source_focus: self.source_focus.clone(),
         };
-        let host: Rc<dyn gitturtle_history_ui::host::ImageCompareHost> =
+        let host: Rc<dyn diffbrew_history_ui::host::ImageCompareHost> =
             Rc::new(AppImageCompareHost {
                 owner: cx.entity().downgrade(),
             });
-        gitturtle_history_ui::image_compare::render_image_comparison(
+        diffbrew_history_ui::image_compare::render_image_comparison(
             view, host, width, footer, window, cx,
         )
     }
@@ -271,7 +271,7 @@ impl GitTurtle {
 
 #[cfg(test)]
 pub(crate) mod note_tests {
-    pub(crate) use gitturtle_ui::text_layout::WRAPPED;
+    pub(crate) use diffbrew_ui::text_layout::WRAPPED;
 }
 
 /// Rendered regressions of an image comparison's toolbar and captions.
@@ -346,7 +346,7 @@ mod render_tests {
     async fn drawn_with(
         cx: &mut TestAppContext,
         steps: &[Option<&[u8]>],
-        edit: impl Fn(&Entity<GitTurtle>, &mut VisualTestContext),
+        edit: impl Fn(&Entity<Diffbrew>, &mut VisualTestContext),
     ) -> Vec<Drawn> {
         let (_fixture, app, cx) = history_window_from(cx, image_commits(steps)).await;
         cx.update(|_, cx| appearance::ThemeChoice::Midnight.apply(None, cx));
@@ -931,7 +931,7 @@ mod render_tests {
             cx.simulate_resize(size(px(461.), px(490.)));
             cx.update(|window, _| window.set_scale_factor(scale));
             draw(cx);
-            let mut width = |menu: &'static str, choose: &dyn Fn(&mut GitTurtle)| {
+            let mut width = |menu: &'static str, choose: &dyn Fn(&mut Diffbrew)| {
                 app.update(cx, |app, cx| {
                     choose(app);
                     cx.notify();
@@ -946,7 +946,7 @@ mod render_tests {
             let modes: Vec<Pixels> = MODES
                 .iter()
                 .map(|&(mode, _)| {
-                    width("image-mode-menu", &move |app: &mut GitTurtle| {
+                    width("image-mode-menu", &move |app: &mut Diffbrew| {
                         app.set_image_mode(mode)
                     })
                 })
@@ -954,7 +954,7 @@ mod render_tests {
             let zooms: Vec<Pixels> = ZOOMS
                 .iter()
                 .map(|&(zoom, _)| {
-                    width("image-zoom-menu", &move |app: &mut GitTurtle| {
+                    width("image-zoom-menu", &move |app: &mut Diffbrew| {
                         app.set_image_mode(MODES[0].0);
                         app.set_image_zoom(zoom)
                     })
@@ -1103,7 +1103,7 @@ mod render_tests {
             let toolbar = cx.debug_bounds("image-toolbar").expect("the toolbar");
             toolbar.size.width - rem * 1.5
         };
-        let zoom = |zoom: f32, app: &Entity<GitTurtle>, cx: &mut VisualTestContext| {
+        let zoom = |zoom: f32, app: &Entity<Diffbrew>, cx: &mut VisualTestContext| {
             app.update(cx, |app, cx| {
                 app.set_image_zoom(zoom);
                 cx.notify();

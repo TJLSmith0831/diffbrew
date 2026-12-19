@@ -57,7 +57,7 @@ from pathlib import Path
 
 from . import recipe, runenv
 
-MARKER = ".gitturtle-fixture-copy.json"
+MARKER = ".diffbrew-fixture-copy.json"
 SUFFIX = "_copy"  # a recipe name has no underscore (scenario.IDENTIFIER), so no build can sit at a copy's path
 DELETED = "deleted"
 QUIET = (("gc.auto", "0"), ("gc.autoDetach", "false"), ("maintenance.auto", "false"))
@@ -97,7 +97,7 @@ def _isolated_home(config_text: str) -> Path:
         cached = _ISOLATED_HOMES.get(key)
         if cached is not None and cached[1].is_dir() and (cached[1] / ".gitconfig").is_file():
             return cached[1]
-        temp = tempfile.TemporaryDirectory(prefix="gitturtle-fixture-copy-")
+        temp = tempfile.TemporaryDirectory(prefix="diffbrew-fixture-copy-")
         home = Path(temp.name)
         os.chmod(home, 0o700)
         gitconfig = home / ".gitconfig"

@@ -3,7 +3,7 @@
 This module stays importable and unit-testable on Linux and macOS using only the
 Python standard library. Live execution requires macOS (`darwin`), `/usr/bin/osascript`,
 and `/usr/bin/screencapture`. All launches isolate `HOME` inside `--run-dir`, never
-touch the operator's `~/Library/Application Support/GitTurtle`, target windows strictly
+touch the operator's `~/Library/Application Support/diffbrew`, target windows strictly
 by the launched process's `unixId: pid`, and stop only the launched PID with SIGTERM.
 """
 
@@ -22,8 +22,8 @@ import time
 from . import identity, runenv, session
 
 BACKEND_LABEL = "macOS AppKit/Quartz (osascript + screencapture)"
-# Matches `crates/prefs/src/preferences.rs` (`Library/Application Support/GitTurtle`).
-MACOS_APP_CONFIG = "GitTurtle"
+# Matches `crates/prefs/src/preferences.rs` (`Library/Application Support/diffbrew`).
+MACOS_APP_CONFIG = "diffbrew"
 OSASCRIPT_BIN = "/usr/bin/osascript"
 SCREENCAPTURE_BIN = "/usr/bin/screencapture"
 COMMAND_TIMEOUT_SECONDS = 10.0
@@ -104,7 +104,7 @@ def prepare_macos_run_dir(
     *,
     home: Path | None = None,
 ) -> dict[str, Path]:
-    """Create an isolated macOS run directory with `home/Library/Application Support/GitTurtle/`."""
+    """Create an isolated macOS run directory with `home/Library/Application Support/diffbrew/`."""
     real_home = (home or runenv.operator_home()).resolve()
     checked = runenv.check_run_dir(run_dir, home=real_home)
     resolved_run = checked.resolve()

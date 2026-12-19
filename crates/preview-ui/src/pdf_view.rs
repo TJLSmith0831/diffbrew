@@ -3,16 +3,16 @@
 //! On-demand captured-byte PDF navigation. [`prepare_page`] prepares one
 //! page and its text off the UI thread: on macOS with CoreGraphics and PDFKit,
 //! whose references stay on the preparing thread, and on Linux (x86-64 and
-//! AArch64) in GitTurtle's confined helper process (`gitturtle_helper::pdf_helper`).
+//! AArch64) in diffbrew's confined helper process (`diffbrew_helper::pdf_helper`).
 //! The first page is prepared on the repository worker and every later one
 //! on one serialized render lane; each side retains at most four pages /
 //! 16 MiB.
 use crate::rich_preview;
 use crate::system_preview::HeaderControl;
-use gitturtle_diff_ui::{editor_find, text};
-use gitturtle_ui::a11y::{self as native_accessibility, LiveRegion as _};
-use gitturtle_ui::appearance::{self, palette};
-use gitturtle_ui::{
+use diffbrew_diff_ui::{editor_find, text};
+use diffbrew_ui::a11y::{self as native_accessibility, LiveRegion as _};
+use diffbrew_ui::appearance::{self, palette};
+use diffbrew_ui::{
     self, controls::*, menu::AppMenu as _, operations::SerialExecutor, text_layout::*,
 };
 use gpui_kit::base::ElementExt;
@@ -57,13 +57,13 @@ fn renderer() -> &'static SerialExecutor {
     #[cfg(not(any(test, feature = "test-support")))]
     {
         static RENDERER: std::sync::OnceLock<SerialExecutor> = std::sync::OnceLock::new();
-        RENDERER.get_or_init(|| SerialExecutor::new("gitturtle-pdf-pages"))
+        RENDERER.get_or_init(|| SerialExecutor::new("diffbrew-pdf-pages"))
     }
     #[cfg(any(any(test, feature = "test-support"), feature = "test-support"))]
     {
         thread_local! {
             static RENDERER: &'static SerialExecutor =
-                Box::leak(Box::new(SerialExecutor::new("gitturtle-pdf-pages")));
+                Box::leak(Box::new(SerialExecutor::new("diffbrew-pdf-pages")));
         }
         RENDERER.with(|renderer| *renderer)
     }
@@ -134,7 +134,7 @@ impl From<rich_preview::Page> for PreparedPage {
 impl PreparedPage {
     pub fn new(
         image: rich_preview::Page,
-        text: anyhow::Result<gitturtle_preview::PdfPageText>,
+        text: anyhow::Result<diffbrew_preview::PdfPageText>,
     ) -> Self {
         match text {
             Ok(text)=>Self {image,text_notice:if text.truncated {"Extracted text is limited to 256 KiB. Reading order can differ from the page layout."}else if text.text.is_none() {"This page has no extractable text. Scanned images require an external OCR tool."}else{"Extracted PDF text; reading order can differ from the page layout."}.into(),text:text.text.map(Arc::from)},
@@ -175,7 +175,7 @@ pub fn prepare_page(
         let render = crate::types::render_image(reply.image)?;
         check()?;
         let text = reply.text.map_err(|kind| {
-            helper::worded(gitturtle_helper::pdf_helper::Failure::Document {
+            helper::worded(diffbrew_helper::pdf_helper::Failure::Document {
                 kind,
                 page: reply.page,
             })
@@ -201,7 +201,7 @@ pub fn prepare_page(
         any(target_arch = "x86_64", target_arch = "aarch64")
     )))]
     {
-        let mut preview = gitturtle_preview::decode_pdf_page(bytes, page, check)?;
+        let mut preview = diffbrew_preview::decode_pdf_page(bytes, page, check)?;
         check()?;
         let image = preview
             .pages
@@ -210,7 +210,7 @@ pub fn prepare_page(
         let (width, height) = (image.width, image.height);
         let render = crate::types::render_image(image)?;
         check()?;
-        let text = gitturtle_preview::decode_pdf_page_text(bytes, page, check);
+        let text = diffbrew_preview::decode_pdf_page_text(bytes, page, check);
         check()?;
         Ok(Prepared {
             count: preview.page_count,
@@ -230,13 +230,13 @@ pub fn prepare_page(
 
 /// Searches captured PDF `bytes` for `query` off the UI thread, respecting
 /// bounded page/match limits and cancellation. On Linux the search runs inside
-/// GitTurtle's confined helper process (`GTPS`/`GTPR`); on macOS it uses
-/// PDFKit through `gitturtle_preview::search_pdf_text`.
+/// diffbrew's confined helper process (`GTPS`/`GTPR`); on macOS it uses
+/// PDFKit through `diffbrew_preview::search_pdf_text`.
 pub fn search_document(
     bytes: &[u8],
     query: &str,
     check: &dyn Fn() -> anyhow::Result<()>,
-) -> anyhow::Result<gitturtle_preview::PdfSearchReply> {
+) -> anyhow::Result<diffbrew_preview::PdfSearchReply> {
     #[cfg(all(
         target_os = "linux",
         any(target_arch = "x86_64", target_arch = "aarch64")
@@ -251,7 +251,7 @@ pub fn search_document(
         any(target_arch = "x86_64", target_arch = "aarch64")
     )))]
     {
-        gitturtle_preview::search_pdf_text(bytes, query, check)
+        diffbrew_preview::search_pdf_text(bytes, query, check)
     }
 }
 
@@ -261,8 +261,8 @@ pub fn search_document(
     any(target_arch = "x86_64", target_arch = "aarch64")
 ))]
 mod helper {
-    use gitturtle_helper::pdf_helper::{Client, Failure};
-    use gitturtle_preview::pdf_helper::ErrorKind;
+    use diffbrew_helper::pdf_helper::{Client, Failure};
+    use diffbrew_preview::pdf_helper::ErrorKind;
     use std::sync::Arc;
 
     /// The client that renders `bytes`' pages: this executable as the
@@ -563,7 +563,7 @@ fn read_page_text(
 struct PdfSearchDialogState {
     searching: bool,
     status: String,
-    matches: Vec<gitturtle_preview::PdfSearchMatch>,
+    matches: Vec<diffbrew_preview::PdfSearchMatch>,
     generation: Arc<std::sync::atomic::AtomicU64>,
 }
 
@@ -589,12 +589,12 @@ fn search_document_dialog_with_focus(
     cx: &mut App,
 ) {
     let input = cx.new(|cx| InputState::new(window, cx).placeholder("Search text across pages…"));
-    let max_pages = document.count.min(gitturtle_preview::MAX_PDF_SEARCH_PAGES);
+    let max_pages = document.count.min(diffbrew_preview::MAX_PDF_SEARCH_PAGES);
     let state = cx.new(|_| PdfSearchDialogState {
         searching: false,
         status: format!(
             "Search up to {} (case-insensitive).",
-            gitturtle_ui::counted(max_pages, "page", "pages")
+            diffbrew_ui::counted(max_pages, "page", "pages")
         ),
         matches: Vec::new(),
         generation: Arc::new(std::sync::atomic::AtomicU64::new(0)),
@@ -656,14 +656,14 @@ fn search_document_dialog_with_focus(
                                     let total_hits: usize =
                                         reply.matches.iter().map(|m| m.match_count).sum();
                                     let scanned =
-                                        gitturtle_ui::counted(reply.pages_scanned, "page", "pages");
+                                        diffbrew_ui::counted(reply.pages_scanned, "page", "pages");
                                     let mut note = if matching_pages == 0 {
                                         format!("No matches found across {scanned}.")
                                     } else {
                                         format!(
                                             "{} on {} (scanned {scanned})",
-                                            gitturtle_ui::counted(total_hits, "match", "matches"),
-                                            gitturtle_ui::counted(matching_pages, "page", "pages")
+                                            diffbrew_ui::counted(total_hits, "match", "matches"),
+                                            diffbrew_ui::counted(matching_pages, "page", "pages")
                                         )
                                     };
                                     if reply.truncated {
@@ -712,7 +712,7 @@ fn search_document_dialog_with_focus(
             let focus = jump_focus.clone();
             let gen_cancel = jump_gen.clone();
             let page_num = found.page + 1;
-            let hit_word = gitturtle_ui::counted(found.match_count, "match", "matches");
+            let hit_word = diffbrew_ui::counted(found.match_count, "match", "matches");
             let label_text = format!("Page {page_num} ({hit_word}) — {}", found.snippet);
             let accessible = format!("Jump to page {page_num} ({hit_word}): {}", found.snippet);
             results = results.child(
@@ -767,10 +767,10 @@ fn search_document_dialog_with_focus(
                             .text_color(rgb(colors.muted))
                             .child(status),
                     )
-                    .child(gitturtle_ui::a11y::clips_children(results)),
+                    .child(diffbrew_ui::a11y::clips_children(results)),
             )
             .footer(DialogFooter::new().child(
-                gitturtle_ui::scroll_cue::dialog_cancel("close-pdf-search", "Close").on_click(
+                diffbrew_ui::scroll_cue::dialog_cancel("close-pdf-search", "Close").on_click(
                     move |_, window, cx| {
                         close_gen.fetch_add(1, Ordering::AcqRel);
                         window.close_dialog(cx);
@@ -906,17 +906,17 @@ fn page_picker(
 
 thread_local! {
     /// Each side header's heading, laid out.
-    static BEFORE_HEADING: gitturtle_ui::TextWidth = const { std::cell::RefCell::new(None) };
-    static AFTER_HEADING: gitturtle_ui::TextWidth = const { std::cell::RefCell::new(None) };
+    static BEFORE_HEADING: diffbrew_ui::TextWidth = const { std::cell::RefCell::new(None) };
+    static AFTER_HEADING: diffbrew_ui::TextWidth = const { std::cell::RefCell::new(None) };
     /// Each side's name alone, its heading where the whole does not fit.
-    static BEFORE_NAME: gitturtle_ui::TextWidth = const { std::cell::RefCell::new(None) };
-    static AFTER_NAME: gitturtle_ui::TextWidth = const { std::cell::RefCell::new(None) };
+    static BEFORE_NAME: diffbrew_ui::TextWidth = const { std::cell::RefCell::new(None) };
+    static AFTER_NAME: diffbrew_ui::TextWidth = const { std::cell::RefCell::new(None) };
     /// Each side's format caption, for a side that holds no PDF.
-    static BEFORE_FORMAT: gitturtle_ui::TextWidth = const { std::cell::RefCell::new(None) };
-    static AFTER_FORMAT: gitturtle_ui::TextWidth = const { std::cell::RefCell::new(None) };
+    static BEFORE_FORMAT: diffbrew_ui::TextWidth = const { std::cell::RefCell::new(None) };
+    static AFTER_FORMAT: diffbrew_ui::TextWidth = const { std::cell::RefCell::new(None) };
     /// The texts every paged side's header draws whatever its page
     /// ([`header_texts`]), laid out.
-    static HEADER_TEXTS: std::cell::RefCell<Option<(gitturtle_ui::LineKey, HeaderTexts)>> =
+    static HEADER_TEXTS: std::cell::RefCell<Option<(diffbrew_ui::LineKey, HeaderTexts)>> =
         const { std::cell::RefCell::new(None) };
     /// Each side's page number, whole and short, at its widest for a count
     /// of so many digits ([`page_number_widths`]), laid out.
@@ -926,14 +926,13 @@ thread_local! {
 
 /// A side's page number's texts laid out whole and short at their widest,
 /// in whole pixels, by what they were laid out with and the count's digits.
-type PageNumberWidths =
-    std::cell::RefCell<Option<(gitturtle_ui::LineKey, usize, (Pixels, Pixels))>>;
+type PageNumberWidths = std::cell::RefCell<Option<(diffbrew_ui::LineKey, usize, (Pixels, Pixels))>>;
 
 /// The texts every paged side's header draws whatever its page, each in
 /// whole pixels at its widest reading as a text element lays it out
 /// (`views::line_widths`), laid out once per font and size: the display's
 /// scale, which the cache's key does not hold, places each control on its
-/// device pixels as it is read ([`gitturtle_ui::placed_button_width`]).
+/// device pixels as it is read ([`diffbrew_ui::placed_button_width`]).
 #[derive(Clone, Copy)]
 struct HeaderTexts {
     /// Read page text and Retry page, the wider, at 12 pt.
@@ -952,14 +951,14 @@ struct HeaderTexts {
 
 /// [`HeaderTexts`], laid out once per font and size.
 fn header_texts(window: &Window) -> HeaderTexts {
-    let key = gitturtle_ui::LineKey::current(window);
+    let key = diffbrew_ui::LineKey::current(window);
     HEADER_TEXTS.with_borrow_mut(|cached| match cached {
         Some((laid_out, texts)) if *laid_out == key => *texts,
         _ => {
             let widest = |readings: &[&str], size: Pixels| {
                 readings
                     .iter()
-                    .map(|reading| gitturtle_ui::line_widths(&[(reading, size)], window))
+                    .map(|reading| diffbrew_ui::line_widths(&[(reading, size)], window))
                     .fold(Pixels::ZERO, Pixels::max)
             };
             let label = appearance::ui_text(12.);
@@ -981,22 +980,22 @@ fn header_texts(window: &Window) -> HeaderTexts {
 }
 
 /// Read page text and Retry page as layout places them, labelled after
-/// their icon, at the wider ([`gitturtle_ui::placed_button_width`]): both take
+/// their icon, at the wider ([`diffbrew_ui::placed_button_width`]): both take
 /// this width, so a page that fails moves nothing after it.
 fn page_control_width(window: &Window) -> Pixels {
-    gitturtle_ui::placed_button_width(header_texts(window).page, true, window)
+    diffbrew_ui::placed_button_width(header_texts(window).page, true, window)
 }
 
 /// The link labelled as layout places it, at its wider reading
-/// ([`gitturtle_ui::placed_button_width`]), so a click moves nothing after it.
+/// ([`diffbrew_ui::placed_button_width`]), so a click moves nothing after it.
 fn link_width(window: &Window) -> Pixels {
-    gitturtle_ui::placed_button_width(header_texts(window).link, false, window)
+    diffbrew_ui::placed_button_width(header_texts(window).link, false, window)
 }
 
 /// The zoom's widest reading, "400%", as layout places it: the level keeps
 /// this width, so a zoom never moves what follows it.
 fn zoom_level_width(window: &Window) -> Pixels {
-    gitturtle_ui::laid_out_text_width(header_texts(window).level, window)
+    diffbrew_ui::laid_out_text_width(header_texts(window).level, window)
 }
 
 #[cfg(any(any(test, feature = "test-support"), feature = "test-support"))]
@@ -1058,13 +1057,13 @@ fn side_heading(
     // Each text as layout draws it on this display's device pixels: shaped
     // semibold and rounded up to a whole pixel, cached so, since the cache's
     // key does not hold the display's scale, then up to a device pixel
-    // (`gitturtle_ui::laid_out_text_width`).
+    // (`diffbrew_ui::laid_out_text_width`).
     let measure = |cache, text: &str| {
-        let whole = gitturtle_ui::cached_text_width(cache, text, window, || {
+        let whole = diffbrew_ui::cached_text_width(cache, text, window, || {
             let size = window.text_style().font_size.to_pixels(window.rem_size());
-            gitturtle_ui::shaped_width(text, size, FontWeight::SEMIBOLD, window).ceil()
+            diffbrew_ui::shaped_width(text, size, FontWeight::SEMIBOLD, window).ceil()
         });
-        gitturtle_ui::laid_out_text_width(whole, window)
+        diffbrew_ui::laid_out_text_width(whole, window)
     };
     let name = measure(name_cache, label);
     let (text, caption, width) = if side.holds_pdf() {
@@ -1079,7 +1078,7 @@ fn side_heading(
         let caption = rich_preview::format_caption_width(format_cache, format, window);
         let width = crate::image_compare::on_device_pixel(
             name + window.pixel_snap(window.rem_size() * 0.5)
-                + gitturtle_ui::laid_out_text_width(caption, window),
+                + diffbrew_ui::laid_out_text_width(caption, window),
             window,
         );
         (label.to_owned(), Some(format.to_owned().into()), width)
@@ -1164,7 +1163,7 @@ fn pair_line(width: Pixels, quick: bool, scrolls: bool, window: &Window) -> Pixe
     let side = (device(width) / sides).floor();
     let rule = window.pixel_snap(px(1.)).max(px(1. / scale));
     let gutter = if scrolls {
-        window.pixel_snap(gitturtle_ui::scroll_cue::ScrollCue::gutter())
+        window.pixel_snap(diffbrew_ui::scroll_cue::ScrollCue::gutter())
     } else {
         Pixels::ZERO
     };
@@ -1197,7 +1196,7 @@ fn page_number_readings(count: usize) -> [Vec<String>; 2] {
 
 /// The widths of side `index`'s page number labelled and short at their
 /// widest for `count` pages ([`page_number_readings`]), as layout places
-/// them on this display's device pixels ([`gitturtle_ui::placed_button_width`]),
+/// them on this display's device pixels ([`diffbrew_ui::placed_button_width`]),
 /// from their texts laid out once per font and size for each number of
 /// digits, which alone sets the readings: the twenty readings were once
 /// built and joined on every frame. Drawn at their unrounded sum, "Page 1 /
@@ -1209,7 +1208,7 @@ fn page_number_widths(index: usize, count: usize, window: &Window) -> (Pixels, P
         &AFTER_PAGE_NUMBER
     };
     let digits = count.checked_ilog10().map_or(1, |power| power as usize + 1);
-    let key = gitturtle_ui::LineKey::current(window);
+    let key = diffbrew_ui::LineKey::current(window);
     let (whole, short) = cache.with(|cache| {
         let mut cache = cache.borrow_mut();
         match &*cache {
@@ -1221,10 +1220,7 @@ fn page_number_widths(index: usize, count: usize, window: &Window) -> (Pixels, P
                     readings
                         .iter()
                         .map(|reading| {
-                            gitturtle_ui::line_widths(
-                                &[(reading, appearance::ui_text(12.))],
-                                window,
-                            )
+                            diffbrew_ui::line_widths(&[(reading, appearance::ui_text(12.))], window)
                         })
                         .fold(Pixels::ZERO, Pixels::max)
                 };
@@ -1236,8 +1232,8 @@ fn page_number_widths(index: usize, count: usize, window: &Window) -> (Pixels, P
         }
     });
     (
-        gitturtle_ui::placed_button_width(whole, false, window),
-        gitturtle_ui::placed_button_width(short, false, window),
+        diffbrew_ui::placed_button_width(whole, false, window),
+        diffbrew_ui::placed_button_width(short, false, window),
     )
 }
 
@@ -1814,7 +1810,7 @@ fn side_parts(
         zoom_menu: zoom_menu_width(window),
         counts: counts.as_ref().map(|text| {
             let size = appearance::ui_text(10.);
-            let width = gitturtle_ui::line_widths(&[(text.as_str(), size)], window).min(lines[at]);
+            let width = diffbrew_ui::line_widths(&[(text.as_str(), size)], window).min(lines[at]);
             let lines = crate::image_compare::wrapped_lines(text, size, width, window);
             (
                 width,
@@ -1828,7 +1824,7 @@ fn side_parts(
 /// Fit, −, + and the zoom at its widest reading ("400%"), `gap_2` apart,
 /// as layout places the full header's zoom run on this display's device
 /// pixels: each button its label's width with its insets, at least its
-/// 28 px square ([`gitturtle_ui::placed_button_width`]), each gap on its device
+/// 28 px square ([`diffbrew_ui::placed_button_width`]), each gap on its device
 /// pixel, and the level as wide as its widest reading
 /// ([`zoom_level_width`]).
 fn zoom_run_width(window: &Window) -> Pixels {
@@ -1836,7 +1832,7 @@ fn zoom_run_width(window: &Window) -> Pixels {
     let gap = window.pixel_snap(window.rem_size() * 0.5);
     let buttons = texts
         .zooms
-        .map(|text| gitturtle_ui::placed_button_width(text, false, window));
+        .map(|text| diffbrew_ui::placed_button_width(text, false, window));
     crate::image_compare::on_device_pixel(
         buttons
             .into_iter()
@@ -1850,11 +1846,11 @@ fn zoom_run_width(window: &Window) -> Pixels {
 /// The compact header's zoom menu labelled at its widest reading, whatever
 /// the zoom ([`HeaderTexts::zoom_menu`]), as layout places it on this
 /// display's device pixels: the label's control
-/// ([`gitturtle_ui::placed_button_width`]), then the shared `button` helper's 6 px
+/// ([`diffbrew_ui::placed_button_width`]), then the shared `button` helper's 6 px
 /// gap and the kit's 0.875 rem caret, each on its device pixel.
 fn zoom_menu_width(window: &Window) -> Pixels {
     crate::image_compare::on_device_pixel(
-        gitturtle_ui::placed_button_width(header_texts(window).zoom_menu, false, window)
+        diffbrew_ui::placed_button_width(header_texts(window).zoom_menu, false, window)
             + window.pixel_snap(appearance::ui_size(6.))
             + window.pixel_snap(window.rem_size() * 0.875),
         window,
@@ -1874,33 +1870,29 @@ fn message_line(id: String, text: impl Into<SharedString>, color: Option<u32>) -
         .size_full()
         .flex()
         .flex_col()
-        .child(gitturtle_ui::in_frame::in_frame(
-            move |bounds, window, _| {
-                let size = window.text_style().font_size.to_pixels(window.rem_size());
-                let line = crate::image_compare::text_line(size, window);
-                let natural =
-                    crate::image_compare::wrapped_lines(&text, size, bounds.size.width, window);
-                let fit = ((bounds.size.height / line).floor().max(1.)) as usize;
-                let clamp = (natural > fit).then_some(fit);
-                let selector = id.clone();
-                native_accessibility::static_text(
-                    div()
-                        .id(SharedString::from(id))
-                        .debug_selector(move || selector)
-                        .when_some(color, |line, color| line.text_color(rgb(color)))
-                        .child(
-                            div()
-                                .min_w_0()
-                                .when_some(clamp, |line, lines| {
-                                    line.line_clamp(lines).text_ellipsis()
-                                })
-                                .child(text.clone()),
-                        ),
-                    text,
-                )
-                .into_any_element()
-            },
-        ))
+        .child(diffbrew_ui::in_frame::in_frame(move |bounds, window, _| {
+            let size = window.text_style().font_size.to_pixels(window.rem_size());
+            let line = crate::image_compare::text_line(size, window);
+            let natural =
+                crate::image_compare::wrapped_lines(&text, size, bounds.size.width, window);
+            let fit = ((bounds.size.height / line).floor().max(1.)) as usize;
+            let clamp = (natural > fit).then_some(fit);
+            let selector = id.clone();
+            native_accessibility::static_text(
+                div()
+                    .id(SharedString::from(id))
+                    .debug_selector(move || selector)
+                    .when_some(color, |line, color| line.text_color(rgb(color)))
+                    .child(
+                        div()
+                            .min_w_0()
+                            .when_some(clamp, |line, lines| line.line_clamp(lines).text_ellipsis())
+                            .child(text.clone()),
+                    ),
+                text,
+            )
+            .into_any_element()
+        }))
         .into_any_element()
 }
 
@@ -2254,7 +2246,7 @@ pub fn render_comparison<T: 'static>(
                 // Its node recorded in tests as it is drawn, so they read the
                 // state an AT-SPI client is given; outside tests the Button
                 // as it is.
-                use gitturtle_ui::a11y::DrawnButton as _;
+                use diffbrew_ui::a11y::DrawnButton as _;
                 header = header.child(page_control.node_recorded()).child(back).child(forward).child(number);
                 if let Some(link) = link {
                     let flip_link = flip_link.clone();
@@ -2347,7 +2339,7 @@ pub fn render_comparison<T: 'static>(
                     let (doc, linked_partner) = (more_doc.clone(), more_partner.clone());
                     PopupMenuItem::new("Read page text").accessibility_label(read_name.clone()).on_click(move |_, window, cx| read_page_text(prepared.clone(), doc.clone(), linked_partner.clone(), label, page+1, window, cx))
                 } else {
-                    gitturtle_ui::menu::detailed_item("Read page text", PREPARING).accessibility_label(format!("{read_name} · {PREPARING}"))
+                    diffbrew_ui::menu::detailed_item("Read page text", PREPARING).accessibility_label(format!("{read_name} · {PREPARING}"))
                 };
                 menu = menu.item(page_item);
                 if has_link {
@@ -2367,7 +2359,7 @@ pub fn render_comparison<T: 'static>(
         // top-left, in the header's padding, where no control or page lies:
         // laid over the whole side, it took AccessKit's hit tests, which try
         // later siblings first, from Fit, −, +, the page number and the page.
-        let status = gitturtle_ui::a11y::recorded(div().id(SharedString::from(format!("pdf-position-status-{index}"))).absolute().top_0().left_0().size(px(1.)).role(Role::Status).aria_label(format!("{label}: page {} of {}, {:.0} percent zoom",page+1,document.count,zoom*100.)).polite());
+        let status = diffbrew_ui::a11y::recorded(div().id(SharedString::from(format!("pdf-position-status-{index}"))).absolute().top_0().left_0().size(px(1.)).role(Role::Status).aria_label(format!("{label}: page {} of {}, {:.0} percent zoom",page+1,document.count,zoom*100.)).polite());
         let page_number = page + 1;
         let rendered = match side.system_preview.filter(|_| side.captured.is_some()) {
             Some(offer) => format!("Rendered page; {} opens the captured document.", offer.label()),
@@ -2497,7 +2489,7 @@ pub mod test_support {
         };
         let first = PreparedPage::new(
             page(),
-            Ok(gitturtle_preview::PdfPageText {
+            Ok(diffbrew_preview::PdfPageText {
                 text: Some("Before's first page".into()),
                 truncated: false,
             }),
@@ -2524,9 +2516,9 @@ pub mod test_support {
     ))]
     pub mod linux {
         use super::*;
-        use gitturtle_helper::pdf_helper::{Client, DEADLINE, HelperCommand, Slots};
-        use gitturtle_preview::pdf_helper::PROTOCOL_VERSION;
-        use gitturtle_ui::appearance::ThemeChoiceExt as _;
+        use diffbrew_helper::pdf_helper::{Client, DEADLINE, HelperCommand, Slots};
+        use diffbrew_preview::pdf_helper::PROTOCOL_VERSION;
+        use diffbrew_ui::appearance::ThemeChoiceExt as _;
         use std::{
             path::Path,
             time::{Duration, Instant},
@@ -2568,7 +2560,7 @@ pub mod test_support {
             UNSTARTABLE
                 .get_or_init(|| {
                     Arc::new(Client::with(
-                        HelperCommand::new("/nonexistent/gitturtle-pdf-helper", [] as [&str; 0]),
+                        HelperCommand::new("/nonexistent/diffbrew-pdf-helper", [] as [&str; 0]),
                         DEADLINE,
                         &UNSTARTABLE_SLOTS,
                     ))
@@ -2741,7 +2733,7 @@ pub mod test_support {
             cx.executor().allow_parking();
             cx.update(gpui_kit::init);
             // A drawn page's pixels are registered for release.
-            cx.update(gitturtle_ui::image_lifetime::init);
+            cx.update(diffbrew_ui::image_lifetime::init);
             cx.update(|cx| appearance::ThemeChoice::Midnight.apply(None, cx));
             // The kit's Root first, as the app's windows have it, which holds
             // the page number's dialog.
@@ -2765,9 +2757,9 @@ pub mod test_support {
         /// What the side says where its page would be drawn, read as static
         /// text, if it says anything.
         pub fn page_message(cx: &mut gpui_kit::VisualTestContext, id: &str) -> Option<String> {
-            gitturtle_ui::a11y::written::forget();
+            diffbrew_ui::a11y::written::forget();
             crate::test_support::draw(cx);
-            gitturtle_ui::a11y::written::labels()
+            diffbrew_ui::a11y::written::labels()
                 .into_iter()
                 .find(|(written, _)| written == id)
                 .and_then(|(_, name)| name)
@@ -2955,7 +2947,7 @@ pub mod tests {
     fn text_and_pixels_share_the_pdf_cache_byte_budget() {
         let mut cache = Cache::default();
         for index in 0..4 {
-            let image = gitturtle_preview::ImagePreview {
+            let image = diffbrew_preview::ImagePreview {
                 width: 1000,
                 height: 1000,
                 original_width: 1000,
@@ -2969,8 +2961,8 @@ pub mod tests {
                 index,
                 PreparedPage::new(
                     page,
-                    Ok(gitturtle_preview::PdfPageText {
-                        text: Some("a".repeat(gitturtle_preview::MAX_PDF_PAGE_TEXT_BYTES)),
+                    Ok(diffbrew_preview::PdfPageText {
+                        text: Some("a".repeat(diffbrew_preview::MAX_PDF_PAGE_TEXT_BYTES)),
                         truncated: true,
                     }),
                 ),
@@ -2996,7 +2988,7 @@ pub mod tests {
         assert!(!before.state.lock().unwrap().pending);
     }
 
-    /// Pages through GitTurtle's PDF helper on Linux, with shell fakes as the
+    /// Pages through diffbrew's PDF helper on Linux, with shell fakes as the
     /// helper: each writes its pid to a file first, then plays its part.
     #[cfg(all(
         target_os = "linux",
@@ -3005,8 +2997,8 @@ pub mod tests {
     pub mod linux {
         use super::super::test_support::linux::*;
         use super::*;
-        use gitturtle_helper::pdf_helper::Client;
-        use gitturtle_preview::pdf_helper::PROTOCOL_VERSION;
+        use diffbrew_helper::pdf_helper::Client;
+        use diffbrew_preview::pdf_helper::PROTOCOL_VERSION;
         use std::{path::Path, time::Duration};
         /// A page that answers after the person moved to another page is
         /// dropped, and its helper is killed then rather than at its
@@ -3150,7 +3142,7 @@ pub mod tests {
         fn a_renderer_that_could_not_start_says_so(cx: &mut gpui_kit::TestAppContext) {
             let fakes = tempfile::tempdir().unwrap();
             let bytes = pdf("a helper without seccomp");
-            let script = format!("exit {}", gitturtle_helper::pdf_helper::exit::CONFINEMENT);
+            let script = format!("exit {}", diffbrew_helper::pdf_helper::exit::CONFINEMENT);
             name_helper(&bytes, &fakes.path().join("pid"), &script, LONG);
             let first =
                 rich_preview::Side::prepare(bytes.clone(), Path::new("document.pdf"), || Ok(()))
@@ -3271,7 +3263,7 @@ pub mod tests {
                 let (whole, name) = cx.update(|window, _| {
                     let size = window.text_style().font_size.to_pixels(window.rem_size());
                     let width = |text: &str| {
-                        gitturtle_ui::shaped_width(text, size, FontWeight::SEMIBOLD, window).ceil()
+                        diffbrew_ui::shaped_width(text, size, FontWeight::SEMIBOLD, window).ceil()
                     };
                     (width("Before · PDF"), width("Before"))
                 });
@@ -3359,7 +3351,7 @@ pub mod tests {
                 // (`DRAWN_HEADINGS`), the first and the last.
                 let half = cx.update(|window, _| window.rem_size() * 0.5);
                 let least = f32::from(name + px(1.) + half * 2.).ceil() as usize;
-                let gutter = f32::from(gitturtle_ui::scroll_cue::ScrollCue::gutter()) as usize;
+                let gutter = f32::from(diffbrew_ui::scroll_cue::ScrollCue::gutter()) as usize;
                 eprintln!(
                     "{text} pt: first frames at sides {least} to {} px",
                     least + gutter - 1
@@ -4176,7 +4168,7 @@ pub mod tests {
                             })
                             .map(|quad| px(quad.bounds.size.width.0 / scale))
                             .fold(Pixels::ZERO, |sum, width| sum + width);
-                        let whole = gitturtle_ui::shaped_width(
+                        let whole = diffbrew_ui::shaped_width(
                             shows,
                             appearance::ui_text(12.),
                             weight,
@@ -4501,8 +4493,8 @@ pub mod tests {
                             ),
                             crate::image_compare::text_line(size, window),
                             runs,
-                            gitturtle_ui::shaped_width(MESSAGE, size, weight, window),
-                            gitturtle_ui::shaped_width(" ", size, weight, window),
+                            diffbrew_ui::shaped_width(MESSAGE, size, weight, window),
+                            diffbrew_ui::shaped_width(" ", size, weight, window),
                         )
                     });
                     assert!(
@@ -4810,13 +4802,10 @@ pub mod tests {
                     // What whole pixels alone measured the absent side.
                     let size = window.text_style().font_size.to_pixels(window.rem_size());
                     let semibold =
-                        gitturtle_ui::shaped_width("Before", size, FontWeight::SEMIBOLD, window);
+                        diffbrew_ui::shaped_width("Before", size, FontWeight::SEMIBOLD, window);
                     let pixels = semibold.ceil()
                         + window.rem_size() * 0.5
-                        + gitturtle_ui::line_widths(
-                            &[("Absent", appearance::ui_text(11.))],
-                            window,
-                        );
+                        + diffbrew_ui::line_widths(&[("Absent", appearance::ui_text(11.))], window);
                     // A device pixel short, within the float error of its
                     // sixths of a pixel.
                     if pixels <= before - device + px(0.01) {
@@ -4978,7 +4967,7 @@ pub mod tests {
         /// One frame drawn without running the tasks it starts, so what it
         /// shows is read before the page it asks for can answer.
         fn one_frame(cx: &mut gpui_kit::VisualTestContext) {
-            gitturtle_ui::a11y::written::forget();
+            diffbrew_ui::a11y::written::forget();
             cx.update(|window, cx| {
                 window.simulate_next_frame(cx);
                 window.draw(cx).clear(cx);
@@ -5017,7 +5006,7 @@ pub mod tests {
                     if requested { "after" } else { "before" }
                 );
                 one_frame(cx);
-                let message = gitturtle_ui::a11y::written::labels()
+                let message = diffbrew_ui::a11y::written::labels()
                     .into_iter()
                     .find(|(written, _)| written == "pdf-page-message-0")
                     .and_then(|(_, message)| message);
@@ -5094,14 +5083,14 @@ pub mod tests {
                 command.argv(),
                 [
                     "/proc/self/exe",
-                    gitturtle_helper::pdf_helper::HELPER_FLAG,
+                    diffbrew_helper::pdf_helper::HELPER_FLAG,
                     &version,
                     &parent
                 ]
                 .map(std::ffi::OsStr::new)
             );
             assert_eq!(deadline, Duration::from_secs(10));
-            assert!(std::ptr::eq(slots, &gitturtle_helper::pdf_helper::HELPERS));
+            assert!(std::ptr::eq(slots, &diffbrew_helper::pdf_helper::HELPERS));
             let stopped = "The PDF renderer stopped on this page.";
             let timed_out = "The PDF page took longer than 10 seconds and was stopped.";
             for (signal, sentence) in [
@@ -5112,7 +5101,7 @@ pub mod tests {
                 (rustix::process::Signal::ALARM.as_raw(), timed_out),
             ] {
                 let status = std::process::ExitStatus::from_raw(signal);
-                let Err(failure) = gitturtle_helper::pdf_helper::classify_exit(status, &[], 0)
+                let Err(failure) = diffbrew_helper::pdf_helper::classify_exit(status, &[], 0)
                 else {
                     panic!("signal {signal} gave a page");
                 };

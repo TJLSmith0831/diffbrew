@@ -1,23 +1,23 @@
-//! Host wiring for the command palette extracted into `gitturtle_settings_ui::command_palette`.
+//! Host wiring for the command palette extracted into `diffbrew_settings_ui::command_palette`.
 
 use crate::*;
 #[cfg(any(test, target_os = "linux"))]
-pub(super) use gitturtle_settings_ui::command_palette::COMMANDS;
-pub(super) use gitturtle_settings_ui::command_palette::CommandId;
+pub(super) use diffbrew_settings_ui::command_palette::COMMANDS;
+pub(super) use diffbrew_settings_ui::command_palette::CommandId;
 #[cfg(target_os = "linux")]
-pub(super) use gitturtle_settings_ui::command_palette::CommandSpec;
-use gitturtle_settings_ui::command_palette::{
+pub(super) use diffbrew_settings_ui::command_palette::CommandSpec;
+use diffbrew_settings_ui::command_palette::{
     Availability, CommandPaletteHost, FileScope, Palette as PaletteView, PaletteContext,
     PaletteObserver,
 };
 #[cfg(test)]
-pub(super) use gitturtle_settings_ui::command_palette::{
+pub(super) use diffbrew_settings_ui::command_palette::{
     OPENED_PALETTE, ROW_CARRIES_CONTEXT, first_available, help_keys, matches, row_description,
     row_name,
 };
 
 #[derive(Clone)]
-struct AppCommandPaletteHost(WeakEntity<GitTurtle>);
+struct AppCommandPaletteHost(WeakEntity<Diffbrew>);
 
 impl CommandPaletteHost for AppCommandPaletteHost {
     fn path(&self, cx: &App) -> Option<PathBuf> {
@@ -71,7 +71,7 @@ impl CommandPaletteHost for AppCommandPaletteHost {
     }
 }
 
-impl GitTurtle {
+impl Diffbrew {
     pub(super) fn menu_command_reason(
         &self,
         id: CommandId,
@@ -191,7 +191,7 @@ impl GitTurtle {
         let path = self.path.clone();
         let file_scope = self.palette_file_scope();
         let context = self.palette_context(window, cx);
-        gitturtle_settings_ui::command_palette::open_command_palette(
+        diffbrew_settings_ui::command_palette::open_command_palette(
             host,
             path,
             file_scope,
@@ -505,7 +505,7 @@ mod render_tests {
         };
         let select_a_row = |cx: &mut VisualTestContext| {
             app.update(cx, |app, _| {
-                app.working_selected = Some((0, gitturtle_core::ChangeArea::Unstaged))
+                app.working_selected = Some((0, diffbrew_core::ChangeArea::Unstaged))
             })
         };
         select_a_row(cx);
@@ -802,18 +802,18 @@ mod render_tests {
 
     /// The application on its Projects hub, with no repository open, so the
     /// repository's commands are unavailable, and dialogs opening at rest.
-    fn hub(cx: &mut TestAppContext) -> (Entity<GitTurtle>, &mut VisualTestContext) {
+    fn hub(cx: &mut TestAppContext) -> (Entity<Diffbrew>, &mut VisualTestContext) {
         cx.executor().allow_parking();
         crate::views::tests::init_app(cx);
         cx.update(|cx| {
             // A dialog otherwise fades in on a wall-clock animation.
             cx.set_reduce_motion(true);
         });
-        let captured: Rc<RefCell<Option<Entity<GitTurtle>>>> = Default::default();
+        let captured: Rc<RefCell<Option<Entity<Diffbrew>>>> = Default::default();
         let observed = captured.clone();
         let (_, cx) = cx.add_window_view(move |window, cx| {
             let app = cx.new(|cx| {
-                GitTurtle::new(
+                Diffbrew::new(
                     None,
                     Preferences::default(),
                     repository_tabs::Session::default(),
@@ -973,17 +973,17 @@ mod render_tests {
         git(repo.path(), &["commit", "--quiet", "-m", "Add files"]);
         let (app, cx) = window(cx, &repo);
         cx.simulate_resize(size(px(1200.), px(800.)));
-        type Open = fn(&mut GitTurtle, &mut Window, &mut Context<GitTurtle>);
+        type Open = fn(&mut Diffbrew, &mut Window, &mut Context<Diffbrew>);
         let dialogs: [(&str, Open, &'static str, &'static str); 2] = [
             (
                 "Quick Open",
-                GitTurtle::open_quick_file,
+                Diffbrew::open_quick_file,
                 "quick-file-form",
                 "quick-open-results",
             ),
             (
                 "Keyboard Shortcuts",
-                GitTurtle::shortcut_help,
+                Diffbrew::shortcut_help,
                 "keyboard-shortcuts-view",
                 "shortcut-help-results",
             ),
@@ -1157,17 +1157,17 @@ mod render_tests {
         git(repo.path(), &["commit", "--quiet", "-m", "Add files"]);
         let (app, cx) = window(cx, &repo);
         cx.simulate_resize(size(px(1200.), px(800.)));
-        type Open = fn(&mut GitTurtle, &mut Window, &mut Context<GitTurtle>);
+        type Open = fn(&mut Diffbrew, &mut Window, &mut Context<Diffbrew>);
         let pickers: [(&str, Open, &str); 3] = [
             (
                 "Command palette",
-                GitTurtle::open_command_palette,
+                Diffbrew::open_command_palette,
                 "palette-command-",
             ),
-            ("Quick Open", GitTurtle::open_quick_file, "quick-file-"),
+            ("Quick Open", Diffbrew::open_quick_file, "quick-file-"),
             (
                 "Keyboard Shortcuts",
-                GitTurtle::shortcut_help,
+                Diffbrew::shortcut_help,
                 "shortcut-help-row-",
             ),
         ];
@@ -4433,7 +4433,7 @@ mod render_tests {
             assert!(!app.files.is_empty(), "the selected commit's changed files");
             app.file_focus.clone()
         });
-        let compare = |app: &Entity<GitTurtle>, cx: &mut VisualTestContext| {
+        let compare = |app: &Entity<Diffbrew>, cx: &mut VisualTestContext| {
             app.read_with(cx, |app, _| app.mode == WorkspaceMode::Compare)
         };
         let focused = |cx: &mut VisualTestContext| cx.update(|window, cx| window.focused(cx));
@@ -4556,7 +4556,7 @@ mod render_tests {
         });
         let reflog = |cx: &mut VisualTestContext| cx.debug_bounds("reflog-title").is_some();
         let palette = |cx: &mut VisualTestContext| cx.debug_bounds("palette-command-0").is_some();
-        let busy = |app: &Entity<GitTurtle>, cx: &mut VisualTestContext, busy: bool| {
+        let busy = |app: &Entity<Diffbrew>, cx: &mut VisualTestContext, busy: bool| {
             app.update(cx, |app, cx| {
                 app.operation_busy = busy.then_some("Testing");
                 cx.notify();

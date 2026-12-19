@@ -1,25 +1,25 @@
 //! Native tag browser, annotation inspector, and explicit captured actions.
 use crate::*;
+use diffbrew_core::{RemoteConfig, Tag, TagCommand, TagDetails};
 use focus_reveal::{FocusReveal, Trigger};
-use gitturtle_core::{RemoteConfig, Tag, TagCommand, TagDetails};
 use gpui_kit::component::WindowExt;
 #[cfg(test)]
 use gpui_kit::component::scroll::Scrollbar;
 use std::{rc::Rc, sync::Arc};
 
-pub(crate) use gitturtle_recovery_ui::tags::{
+pub(crate) use diffbrew_recovery_ui::tags::{
     DIALOG_FOOTER_GAP, DeleteRemoteTagState, PREPARING, TagBrowser, TagForm,
     build_create_tag_dialog, build_delete_remote_tag_dialog, build_tag_details_dialog,
     build_tags_dialog, error_line, error_tooltip, set_error_line,
 };
 #[cfg(test)]
-pub(crate) use gitturtle_recovery_ui::tags::{
+pub(crate) use diffbrew_recovery_ui::tags::{
     KEPT_LINE_TEXT, PREPAINT_ALLOCATIONS, REVIEW_TAG, forget_kept_lines, register_alloc_probe,
     review_tag, review_tag_busy_name,
 };
 #[cfg(test)]
-pub(crate) use gitturtle_ui::scroll_cue::{AN_END, SHORTEST_SCROLL_TRACK, settling};
-pub(crate) use gitturtle_ui::scroll_cue::{
+pub(crate) use diffbrew_ui::scroll_cue::{AN_END, SHORTEST_SCROLL_TRACK, settling};
+pub(crate) use diffbrew_ui::scroll_cue::{
     EDGE_FADE, NestedScroll, ScrollCue, Surface, bordered_in_place, chain_uniform_list_wheel,
     dialog_cancel, dialog_dismiss_footer, dialog_footer, fade_reach,
 };
@@ -37,7 +37,7 @@ pub(super) struct State {
     pub(super) filter: Option<Entity<InputState>>,
 }
 
-impl GitTurtle {
+impl Diffbrew {
     pub(super) fn cancel_tag_action(&mut self) {
         self.tag_actions.generation = self.tag_actions.generation.wrapping_add(1);
         self.tag_actions.task = None;
@@ -51,7 +51,7 @@ impl GitTurtle {
             |repo| repo.tags(),
             |result, this, window, cx| match result {
                 Ok(list) => {
-                    let host: Rc<dyn gitturtle_recovery_ui::RecoveryHost> =
+                    let host: Rc<dyn diffbrew_recovery_ui::RecoveryHost> =
                         Rc::new(crate::recovery::AppRecoveryHost(cx.entity().downgrade()));
                     let path = this.path.clone();
                     // An unborn HEAD with no commit in History: nothing for a
@@ -154,7 +154,7 @@ impl GitTurtle {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let host: Rc<dyn gitturtle_recovery_ui::RecoveryHost> =
+        let host: Rc<dyn diffbrew_recovery_ui::RecoveryHost> =
             Rc::new(crate::recovery::AppRecoveryHost(cx.entity().downgrade()));
         let path = self.path.clone();
         let details = Arc::new(details);
@@ -214,7 +214,7 @@ impl GitTurtle {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let host: Rc<dyn gitturtle_recovery_ui::RecoveryHost> =
+        let host: Rc<dyn diffbrew_recovery_ui::RecoveryHost> =
             Rc::new(crate::recovery::AppRecoveryHost(cx.entity().downgrade()));
         let path = self.path.clone();
         let explicit_target = target.is_some();
@@ -287,11 +287,11 @@ impl GitTurtle {
 
     fn confirm_remote_tag_delete(
         &mut self,
-        plan: Arc<gitturtle_core::DeleteRemoteTagPlan>,
+        plan: Arc<diffbrew_core::DeleteRemoteTagPlan>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let host: Rc<dyn gitturtle_recovery_ui::RecoveryHost> =
+        let host: Rc<dyn diffbrew_recovery_ui::RecoveryHost> =
             Rc::new(crate::recovery::AppRecoveryHost(cx.entity().downgrade()));
         let path = self.path.clone();
         let state = DeleteRemoteTagState::new();
@@ -311,7 +311,7 @@ impl GitTurtle {
 
 /// The filter of the Tags dialog opened last, for the focus sweep.
 #[cfg(test)]
-pub(crate) fn filter(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) -> FocusHandle {
+pub(crate) fn filter(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) -> FocusHandle {
     app.read_with(cx, |app, cx| {
         app.tag_actions
             .filter
@@ -325,9 +325,9 @@ pub(crate) fn filter(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) -> Foc
 /// field, for the prose fields' Tab regression in `views::tests`.
 #[cfg(test)]
 pub(crate) fn open_tag_annotation(
-    app: &mut GitTurtle,
+    app: &mut Diffbrew,
     window: &mut Window,
-    cx: &mut Context<GitTurtle>,
+    cx: &mut Context<Diffbrew>,
 ) -> Entity<TextareaState> {
     app.open_create_tag(window, cx);
     let form = app.tag_actions.draft.clone().expect("Create tag opens");
@@ -340,7 +340,7 @@ pub(crate) fn open_tag_annotation(
 pub(crate) mod tests {
     use super::*;
     use ::core::prelude::v1::test;
-    use gitturtle_core::WriteCommand;
+    use diffbrew_core::WriteCommand;
     use gpui_kit::component::{FocusRing, Root, Theme};
     use std::{cell::RefCell, rc::Rc};
 
@@ -394,7 +394,7 @@ pub(crate) mod tests {
     pub(crate) fn window<'a>(
         cx: &'a mut TestAppContext,
         repo: &GitRepository,
-    ) -> (Entity<GitTurtle>, &'a mut VisualTestContext) {
+    ) -> (Entity<Diffbrew>, &'a mut VisualTestContext) {
         cx.executor().allow_parking();
         crate::views::tests::init_app(cx);
         cx.update(|cx| {
@@ -402,11 +402,11 @@ pub(crate) mod tests {
             cx.set_reduce_motion(true);
         });
         let repo = repo.clone();
-        let captured: Rc<RefCell<Option<Entity<GitTurtle>>>> = Default::default();
+        let captured: Rc<RefCell<Option<Entity<Diffbrew>>>> = Default::default();
         let observed = captured.clone();
         let (_, cx) = cx.add_window_view(move |window, cx| {
             let app = cx.new(|cx| {
-                let mut app = GitTurtle::new(
+                let mut app = Diffbrew::new(
                     None,
                     Preferences::default(),
                     repository_tabs::Session::default(),
@@ -450,7 +450,7 @@ pub(crate) mod tests {
     /// It runs on the app's operation executor, a thread `run_until_parked`
     /// cannot wait for, and the dialog it prepares opens only with its reply,
     /// so a wait in wall-clock time missed a slow read.
-    pub(crate) async fn read_lands(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+    pub(crate) async fn read_lands(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
         let read = app.update(cx, |app, _| app.tag_actions.task.take());
         read.expect("a tag read was started").await;
     }
@@ -666,7 +666,7 @@ pub(crate) mod tests {
 
     pub(crate) fn install_ring(
         cx: &mut VisualTestContext,
-        app: &Entity<GitTurtle>,
+        app: &Entity<Diffbrew>,
         ring: FocusRing,
     ) {
         cx.update(|window, cx| {
@@ -687,7 +687,7 @@ pub(crate) mod tests {
     /// every control's ring is clipped.
     pub(crate) fn assert_room_for_rings(
         cx: &mut VisualTestContext,
-        app: &Entity<GitTurtle>,
+        app: &Entity<Diffbrew>,
         controls: &[&'static str],
         fixed: &[&'static str],
     ) {
@@ -766,7 +766,7 @@ pub(crate) mod tests {
     /// ring is restored afterwards.
     pub(crate) fn assert_room_moves_nothing(
         cx: &mut VisualTestContext,
-        app: &Entity<GitTurtle>,
+        app: &Entity<Diffbrew>,
         controls: &[&'static str],
         fixed: &[&'static str],
     ) {
@@ -803,7 +803,7 @@ pub(crate) mod tests {
     /// Applies `interface` as the interface text size, as Settings does.
     pub(crate) fn set_interface_text_size(
         cx: &mut VisualTestContext,
-        app: &Entity<GitTurtle>,
+        app: &Entity<Diffbrew>,
         interface: u8,
     ) {
         cx.update(|window, cx| {
@@ -921,7 +921,7 @@ pub(crate) mod tests {
     /// width.
     pub(crate) fn assert_scroll_cue(
         cx: &mut VisualTestContext,
-        app: &Entity<GitTurtle>,
+        app: &Entity<Diffbrew>,
         scroll: &ScrollHandle,
         list: &'static str,
         room: Pixels,
@@ -987,7 +987,7 @@ pub(crate) mod tests {
     /// lists drew a scrollbar.
     pub(crate) fn assert_no_scroll_cue(
         cx: &mut VisualTestContext,
-        app: &Entity<GitTurtle>,
+        app: &Entity<Diffbrew>,
         list: &'static str,
         room: Pixels,
         rows: &[&'static str],
@@ -1027,7 +1027,7 @@ pub(crate) mod tests {
     #[gpui::test]
     async fn dialog_footers_stand_on_the_compact_frame(cx: &mut TestAppContext) {
         use crate::focus_ring::sweep::open_dialog;
-        type Open = Box<dyn Fn(&mut GitTurtle, &mut Window, &mut Context<GitTurtle>)>;
+        type Open = Box<dyn Fn(&mut Diffbrew, &mut Window, &mut Context<Diffbrew>)>;
         let (_fixture, app, cx) = crate::views::tests::history_window(cx).await;
         let details = app.read_with(cx, |app, _| {
             let repo = app.repository.clone().expect("a repository");
@@ -1170,7 +1170,7 @@ pub(crate) mod tests {
     /// Settings: the press reaches the handler the Repository page's frame
     /// gave the control, which the next frame dims.
     fn press_as_settings_open(
-        app: &Entity<GitTurtle>,
+        app: &Entity<Diffbrew>,
         cx: &mut VisualTestContext,
         control: &'static str,
     ) {
@@ -1399,11 +1399,7 @@ pub(crate) mod tests {
     fn create_lightweight_tag<'a>(
         cx: &'a mut TestAppContext,
         fixture: &std::path::Path,
-    ) -> (
-        Entity<GitTurtle>,
-        Entity<TagForm>,
-        &'a mut VisualTestContext,
-    ) {
+    ) -> (Entity<Diffbrew>, Entity<TagForm>, &'a mut VisualTestContext) {
         let repo = tagged_repository(fixture);
         let (app, cx) = window(cx, &repo);
         cx.simulate_resize(size(px(1480.), px(980.)));
@@ -1501,7 +1497,7 @@ pub(crate) mod tests {
             held
         };
         async fn release(
-            app: &Entity<GitTurtle>,
+            app: &Entity<Diffbrew>,
             held: crate::operations::Held,
             cx: &mut VisualTestContext,
         ) {
@@ -1586,7 +1582,7 @@ pub(crate) mod tests {
     }
 
     /// Create tag's Review tag says why it waits in the window's busy
-    /// spell's own words (`GitTurtle::busy_reason`), in its name at once and
+    /// spell's own words (`diffbrew::busy_reason`), in its name at once and
     /// its tooltip once it dims: while a request of the GitHub panel runs,
     /// that request's reason. It named "the current Git operation" whatever
     /// ran. No route opens Create tag while a request runs, nor the panel

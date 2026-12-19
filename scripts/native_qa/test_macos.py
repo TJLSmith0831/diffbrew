@@ -58,7 +58,7 @@ class MacosQaTests(unittest.TestCase):
             paths = macos.prepare_macos_run_dir(run_dir, prefs, home=fake_operator)
             self.assertEqual(
                 paths["preferences"],
-                (run_dir / "home" / "Library" / "Application Support" / "GitTurtle" / "preferences.json").resolve(),
+                (run_dir / "home" / "Library" / "Application Support" / "diffbrew" / "preferences.json").resolve(),
             )
             self.assertEqual(paths["preferences"].read_bytes(), prefs)
             self.assertTrue((paths["home"] / ".gitconfig").is_file())
@@ -72,14 +72,14 @@ class MacosQaTests(unittest.TestCase):
                     "ZED_HEADLESS": "1",
                     "HOME": str(fake_operator),
                 },
-                extra={"GITTURTLE_LOG": "info"},
+                extra={"DIFFBREW_LOG": "info"},
                 home=fake_operator,
             )
             self.assertEqual(env["HOME"], str(paths["home"]))
             self.assertNotIn("GIT_DIR", env)
             self.assertNotIn("XDG_CONFIG_HOME", env)
             self.assertNotIn("ZED_HEADLESS", env)
-            self.assertEqual(env["GITTURTLE_LOG"], "info")
+            self.assertEqual(env["DIFFBREW_LOG"], "info")
 
             with self.assertRaises(runenv.Refusal):
                 macos.macos_launch_env(paths, extra={"HOME": "/tmp/else"}, home=fake_operator)
@@ -94,7 +94,7 @@ class MacosQaTests(unittest.TestCase):
     def test_jxa_script_and_query_windows_are_strictly_pid_scoped(self) -> None:
         script = macos.jxa_window_info_script(4242)
         self.assertIn("unixId: 4242", script)
-        self.assertNotIn('byName("GitTurtle")', script)
+        self.assertNotIn('byName("diffbrew")', script)
 
         class EvilInt(int):
             def __str__(self) -> str:
@@ -109,13 +109,13 @@ class MacosQaTests(unittest.TestCase):
 
         def fake_run(argv, **_kwargs):
             captured_argv.append(argv)
-            payload = json.dumps([{"title": "GitTurtle", "position": [0, 0], "size": [1200, 800], "role": "AXWindow"}])
+            payload = json.dumps([{"title": "diffbrew", "position": [0, 0], "size": [1200, 800], "role": "AXWindow"}])
             return subprocess.CompletedProcess(argv, 0, stdout=payload, stderr="")
 
         windows = macos.query_windows(4242, run=fake_run)
         self.assertEqual(captured_argv[0][:3], ["/usr/bin/osascript", "-l", "JavaScript"])
         self.assertEqual(len(windows), 1)
-        self.assertEqual(windows[0]["title"], "GitTurtle")
+        self.assertEqual(windows[0]["title"], "diffbrew")
 
     def test_capture_window_argv_and_execution_validate_inputs(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

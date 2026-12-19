@@ -41,7 +41,7 @@ VERIFY = SCRIPTS / "omarchy-verify.sh"
 # the word of a "${name:-word}".
 PROMPTS_BEFORE_THE_REPAIR = r'''
   ask 1 hands-copy "Click a commit in History, then press ${copy:-Omarchy's copy binding} (Omarchy's Universal copy)." \
-    "Did GitTurtle say that it copied?" && report_clipboard
+    "Did diffbrew say that it copied?" && report_clipboard
   ask 2 hands-paste "Click History's search field, then press ${paste:-Omarchy's paste binding} (Omarchy's Universal paste)." \
     "Is the commit's hash in the search field?"
 '''
@@ -532,7 +532,7 @@ class HandsReplayTests(unittest.TestCase):
             raise AssertionError(f"{refusal}; CI is set on Linux, where the replay must run")
         if refusal:
             raise unittest.SkipTest(refusal)
-        cls.directory = Path(tempfile.mkdtemp(prefix="gitturtle-hands-replay-"))
+        cls.directory = Path(tempfile.mkdtemp(prefix="diffbrew-hands-replay-"))
         cls.addClassCleanup(shutil.rmtree, cls.directory, ignore_errors=True)
         (cls.directory / "driver.sh").write_text(DRIVER)
         # The demo: a real repository, with a subject that holds an apostrophe.

@@ -15,14 +15,14 @@ use crate::{
 
 const CONTEXT: &str = "Popover";
 const CONTENT_CONTEXT: &str = "PopoverContent";
-/// GitTurtle patch: the key context a popover's trigger has beside
+/// diffbrew patch: the key context a popover's trigger has beside
 /// [`CONTEXT`], which its content has not.
 const TRIGGER_CONTEXT: &str = "PopoverTrigger";
 
-/// GitTurtle patch: the keys that open or close a popover from its trigger.
+/// diffbrew patch: the keys that open or close a popover from its trigger.
 const OPEN_KEYS: [&str; 2] = ["enter", "space"];
 
-/// GitTurtle patch: [`OPEN_KEYS`] parsed once, as [`KeyBinding::new`]
+/// diffbrew patch: [`OPEN_KEYS`] parsed once, as [`KeyBinding::new`]
 /// parses them, for [`open_key`] to match a key-down against as their
 /// bindings match it.
 static OPEN_KEYSTROKES: LazyLock<[KeybindingKeystroke; 2]> = LazyLock::new(|| {
@@ -46,7 +46,7 @@ pub(crate) fn init(cx: &mut App) {
     cx.bind_keys(OPEN_KEYS.map(|keys| KeyBinding::new(keys, NoAction, Some(TRIGGER_CONTEXT))));
 }
 
-/// GitTurtle patch: a popover's trigger opens or closes it with Enter or
+/// diffbrew patch: a popover's trigger opens or closes it with Enter or
 /// Space only as the key goes down, never on a held key's repeats.
 /// In the content (whose innermost popover context is `CONTENT_CONTEXT`, not
 /// `TRIGGER_CONTEXT`), this passes over the key so the content's controls handle it.
@@ -70,7 +70,7 @@ fn open_key(event: &KeyDownEvent, window: &mut Window, cx: &mut App) {
     cx.stop_propagation();
 }
 
-/// GitTurtle patch: a trigger's key context, [`CONTEXT`] as before and
+/// diffbrew patch: a trigger's key context, [`CONTEXT`] as before and
 /// [`TRIGGER_CONTEXT`] beside it.
 fn trigger_context() -> KeyContext {
     let mut context = KeyContext::default();
@@ -257,10 +257,10 @@ pub struct Popover {
     mouse_button: MouseButton,
     overlay_closable: bool,
     on_open_change: Option<OpenChangeHandler>,
-    /// GitTurtle patch: the popup host's window margin, where the caller
+    /// diffbrew patch: the popup host's window margin, where the caller
     /// sets one ([`Popover::margin`]).
     margin: Option<Pixels>,
-    /// GitTurtle patch: the surface's accessible name
+    /// diffbrew patch: the surface's accessible name
     /// ([`Popover::aria_label`]).
     aria_label: Option<SharedString>,
 }
@@ -286,7 +286,7 @@ impl Popover {
         }
     }
 
-    /// GitTurtle patch: the name assistive technology reads for the open
+    /// diffbrew patch: the name assistive technology reads for the open
     /// surface, a dialog, which upstream left unnamed: Orca read a colour
     /// picker's popover as "dialog" and nothing more.
     pub fn aria_label(mut self, label: impl Into<SharedString>) -> Self {
@@ -299,7 +299,7 @@ impl Popover {
         self
     }
 
-    /// GitTurtle patch: keeps the surface `margin` inside the window, in
+    /// diffbrew patch: keeps the surface `margin` inside the window, in
     /// place of the popup host's 8 px ([`Popup::margin`]).
     pub fn margin(mut self, margin: Pixels) -> Self {
         self.margin = Some(margin);
@@ -490,7 +490,7 @@ impl RenderOnce for Popover {
     }
 }
 
-/// GitTurtle patch: GPUI's test platform never activates accessibility, so a
+/// diffbrew patch: GPUI's test platform never activates accessibility, so a
 /// test cannot read a popover's AccessKit node. A debug build names the node
 /// a named surface writes in a debug selector, `popover: <name> · <role>`,
 /// which a test build registers with its bounds, as the component kit's menu

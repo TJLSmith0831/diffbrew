@@ -5,16 +5,16 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, PoisonError, mpsc as std_mpsc};
 use std::time::{Duration, Instant};
 
-use futures::channel::mpsc;
-use gitturtle_prefs::updater_state::{
+use diffbrew_prefs::updater_state::{
     self, LoadOutcome, UpdateConsent, UpdaterState as StoredState,
 };
-use gitturtle_updater::{
+use diffbrew_updater::{
     AvailableUpdate, HttpTransport, InstallOrigin, InstalledIdentity, KeyRing,
     LINUX_MANIFEST_SIG_URL, LINUX_MANIFEST_URL, LINUX_TARGET_X86_64, MAX_ARCHIVE_BYTES,
     MAX_DELTA_BYTES, MacosCandidate, ProgressCallback, RequestKind, UpdaterError,
     UpdaterState as EngineState, validate_macos_update_candidate,
 };
+use futures::channel::mpsc;
 use gpui_kit::TestAppContext;
 
 use super::worker::{WorkerBackend, WorkerEvent};
@@ -23,35 +23,35 @@ use super::{
     format_bytes, format_last_checked, is_check_overdue, prune_previous_backups_with_retry,
     refresh_sparkle_before_manual_check, remaining_check_delay, sanitize_ui_text,
 };
-use gitturtle_ui::operations::{DrainOutcome, SerialExecutor, UpdateShutdownGate, test_wait};
+use diffbrew_ui::operations::{DrainOutcome, SerialExecutor, UpdateShutdownGate, test_wait};
 use gpui_kit::gpui;
 
 /// Disposable ephemeral RFC 8032 Ed25519 minisign public key generated solely
 /// for deterministic offline unit tests (never a production signing key).
-const TEST_PUBLIC_KEY: &str = "RWQRIjNEVWZ3iM7qRGlMsyqQaXIFXMgOQkPBEJaGUisO+xUp8dd0oR9+";
+const TEST_PUBLIC_KEY: &str = "RWQRIjNEVWZ3iOpKbGPinFIKvvVQexMuxfmVR3auvr57kkIe6mkURtIs";
 
 const MANIFEST_V0_1_0: &str = concat!(
-    r#"{"schema_version":1,"application":"com.gitturtle.GitTurtle","channel":"stable","published_at":"2026-12-15T18:00:00Z","version":"0.1.0","build":1,"source_revision":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","release_notes_url":"https://github.com/FernandoX7/GitTurtle/releases/tag/v0.1.0","summary":"Initial stable release.","targets":{"x86_64-unknown-linux-gnu":{"url":"https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.0/GitTurtle-0.1.0-aaaaaaaaaaaa-linux-x86_64-release.tar.gz","signature_url":"https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.0/GitTurtle-0.1.0-aaaaaaaaaaaa-linux-x86_64-release.tar.gz.minisig","size":24117248,"sha256":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"},"aarch64-unknown-linux-gnu":{"url":"https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.0/GitTurtle-0.1.0-aaaaaaaaaaaa-linux-aarch64-release.tar.gz","signature_url":"https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.0/GitTurtle-0.1.0-aaaaaaaaaaaa-linux-aarch64-release.tar.gz.minisig","size":23592960,"sha256":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"}}}"#,
+    r#"{"schema_version":1,"application":"com.diffbrew.diffbrew","channel":"stable","published_at":"2026-12-15T18:00:00Z","version":"0.1.0","build":1,"source_revision":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","release_notes_url":"https://github.com/TJLSmith0831/diffbrew/releases/tag/v0.1.0","summary":"Initial stable release.","targets":{"x86_64-unknown-linux-gnu":{"url":"https://github.com/TJLSmith0831/diffbrew/releases/download/v0.1.0/diffbrew-0.1.0-aaaaaaaaaaaa-linux-x86_64-release.tar.gz","signature_url":"https://github.com/TJLSmith0831/diffbrew/releases/download/v0.1.0/diffbrew-0.1.0-aaaaaaaaaaaa-linux-x86_64-release.tar.gz.minisig","size":24117248,"sha256":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"},"aarch64-unknown-linux-gnu":{"url":"https://github.com/TJLSmith0831/diffbrew/releases/download/v0.1.0/diffbrew-0.1.0-aaaaaaaaaaaa-linux-aarch64-release.tar.gz","signature_url":"https://github.com/TJLSmith0831/diffbrew/releases/download/v0.1.0/diffbrew-0.1.0-aaaaaaaaaaaa-linux-aarch64-release.tar.gz.minisig","size":23592960,"sha256":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"}}}"#,
     "\n"
 );
 
 const SIG_V0_1_0: &str = concat!(
     "untrusted comment: ephemeral test fixture\n",
-    "RUQRIjNEVWZ3iI9fuTSu521s6spLfPtJMyjrG4XpY9toZI4/ktZgOucH3eXMBdTkGz8hN3f55d/7DEhV8CuZX/F+l42VebGPmAk=\n",
-    "trusted comment: app=com.gitturtle.GitTurtle kind=manifest channel=stable version=0.1.0 build=1 rev=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n",
-    "SXj1GmmPQxz5/b/c8olARcg82gWz+7nrudqyCfkurdKn7cbr2WF1Cw5ehVc4gFTIidi1v11xioPxj1ddf2amBQ==\n"
+    "RUQRIjNEVWZ3iK0rFX3GLv/hEy7U/4AiMrBwju4j1XL7v8MKfRdrdk71DdXXzD3UACcbsh6j4SZHmjfDvlWcSNQvZsuNBHTgTQI=\n",
+    "trusted comment: app=com.diffbrew.diffbrew kind=manifest channel=stable version=0.1.0 build=1 rev=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n",
+    "pbzDYnai9NhxoR1ZFOgw6ZxgynOyJ+wKMHMtoGT4JQrl3Sv5jIT9S6EonoWunQ623iU6E9QhuUuN4d6wVe47Dg==\n"
 );
 
 const MANIFEST_V0_1_1: &str = concat!(
-    r#"{"schema_version":1,"application":"com.gitturtle.GitTurtle","channel":"stable","published_at":"2026-12-15T18:00:00Z","version":"0.1.1","build":2,"source_revision":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","release_notes_url":"https://github.com/FernandoX7/GitTurtle/releases/tag/v0.1.1","summary":"Bug fixes and faster diff scrolling.","targets":{"x86_64-unknown-linux-gnu":{"url":"https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.1/GitTurtle-0.1.1-bbbbbbbbbbbb-linux-x86_64-release.tar.gz","signature_url":"https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.1/GitTurtle-0.1.1-bbbbbbbbbbbb-linux-x86_64-release.tar.gz.minisig","size":24117248,"sha256":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"},"aarch64-unknown-linux-gnu":{"url":"https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.1/GitTurtle-0.1.1-bbbbbbbbbbbb-linux-aarch64-release.tar.gz","signature_url":"https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.1/GitTurtle-0.1.1-bbbbbbbbbbbb-linux-aarch64-release.tar.gz.minisig","size":23592960,"sha256":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"}}}"#,
+    r#"{"schema_version":1,"application":"com.diffbrew.diffbrew","channel":"stable","published_at":"2026-12-15T18:00:00Z","version":"0.1.1","build":2,"source_revision":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","release_notes_url":"https://github.com/TJLSmith0831/diffbrew/releases/tag/v0.1.1","summary":"Bug fixes and faster diff scrolling.","targets":{"x86_64-unknown-linux-gnu":{"url":"https://github.com/TJLSmith0831/diffbrew/releases/download/v0.1.1/diffbrew-0.1.1-bbbbbbbbbbbb-linux-x86_64-release.tar.gz","signature_url":"https://github.com/TJLSmith0831/diffbrew/releases/download/v0.1.1/diffbrew-0.1.1-bbbbbbbbbbbb-linux-x86_64-release.tar.gz.minisig","size":24117248,"sha256":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"},"aarch64-unknown-linux-gnu":{"url":"https://github.com/TJLSmith0831/diffbrew/releases/download/v0.1.1/diffbrew-0.1.1-bbbbbbbbbbbb-linux-aarch64-release.tar.gz","signature_url":"https://github.com/TJLSmith0831/diffbrew/releases/download/v0.1.1/diffbrew-0.1.1-bbbbbbbbbbbb-linux-aarch64-release.tar.gz.minisig","size":23592960,"sha256":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"}}}"#,
     "\n"
 );
 
 const SIG_V0_1_1: &str = concat!(
     "untrusted comment: ephemeral test fixture\n",
-    "RUQRIjNEVWZ3iAXTVmzTISSht7tSWNHtnAOGF0L+NDxEYUV9BCbkNIOF94P/mrQMuKy+02t4jFajslJExIRvgKF2DDIqAPfTyAQ=\n",
-    "trusted comment: app=com.gitturtle.GitTurtle kind=manifest channel=stable version=0.1.1 build=2 rev=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n",
-    "UPmeBzR7YkDRnNfgB6QS0A/WOQfXd7Fhp1IkPt5M2X/z+zIol/PZ1HLLyonwXgRev6UpmbPMWhXv9/pbsQdjAA==\n"
+    "RUQRIjNEVWZ3iCsoWVQJ6MYOKUttwt8tSB1Z7gGRXJOmP4mLgsAA6Xc3Gr0FqH2g1l4lz5UphXQEYyN7XU6ZGk/ZEh/INaUO5Ag=\n",
+    "trusted comment: app=com.diffbrew.diffbrew kind=manifest channel=stable version=0.1.1 build=2 rev=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n",
+    "BmHMD5rw7ZtfoetTvSo4NERI52Ib6KdCy7k8Mq5ct/m9hHnNLbj4NdUxyzu8S9VMqByCur+NdqizqEFL2q+EBw==\n"
 );
 
 fn test_keyring() -> KeyRing {
@@ -288,7 +288,7 @@ fn format_bytes_variants() {
 #[test]
 fn worker_manual_check_up_to_date_available_and_error() {
     let origin = InstallOrigin::UserLocal {
-        executable: PathBuf::from("/home/user/.local/bin/gitturtle"),
+        executable: PathBuf::from("/home/user/.local/bin/diffbrew"),
     };
 
     // Up to date
@@ -343,7 +343,7 @@ fn worker_manual_check_up_to_date_available_and_error() {
             assert_eq!(update.archive_size, Some(24_117_248));
             assert_eq!(
                 update.release_notes_url,
-                "https://github.com/FernandoX7/GitTurtle/releases/tag/v0.1.1"
+                "https://github.com/TJLSmith0831/diffbrew/releases/tag/v0.1.1"
             );
         }
         other => panic!(
@@ -384,7 +384,7 @@ fn worker_manual_check_up_to_date_available_and_error() {
 #[test]
 fn worker_skipped_build_respected_in_background_and_bypassed_on_manual() {
     let origin = InstallOrigin::UserLocal {
-        executable: PathBuf::from("/home/user/.local/bin/gitturtle"),
+        executable: PathBuf::from("/home/user/.local/bin/diffbrew"),
     };
     let transport = MockTransport::with_feed(MANIFEST_V0_1_1, SIG_V0_1_1);
     let (tx, mut rx) = mpsc::unbounded();
@@ -432,7 +432,7 @@ fn worker_skipped_build_respected_in_background_and_bypassed_on_manual() {
 #[test]
 fn worker_stale_generation_discarded_after_cancel() {
     let origin = InstallOrigin::UserLocal {
-        executable: PathBuf::from("/home/user/.local/bin/gitturtle"),
+        executable: PathBuf::from("/home/user/.local/bin/diffbrew"),
     };
     let transport = MockTransport::with_feed(MANIFEST_V0_1_1, SIG_V0_1_1);
     let (started_rx, release_tx) = transport.install_fetch_gate();
@@ -484,14 +484,14 @@ fn worker_stale_generation_discarded_after_cancel() {
 fn worker_managed_origins_emit_managed_and_never_download() {
     let origins = [
         InstallOrigin::Pacman {
-            package: "gitturtle-bin".to_owned(),
+            package: "diffbrew-bin".to_owned(),
         },
         InstallOrigin::Dpkg {
-            package: "gitturtle".to_owned(),
+            package: "diffbrew".to_owned(),
             apt_repo_configured: false,
         },
         InstallOrigin::Dpkg {
-            package: "gitturtle".to_owned(),
+            package: "diffbrew".to_owned(),
             apt_repo_configured: true,
         },
         InstallOrigin::Flatpak,
@@ -555,10 +555,10 @@ fn macos_candidate_validation_accepts_valid_and_rejects_violations() {
         target: "aarch64-apple-darwin".to_owned(),
         build_unix_seconds: Some(1_765_000_000),
     };
-    let valid_zip = "https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.1/GitTurtle-0.1.1-aarch64-apple-darwin-bbbbbbbbbbbb-notarized.zip";
-    let valid_delta = "https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.1/GitTurtle-0.1.1-from-0.1.0-aarch64-apple-darwin.delta";
+    let valid_zip = "https://github.com/TJLSmith0831/diffbrew/releases/download/v0.1.1/diffbrew-0.1.1-aarch64-apple-darwin-bbbbbbbbbbbb-notarized.zip";
+    let valid_delta = "https://github.com/TJLSmith0831/diffbrew/releases/download/v0.1.1/diffbrew-0.1.1-from-0.1.0-aarch64-apple-darwin.delta";
     let valid_notes = "https://gitturtle.com/updates/macos/notes/0.1.1.html";
-    let valid_info = "https://github.com/FernandoX7/GitTurtle/releases/tag/v0.1.1";
+    let valid_info = "https://github.com/TJLSmith0831/diffbrew/releases/tag/v0.1.1";
     let valid_deltas = [(valid_delta, 3_145_728u64)];
 
     let base = MacosCandidate {
@@ -614,7 +614,7 @@ fn macos_candidate_validation_accepts_valid_and_rejects_violations() {
 
     // Invalid hosts / schemes rejected
     let bad_host = MacosCandidate {
-        file_url: Some("https://evil.example/v0.1.1/GitTurtle.zip"),
+        file_url: Some("https://evil.example/v0.1.1/diffbrew.zip"),
         ..base
     };
     assert!(matches!(
@@ -781,7 +781,7 @@ fn gpui_consent_silence_and_second_launch_prompt(cx: &mut TestAppContext) {
     let dir = tempfile::tempdir().expect("tempdir");
     let store_path = dir.path().join("updater-state.json");
     let origin = InstallOrigin::UserLocal {
-        executable: PathBuf::from("/home/user/.local/bin/gitturtle"),
+        executable: PathBuf::from("/home/user/.local/bin/diffbrew"),
     };
 
     // First launch: Missing store remains absent on init and issues zero requests.
@@ -888,7 +888,7 @@ fn gpui_corrupt_store_is_fail_closed_and_reset_preserves_installed_floor(cx: &mu
     cx.update(|cx| {
         AppUpdater::init_for_test_at(
             InstallOrigin::UserLocal {
-                executable: PathBuf::from("/home/user/.local/bin/gitturtle"),
+                executable: PathBuf::from("/home/user/.local/bin/diffbrew"),
             },
             store_path.clone(),
             loaded,
@@ -934,7 +934,7 @@ fn gpui_skip_remind_later_and_managed_install_on_quit_guard(cx: &mut TestAppCont
     cx.update(|cx| {
         AppUpdater::init_for_test(
             InstallOrigin::UserLocal {
-                executable: PathBuf::from("/home/user/.local/bin/gitturtle"),
+                executable: PathBuf::from("/home/user/.local/bin/diffbrew"),
             },
             LoadOutcome::Missing(StoredState::default()),
             transport,
@@ -973,7 +973,7 @@ fn gpui_skip_remind_later_and_managed_install_on_quit_guard(cx: &mut TestAppCont
     cx.update(|cx| {
         AppUpdater::init_for_test(
             InstallOrigin::Pacman {
-                package: "gitturtle-bin".to_owned(),
+                package: "diffbrew-bin".to_owned(),
             },
             LoadOutcome::Missing(StoredState::default()),
             managed_transport,
@@ -1043,7 +1043,7 @@ fn macos_display_version_validation_requires_strict_semver_within_cap() {
 
 #[test]
 fn sanitize_ui_text_strips_controls_and_bidi() {
-    let mut dirty = String::from("GitTurtle ");
+    let mut dirty = String::from("diffbrew ");
     for code in 0x00u32..=0x1Fu32 {
         dirty.push(char::from_u32(code).expect("valid C0 scalar"));
     }
@@ -1059,7 +1059,7 @@ fn sanitize_ui_text_strips_controls_and_bidi() {
         dirty.push(ch);
     }
     dirty.push_str(" — café");
-    assert_eq!(sanitize_ui_text(&dirty), "GitTurtle 0.1.1 — café");
+    assert_eq!(sanitize_ui_text(&dirty), "diffbrew 0.1.1 — café");
 }
 
 fn sample_available_update() -> AvailableUpdate {
@@ -1068,7 +1068,8 @@ fn sample_available_update() -> AvailableUpdate {
         build: 2,
         published_at: "2026-12-15T18:00:00Z".to_owned(),
         summary: "Bug fixes.".to_owned(),
-        release_notes_url: "https://github.com/FernandoX7/GitTurtle/releases/tag/v0.1.1".to_owned(),
+        release_notes_url: "https://github.com/TJLSmith0831/diffbrew/releases/tag/v0.1.1"
+            .to_owned(),
         archive_size: Some(24_117_248),
         stale_feed_note: None,
     }
@@ -1080,7 +1081,7 @@ fn gpui_cancel_is_noop_during_installing(cx: &mut TestAppContext) {
     cx.update(|cx| {
         AppUpdater::init_for_test(
             InstallOrigin::UserLocal {
-                executable: PathBuf::from("/home/user/.local/bin/gitturtle"),
+                executable: PathBuf::from("/home/user/.local/bin/diffbrew"),
             },
             LoadOutcome::Missing(StoredState::default()),
             transport,
@@ -1115,7 +1116,7 @@ fn gpui_cancel_is_noop_during_installing(cx: &mut TestAppContext) {
 fn gpui_disabling_background_prefs_and_corrupt_store_clear_ready_on_quit(cx: &mut TestAppContext) {
     cx.executor().allow_parking();
     let origin = InstallOrigin::UserLocal {
-        executable: PathBuf::from("/home/user/.local/bin/gitturtle"),
+        executable: PathBuf::from("/home/user/.local/bin/diffbrew"),
     };
     let seeded = StoredState {
         first_launch_recorded: true,
@@ -1349,7 +1350,7 @@ fn gpui_origin_resolved_updates_origin_and_restores_auto_install_after_startup(
     assert_eq!(transport.fetch_count(), 0);
 
     let resolved = InstallOrigin::UserLocal {
-        executable: PathBuf::from("/home/user/.local/bin/gitturtle"),
+        executable: PathBuf::from("/home/user/.local/bin/diffbrew"),
     };
     let tx = cx
         .read(AppUpdater::worker_sender_for_test)
@@ -1375,7 +1376,7 @@ fn gpui_origin_resolved_updates_origin_and_restores_auto_install_after_startup(
 #[test]
 fn macos_plist_updater_keys_and_sparkle_settings_fail_closed() {
     use super::{UpdaterSnapshot, apply_sparkle_settings, macos};
-    use gitturtle_updater::{MACOS_FEED_URL, SPARKLE_PUBLIC_ED_KEY};
+    use diffbrew_updater::{MACOS_FEED_URL, SPARKLE_PUBLIC_ED_KEY};
 
     assert!(macos::validate_bundle_plist_updater_keys(
         Some(MACOS_FEED_URL),
@@ -1459,8 +1460,8 @@ fn macos_delta_candidate_validates_direct_cap_and_unique_parent_appcast() {
         target: "aarch64-apple-darwin".to_owned(),
         build_unix_seconds: None,
     };
-    let valid_zip = "https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.1/GitTurtle-0.1.1-aaaaaaaaaaaa-notarized.zip";
-    let valid_delta = "https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.1/GitTurtle-0.1.1-from-0.1.0-aarch64-apple-darwin.delta";
+    let valid_zip = "https://github.com/TJLSmith0831/diffbrew/releases/download/v0.1.1/diffbrew-0.1.1-aaaaaaaaaaaa-notarized.zip";
+    let valid_delta = "https://github.com/TJLSmith0831/diffbrew/releases/download/v0.1.1/diffbrew-0.1.1-from-0.1.0-aarch64-apple-darwin.delta";
     let valid_notes = "https://gitturtle.com/updates/macos/notes/0.1.1.html";
     let parent = OwnedMacosCandidate {
         version_string: "2".to_owned(),
@@ -1477,7 +1478,7 @@ fn macos_delta_candidate_validates_direct_cap_and_unique_parent_appcast() {
     let older = OwnedMacosCandidate {
         version_string: "1".to_owned(),
         display_version_string: "0.1.0".to_owned(),
-        file_url: Some("https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.0/GitTurtle-0.1.0-bbbbbbbbbbbb-notarized.zip".to_owned()),
+        file_url: Some("https://github.com/TJLSmith0831/diffbrew/releases/download/v0.1.0/diffbrew-0.1.0-bbbbbbbbbbbb-notarized.zip".to_owned()),
         content_length: 27_233_245,
         is_delta: false,
         deltas: vec![],
@@ -1519,7 +1520,7 @@ fn macos_delta_candidate_validates_direct_cap_and_unique_parent_appcast() {
     // Valid delta cannot bypass an untrusted fallback parent `.zip` URL.
     let evil_parent = Ok(vec![OwnedMacosCandidate {
         file_url: Some(
-            "https://evil.example.invalid/FernandoX7/GitTurtle/releases/download/v0.1.1/GitTurtle.zip"
+            "https://evil.example.invalid/TJLSmith0831/diffbrew/releases/download/v0.1.1/diffbrew.zip"
                 .to_owned(),
         ),
         ..parent.clone()
@@ -1575,7 +1576,7 @@ fn macos_delta_candidate_validates_direct_cap_and_unique_parent_appcast() {
         version_string: "3".to_owned(),
         display_version_string: "0.1.2".to_owned(),
         file_url: Some(
-            "https://evil.example.invalid/FernandoX7/GitTurtle/releases/download/v0.1.2/GitTurtle.zip"
+            "https://evil.example.invalid/TJLSmith0831/diffbrew/releases/download/v0.1.2/diffbrew.zip"
                 .to_owned(),
         ),
         content_length: MAX_ARCHIVE_BYTES + 1,
@@ -1598,7 +1599,7 @@ fn macos_delta_candidate_validates_direct_cap_and_unique_parent_appcast() {
     );
     let version_override_solo = Ok(vec![OwnedMacosCandidate {
         file_url: Some(
-            "https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.2/GitTurtle.zip"
+            "https://github.com/TJLSmith0831/diffbrew/releases/download/v0.1.2/diffbrew.zip"
                 .to_owned(),
         ),
         content_length: 27_260_564,
@@ -1641,7 +1642,7 @@ fn macos_delta_candidate_validates_direct_cap_and_unique_parent_appcast() {
             .is_err()
     );
     let divergent_info = Ok(vec![OwnedMacosCandidate {
-        info_url: Some("https://github.com/FernandoX7/GitTurtle/releases/tag/v0.1.1".to_owned()),
+        info_url: Some("https://github.com/TJLSmith0831/diffbrew/releases/tag/v0.1.1".to_owned()),
         ..parent.clone()
     }]);
     assert!(
@@ -1760,7 +1761,7 @@ fn gpui_corrupt_store_reset_failure_populates_sanitized_reset_error_and_avoids_d
     cx.update(|cx| {
         AppUpdater::init_for_test_at(
             InstallOrigin::UserLocal {
-                executable: PathBuf::from("/home/user/.local/bin/gitturtle"),
+                executable: PathBuf::from("/home/user/.local/bin/diffbrew"),
             },
             store_path.clone(),
             loaded,
@@ -1838,7 +1839,7 @@ fn gpui_restart_install_reopens_gate_and_surfaces_error_when_confined_helpers_ti
     cx.update(|cx| {
         AppUpdater::init_for_test(
             InstallOrigin::UserLocal {
-                executable: PathBuf::from("/home/user/.local/bin/gitturtle"),
+                executable: PathBuf::from("/home/user/.local/bin/diffbrew"),
             },
             LoadOutcome::Missing(StoredState::default()),
             transport,
@@ -1853,7 +1854,7 @@ fn gpui_restart_install_reopens_gate_and_surfaces_error_when_confined_helpers_ti
                 build: 2,
                 published_at: "2026-12-15T18:00:00Z".to_owned(),
                 summary: "Update".to_owned(),
-                release_notes_url: "https://github.com/FernandoX7/GitTurtle/releases/tag/v0.1.1"
+                release_notes_url: "https://github.com/TJLSmith0831/diffbrew/releases/tag/v0.1.1"
                     .to_owned(),
                 archive_size: Some(1024),
                 stale_feed_note: None,
@@ -1883,7 +1884,7 @@ fn gpui_graceful_quit_still_exits_cleanly_when_confined_helpers_time_out(cx: &mu
     cx.update(|cx| {
         AppUpdater::init_for_test(
             InstallOrigin::UserLocal {
-                executable: PathBuf::from("/home/user/.local/bin/gitturtle"),
+                executable: PathBuf::from("/home/user/.local/bin/diffbrew"),
             },
             LoadOutcome::Missing(StoredState::default()),
             transport,
@@ -1912,7 +1913,7 @@ fn gpui_graceful_quit_sets_is_quitting_and_waits_for_write_drain_before_quitting
     let gate = cx.update(|cx| {
         AppUpdater::init_for_test(
             InstallOrigin::UserLocal {
-                executable: PathBuf::from("/home/user/.local/bin/gitturtle"),
+                executable: PathBuf::from("/home/user/.local/bin/diffbrew"),
             },
             LoadOutcome::Missing(StoredState::default()),
             transport,
@@ -1968,7 +1969,7 @@ fn gpui_graceful_quit_blocks_late_ready_to_install_restart_hijack(cx: &mut TestA
     let gate = cx.update(|cx| {
         AppUpdater::init_for_test(
             InstallOrigin::UserLocal {
-                executable: PathBuf::from("/home/user/.local/bin/gitturtle"),
+                executable: PathBuf::from("/home/user/.local/bin/diffbrew"),
             },
             LoadOutcome::Missing(StoredState::default()),
             transport,
@@ -1997,7 +1998,8 @@ fn gpui_graceful_quit_blocks_late_ready_to_install_restart_hijack(cx: &mut TestA
         build: 2,
         published_at: "2026-12-06T00:00:00Z".to_owned(),
         summary: "Test update".to_owned(),
-        release_notes_url: "https://github.com/FernandoX7/GitTurtle/releases/tag/v0.1.1".to_owned(),
+        release_notes_url: "https://github.com/TJLSmith0831/diffbrew/releases/tag/v0.1.1"
+            .to_owned(),
         archive_size: Some(128),
         stale_feed_note: None,
     };
@@ -2056,7 +2058,7 @@ fn gpui_restart_install_failure_when_windowless_dispatches_quit_on_linux(cx: &mu
     cx.update(|cx| {
         AppUpdater::init_for_test(
             InstallOrigin::UserLocal {
-                executable: PathBuf::from("/home/user/.local/bin/gitturtle"),
+                executable: PathBuf::from("/home/user/.local/bin/diffbrew"),
             },
             LoadOutcome::Missing(StoredState::default()),
             transport,
@@ -2071,7 +2073,7 @@ fn gpui_restart_install_failure_when_windowless_dispatches_quit_on_linux(cx: &mu
                 build: 2,
                 published_at: "2026-12-06T00:00:00Z".to_owned(),
                 summary: "Test update".to_owned(),
-                release_notes_url: "https://github.com/FernandoX7/GitTurtle/releases/tag/v0.1.1"
+                release_notes_url: "https://github.com/TJLSmith0831/diffbrew/releases/tag/v0.1.1"
                     .to_owned(),
                 archive_size: Some(128),
                 stale_feed_note: None,
@@ -2097,7 +2099,7 @@ fn gpui_cancel_during_graceful_quit_drain_reopens_gate_and_clears_shutting_down(
     let gate = cx.update(|cx| {
         AppUpdater::init_for_test(
             InstallOrigin::UserLocal {
-                executable: PathBuf::from("/home/user/.local/bin/gitturtle"),
+                executable: PathBuf::from("/home/user/.local/bin/diffbrew"),
             },
             LoadOutcome::Missing(StoredState::default()),
             transport,

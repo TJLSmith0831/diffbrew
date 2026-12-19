@@ -1,6 +1,6 @@
 //! A coalesced, bounded in-memory path index. Rendering only shares ready row
 //! identities; Unicode normalization and matching happen on one background lane.
-use crate::{FileChange, GitTurtle, SerialExecutor, WorkspaceMode};
+use crate::{Diffbrew, FileChange, SerialExecutor, WorkspaceMode};
 use anyhow::Result;
 use gpui_kit::{App, Context, ScrollStrategy, Task, Window};
 use std::sync::{
@@ -8,7 +8,7 @@ use std::sync::{
     atomic::{AtomicU64, Ordering},
 };
 
-pub(super) use gitturtle_diff_model::path_filter::{
+pub(super) use diffbrew_diff_model::path_filter::{
     Index, MAX_INDEX_BYTES, MAX_PATHS, MAX_QUERY_BYTES, checkpoint, matching, prepare_index,
     prepare_paths,
 };
@@ -35,7 +35,7 @@ pub(super) struct State {
 impl State {
     pub(super) fn executor(&mut self) -> &SerialExecutor {
         self.executor
-            .get_or_insert_with(|| SerialExecutor::new("gitturtle-path-filter"))
+            .get_or_insert_with(|| SerialExecutor::new("diffbrew-path-filter"))
     }
     /// Test-only: blocks until every filter job submitted so far, the
     /// commit inspector's or Changes', has answered. The lane is a thread
@@ -68,10 +68,7 @@ impl State {
 /// it answered; a query typed while a job ran is submitted by that job's
 /// answer, so it takes one more round.
 #[cfg(test)]
-pub(crate) fn filters_land(
-    app: &gpui_kit::Entity<GitTurtle>,
-    cx: &mut gpui_kit::VisualTestContext,
-) {
+pub(crate) fn filters_land(app: &gpui_kit::Entity<Diffbrew>, cx: &mut gpui_kit::VisualTestContext) {
     for _ in 0..4 {
         cx.run_until_parked();
         if app.read_with(cx, |app, _| {
@@ -85,7 +82,7 @@ pub(crate) fn filters_land(
     panic!("the path filter never answered");
 }
 
-impl GitTurtle {
+impl Diffbrew {
     pub(super) fn filtered_file_indices(&self, _: &App) -> Arc<[usize]> {
         if self.file_paths.identity == Some((self.files.as_ptr() as usize, self.files.len())) {
             Arc::clone(&self.file_paths.visible)
@@ -98,7 +95,7 @@ impl GitTurtle {
     /// now stand, or `None` while its answer for them is pending or its rows
     /// belong to other files: a History changed file's keyboard menu, which
     /// follows its file's row, then judges by the files alone
-    /// (`GitTurtle::open_changed_file_menu`).
+    /// (`diffbrew::open_changed_file_menu`).
     pub(super) fn answered_file_rows(&self) -> Option<Arc<[usize]>> {
         (self.file_paths.identity == Some((self.files.as_ptr() as usize, self.files.len()))
             && !self.file_paths.pending)
@@ -294,10 +291,10 @@ mod tests {
         cx: &mut gpui::TestAppContext,
     ) {
         use crate::{
-            AppPage, Content, FileChange, GitTurtle, Output, Preferences, WorkspaceMode, activity,
+            AppPage, Content, Diffbrew, FileChange, Output, Preferences, WorkspaceMode, activity,
             recovery_drafts, repository_tabs,
         };
-        use gitturtle_core::ChangeStatus;
+        use diffbrew_core::ChangeStatus;
         use gpui::{AppContext, Entity, component::Root};
         use std::{cell::RefCell, rc::Rc, sync::Arc, sync::mpsc, time::Duration};
 
@@ -315,11 +312,11 @@ mod tests {
 
         cx.executor().allow_parking();
         crate::views::tests::init_app(cx);
-        let captured: Rc<RefCell<Option<Entity<GitTurtle>>>> = Default::default();
+        let captured: Rc<RefCell<Option<Entity<Diffbrew>>>> = Default::default();
         let observed = captured.clone();
         let (_, cx) = cx.add_window_view(move |window, cx| {
             let app = cx.new(|cx| {
-                GitTurtle::new(
+                Diffbrew::new(
                     None,
                     Preferences::default(),
                     repository_tabs::Session::default(),
@@ -534,7 +531,7 @@ mod tests {
         cx: &mut gpui::TestAppContext,
     ) {
         use super::filters_land;
-        use crate::GitTurtle;
+        use crate::Diffbrew;
         use crate::views::tests::{draw, history_window_from, settle};
         use gpui::{Bounds, Pixels, VisualTestContext};
         use std::sync::mpsc;
@@ -561,7 +558,7 @@ mod tests {
         // again until `release` is sent, so the answer to the query typed
         // before it lands alone. Its reply is kept: a read whose reply is
         // dropped is skipped.
-        let second = |app: &gpui::Entity<GitTurtle>, cx: &mut VisualTestContext| {
+        let second = |app: &gpui::Entity<Diffbrew>, cx: &mut VisualTestContext| {
             let (passed, reached) = mpsc::channel::<()>();
             let (release, released) = mpsc::channel::<()>();
             let reply = app.update(cx, |app, _| {
@@ -573,7 +570,7 @@ mod tests {
             });
             (reached, release, reply)
         };
-        let paths = |app: &gpui::Entity<GitTurtle>, cx: &mut VisualTestContext, rows: &[usize]| {
+        let paths = |app: &gpui::Entity<Diffbrew>, cx: &mut VisualTestContext, rows: &[usize]| {
             app.read_with(cx, |app, _| {
                 rows.iter()
                     .map(|&index| app.files[index].path().display().to_string())
@@ -836,7 +833,7 @@ mod tests {
 
     #[test]
     fn prepared_search_metadata_leaves_byte_safe_operation_targets_unchanged() {
-        use gitturtle_core::{ChangeStatus, FileChange};
+        use diffbrew_core::{ChangeStatus, FileChange};
         let mut file = FileChange {
             old_oid: None,
             new_oid: None,

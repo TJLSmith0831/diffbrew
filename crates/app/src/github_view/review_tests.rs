@@ -4,7 +4,7 @@ use crate::github::{
     review::{self as model, UiTransport},
 };
 use core::prelude::v1::test;
-use gitturtle_core::OperationControl;
+use diffbrew_core::OperationControl;
 use gpui_kit::component::Root;
 use std::{cell::RefCell, rc::Rc, time::Duration};
 
@@ -30,12 +30,12 @@ async fn native_review_keys_warm_context_and_destination_flush(cx: &mut TestAppC
     crate::views::tests::fixture_identity(fixture.path());
     let repo = GitRepository::open(fixture.path()).unwrap();
     let panel_repo = repo.clone();
-    let captured: Rc<RefCell<Option<Entity<GitTurtle>>>> = Default::default();
+    let captured: Rc<RefCell<Option<Entity<Diffbrew>>>> = Default::default();
     let output = captured.clone();
     crate::views::tests::init_app(cx);
     let (_, cx) = cx.add_window_view(move |window, cx| {
         let app = cx.new(|cx| {
-            let mut app = GitTurtle::new(
+            let mut app = Diffbrew::new(
                 None,
                 Preferences::default(),
                 repository_tabs::Session::default(),
@@ -74,7 +74,7 @@ async fn native_review_keys_warm_context_and_destination_flush(cx: &mut TestAppC
         .unwrap();
     cx.executor().run_until_parked();
     let pull = model::fixture_pull(false);
-    let captured_pull = pull.capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+    let captured_pull = pull.capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let files = Client(UiTransport::Fixture { moved: false })
         .files(&captured_pull, 1, &OperationControl::default())
         .unwrap()
@@ -82,7 +82,7 @@ async fn native_review_keys_warm_context_and_destination_flush(cx: &mut TestAppC
     cx.update(|window, cx| {
         panel.update(cx, |panel, cx| {
             panel.destination.update(cx, |input, cx| {
-                input.set_value("gitturtle-fixture/native-review", window, cx)
+                input.set_value("diffbrew-fixture/native-review", window, cx)
             });
             panel.pull = Some(pull);
             panel.review.files = files;
@@ -202,7 +202,7 @@ async fn native_review_keys_warm_context_and_destination_flush(cx: &mut TestAppC
     cx.update(|window, cx| {
         panel.update(cx, |panel, cx| {
             panel.destination.update(cx, |input, cx| {
-                input.set_value("gitturtle-fixture/another-destination", window, cx);
+                input.set_value("diffbrew-fixture/another-destination", window, cx);
                 cx.emit(InputEvent::Change);
             })
         })
@@ -232,7 +232,7 @@ async fn native_review_keys_warm_context_and_destination_flush(cx: &mut TestAppC
         panel.update(cx, |panel, cx| {
             panel.pull = Some(model::fixture_pull(false));
             panel.destination.update(cx, |input, cx| {
-                input.set_value("gitturtle-fixture/native-review", window, cx)
+                input.set_value("diffbrew-fixture/native-review", window, cx)
             });
             panel.restore_review(Some(stored), window, cx);
             panel.review.section = Section::Review;
@@ -328,7 +328,7 @@ async fn warm_reopen_retries_interrupted_local_read_and_template_payload_evicts(
                 "remote",
                 "add",
                 "origin",
-                "https://github.com/gitturtle-fixture/held-read.git"
+                "https://github.com/diffbrew-fixture/held-read.git"
             ])
             .env(
                 crate::test_support::git_fixture::FSYNC_NONE_ENV.0,
@@ -342,12 +342,12 @@ async fn warm_reopen_retries_interrupted_local_read_and_template_payload_evicts(
     crate::views::tests::fixture_identity(fixture.path());
     let repo = GitRepository::open(fixture.path()).unwrap();
     let panel_repo = repo.clone();
-    let observed: Rc<RefCell<Option<Entity<GitTurtle>>>> = Default::default();
+    let observed: Rc<RefCell<Option<Entity<Diffbrew>>>> = Default::default();
     let output = observed.clone();
     crate::views::tests::init_app(cx);
     let (_, cx) = cx.add_window_view(move |window, cx| {
         let app = cx.new(|cx| {
-            let mut app = GitTurtle::new(
+            let mut app = Diffbrew::new(
                 None,
                 Preferences::default(),
                 repository_tabs::Session::default(),
@@ -365,7 +365,7 @@ async fn warm_reopen_retries_interrupted_local_read_and_template_payload_evicts(
     });
     let app = observed.borrow().as_ref().unwrap().clone();
     let stored = Draft::Pull(NewPull {
-        repository: Repository::parse("gitturtle-fixture/held-read").unwrap(),
+        repository: Repository::parse("diffbrew-fixture/held-read").unwrap(),
         title: "Recover this title".into(),
         body: "Exact stored recovery".into(),
         head: "feature".into(),
@@ -434,7 +434,7 @@ async fn warm_reopen_retries_interrupted_local_read_and_template_payload_evicts(
         panel.update(cx, |panel, cx| {
             assert!(panel.local_loading);
             panel.destination.update(cx, |input, cx| {
-                input.set_value("gitturtle-fixture/user-edited", window, cx)
+                input.set_value("diffbrew-fixture/user-edited", window, cx)
             });
             panel.title.update(cx, |input, cx| {
                 input.set_value("Unsaved edited title", window, cx)
@@ -454,7 +454,7 @@ async fn warm_reopen_retries_interrupted_local_read_and_template_payload_evicts(
             assert!(panel.saved.iter().any(|draft| draft.key() == key));
             assert_eq!(
                 panel.destination.read(cx).value(),
-                "gitturtle-fixture/user-edited"
+                "diffbrew-fixture/user-edited"
             );
             assert_eq!(panel.title.read(cx).value(), "Unsaved edited title");
             panel.close(window, cx);
@@ -516,7 +516,7 @@ fn review_panel(
     cx: &mut TestAppContext,
 ) -> (
     tempfile::TempDir,
-    Entity<GitTurtle>,
+    Entity<Diffbrew>,
     Entity<Panel>,
     &mut gpui_kit::VisualTestContext,
 ) {
@@ -529,7 +529,7 @@ fn review_panel_styled(
     style: impl FnOnce(Root) -> Root + 'static,
 ) -> (
     tempfile::TempDir,
-    Entity<GitTurtle>,
+    Entity<Diffbrew>,
     Entity<Panel>,
     &mut gpui_kit::VisualTestContext,
 ) {
@@ -553,7 +553,7 @@ fn review_panel_styled(
     crate::views::tests::fixture_identity(fixture.path());
     let repo = GitRepository::open(fixture.path()).unwrap();
     let panel_repo = repo.clone();
-    let captured: Rc<RefCell<Option<Entity<GitTurtle>>>> = Default::default();
+    let captured: Rc<RefCell<Option<Entity<Diffbrew>>>> = Default::default();
     let output = captured.clone();
     crate::views::tests::init_app(cx);
     cx.update(|cx| {
@@ -561,7 +561,7 @@ fn review_panel_styled(
     });
     let (_, cx) = cx.add_window_view(move |window, cx| {
         let app = cx.new(|cx| {
-            let mut app = GitTurtle::new(
+            let mut app = Diffbrew::new(
                 None,
                 Preferences::default(),
                 repository_tabs::Session::default(),
@@ -623,7 +623,7 @@ fn large_file(name: &str, fill: char) -> PullFile {
 /// under the 8 MiB response bound: after the previous file finished preparing, and while it
 /// is still preparing. Only the handler is timed; preparation runs untimed between samples.
 #[gpui::test]
-#[ignore = "Opt-in release benchmark: set GITTURTLE_REVIEW_SELECT_BENCH_OUTPUT and run with --release --ignored"]
+#[ignore = "Opt-in release benchmark: set DIFFBREW_REVIEW_SELECT_BENCH_OUTPUT and run with --release --ignored"]
 async fn select_review_file_release_benchmark(cx: &mut TestAppContext) {
     const WARMUPS: usize = 5;
     const SAMPLES: usize = 60;
@@ -631,7 +631,7 @@ async fn select_review_file_release_benchmark(cx: &mut TestAppContext) {
         !std::hint::black_box(cfg!(debug_assertions)),
         "performance evidence requires --release"
     );
-    let output = std::env::var_os("GITTURTLE_REVIEW_SELECT_BENCH_OUTPUT")
+    let output = std::env::var_os("DIFFBREW_REVIEW_SELECT_BENCH_OUTPUT")
         .expect("the runner supplies the result destination");
     let (_fixture, app, panel, cx) = review_panel(cx);
     let first = large_file("src/first.rs", 'a');
@@ -727,7 +727,7 @@ async fn the_panel_draws_a_whole_ring_at_every_stop(cx: &mut TestAppContext) {
         .unwrap();
     cx.executor().run_until_parked();
     let pull = model::fixture_pull(false);
-    let captured = pull.capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+    let captured = pull.capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let files = Client(UiTransport::Fixture { moved: false })
         .files(&captured, 1, &OperationControl::default())
         .unwrap()
@@ -742,7 +742,7 @@ async fn the_panel_draws_a_whole_ring_at_every_stop(cx: &mut TestAppContext) {
     cx.update(|window, cx| {
         panel.update(cx, |panel, cx| {
             panel.destination.update(cx, |input, cx| {
-                input.set_value("gitturtle-fixture/native-review", window, cx)
+                input.set_value("diffbrew-fixture/native-review", window, cx)
             });
             panel.rows = vec![pull.clone()];
             panel.review.fixture = true;

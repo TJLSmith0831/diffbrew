@@ -48,9 +48,9 @@ pub struct TextSizeGuard {
 impl TextSizeGuard {
     pub fn capture() -> Self {
         Self {
-            interface: gitturtle_theme::interface_text_size(),
-            code: gitturtle_theme::code_text_size(),
-            desktop_scale: gitturtle_theme::desktop_text_scale(),
+            interface: diffbrew_theme::interface_text_size(),
+            code: diffbrew_theme::code_text_size(),
+            desktop_scale: diffbrew_theme::desktop_text_scale(),
             _not_send: PhantomData,
         }
     }
@@ -58,8 +58,8 @@ impl TextSizeGuard {
 
 impl Drop for TextSizeGuard {
     fn drop(&mut self) {
-        gitturtle_theme::store_text_sizes(self.interface, self.code);
-        gitturtle_theme::store_desktop_text_scale(self.desktop_scale);
+        diffbrew_theme::store_text_sizes(self.interface, self.code);
+        diffbrew_theme::store_desktop_text_scale(self.desktop_scale);
     }
 }
 
@@ -495,30 +495,30 @@ mod guard_tests {
 
     #[test]
     fn text_size_guard_restores_global_sizes_on_drop_and_panic() {
-        let orig_interface = gitturtle_theme::interface_text_size();
-        let orig_code = gitturtle_theme::code_text_size();
-        let orig_desktop = gitturtle_theme::desktop_text_scale();
+        let orig_interface = diffbrew_theme::interface_text_size();
+        let orig_code = diffbrew_theme::code_text_size();
+        let orig_desktop = diffbrew_theme::desktop_text_scale();
         {
             let _guard = TextSizeGuard::capture();
-            gitturtle_theme::store_text_sizes(18, 16);
-            gitturtle_theme::store_desktop_text_scale(1.5);
-            assert_eq!(gitturtle_theme::interface_text_size(), 18);
-            assert_eq!(gitturtle_theme::code_text_size(), 16);
-            assert_eq!(gitturtle_theme::desktop_text_scale(), 1.5);
+            diffbrew_theme::store_text_sizes(18, 16);
+            diffbrew_theme::store_desktop_text_scale(1.5);
+            assert_eq!(diffbrew_theme::interface_text_size(), 18);
+            assert_eq!(diffbrew_theme::code_text_size(), 16);
+            assert_eq!(diffbrew_theme::desktop_text_scale(), 1.5);
         }
-        assert_eq!(gitturtle_theme::interface_text_size(), orig_interface);
-        assert_eq!(gitturtle_theme::code_text_size(), orig_code);
-        assert_eq!(gitturtle_theme::desktop_text_scale(), orig_desktop);
+        assert_eq!(diffbrew_theme::interface_text_size(), orig_interface);
+        assert_eq!(diffbrew_theme::code_text_size(), orig_code);
+        assert_eq!(diffbrew_theme::desktop_text_scale(), orig_desktop);
 
         let panicked = std::panic::catch_unwind(|| {
             let _guard = TextSizeGuard::capture();
-            gitturtle_theme::store_text_sizes(18, 16);
-            gitturtle_theme::store_desktop_text_scale(1.75);
+            diffbrew_theme::store_text_sizes(18, 16);
+            diffbrew_theme::store_desktop_text_scale(1.75);
             panic!("simulated mid-test failure");
         });
         assert!(panicked.is_err());
-        assert_eq!(gitturtle_theme::interface_text_size(), orig_interface);
-        assert_eq!(gitturtle_theme::code_text_size(), orig_code);
-        assert_eq!(gitturtle_theme::desktop_text_scale(), orig_desktop);
+        assert_eq!(diffbrew_theme::interface_text_size(), orig_interface);
+        assert_eq!(diffbrew_theme::code_text_size(), orig_code);
+        assert_eq!(diffbrew_theme::desktop_text_scale(), orig_desktop);
     }
 }

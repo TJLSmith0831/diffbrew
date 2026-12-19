@@ -301,7 +301,7 @@ impl UiTransport {
             Self::live()
         }
     }
-    /// The connected account, from GitTurtle's stored authorization.
+    /// The connected account, from diffbrew's stored authorization.
     #[cfg(not(any(test, feature = "test-support")))]
     fn live() -> Result<Self> {
         Ok(Self::Live(super::transport::GhTransport::stored()?))
@@ -343,17 +343,17 @@ impl Transport for UiTransport {
     }
 }
 pub fn fixture_pull(moved: bool) -> PullRequest {
-    serde_json::from_value(json!({"number":42,"title":"Keep review context through repository changes","body":"## Preserve the review you are doing\n\nKeeps the selected file, inline comments, and captured commit identities together.\n\n- Retain exact draft text\n- Make moved heads explicit\n- Keep all review interaction native","state":"open","draft":false,"user":{"login":"river-chen"},"head":{"sha":if moved {"3333333333333333333333333333333333333333"} else {"1111111111111111111111111111111111111111"},"ref":"feature/preserve-review-context","label":"river-chen:feature/preserve-review-context"},"base":{"sha":"2222222222222222222222222222222222222222","ref":"main","label":"gitturtle-fixture:main"}})).expect("built-in fixture identity")
+    serde_json::from_value(json!({"number":42,"title":"Keep review context through repository changes","body":"## Preserve the review you are doing\n\nKeeps the selected file, inline comments, and captured commit identities together.\n\n- Retain exact draft text\n- Make moved heads explicit\n- Keep all review interaction native","state":"open","draft":false,"user":{"login":"river-chen"},"head":{"sha":if moved {"3333333333333333333333333333333333333333"} else {"1111111111111111111111111111111111111111"},"ref":"feature/preserve-review-context","label":"river-chen:feature/preserve-review-context"},"base":{"sha":"2222222222222222222222222222222222222222","ref":"main","label":"diffbrew-fixture:main"}})).expect("built-in fixture identity")
 }
 fn fixture_response(request: Request, moved: bool, control: &OperationControl) -> Result<Response> {
     ensure!(!control.is_cancelled(), "Offline fixture request cancelled");
     if request.endpoint == "graphql" {
         return super::native_fixture::Session::default().request(request, moved, control);
     }
-    let root = "repos/gitturtle-fixture/native-review";
+    let root = "repos/diffbrew-fixture/native-review";
     ensure!(
         request.endpoint == "user" || request.endpoint.starts_with(&format!("{root}/")),
-        "Offline fixture supports only gitturtle-fixture/native-review; no network request was made"
+        "Offline fixture supports only diffbrew-fixture/native-review; no network request was made"
     );
     let value = if request.method == "POST" {
         ensure!(
@@ -420,7 +420,7 @@ mod tests {
         let mut files = Client(UiTransport::Fixture { moved: false })
             .files(
                 &fixture_pull(false)
-                    .capture(Repository::parse("gitturtle-fixture/native-review").unwrap()),
+                    .capture(Repository::parse("diffbrew-fixture/native-review").unwrap()),
                 1,
                 &OperationControl::default(),
             )
@@ -458,7 +458,7 @@ mod tests {
     #[test]
     fn fixture_never_falls_through_to_network_and_moved_head_refuses_read() {
         let pull = fixture_pull(false)
-            .capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+            .capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
         let mut client = Client(UiTransport::Fixture { moved: true });
         assert!(
             client
@@ -486,7 +486,7 @@ mod tests {
         assert!(old.start_line.is_none());
         let mut review = ReviewDraft {
             pull: fixture_pull(false)
-                .capture(Repository::parse("gitturtle-fixture/native-review").unwrap()),
+                .capture(Repository::parse("diffbrew-fixture/native-review").unwrap()),
             body: String::new(),
             event: ReviewEvent::Comment,
             comments: vec![files()[0].selection(3, 5).unwrap()],
@@ -519,7 +519,7 @@ mod tests {
         }
         let mut client = Client(Moving { requests: vec![] });
         let pull = fixture_pull(false)
-            .capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+            .capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
         assert!(
             client
                 .files(&pull, 1, &OperationControl::default())
@@ -548,7 +548,7 @@ mod tests {
         comment.body = "Keep exact text".into();
         let mut draft = ReviewDraft {
             pull: fixture_pull(false)
-                .capture(Repository::parse("gitturtle-fixture/native-review").unwrap()),
+                .capture(Repository::parse("diffbrew-fixture/native-review").unwrap()),
             body: "Summary".into(),
             event: ReviewEvent::Comment,
             comments: vec![comment.clone()],

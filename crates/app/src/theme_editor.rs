@@ -1,4 +1,4 @@
-//! Host glue connecting [`gitturtle_settings_ui::theme_editor`] to [`GitTurtle`].
+//! Host glue connecting [`diffbrew_settings_ui::theme_editor`] to [`diffbrew`].
 
 use crate::appearance::ThemeChoice;
 use crate::appearance::custom::{CustomTheme, ImportedTheme, ResolvedTheme, ThemeSelection};
@@ -7,19 +7,19 @@ use crate::gpui::{
     Pixels, Styled as _, Task, WeakEntity, Window, canvas, px,
 };
 use crate::{
-    AppPage, GitTurtle, Preferences, appearance, focus_ring, folder_picker, native_accessibility,
+    AppPage, Diffbrew, Preferences, appearance, focus_ring, folder_picker, native_accessibility,
     preferences,
 };
 use gpui_kit::component::button::Button;
 use std::{path::PathBuf, rc::Rc, time::Instant};
 
-pub(crate) use gitturtle_settings_ui::theme_editor::*;
+pub(crate) use diffbrew_settings_ui::theme_editor::*;
 
 /// Above every dialog (`10 + layer`), popup (100) and tooltip (200) the
 /// toolkit defers, so the probe sorts last among a frame's deferred draws.
 const EDIT_TRACE_PRIORITY: usize = usize::MAX;
 
-struct DirectHost<'a, 'b>(&'a mut GitTurtle, &'a mut Context<'b, GitTurtle>);
+struct DirectHost<'a, 'b>(&'a mut Diffbrew, &'a mut Context<'b, Diffbrew>);
 
 impl ThemeEditorSync for DirectHost<'_, '_> {
     fn app_cx(&mut self) -> &mut App {
@@ -111,7 +111,7 @@ impl ThemeEditorSync for DirectHost<'_, '_> {
 }
 
 #[derive(Clone)]
-pub(crate) struct AppThemeEditorHost(pub(crate) WeakEntity<GitTurtle>);
+pub(crate) struct AppThemeEditorHost(pub(crate) WeakEntity<Diffbrew>);
 
 impl ThemeEditorHost for AppThemeEditorHost {
     fn custom_themes(&self, cx: &App) -> Vec<CustomTheme> {
@@ -338,7 +338,7 @@ impl ThemeEditorHost for AppThemeEditorHost {
     }
 }
 
-impl GitTurtle {
+impl Diffbrew {
     /// Open the editor for a new theme (`None`) or the saved theme `editing`.
     #[cfg(test)]
     pub(super) fn open_theme_editor(
@@ -359,7 +359,7 @@ impl GitTurtle {
         close_theme_editor_with(&mut sync, window);
     }
 
-    /// The end of `gitturtle.theme_edit_frame_ms`: a zero-size element the
+    /// The end of `diffbrew.theme_edit_frame_ms`: a zero-size element the
     /// root render defers above the dialog layer (and every popup and
     /// tooltip), so its paint is the last thing `Window::draw` paints in the
     /// first frame drawn after the handler applied the draft, whether the
@@ -375,9 +375,9 @@ impl GitTurtle {
                 |_, _, _| (),
                 move |_, _, _window, _cx| {
                     let ended = Instant::now();
-                    if gitturtle_ui::trace_enabled() {
+                    if diffbrew_ui::trace_enabled() {
                         eprintln!(
-                            "gitturtle.theme_edit_frame_ms={:.3}",
+                            "diffbrew.theme_edit_frame_ms={:.3}",
                             (ended - started).as_secs_f64() * 1000.
                         );
                     }

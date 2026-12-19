@@ -1141,7 +1141,7 @@ impl ThemeChoice {
 
     pub fn palette(self) -> Palette {
         match self {
-            // Original GitTurtle palettes, complete semantic surface sets.
+            // Original diffbrew palettes, complete semantic surface sets.
             Self::Porcelain => Palette {
                 canvas: 0xf6f7fc,
                 panel: 0xffffff,

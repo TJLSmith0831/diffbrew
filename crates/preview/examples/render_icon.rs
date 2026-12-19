@@ -1,8 +1,8 @@
-//! Rebuild the app icon through GitTurtle's bounded image decoder:
+//! Rebuild the app icon through diffbrew's bounded image decoder:
 //!
-//! cargo run --locked -p gitturtle-preview --example render_icon -- \
-//!   assets/app-icon.png /tmp/GitTurtle.iconset
-//! iconutil --convert icns --output assets/AppIcon.icns /tmp/GitTurtle.iconset
+//! cargo run --locked -p diffbrew-preview --example render_icon -- \
+//!   assets/app-icon.png /tmp/diffbrew.iconset
+//! iconutil --convert icns --output assets/AppIcon.icns /tmp/diffbrew.iconset
 
 use anyhow::{Context, Result, ensure};
 use std::{env, fs, path::PathBuf};
@@ -33,7 +33,7 @@ fn main() -> Result<()> {
         (512, 2),
     ] {
         let pixels = points * scale;
-        let preview = gitturtle_preview::decode_image(
+        let preview = diffbrew_preview::decode_image(
             &bytes,
             &source
                 .file_name()

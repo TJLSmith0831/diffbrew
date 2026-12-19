@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate maintained development guidance without building GitTurtle."""
+"""Validate maintained development guidance without building diffbrew."""
 
 import sys
 

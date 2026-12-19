@@ -123,7 +123,7 @@ async fn a_full_library_refuses_in_the_local_workspaces_dialog(cx: &mut TestAppC
 }
 
 /// `app` holding `count` tabs, those past its own in folders under `root`.
-fn hold_tabs(app: &mut GitTurtle, root: &Path, count: usize) {
+fn hold_tabs(app: &mut Diffbrew, root: &Path, count: usize) {
     for held in app.repository_tabs.tabs.len()..count {
         app.repository_tabs.tabs.push(Tab {
             path: root.join(format!("held-{held}")),
@@ -896,11 +896,11 @@ async fn rename_tab_waits_for_discovery_and_rejects_stale_or_unavailable_targets
         .project_names
         .insert(canonical.clone(), "Turtle 客户端".into());
     crate::views::tests::init_app(cx);
-    let captured: Rc<RefCell<Option<Entity<GitTurtle>>>> = Default::default();
+    let captured: Rc<RefCell<Option<Entity<Diffbrew>>>> = Default::default();
     let observed = captured.clone();
     let (_, cx) = cx.add_window_view(|window, cx| {
         let app = cx.new(|cx| {
-            let mut app = GitTurtle::new(
+            let mut app = Diffbrew::new(
                 None,
                 preferences,
                 Session::default(),

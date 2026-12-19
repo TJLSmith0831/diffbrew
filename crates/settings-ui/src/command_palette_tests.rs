@@ -6,7 +6,7 @@ mod tests {
         Availability, BUSY_REASON, COMMANDS, CommandId, NOT_READ_REASON, PaletteContext,
         READING_WORKING_TREE, REFRESHING_ROWS_REASON, Selection, UNAVAILABLE_REASON, matches,
     };
-    use gitturtle_ui::BUSY_REASON as UI_BUSY_REASON;
+    use diffbrew_ui::BUSY_REASON as UI_BUSY_REASON;
     use std::path::PathBuf;
 
     #[test]
@@ -156,12 +156,12 @@ mod tests {
     }
 }
 
-use gitturtle_ui::BUSY_REASON;
+use diffbrew_ui::BUSY_REASON;
 
 mod render_tests {
     use super::*;
     use core::prelude::v1::test;
-    use gitturtle_ui::{
+    use diffbrew_ui::{
         a11y::written,
         appearance::{self, PaletteExt as _, ThemeChoice, ThemeChoiceExt as _},
         laid_out_text_width, shaped_width,

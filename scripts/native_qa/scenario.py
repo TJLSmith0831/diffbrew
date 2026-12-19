@@ -415,7 +415,7 @@ def fixture_recipe(value, path: str) -> dict:
     step = integer(clock.get("step", 60), f"{path}.clock.step", 1, 86_400)
     # The build's own files (recipe.MANIFEST, its partial and writes.MARKER) are never a recipe path.
     places = {recipe["repository"], "fixture-manifest.json", ".fixture-manifest.json.partial",
-              ".gitturtle-fixture-copy.json"}
+              ".diffbrew-fixture-copy.json"}
     operations, commits = [], 0
     remotes: set[str] = set()
     for index, op in enumerate(array(value["operations"], f"{path}.operations", 1, 2000)):

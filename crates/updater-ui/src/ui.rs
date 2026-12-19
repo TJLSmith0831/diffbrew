@@ -3,11 +3,11 @@
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use gitturtle_ui::a11y::{self, LiveRegion as _};
-use gitturtle_ui::appearance::{self, CodeFont as _, palette};
-use gitturtle_ui::focus_reveal::{FocusReveal, Trigger};
-use gitturtle_ui::{LABEL_INSET, button, copy_feedback, icon, scroll_cue};
-use gitturtle_updater::{
+use diffbrew_ui::a11y::{self, LiveRegion as _};
+use diffbrew_ui::appearance::{self, CodeFont as _, palette};
+use diffbrew_ui::focus_reveal::{FocusReveal, Trigger};
+use diffbrew_ui::{LABEL_INSET, button, copy_feedback, icon, scroll_cue};
+use diffbrew_updater::{
     AvailableUpdate, InstallOrigin, SemVer, UpdaterState as EngineState, WEBSITE_URL,
     validate_release_notes_page_url,
 };
@@ -24,7 +24,7 @@ use crate::{AppUpdater, UpdaterSnapshot, format_bytes, format_last_checked, sani
 /// Key context on in-body Update Review action buttons so pressing Enter
 /// triggers that button once per physical key press rather than invoking the
 /// dialog footer's `Close` binding (`Confirm`).
-const UPDATER_DIALOG_ACTION_KEYS: &str = "GitTurtleUpdaterDialogAction";
+const UPDATER_DIALOG_ACTION_KEYS: &str = "diffbrewUpdaterDialogAction";
 
 #[derive(Default)]
 struct UpdaterDialogBindings;
@@ -113,7 +113,7 @@ pub fn open_update_review_dialog_body(window: &mut Window, cx: &mut App) {
             .width(appearance::dialog_width(appearance::ui_size(520.), window))
             .max_h(appearance::dialog_max_height(
                 window,
-                gitturtle_ui::text_layout::status_bar_top(window),
+                diffbrew_ui::text_layout::status_bar_top(window),
             ))
             .content({
                 let body = body.clone();
@@ -141,7 +141,7 @@ pub fn render_updater_banner_from_snapshot(
 
     if let EngineState::Installing { update } = &snap.state {
         let text: SharedString =
-            format!("Installing GitTurtle {}…", sanitize_text(&update.version)).into();
+            format!("Installing diffbrew {}…", sanitize_text(&update.version)).into();
         return Some(render_banner_shell(
             "updater-banner-installing",
             p.selected,
@@ -188,7 +188,7 @@ pub fn render_updater_banner_from_snapshot(
     }
 
     if snap.show_consent_prompt {
-        let heading: SharedString = "Check for GitTurtle updates automatically?".into();
+        let heading: SharedString = "Check for diffbrew updates automatically?".into();
         let detail: SharedString = "Checks once every 24 hours. Zero telemetry.".into();
         let spoken: SharedString = format!("{heading} {detail}").into();
         return Some(render_banner_shell(
@@ -247,7 +247,7 @@ pub fn render_updater_banner_from_snapshot(
         && snap.banner_dismissed_build != Some(*build)
     {
         let text: SharedString = format!(
-            "GitTurtle {} is ready to install on quit",
+            "diffbrew {} is ready to install on quit",
             sanitize_text(ver)
         )
         .into();
@@ -291,7 +291,7 @@ pub fn render_updater_banner_from_snapshot(
         && snap.banner_dismissed_build != Some(update.build)
     {
         let text: SharedString =
-            format!("GitTurtle {} is available", sanitize_text(&update.version)).into();
+            format!("diffbrew {} is available", sanitize_text(&update.version)).into();
         let uses_sparkle = snap.uses_sparkle;
         return Some(render_banner_shell(
             "updater-banner-available",
@@ -547,7 +547,7 @@ impl UpdateReviewBody {
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(rgb(p.text))
                     .child(format!(
-                        "GitTurtle {version} (build {}) is available",
+                        "diffbrew {version} (build {}) is available",
                         update.build
                     )),
             )
@@ -759,7 +759,7 @@ impl UpdateReviewBody {
         if matches!(snap.origin, InstallOrigin::MacosDevBuild) {
             let web_handle = self.body.focus("update-open-website", cx);
             let web_btn = scroll_cue::bordered_in_place(
-                button("update-open-website", "Open gitturtle.com", "", false),
+                button("update-open-website", "Open DiffBrew on GitHub", "", false),
                 appearance::ui_size(LABEL_INSET),
             )
             .debug_selector(|| "update-open-website".into())
@@ -785,7 +785,7 @@ impl UpdateReviewBody {
                         .line_height(relative(1.45))
                         .text_color(rgb(p.muted))
                         .child(
-                            "Unbundled development builds do not perform in-app updates. Install a signed application bundle from gitturtle.com to receive automatic updates.",
+                            "Unbundled development builds do not perform in-app updates. Download DiffBrew releases from GitHub.",
                         ),
                 )
                 .child(div().flex().flex_wrap().gap_2().child(self.wrap_action(
@@ -799,7 +799,7 @@ impl UpdateReviewBody {
 
         if let EngineState::Installing { update } = &snap.state {
             let label: SharedString =
-                format!("Installing GitTurtle {}…", sanitize_text(&update.version)).into();
+                format!("Installing diffbrew {}…", sanitize_text(&update.version)).into();
             return div()
                 .w_full()
                 .min_w_0()
@@ -812,7 +812,7 @@ impl UpdateReviewBody {
                         .min_w_0()
                         .text_size(appearance::ui_text(12.))
                         .text_color(rgb(p.muted))
-                        .child("Applying the verified update. GitTurtle will restart shortly."),
+                        .child("Applying the verified update. diffbrew will restart shortly."),
                 )
                 .into_any_element();
         }
@@ -886,13 +886,13 @@ impl UpdateReviewBody {
                 let version = sanitize_text(&update.version);
                 let label: SharedString = match *total_bytes {
                     Some(total) if total > 0 => format!(
-                        "Downloading GitTurtle {version} ({} of {})…",
+                        "Downloading diffbrew {version} ({} of {})…",
                         format_bytes(*downloaded_bytes),
                         format_bytes(total),
                     )
                     .into(),
                     _ => format!(
-                        "Downloading GitTurtle {version} ({})…",
+                        "Downloading diffbrew {version} ({})…",
                         format_bytes(*downloaded_bytes),
                     )
                     .into(),
@@ -936,7 +936,7 @@ impl UpdateReviewBody {
 
             EngineState::Verifying { update } => {
                 let label: SharedString = format!(
-                    "Verifying signature and checksum for GitTurtle {}…",
+                    "Verifying signature and checksum for diffbrew {}…",
                     sanitize_text(&update.version)
                 )
                 .into();
@@ -1033,7 +1033,7 @@ impl UpdateReviewBody {
                 let details = self.render_update_details(update, room, cx);
                 let [remind, skip] = self.render_skip_and_remind(update.build, room, cx);
                 let note = if snap.ready_on_quit.is_some() {
-                    "This verified update is staged and will install automatically the next time you quit GitTurtle."
+                    "This verified update is staged and will install automatically the next time you quit diffbrew."
                 } else {
                     "This verified update is staged and ready to install."
                 };
@@ -1115,7 +1115,7 @@ impl UpdateReviewBody {
                             .child(icon("check", 16., p.accent))
                             .child(dialog_status_region(
                                 "update-dialog-status",
-                                format!("GitTurtle {app_version} is up to date.").into(),
+                                format!("diffbrew {app_version} is up to date.").into(),
                                 p.text,
                             )),
                     )
@@ -1202,7 +1202,7 @@ impl UpdateReviewBody {
                                 .font_weight(FontWeight::MEDIUM)
                                 .text_color(rgb(p.accent))
                                 .child(format!(
-                                    "GitTurtle {} (build {build}) is ready to install on quit.",
+                                    "diffbrew {} (build {build}) is ready to install on quit.",
                                     sanitize_text(ver)
                                 )),
                         )
@@ -1367,7 +1367,7 @@ impl Render for UpdateReviewBody {
                                         .font_weight(FontWeight::MEDIUM)
                                         .text_color(rgb(p.text))
                                         .child(format!(
-                                            "Installed: GitTurtle {app_version} (build {build_number})"
+                                            "Installed: diffbrew {app_version} (build {build_number})"
                                         )),
                                 )
                                 .child(

@@ -9,7 +9,7 @@ from unittest import mock
 
 from native_qa import identity
 
-INFO = {"application": "GitTurtle", "version": "0.1.0", "source_revision": "a" * 40, "source_tree": "clean",
+INFO = {"application": "diffbrew", "version": "0.1.0", "source_revision": "a" * 40, "source_tree": "clean",
         "target": "x86_64-unknown-linux-gnu", "profile": "debug", "rustc": "rustc 1.98.0",
         "build_unix_seconds": "1790261796"}
 
@@ -22,7 +22,7 @@ class IdentityTest(unittest.TestCase):
     def test_parse_build_info(self) -> None:
         self.assertEqual(identity.parse_build_info(json.dumps(INFO, indent=2)), INFO)
         with self.assertRaisesRegex(ValueError, "did not print JSON"):
-            identity.parse_build_info("GitTurtle 0.1.0 (abc; clean)")
+            identity.parse_build_info("diffbrew 0.1.0 (abc; clean)")
         with self.assertRaisesRegex(ValueError, "source_tree"):
             identity.parse_build_info(json.dumps({k: v for k, v in INFO.items() if k != "source_tree"}))
 
@@ -45,7 +45,7 @@ class IdentityTest(unittest.TestCase):
 
     def test_describe_runs_build_info_without_a_display_or_real_store(self) -> None:
         with tempfile.TemporaryDirectory() as scratch:
-            binary = Path(scratch) / "gitturtle"
+            binary = Path(scratch) / "diffbrew"
             binary.write_text("#!/bin/sh\n"
                               "[ \"$1\" = --build-info ] || exit 3\n"
                               f"printf '%s' '{json.dumps(INFO)[:-1]}'\n"

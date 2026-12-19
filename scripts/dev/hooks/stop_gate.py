@@ -168,7 +168,7 @@ def main() -> int:
     if not isinstance(data, dict):
         data = {}
     is_antigravity = _is_antigravity_payload(data)
-    if os.environ.get("GITTURTLE_SKIP_STOP_GATE") == "1":
+    if os.environ.get("DIFFBREW_SKIP_STOP_GATE") == "1":
         return _allow(is_antigravity)
     if is_antigravity:
         if data.get("fullyIdle") is False:

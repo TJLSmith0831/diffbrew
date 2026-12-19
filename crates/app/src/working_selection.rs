@@ -7,7 +7,7 @@ use crate::*;
 pub(crate) fn same_path(one: &Path, other: &Path) -> bool {
     one.as_os_str() == other.as_os_str()
 }
-use gitturtle_core::{ChangeArea, RepositoryStatus, StatusEntry, WriteCommand};
+use diffbrew_core::{ChangeArea, RepositoryStatus, StatusEntry, WriteCommand};
 use gpui_kit::prelude::FluentBuilder;
 use std::{collections::BTreeSet, path::Path};
 
@@ -107,7 +107,7 @@ impl Selection {
 }
 
 /// What the Working rows being prepared are for, which a row's menu, its
-/// items refused meanwhile, states (`GitTurtle::working_rows_wait`).
+/// items refused meanwhile, states (`diffbrew::working_rows_wait`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(super) enum Preparation {
     /// The rows of a newer status, as a read of it lands.
@@ -277,7 +277,7 @@ fn rows(
 pub(super) const COLLAPSED_UNTRACKED_NOTE: &str =
     "Large untracked folders are kept collapsed to stay fast.";
 
-impl GitTurtle {
+impl Diffbrew {
     /// The status the shown rows index: while a newer status's rows are
     /// prepared, the earlier one they were built from.
     pub(super) fn shown_working_status(&self) -> Option<&RepositoryStatus> {
@@ -301,7 +301,7 @@ impl GitTurtle {
     /// key or a click on them must not act on what is being replaced.
     ///
     /// A marked tab's rows are those of the last status read, which its
-    /// Changes does not draw (`workspace::GitTurtle::render_working_inspector`),
+    /// Changes does not draw (`workspace::diffbrew::render_working_inspector`),
     /// so they are none too.
     pub(super) fn actionable_working_rows(&self) -> &[workspace::WorkingRow] {
         if self.working_paths.pending || self.shown_tab_unavailable() {
@@ -1288,7 +1288,7 @@ fn selection_action_detail(staged: bool, count: usize) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::{Key, ScrollAnchor, Selection};
-    use gitturtle_core::ChangeArea;
+    use diffbrew_core::ChangeArea;
     use gpui_kit::{point, px};
     fn keys() -> Vec<Key> {
         ["a", "b", "c", "d"]
@@ -1319,7 +1319,7 @@ mod tests {
     #[test]
     fn prepared_working_filter_keeps_renames_areas_and_literal_targets() {
         use crate::{path_filter, workspace::WorkingRow};
-        use gitturtle_core::GitRepository;
+        use diffbrew_core::GitRepository;
         use std::{fs, path::PathBuf, process::Command, sync::atomic::AtomicU64};
         // In this process's test root, named by its process-wide sequence.
         let fixture = crate::preferences::test_directories::TestDirectory::new("working-filter");
@@ -1455,7 +1455,7 @@ mod tests {
     /// until a reset; with no rows shown it is a reset.
     #[test]
     fn a_new_status_keeps_the_shown_rows_with_their_status_and_counts() {
-        use gitturtle_core::{ChangeArea, RepositoryStatus};
+        use diffbrew_core::{ChangeArea, RepositoryStatus};
         use std::sync::{Arc, atomic::Ordering};
         let status = |branch: &str| {
             Arc::new(RepositoryStatus {

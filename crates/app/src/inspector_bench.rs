@@ -66,11 +66,11 @@ fn frame_us(cx: &mut VisualTestContext) -> f64 {
 /// render, layout, prepaint and paint on the test platform, no GPU,
 /// compositor or display link, with nothing changed but the frame.
 #[gpui::test]
-#[ignore = "Opt-in release benchmark: set GITTURTLE_INSPECTOR_FRAME_BENCH_OUTPUT and run with --release --ignored"]
+#[ignore = "Opt-in release benchmark: set DIFFBREW_INSPECTOR_FRAME_BENCH_OUTPUT and run with --release --ignored"]
 async fn commit_inspector_frame_release_benchmark(cx: &mut TestAppContext) {
-    let output = std::env::var_os("GITTURTLE_INSPECTOR_FRAME_BENCH_OUTPUT")
+    let output = std::env::var_os("DIFFBREW_INSPECTOR_FRAME_BENCH_OUTPUT")
         .expect("the runner supplies the result destination");
-    let samples: usize = std::env::var("GITTURTLE_INSPECTOR_FRAME_BENCH_SAMPLES")
+    let samples: usize = std::env::var("DIFFBREW_INSPECTOR_FRAME_BENCH_SAMPLES")
         .map(|count| count.parse().expect("a whole number of samples"))
         .unwrap_or(300);
     let release = !std::hint::black_box(cfg!(debug_assertions));

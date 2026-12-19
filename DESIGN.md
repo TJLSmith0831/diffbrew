@@ -1,6 +1,6 @@
-# GitTurtle design system
+# diffbrew design system
 
-GitTurtle is a dense, full-height native Rust/GPUI desktop workspace for Git history and everyday Git work. Repository content fills the window without decorative chrome; executable contrast, token, layout, focus, and accessibility invariants live in `crates/theme`, `crates/ui`, and `crates/app` `#[gpui::test]` suites. Native visual verification belongs in [docs/validation.md](docs/validation.md#current-validation-guidance).
+diffbrew is a dense, full-height native Rust/GPUI desktop workspace for Git history and everyday Git work. Repository content fills the window without decorative chrome; executable contrast, token, layout, focus, and accessibility invariants live in `crates/theme`, `crates/ui`, and `crates/app` `#[gpui::test]` suites. Native visual verification belongs in [docs/validation.md](docs/validation.md#current-validation-guidance).
 
 ## Shared control contract
 

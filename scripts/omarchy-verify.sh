@@ -1,5 +1,5 @@
 #!/bin/bash
-# Check a CI-built GitTurtle Linux archive on an Omarchy machine and pack what was
+# Check a CI-built diffbrew Linux archive on an Omarchy machine and pack what was
 # found as one file to send back.
 #
 #   scripts/omarchy-verify.sh ARCHIVE [options]        (--help has the whole contract)
@@ -25,7 +25,7 @@ set -u
 
 # ---------------------------------------------------------------- settings
 
-readonly APP_ID=com.gitturtle.GitTurtle
+readonly APP_ID=com.diffbrew.diffbrew
 readonly SETTLE=3           # seconds a window gets to draw after a change, before its picture
 readonly WINDOW_WAIT=20     # seconds for the app's window to appear
 readonly SWITCH_WAIT=180    # seconds for one omarchy-theme-set or omarchy-font-set
@@ -40,7 +40,7 @@ readonly SCALES=(1 1.25 1.5 2)
 # show code text, the only text that follows the font. Each is one of the app's
 # own bindings (crates/app/src/shortcuts.rs), and the route starts where a launch
 # on a repository leaves the app: on History, its commit list focused
-# (GitTurtle::new focuses it when a path is given), the newest commit selected.
+# (diffbrew::new focuses it when a path is given), the newest commit selected.
 #   Down    "Next List Row" in a focused list: the next commit is selected, which
 #           reads its changed files and nothing else (select_commit). Twice: the
 #           third commit from the top, in the order of `git log --topo-order`.
@@ -96,7 +96,7 @@ readonly UNREAD="a switch here would also run what this script was not read agai
 readonly NO_SUDO_RULE="Omarchy's passwordless sudo rule for the browser colour is missing, so every switch would raise a password dialog"
 # A host or user called one of these is not removed from the records: the report
 # needs the word itself, and it identifies no one.
-readonly GENERIC_WORDS=" omarchy arch archlinux linux hyprland gitturtle localhost home user "
+readonly GENERIC_WORDS=" omarchy arch archlinux linux hyprland diffbrew localhost home user "
 
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 readonly SCRIPT_DIR
@@ -145,13 +145,13 @@ usage() {
   cat <<'TEXT'
 Usage: scripts/omarchy-verify.sh ARCHIVE [options]
 
-Checks a CI-built GitTurtle Linux archive on this Omarchy machine, takes a picture of
+Checks a CI-built diffbrew Linux archive on this Omarchy machine, takes a picture of
 the app's own window at each step, puts back what it changed and packs the results as
 one file to send back. ARCHIVE is the downloaded .tar.gz; its .sha256 must lie beside
 it, and its .manifest.json and ci-provenance.json are read when they do.
 
   --out DIR              results directory, which must not exist
-                         (default: ./gitturtle-omarchy-check-<UTC date and time>)
+                         (default: ./diffbrew-omarchy-check-<UTC date and time>)
   --expect-revision SHA  the commit the archive must be built from; with another
                          one, nothing from the archive runs
   --no-desktop          run only the checks that change nothing (host to package)
@@ -184,20 +184,20 @@ refused to start or was given an option or a --skip name it does not know.
   host      architecture, kernel, page size, Omarchy and Hyprland versions, each
             monitor's name, mode and scale, the GPU, the current theme and font
   archive   the .sha256, the extraction, SHA256SUMS inside, the source revision
-            (see Identity), bin/gitturtle --build-info, ldd, the manifest's fields
+            (see Identity), bin/diffbrew --build-info, ldd, the manifest's fields
   install   the archive's install.py into a disposable home, what it installed,
             desktop-file-validate, the same executable as the archive's
-  package   packaging/aur/test-local.sh builds gitturtle-bin from the archive
+  package   packaging/aur/test-local.sh builds diffbrew-bin from the archive
   launch    the installed executable on a demo repository: its window, no panic
   themes    every theme omarchy-theme-list names, then the starting theme again
-  font      three keys to GitTurtle's own window open a text file's comparison
+  font      three keys to diffbrew's own window open a text file's comparison
             (see Keys), then one other font with omarchy-font-set, then the
             starting font again: ok only when the picture changed with the font
   floating  the window as it opened, then floating at 1480x973 logical pixels,
             or at three quarters of the monitor's usable area where that does
             not fit, centred in that area
   scales    the window's monitor at 1, 1.25, 1.5 and 2, where its mode allows
-  inactive  a terminal takes the focus while GitTurtle is pictured inactive
+  inactive  a terminal takes the focus while diffbrew is pictured inactive
   rest      CPU time over 30 s and threads; closed through Hyprland; gone within
             2 s; no core dump and no crash line in the user journal
   hands     with --hands: the copy binding, which the clipboard answers for (see
@@ -205,7 +205,7 @@ refused to start or was given an option or a --skip name it does not know.
             takes no picture: the folder picker lists your folders)
 
 The desktop part (launch to hands) moves to a workspace that holds no window, opens
-GitTurtle and one terminal window there, and changes, with Omarchy's and Hyprland's
+diffbrew and one terminal window there, and changes, with Omarchy's and Hyprland's
 own commands:
   - the workspace shown (an empty one of this monitor's; --hands then runs beside
     your terminal, on the workspace you started from);
@@ -233,13 +233,13 @@ when Hyprland is not the compositor, when the session is locked or its lock stat
 cannot be told, on battery below 30 %, when the desktop is on a named workspace
 or shows a special one (the run starts from a numbered workspace and returns to
 it), or when this monitor has no workspace without a window. The desktop part
-also ends at its start, before GitTurtle opens, when Omarchy's shell does not
+also ends at its start, before diffbrew opens, when Omarchy's shell does not
 confirm that notifications are silenced once the script has asked for that: no
 picture could be taken, so silencing and the workspace are put back as they
 were, nothing else on the desktop is changed, and every check of the desktop
 part reports skipped with that reason. With the desktop
 part asked for, a results directory that lies under your home or names you or
-the host stops the run at the start (exit 2): GitTurtle's header shows the demo
+the host stops the run at the start (exit 2): diffbrew's header shows the demo
 repository's path, so run it from /var/tmp.
 The desktop part takes about three minutes on the machine it was first run on
 (Omarchy 4.5 with its 24 themes, on an Apple Silicon laptop): about five seconds
@@ -247,14 +247,14 @@ a theme, of which the switch itself took 0.3 to 1.8 s, and under a minute and a
 half for everything else. The run times every switch and writes it in the
 report. The plan gives the sum for this machine's themes; --hands adds your own
 time.
-Keys: the script sends keys to one window only, GitTurtle's own, named by its
+Keys: the script sends keys to one window only, diffbrew's own, named by its
 address in Omarchy's own form (hl.dsp.send_key_state, a press and its release),
 and only while that window also has the focus. They are the font check's three:
-Down, Down, Return. GitTurtle opens on History with its list focused, where only
+Down, Down, Return. diffbrew opens on History with its list focused, where only
 code text would follow the font and none is shown; Down twice selects the third
 commit from the top, whose one changed file is a text file, and Return opens that
 file's comparison. Selecting a commit and opening a comparison only read: the
-report says that the demo repository and the settings GitTurtle saved are as
+report says that the demo repository and the settings diffbrew saved are as
 they were before the keys. A picture is taken before the keys and after them;
 where the two are the same, the report says that the comparison was not reached.
 The picture after the keys is the font check's first; its second is taken after
@@ -267,7 +267,7 @@ left it on, and each says which.
 Clipboard: only --hands touches it. What it held before is not put back and is
 never written down: the report says about the clipboard only what this paragraph
 names. Before its first prompt the script puts a line of its own there
-("gitturtle-omarchy-check: nothing has been copied yet") and reads it back. That
+("diffbrew-omarchy-check: nothing has been copied yet") and reads it back. That
 line is offered as sensitive (wl-copy --sensitive), so Omarchy's clipboard
 history leaves it out, and it is never offered in any other way: where wl-copy
 does not take the option, the line is not put there. The hash you copy in step
@@ -339,7 +339,7 @@ the package build and the desktop part are all skipped: identity not established
 Privacy: report.txt and the records name no host, no user and no home directory
 (written "~"), and they are packed only after every record was read as text and
 none of them does; the app shows only the demo repository made for the run. A
-picture is a grab of GitTurtle's own window rectangle, never of the screen, and
+picture is a grab of diffbrew's own window rectangle, never of the screen, and
 is refused (its check FAILED, no file written) while another window or another
 monitor overlaps that rectangle, while the rectangle leaves its monitor or
 reaches into an edge the monitor reserves (where Omarchy's bar or a dock is
@@ -354,7 +354,7 @@ command asks ("sudo -n -l": it elevates nothing, runs no command and prompts for
 nothing), to learn whether Omarchy's passwordless rule for the browser colour
 exists; the plan says when it was asked. Omarchy's theme switch then uses that
 rule, and nothing else here uses sudo. Besides the changes above, it writes only
-under the results directory; your installed GitTurtle and its settings are never
+under the results directory; your installed diffbrew and its settings are never
 touched (the installer gets a disposable home, the app a new XDG_CONFIG_HOME);
 it ends only processes it started, ends the app it started before it starts
 another (--hands opens a second one), and ends all of them on every exit; every
@@ -565,7 +565,7 @@ refuse_unverified_archive() {
 
 choose_results_directory() {
   local parent name
-  [[ -n $OUT_ARG ]] || OUT_ARG=./gitturtle-omarchy-check-$(date -u +%Y%m%dT%H%M%SZ)
+  [[ -n $OUT_ARG ]] || OUT_ARG=./diffbrew-omarchy-check-$(date -u +%Y%m%dT%H%M%SZ)
   [[ ! -e $OUT_ARG && ! -L $OUT_ARG ]] || die "the results directory already exists: $OUT_ARG. Choose a new one."
   name=$(basename -- "$OUT_ARG")
   [[ $name =~ ^[A-Za-z0-9][A-Za-z0-9._+-]*$ ]] || die "choose a plain name for the results directory, not $name."
@@ -580,7 +580,7 @@ choose_results_directory() {
     "XDG_STATE_HOME=$DISPOSABLE_HOME/.local/state" "TMPDIR=$WORK/tmp" PYTHONDONTWRITEBYTECODE=1)
 }
 
-# GitTurtle's header shows the repository's path, and the demo repository lies
+# diffbrew's header shows the repository's path, and the demo repository lies
 # under the results directory: with pictures, that path must name no one.
 path_names_someone() {
   local part
@@ -818,7 +818,7 @@ name_unknowns() {
 
 show_plan_and_wait() {
   local themes="?" answer="" seconds=$REST_OF_DESKTOP
-  say "GitTurtle on Omarchy: check of $ARCHIVE_NAME (its .sha256 matches)."
+  say "diffbrew on Omarchy: check of $ARCHIVE_NAME (its .sha256 matches)."
   say "Results: $OUT, packed at the end as ${OUT##*/}.tar.gz beside it."
   plan_checks
   say ""
@@ -826,7 +826,7 @@ show_plan_and_wait() {
   if skip_named package; then
     say "disposable home under the results directory (the package build is skipped)."
   else
-    say "disposable home under the results directory, and the gitturtle-bin package build."
+    say "disposable home under the results directory, and the diffbrew-bin package build."
   fi
   if [[ -n $DESKTOP_REFUSAL ]]; then
     say "The desktop part will NOT run: $DESKTOP_REFUSAL."
@@ -842,7 +842,7 @@ show_plan_and_wait() {
       say "The run times every switch and writes it in the report. Leave the keyboard and"
       say "pointer alone:"
     fi
-    say "  - the desktop moves to an empty workspace of this monitor, where GitTurtle"
+    say "  - the desktop moves to an empty workspace of this monitor, where diffbrew"
     say "    opens on a demo repository; notifications are silenced and the session is"
     say "    kept awake;"
     if skip_named themes; then
@@ -871,7 +871,7 @@ show_plan_and_wait() {
       fi
     fi
     if ! skip_named font; then
-      say "  - GitTurtle's own window, and nothing else, is sent ${#FONT_KEYS[@]} keys ($(key_names)):"
+      say "  - diffbrew's own window, and nothing else, is sent ${#FONT_KEYS[@]} keys ($(key_names)):"
       say "    the third commit from the top, then its one changed file, a text file, in a"
       say "    comparison. They only read. Then one other monospace font is set with"
       say "    omarchy-font-set. The checks after it picture the window on that comparison;"
@@ -883,10 +883,10 @@ show_plan_and_wait() {
     skip_named scales || say "  - the window's monitor goes through the scales ${SCALES[*]};"
     skip_named inactive || say "  - one terminal opens and closes;"
     if skip_named rest; then
-      say "  - GitTurtle is not rested and closed (the rest check is skipped): the script"
+      say "  - diffbrew is not rested and closed (the rest check is skipped): the script"
       say "    ends it by its pid, before --hands opens its own or when the run ends."
     else
-      say "  - GitTurtle rests for $REST_SECONDS s and is closed."
+      say "  - diffbrew rests for $REST_SECONDS s and is closed."
     fi
     if [[ $HANDS == no ]] || skip_named hands; then
       say "Everything is put back as it was found: workspace, theme and wallpaper, the"
@@ -895,7 +895,7 @@ show_plan_and_wait() {
       say "Everything else is put back as it was found: workspace, theme and wallpaper, the"
     fi
     say "toggles, font and the files omarchy-font-set rewrites, scale, tiling, focus,"
-    say "notifications and idle. A picture of GitTurtle's own window is taken at each"
+    say "notifications and idle. A picture of diffbrew's own window is taken at each"
     say "step, never of the screen, and only while nothing else overlaps the window, the"
     say "window lies clear of the edges its monitor reserves for a bar or a dock, and"
     say "notifications are known to be silenced."
@@ -1144,7 +1144,7 @@ restore_note() {
 # missing or half written; false, with TARGET untouched, when that cannot be done.
 put_back() {
   local saved=$1 target=$2 temporary
-  temporary=$(mktemp -- "${target%/*}/.${target##*/}.gitturtle-check.XXXXXX" 2>/dev/null) || return 1
+  temporary=$(mktemp -- "${target%/*}/.${target##*/}.diffbrew-check.XXXXXX" 2>/dev/null) || return 1
   if cp -p -- "$saved" "$temporary" 2>/dev/null && cmp -s -- "$saved" "$temporary" && mv -fT -- "$temporary" "$target" 2>/dev/null; then
     return 0
   fi
@@ -1154,7 +1154,7 @@ put_back() {
 # PATH becomes a link that reads TEXT again, by a rename over whatever replaced it.
 put_back_link() {
   local text=$1 path=$2 temporary
-  temporary=${path%/*}/.${path##*/}.gitturtle-check.$$
+  temporary=${path%/*}/.${path##*/}.diffbrew-check.$$
   if ln -s -- "$text" "$temporary" 2>/dev/null && mv -fT -- "$temporary" "$path" 2>/dev/null; then
     return 0
   fi
@@ -1266,7 +1266,7 @@ mirror_fontconfig() {
 # $HOME/.local/state/omarchy/current; preferences, sessions and drafts go to the
 # new XDG_CONFIG_HOME, caches to a new XDG_CACHE_HOME, and Git sees a fixed
 # identity instead of the owner's configuration (main has already dropped every
-# GIT_* and GITTURTLE_* variable of the calling shell).
+# GIT_* and DIFFBREW_* variable of the calling shell).
 #
 # One app at a time: an app this script started earlier is ended before another
 # is started, and none is started while that one could not be ended (false then).
@@ -1323,7 +1323,7 @@ repository_mark() {
     sha256sum <"$DEMO/.git/config"
   } 2>&1 | sha256sum | cut -d' ' -f1
 }
-settings_mark() { sha256_of "$LAUNCH/config/gitturtle/preferences.json" 2>/dev/null || echo none; }
+settings_mark() { sha256_of "$LAUNCH/config/diffbrew/preferences.json" 2>/dev/null || echo none; }
 # True while the process runs; one that has ended and waits to be collected has not.
 process_running() {
   local stat
@@ -1430,7 +1430,7 @@ theme_has_colors() {
 # OMARCHY_THEME_SYNC_FROM is what Omarchy's mirror to herdr machines takes as "this
 # theme came from another machine": it then sends nothing, whatever its toggle says.
 set_theme() {
-  "${SESSION_ENV[@]}" OMARCHY_THEME_WAIT=1 OMARCHY_THEME_SYNC_FROM=gitturtle-omarchy-check \
+  "${SESSION_ENV[@]}" OMARCHY_THEME_WAIT=1 OMARCHY_THEME_SYNC_FROM=diffbrew-omarchy-check \
     timeout "$SWITCH_WAIT" omarchy-theme-set "$1" </dev/null >>"$WORK/theme-set.log" 2>&1 3<&-
 }
 # Omarchy's skip toggles, on for the run: with one on, omarchy-theme-set-vscode
@@ -1818,7 +1818,7 @@ check_bundle_sums() {
 # manifest and the CI record beside the archive must all name. False, with
 # IDENTITY_REFUSAL saying why, when they do not; nothing from the archive runs then.
 establish_identity() {
-  local info=$BUNDLE/build-info.json binary=$BUNDLE/bin/gitturtle manifest=$ARCHIVE.manifest.json
+  local info=$BUNDLE/build-info.json binary=$BUNDLE/bin/diffbrew manifest=$ARCHIVE.manifest.json
   local provenance=${ARCHIVE%/*}/ci-provenance.json other difference
   local -a differs=() agreed=()
   if [[ ! -f $info || -L $info ]] || ! jq -e 'type == "object"' "$info" >/dev/null 2>&1; then
@@ -1829,7 +1829,7 @@ establish_identity() {
     if [[ -f $binary && ! -L $binary ]]; then
       BUNDLE_BINARY_SHA256=$(sha256_of "$binary")
       [[ $(jq -r '.binary_sha256 // ""' "$info" 2>/dev/null) == "$BUNDLE_BINARY_SHA256" ]] ||
-        differs+=("build-info.json in the archive gives another SHA-256 than bin/gitturtle has")
+        differs+=("build-info.json in the archive gives another SHA-256 than bin/diffbrew has")
     fi
   fi
   if [[ -n $EXPECT_REVISION ]]; then
@@ -1871,16 +1871,16 @@ refuse_identity() {
 }
 
 check_build_info() {
-  local binary=$BUNDLE/bin/gitturtle status target
+  local binary=$BUNDLE/bin/diffbrew status target
   if [[ ! -f $binary || ! -x $binary ]]; then
-    problem "no executable bin/gitturtle in the archive"
+    problem "no executable bin/diffbrew in the archive"
     return
   fi
-  report "executable: bin/gitturtle, $(stat -c %s -- "$binary") bytes, sha256 $BUNDLE_BINARY_SHA256"
+  report "executable: bin/diffbrew, $(stat -c %s -- "$binary") bytes, sha256 $BUNDLE_BINARY_SHA256"
   timeout 30 env "${DISPOSABLE_ENV[@]}" "$binary" --build-info >"$WORK/build-info.json" 2>"$WORK/build-info.err"
   status=$?
   if ((status != 0)) || ! jq -e 'type == "object"' "$WORK/build-info.json" >/dev/null 2>&1; then
-    problem "bin/gitturtle --build-info did not answer (exit $status, this machine is $(uname -m)): $(head -n 1 "$WORK/build-info.err")"
+    problem "bin/diffbrew --build-info did not answer (exit $status, this machine is $(uname -m)): $(head -n 1 "$WORK/build-info.err")"
     : >"$WORK/build-info.json"
     return
   fi
@@ -1906,8 +1906,8 @@ check_build_info() {
 
 check_libraries() {
   local missing
-  if ! have ldd || ! timeout 30 ldd "$BUNDLE/bin/gitturtle" >"$WORK/ldd.txt" 2>&1; then
-    problem "ldd could not read bin/gitturtle: $(head -n 1 "$WORK/ldd.txt" 2>/dev/null)"
+  if ! have ldd || ! timeout 30 ldd "$BUNDLE/bin/diffbrew" >"$WORK/ldd.txt" 2>&1; then
+    problem "ldd could not read bin/diffbrew: $(head -n 1 "$WORK/ldd.txt" 2>/dev/null)"
     return
   fi
   record ldd.txt <"$WORK/ldd.txt"
@@ -1940,7 +1940,7 @@ check_manifest() {
       (if .archive_bytes != $bytes then "archive_bytes is \(.archive_bytes), and the file has \($bytes)" else empty end),
       (if .package_manifest_sha256 != $bundled then "package_manifest_sha256 is not the SHA-256 of build-info.json in the archive" else empty end),
       (if .package != $package[0] then "package is not build-info.json in the archive" else empty end),
-      (if .package.binary_sha256 != $binary then "package.binary_sha256 is not the SHA-256 of bin/gitturtle" else empty end),
+      (if .package.binary_sha256 != $binary then "package.binary_sha256 is not the SHA-256 of bin/diffbrew" else empty end),
       (if ($compiled | length) == 1 and .package.compiled_identity != $compiled[0]
        then "package.compiled_identity is not what --build-info prints" else empty end)' "$manifest" 2>&1)
   [[ $differs == no ]] || return 0
@@ -1967,7 +1967,7 @@ check_provenance() {
   record ci-provenance.json <"$provenance"
   report "ci-provenance.json: $(jq -r '"run \(.run_id) attempt \(.run_attempt), event \(.event), revision \(.revision), target \(.target)"' "$provenance")"
   [[ $(jq -r '.archive_sha256 // ""' "$provenance") == "$ARCHIVE_SHA256" ]] || problem "ci-provenance.json: archive_sha256 is not the SHA-256 of the archive"
-  [[ $(jq -r '.input_binary_sha256 // ""' "$provenance") == "$BUNDLE_BINARY_SHA256" ]] || problem "ci-provenance.json: input_binary_sha256 is not the SHA-256 of bin/gitturtle"
+  [[ $(jq -r '.input_binary_sha256 // ""' "$provenance") == "$BUNDLE_BINARY_SHA256" ]] || problem "ci-provenance.json: input_binary_sha256 is not the SHA-256 of bin/diffbrew"
   [[ -z $BUILD_REVISION || $(jq -r '.revision // ""' "$provenance") == "$BUILD_REVISION" ]] || problem "ci-provenance.json: revision is not the executable's source revision"
 }
 
@@ -2061,15 +2061,15 @@ check_install() {
   fi
   (cd "$DISPOSABLE_HOME" && find . \( -type f -o -type l \) -printf '%P\n' | sort) >"$WORK/installed.txt"
   record installed-files.txt <"$WORK/installed.txt"
-  report "installed: $(grep -c . "$WORK/installed.txt") files (records/installed-files.txt); outside gitturtle/licenses/:"
+  report "installed: $(grep -c . "$WORK/installed.txt") files (records/installed-files.txt); outside diffbrew/licenses/:"
   while IFS= read -r entry; do report "  $entry"; done < <(grep -v '/licenses/' "$WORK/installed.txt")
 
-  installed=$DISPOSABLE_HOME/.local/bin/gitturtle
+  installed=$DISPOSABLE_HOME/.local/bin/diffbrew
   if [[ -f $installed && $(sha256_of "$installed") == "$BUNDLE_BINARY_SHA256" ]]; then
     INSTALLED_BINARY=$installed
-    report "installed executable: .local/bin/gitturtle, sha256 $BUNDLE_BINARY_SHA256, the archive's"
+    report "installed executable: .local/bin/diffbrew, sha256 $BUNDLE_BINARY_SHA256, the archive's"
   else
-    problem "the installed .local/bin/gitturtle is not the archive's executable"
+    problem "the installed .local/bin/diffbrew is not the archive's executable"
   fi
   entry=$DISPOSABLE_HOME/.local/share/applications/$APP_ID.desktop
   if [[ ! -f $entry ]]; then
@@ -2090,7 +2090,7 @@ check_install() {
 
 check_package() {
   local test=$REPO_ROOT/packaging/aur/test-local.sh tool status
-  section d package "the gitturtle-bin package, built from this archive"
+  section d package "the diffbrew-bin package, built from this archive"
   skip_gate || return
   if [[ $ARCHIVE_TRUSTED != yes ]]; then
     skipped "${IDENTITY_REFUSAL:-the archive did not pass its own checksums}, so nothing from it runs"
@@ -2216,7 +2216,7 @@ by_hand() {
     echo "value given, which is how the run found it."
     printf '%s\n' "${steps[@]}"
   fi
-  echo "A GitTurtle window or a terminal this run opened can simply be closed."
+  echo "A diffbrew window or a terminal this run opened can simply be closed."
 }
 # The starting state, written where a hard stop still leaves it readable: in the
 # records, which are packed, and beside the saved copies in work/restore. The
@@ -2317,7 +2317,7 @@ window_gate() {
     return 1
   fi
   if [[ -z $APP_PID || -z $(app_window .address) ]]; then
-    skipped "GitTurtle's window is not open (see the launch check)"
+    skipped "diffbrew's window is not open (see the launch check)"
     return 1
   fi
   silence_notifications
@@ -2378,7 +2378,7 @@ check_launch() {
     return
   fi
   if ! wait_for_app_window; then
-    problem "no GitTurtle window within $WINDOW_WAIT s (the process $(process_running "$APP_PID" && echo "still runs" || echo "has ended"))"
+    problem "no diffbrew window within $WINDOW_WAIT s (the process $(process_running "$APP_PID" && echo "still runs" || echo "has ended"))"
     run_restore stop_app
     result
     return
@@ -2397,7 +2397,7 @@ check_launch() {
 # What the app saved in its new configuration home: which theme and code font a
 # first launch chose by itself.
 report_preferences() {
-  local saved=$LAUNCH/config/gitturtle/preferences.json
+  local saved=$LAUNCH/config/diffbrew/preferences.json
   if [[ -f $saved ]]; then
     record preferences.json <"$saved"
     report "preferences $1: $(jq -r '.settings | "theme \(.theme), system_code_font \(.system_code_font)"' "$saved" 2>/dev/null) (records/preferences.json)"
@@ -2548,25 +2548,25 @@ show_code_text() {
   settings=$(settings_mark)
   for key in "${FONT_KEYS[@]}"; do
     if ! send_key "$key"; then
-      report "keys: $key was not sent: GitTurtle's window is not the one window that has the focus, and a key must reach nothing else"
+      report "keys: $key was not sent: diffbrew's window is not the one window that has the focus, and a key must reach nothing else"
       break
     fi
     sent=$((sent + 1))
     nap "$KEY_SETTLE"
   done
-  report "keys: $sent of ${#FONT_KEYS[@]} sent (${FONT_KEYS[*]}), to GitTurtle's own window by its address and to nothing else, each a press and its release, $KEY_SETTLE s apart: the third commit from the top, then its one changed file; the requests and Hyprland's replies are in records/hyprland.txt"
+  report "keys: $sent of ${#FONT_KEYS[@]} sent (${FONT_KEYS[*]}), to diffbrew's own window by its address and to nothing else, each a press and its release, $KEY_SETTLE s apart: the third commit from the top, then its one changed file; the requests and Hyprland's replies are in records/hyprland.txt"
   nap "$SETTLE"
   picture font-before || problem "no picture before the font change"
   if [[ $(repository_mark) != "$repository" ]]; then
     problem "the demo repository changed while the keys were sent (its HEAD, a ref, its index, its working tree or its configuration)"
   elif [[ $settings == none && $(settings_mark) != none ]]; then
-    report "keys: the demo repository is as it was before them (HEAD, refs, index, working tree, its configuration); GitTurtle saved its settings for the first time while they were sent (preferences.json appeared), so there was nothing to compare them with"
+    report "keys: the demo repository is as it was before them (HEAD, refs, index, working tree, its configuration); diffbrew saved its settings for the first time while they were sent (preferences.json appeared), so there was nothing to compare them with"
   elif [[ $settings == none ]]; then
-    report "keys: the demo repository is as it was before them (HEAD, refs, index, working tree, its configuration); GitTurtle had saved no settings before them and saved none while they were sent"
+    report "keys: the demo repository is as it was before them (HEAD, refs, index, working tree, its configuration); diffbrew had saved no settings before them and saved none while they were sent"
   elif [[ $(settings_mark) != "$settings" ]]; then
-    problem "the settings GitTurtle saved (preferences.json) changed while the keys were sent"
+    problem "the settings diffbrew saved (preferences.json) changed while the keys were sent"
   else
-    report "keys: they wrote nothing: the demo repository (HEAD, refs, index, working tree, its configuration) and the settings GitTurtle saved (preferences.json) are as they were before them"
+    report "keys: they wrote nothing: the demo repository (HEAD, refs, index, working tree, its configuration) and the settings diffbrew saved (preferences.json) are as they were before them"
   fi
   if ((sent < ${#FONT_KEYS[@]})); then
     ((sent == 0)) || APP_VIEW="History, $sent of the font check's ${#FONT_KEYS[@]} keys on from where the app opened"
@@ -2757,7 +2757,7 @@ check_scales() {
 }
 
 check_inactive() {
-  local title=gitturtle-omarchy-check-$$ before deadline
+  local title=diffbrew-omarchy-check-$$ before deadline
   section j inactive "readability while another window has the focus"
   skip_gate || return
   window_gate || return
@@ -2788,7 +2788,7 @@ check_inactive() {
   nap "$SETTLE"
   report "opacity: Hyprland's getprop for the app's window: active $(timeout 5 hyprctl getprop "address:$APP_ADDRESS" opacity 2>&1), inactive $(timeout 5 hyprctl getprop "address:$APP_ADDRESS" opacity_inactive 2>&1); decoration:inactive_opacity $(hypr_json getoption decoration:inactive_opacity | jq -r '.float' 2>/dev/null)"
   if [[ $(active_address) == "$APP_ADDRESS" ]]; then
-    problem "GitTurtle still has the focus: the terminal did not take it"
+    problem "diffbrew still has the focus: the terminal did not take it"
   else
     picture inactive || problem "no picture of the inactive window"
   fi
@@ -2832,25 +2832,25 @@ check_rest() {
   result
 }
 
-# Only lines that name GitTurtle are kept: the journal and the core dump list
+# Only lines that name diffbrew are kept: the journal and the core dump list
 # also hold the owner's other programs.
 report_crashes() {
   local found
   if have coredumpctl; then
-    found=$(timeout 30 coredumpctl list --no-pager --since "@$START_EPOCH" 2>/dev/null | grep -ci gitturtle)
-    report "coredumpctl: $found entries naming gitturtle since the script started"
-    ((found == 0)) || problem "coredumpctl lists $found core dumps of gitturtle"
+    found=$(timeout 30 coredumpctl list --no-pager --since "@$START_EPOCH" 2>/dev/null | grep -ci diffbrew)
+    report "coredumpctl: $found entries naming diffbrew since the script started"
+    ((found == 0)) || problem "coredumpctl lists $found core dumps of diffbrew"
   else
     uncovered "core dumps: coredumpctl is not installed"
   fi
   if have journalctl; then
     timeout 30 journalctl --user --no-pager --output=cat --since "@$START_EPOCH" 2>/dev/null |
-      grep -i gitturtle | grep -Ei 'segfault|SIGSEGV|SIGABRT|SIGBUS|SIGILL|dumped core|panicked' >"$WORK/journal.txt"
+      grep -i diffbrew | grep -Ei 'segfault|SIGSEGV|SIGABRT|SIGBUS|SIGILL|dumped core|panicked' >"$WORK/journal.txt"
     found=$(grep -c . "$WORK/journal.txt")
-    report "user journal: $found crash lines naming gitturtle since the script started"
+    report "user journal: $found crash lines naming diffbrew since the script started"
     if ((found > 0)); then
       record journal-crash-lines.txt <"$WORK/journal.txt"
-      problem "the user journal holds $found crash lines for gitturtle (records/journal-crash-lines.txt)"
+      problem "the user journal holds $found crash lines for diffbrew (records/journal-crash-lines.txt)"
     fi
   else
     uncovered "crash lines in the user journal: journalctl is not installed"
@@ -2915,7 +2915,7 @@ ask() { # NUMBER PICTURE DO QUESTION [ALLOWED]
 }
 
 # --- the clipboard: it answers prompt 1, which asks the person no question
-# GitTurtle shows a person nothing when a commit is copied from a list with the
+# diffbrew shows a person nothing when a commit is copied from a list with the
 # keyboard, so "did it say that it copied?" has one true answer, no, on a copy
 # that worked; and a hash on the clipboard proves no copy by itself, because the
 # demo repository's hashes are the same on every run (both found by the first
@@ -2923,7 +2923,7 @@ ask() { # NUMBER PICTURE DO QUESTION [ALLOWED]
 # puts this line on the clipboard: it says what it is to anyone who pastes it, it
 # can never be read as a hash, and a hash found in its place after the prompt
 # was copied at that prompt.
-readonly CLIPBOARD_MARKER="gitturtle-omarchy-check: nothing has been copied yet"
+readonly CLIPBOARD_MARKER="diffbrew-omarchy-check: nothing has been copied yet"
 # The start of what the clipboard holds as text: compared, and never written down.
 clipboard_text() { timeout 3 wl-paste --no-newline 2>/dev/null | head -c 64 | tr -d '\0'; }
 # wl-copy leaves a process behind that serves the clipboard until something else
@@ -2989,7 +2989,7 @@ paste_may_be_pictured() {
   return 1
 }
 # Prompt 4's ALLOWED. What was pasted at prompt 2 stays in History's search field:
-# GitTurtle empties it only on Escape or Clear search, and a cancelled folder
+# diffbrew empties it only on Escape or Clear search, and a cancelled folder
 # picker changes nothing, so prompt 4 pictures the same text. Where prompt 2's
 # picture was withheld (PASTE_WITHHELD, which check_hands starts at no), this one
 # is too. The clipboard is not read again: what matters is what was pasted then,
@@ -3080,13 +3080,13 @@ check_hands() {
   # was skipped: launch_app ends it before it starts the one for this check.
   register_restore stop_app
   if ! launch_app; then
-    problem "the GitTurtle the earlier checks used could not be ended, so no second one was started"
+    problem "the diffbrew the earlier checks used could not be ended, so no second one was started"
     run_restore stop_app
     result
     return
   fi
   if ! wait_for_app_window; then
-    problem "no GitTurtle window within $WINDOW_WAIT s"
+    problem "no diffbrew window within $WINDOW_WAIT s"
     run_restore stop_app
     result
     return
@@ -3095,7 +3095,7 @@ check_hands() {
   copy=$(binding_keys "Universal copy")
   paste=$(binding_keys "Universal paste")
   report "bindings, from $OMARCHY_PATH/default/hypr/bindings/clipboard.lua: copy \"${copy:-not found}\", paste \"${paste:-not found}\""
-  report "hands: GitTurtle is open beside this terminal, on the workspace the run started from; a picture is taken only while no other window overlaps GitTurtle's"
+  report "hands: diffbrew is open beside this terminal, on the workspace the run started from; a picture is taken only while no other window overlaps diffbrew's"
   # The marker goes on the clipboard before prompt 1 is printed, and its restore
   # is registered before that, as every change's is.
   register_restore clear_clipboard_marker
@@ -3116,7 +3116,7 @@ check_hands() {
   esac
   say ""
   if [[ $marked == yes ]]; then
-    say "Four things for you to do in the GitTurtle window that just opened. What your"
+    say "Four things for you to do in the diffbrew window that just opened. What your"
     say "clipboard held is gone: this check has just put a line of its own there,"
     say "\"$CLIPBOARD_MARKER\". Step 1 puts a commit's"
     say "hash in its place, and the check then reads the clipboard to see which of the"
@@ -3125,7 +3125,7 @@ check_hands() {
     say "sensitive, so Omarchy's clipboard history leaves it out; the hash you copy in"
     say "step 1 is in that history like any copy of yours."
   else
-    say "Four things for you to do in the GitTurtle window that just opened. Step 1"
+    say "Four things for you to do in the diffbrew window that just opened. Step 1"
     say "replaces what your clipboard holds with a commit's hash, which is in Omarchy's"
     say "clipboard history like any copy of yours."
   fi
@@ -3142,12 +3142,12 @@ check_hands() {
     "Is the commit's hash in the search field?" paste_may_be_pictured
   before=$(hypr_json clients | jq -c '[.[].address]' 2>/dev/null)
   # No picture while the picker shows: it lists the owner's folders.
-  ask 3 - "Press Ctrl+O in GitTurtle (Open Repository) and leave the folder picker open." \
+  ask 3 - "Press Ctrl+O in diffbrew (Open Repository) and leave the folder picker open." \
     "Is the desktop's folder picker showing?"
   new=$(hypr_json clients | jq -r --argjson before "${before:-[]}" '[.[] | select(.address as $a | all($before[]; . != $a)) | .class] | join(", ")' 2>/dev/null)
   report "hands 3: windows opened since the prompt, by class: ${new:-none}"
   ask 4 hands-after-cancel "Press Cancel in the folder picker." \
-    "Is GitTurtle as it was before Ctrl+O (same repository, same view)?" search_field_may_be_pictured
+    "Is diffbrew as it was before Ctrl+O (same repository, same view)?" search_field_may_be_pictured
   run_restore clear_clipboard_marker
   run_restore stop_app
   # No prompt covered and nothing failed: the check did not happen.
@@ -3163,7 +3163,7 @@ check_hands() {
 # The owner's own installation and settings, which no step may touch.
 owner_install() {
   local path
-  for path in .local/bin/gitturtle ".local/share/applications/$APP_ID.desktop" .local/share/gitturtle/build-info.json .config/gitturtle/preferences.json; do
+  for path in .local/bin/diffbrew ".local/share/applications/$APP_ID.desktop" .local/share/diffbrew/build-info.json .config/diffbrew/preferences.json; do
     printf '~/%s: %s\n' "$path" "$(stat -c '%s bytes, changed %Z' -- "$HOME/$path" 2>/dev/null || echo absent)"
   done
 }
@@ -3198,11 +3198,11 @@ write_restore_section() {
     report "left by Omarchy's own commands: its bookkeeping of the theme visits under ~/.local/state/omarchy (each theme's remembered wallpaper, theme.generation, its logs)"
   fi
   if [[ $(owner_install) == "$OWNER_INSTALL_START" ]]; then
-    report "your own GitTurtle: unchanged (~/.local/bin/gitturtle, its desktop entry, build-info.json and ~/.config/gitturtle/preferences.json, by size and change time)"
+    report "your own diffbrew: unchanged (~/.local/bin/diffbrew, its desktop entry, build-info.json and ~/.config/diffbrew/preferences.json, by size and change time)"
   else
-    report "your own GitTurtle: these differ from the start of the run:"
+    report "your own diffbrew: these differ from the start of the run:"
     while IFS= read -r line; do report "  $line"; done < <(diff <(printf '%s\n' "$OWNER_INSTALL_START") <(owner_install) | grep '^[<>]')
-    problem "a file of the owner's own GitTurtle changed during the run"
+    problem "a file of the owner's own diffbrew changed during the run"
   fi
   result
 }
@@ -3316,9 +3316,9 @@ main() {
   # The prompts read the terminal through descriptor 3; everything this script
   # runs gets an empty standard input, so nothing it starts can wait on a key.
   exec 3<&0 </dev/null
-  # Nothing it runs inherits a Git or GitTurtle setting from the calling shell.
+  # Nothing it runs inherits a Git or diffbrew setting from the calling shell.
   for variable in $(compgen -e); do
-    [[ $variable != GIT_* && $variable != GITTURTLE_* ]] || unset "$variable"
+    [[ $variable != GIT_* && $variable != DIFFBREW_* ]] || unset "$variable"
   done
   [[ $EUID -ne 0 ]] || die "run this as yourself: never as root, never with sudo."
   [[ $(uname -s) == Linux ]] || die "this checks a Linux archive on an Omarchy machine."
@@ -3329,7 +3329,7 @@ main() {
   # With the desktop part asked for, the results directory must name no one:
   # said now, before the archive checks, rather than after them.
   if [[ $DESKTOP == yes ]] && path_names_someone "$OUT"; then
-    die "the results directory lies under your home or names you or the host, and GitTurtle's header shows the demo repository's path in every picture: use --out /var/tmp/${OUT##*/}, or --no-desktop."
+    die "the results directory lies under your home or names you or the host, and diffbrew's header shows the demo repository's path in every picture: use --out /var/tmp/${OUT##*/}, or --no-desktop."
   fi
   # The plan is decided here, once, and printed; nothing later in the run starts
   # a part it says will not run.
@@ -3360,7 +3360,7 @@ main() {
   START_EPOCH=$(date +%s)
   OWNER_INSTALL_START=$(owner_install)
   CHECK=start
-  report "GitTurtle on Omarchy: check of a CI-built archive"
+  report "diffbrew on Omarchy: check of a CI-built archive"
   report "started: $(date -u +%FT%TZ)"
   report "script: scripts/omarchy-verify.sh, sha256 $(sha256_of "${BASH_SOURCE[0]}"), checkout $(git -C "$REPO_ROOT" rev-parse HEAD 2>/dev/null || echo unknown)"
   report "options: desktop part $([[ -z $DESKTOP_REFUSAL ]] && echo yes || echo "no ($DESKTOP_REFUSAL)"), hands $HANDS, expected revision ${EXPECT_REVISION:-none}, skipped by --skip: ${SKIPS[*]:-none}, --themes-anyway $THEMES_ANYWAY"

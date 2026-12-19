@@ -33,15 +33,15 @@ pub struct Switch {
     tab_stop: bool,
     tab_index: isize,
     focus_ring_enabled: bool,
-    /// GitTurtle patch: a caller-owned focus handle, used instead of keyed
+    /// diffbrew patch: a caller-owned focus handle, used instead of keyed
     /// state.
     focus_handle: Option<FocusHandle>,
-    /// GitTurtle patch: content drawn before the track, inside the Switch.
+    /// diffbrew patch: content drawn before the track, inside the Switch.
     leading: Option<AnyElement>,
-    /// GitTurtle patch: wraps the track in the caller's own elements, which
+    /// diffbrew patch: wraps the track in the caller's own elements, which
     /// place it beside the leading content.
     place_track: Option<Box<dyn FnOnce(AnyElement) -> AnyElement>>,
-    /// GitTurtle patch: what assistive technology reads after the name.
+    /// diffbrew patch: what assistive technology reads after the name.
     accessibility_description: Option<SharedString>,
 }
 
@@ -174,7 +174,7 @@ impl Switch {
     /// It leads only with the label on its default side, the right: a label
     /// on the left reverses the row and puts `leading` after the track.
     ///
-    /// GitTurtle patch: upstream draws only a label after or before the
+    /// diffbrew patch: upstream draws only a label after or before the
     /// track, at the kit's text size.
     pub fn leading(mut self, leading: impl IntoElement) -> Self {
         self.leading = Some(leading.into_any_element());
@@ -187,7 +187,7 @@ impl Switch {
     /// size, state, focus ring and hover; `place` only positions it, and a
     /// press on what it adds toggles the Switch as the rest of the row does.
     ///
-    /// GitTurtle patch: upstream places the track itself.
+    /// diffbrew patch: upstream places the track itself.
     pub fn place_track(mut self, place: impl FnOnce(AnyElement) -> AnyElement + 'static) -> Self {
         self.place_track = Some(Box::new(place));
         self
@@ -196,7 +196,7 @@ impl Switch {
     /// Set what assistive technology reads after the Switch's name and
     /// state, such as a settings row's description.
     ///
-    /// GitTurtle patch: upstream sets no description.
+    /// diffbrew patch: upstream sets no description.
     pub fn accessibility_description(mut self, description: impl Into<SharedString>) -> Self {
         self.accessibility_description = Some(description.into());
         self
@@ -237,7 +237,7 @@ impl FocusableExt for Switch {
 /// The thumb's fill. Unchecked, the thumb is `switch_thumb` on the `switch`
 /// track; checked, it sits on the accent, so it takes the colour primary
 /// Buttons put on the accent, `primary_foreground`. `switch_thumb` is a
-/// foreground in GitTurtle's palettes, and on the accent it can all but vanish:
+/// foreground in diffbrew's palettes, and on the accent it can all but vanish:
 /// a theme whose accent is its text colour drew a 1:1 knob.
 pub fn thumb_color(checked: bool, cx: &App) -> Hsla {
     if checked {
@@ -267,7 +267,7 @@ impl Switch {
     /// element whose accessibility node names and describes it, which an
     /// application's tests read by rendering it.
     ///
-    /// GitTurtle patch: upstream builds it inside `render`.
+    /// diffbrew patch: upstream builds it inside `render`.
     pub fn base(self, window: &mut Window, cx: &mut App) -> BaseSwitch {
         let checked = self.checked;
         let on_click = self.on_click.clone();
@@ -275,7 +275,7 @@ impl Switch {
             .accessibility_label
             .clone()
             .or_else(|| self.label.as_ref().map(|label| label.get_text(cx)));
-        // GitTurtle patch: the wrapper owns the base Switch's focus handle,
+        // diffbrew patch: the wrapper owns the base Switch's focus handle,
         // so a focused enabled Switch can draw the Button focus ring around its
         // track; an enabled unchecked one lifts its track on hover.
         let focus_handle = self.focus_handle.clone().unwrap_or_else(|| {
@@ -341,7 +341,7 @@ impl Switch {
             .theme()
             .switch_hover
             .filter(|_| !checked && !self.disabled);
-        // GitTurtle patch: an enabled, unchecked track draws the theme's
+        // diffbrew patch: an enabled, unchecked track draws the theme's
         // resting edge from a layer over its bounds, which moves nothing; a
         // checked track, on the accent, and a disabled one draw none.
         let resting_edge = cx
@@ -981,7 +981,7 @@ mod tests {
         cx.update(|_, cx| crate::Theme::global_mut(cx).resting_edge = edge);
     }
 
-    /// GitTurtle patch: with the theme's `resting_edge` set, an enabled,
+    /// diffbrew patch: with the theme's `resting_edge` set, an enabled,
     /// unchecked Switch paints one 1 px edge of that colour over its track,
     /// with the track's corners, at rest, hovered and pressed, while its
     /// track still lifts to `switch_hover` under the pointer; its bounds, its
@@ -1025,7 +1025,7 @@ mod tests {
         }
     }
 
-    /// GitTurtle patch: a checked Switch, on the accent, and a disabled one,
+    /// diffbrew patch: a checked Switch, on the accent, and a disabled one,
     /// checked or not, draw no resting edge, the theme's set or not, and
     /// paint the same bounds and fills either way.
     #[gpui::test]

@@ -77,27 +77,27 @@ class ReleaseDocsData:
 
     @property
     def dmg_name(self) -> str:
-        return f"GitTurtle-{self.version}-{MAC_TARGET}-{self.commit12}-notarized.dmg"
+        return f"diffbrew-{self.version}-{MAC_TARGET}-{self.commit12}-notarized.dmg"
 
     @property
     def zip_name(self) -> str:
-        return f"GitTurtle-{self.version}-{MAC_TARGET}-{self.commit12}-notarized.zip"
+        return f"diffbrew-{self.version}-{MAC_TARGET}-{self.commit12}-notarized.zip"
 
     @property
     def deb_amd64_name(self) -> str:
-        return f"GitTurtle-{self.version}-{self.commit12}-linux-amd64.deb"
+        return f"diffbrew-{self.version}-{self.commit12}-linux-amd64.deb"
 
     @property
     def deb_arm64_name(self) -> str:
-        return f"GitTurtle-{self.version}-{self.commit12}-linux-arm64.deb"
+        return f"diffbrew-{self.version}-{self.commit12}-linux-arm64.deb"
 
     @property
     def tar_x86_64_name(self) -> str:
-        return f"GitTurtle-{self.version}-{self.commit12}-linux-x86_64-release.tar.gz"
+        return f"diffbrew-{self.version}-{self.commit12}-linux-x86_64-release.tar.gz"
 
     @property
     def tar_aarch64_name(self) -> str:
-        return f"GitTurtle-{self.version}-{self.commit12}-linux-aarch64-release.tar.gz"
+        return f"diffbrew-{self.version}-{self.commit12}-linux-aarch64-release.tar.gz"
 
     def expected_assets(self) -> dict[str, str]:
         return {
@@ -215,12 +215,12 @@ def extract_from_sha256sums(
     version, commit, build = _validate_identity(version, commit, build, "arguments")
     commit12 = commit[:12]
     required = {
-        "dmg": f"GitTurtle-{version}-{MAC_TARGET}-{commit12}-notarized.dmg",
-        "zip": f"GitTurtle-{version}-{MAC_TARGET}-{commit12}-notarized.zip",
-        "deb_amd64": f"GitTurtle-{version}-{commit12}-linux-amd64.deb",
-        "deb_arm64": f"GitTurtle-{version}-{commit12}-linux-arm64.deb",
-        "tar_x86_64": f"GitTurtle-{version}-{commit12}-linux-x86_64-release.tar.gz",
-        "tar_aarch64": f"GitTurtle-{version}-{commit12}-linux-aarch64-release.tar.gz",
+        "dmg": f"diffbrew-{version}-{MAC_TARGET}-{commit12}-notarized.dmg",
+        "zip": f"diffbrew-{version}-{MAC_TARGET}-{commit12}-notarized.zip",
+        "deb_amd64": f"diffbrew-{version}-{commit12}-linux-amd64.deb",
+        "deb_arm64": f"diffbrew-{version}-{commit12}-linux-arm64.deb",
+        "tar_x86_64": f"diffbrew-{version}-{commit12}-linux-x86_64-release.tar.gz",
+        "tar_aarch64": f"diffbrew-{version}-{commit12}-linux-aarch64-release.tar.gz",
     }
     missing = [name for name in required.values() if name not in entries]
     if missing:
@@ -359,37 +359,37 @@ def _sync_readme(text: str, data: ReleaseDocsData) -> str:
         ),
         (
             "macos-dmg-url",
-            rf"{re.escape(DL_BASE)}/v{VER_PAT}/GitTurtle-{VER_PAT}-{MAC_TARGET}-{COMMIT12_PAT}-notarized\.dmg",
+            rf"{re.escape(DL_BASE)}/v{VER_PAT}/diffbrew-{VER_PAT}-{MAC_TARGET}-{COMMIT12_PAT}-notarized\.dmg",
             f"{DL_BASE}/v{v}/{data.dmg_name}",
             1,
         ),
         (
             "macos-zip-url",
-            rf"{re.escape(DL_BASE)}/v{VER_PAT}/GitTurtle-{VER_PAT}-{MAC_TARGET}-{COMMIT12_PAT}-notarized\.zip",
+            rf"{re.escape(DL_BASE)}/v{VER_PAT}/diffbrew-{VER_PAT}-{MAC_TARGET}-{COMMIT12_PAT}-notarized\.zip",
             f"{DL_BASE}/v{v}/{data.zip_name}",
             1,
         ),
         (
             "deb-amd64-url",
-            rf"{re.escape(DL_BASE)}/v{VER_PAT}/GitTurtle-{VER_PAT}-{COMMIT12_PAT}-linux-amd64\.deb",
+            rf"{re.escape(DL_BASE)}/v{VER_PAT}/diffbrew-{VER_PAT}-{COMMIT12_PAT}-linux-amd64\.deb",
             f"{DL_BASE}/v{v}/{data.deb_amd64_name}",
             1,
         ),
         (
             "deb-arm64-url",
-            rf"{re.escape(DL_BASE)}/v{VER_PAT}/GitTurtle-{VER_PAT}-{COMMIT12_PAT}-linux-arm64\.deb",
+            rf"{re.escape(DL_BASE)}/v{VER_PAT}/diffbrew-{VER_PAT}-{COMMIT12_PAT}-linux-arm64\.deb",
             f"{DL_BASE}/v{v}/{data.deb_arm64_name}",
             1,
         ),
         (
             "tar-x86_64-url",
-            rf"{re.escape(DL_BASE)}/v{VER_PAT}/GitTurtle-{VER_PAT}-{COMMIT12_PAT}-linux-x86_64-release\.tar\.gz",
+            rf"{re.escape(DL_BASE)}/v{VER_PAT}/diffbrew-{VER_PAT}-{COMMIT12_PAT}-linux-x86_64-release\.tar\.gz",
             f"{DL_BASE}/v{v}/{data.tar_x86_64_name}",
             1,
         ),
         (
             "tar-aarch64-url",
-            rf"{re.escape(DL_BASE)}/v{VER_PAT}/GitTurtle-{VER_PAT}-{COMMIT12_PAT}-linux-aarch64-release\.tar\.gz",
+            rf"{re.escape(DL_BASE)}/v{VER_PAT}/diffbrew-{VER_PAT}-{COMMIT12_PAT}-linux-aarch64-release\.tar\.gz",
             f"{DL_BASE}/v{v}/{data.tar_aarch64_name}",
             1,
         ),
@@ -401,14 +401,14 @@ def _sync_readme(text: str, data: ReleaseDocsData) -> str:
         ),
         (
             "tar-extract-cmd",
-            rf'tar -xzf "GitTurtle-{VER_PAT}-{COMMIT12_PAT}-linux-\$\{{ARCH\}}-release\.tar\.gz"',
-            f'tar -xzf "GitTurtle-{v}-{c}-linux-${{ARCH}}-release.tar.gz"',
+            rf'tar -xzf "diffbrew-{VER_PAT}-{COMMIT12_PAT}-linux-\$\{{ARCH\}}-release\.tar\.gz"',
+            f'tar -xzf "diffbrew-{v}-{c}-linux-${{ARCH}}-release.tar.gz"',
             1,
         ),
         (
             "tar-install-cmd",
-            rf'python3 "GitTurtle-{VER_PAT}-{COMMIT12_PAT}-linux-\$\{{ARCH\}}-release/install\.py"',
-            f'python3 "GitTurtle-{v}-{c}-linux-${{ARCH}}-release/install.py"',
+            rf'python3 "diffbrew-{VER_PAT}-{COMMIT12_PAT}-linux-\$\{{ARCH\}}-release/install\.py"',
+            f'python3 "diffbrew-{v}-{c}-linux-${{ARCH}}-release/install.py"',
             1,
         ),
         (
@@ -431,19 +431,19 @@ def _sync_readme(text: str, data: ReleaseDocsData) -> str:
         ),
         (
             "verify-dmg-shasum",
-            rf"shasum -a 256 GitTurtle-{VER_PAT}-{MAC_TARGET}-{COMMIT12_PAT}-notarized\.dmg",
+            rf"shasum -a 256 diffbrew-{VER_PAT}-{MAC_TARGET}-{COMMIT12_PAT}-notarized\.dmg",
             f"shasum -a 256 {data.dmg_name}",
             1,
         ),
         (
             "verify-dmg-attestation",
-            rf"gh attestation verify GitTurtle-{VER_PAT}-{MAC_TARGET}-{COMMIT12_PAT}-notarized\.dmg",
+            rf"gh attestation verify diffbrew-{VER_PAT}-{MAC_TARGET}-{COMMIT12_PAT}-notarized\.dmg",
             f"gh attestation verify {data.dmg_name}",
             1,
         ),
         (
             "verify-deb-attestation",
-            rf"gh attestation verify GitTurtle-{VER_PAT}-{COMMIT12_PAT}-linux-amd64\.deb",
+            rf"gh attestation verify diffbrew-{VER_PAT}-{COMMIT12_PAT}-linux-amd64\.deb",
             f"gh attestation verify {data.deb_amd64_name}",
             1,
         ),
@@ -459,8 +459,8 @@ def _sync_docs_linux(text: str, data: ReleaseDocsData) -> str:
     rules: list[tuple[str, str, str, int]] = [
         (
             "intro-heading-version",
-            rf"Official \*\*GitTurtle `v{VER_PAT}`\*\* Linux releases",
-            f"Official **GitTurtle `v{v}`** Linux releases",
+            rf"Official \*\*diffbrew `v{VER_PAT}`\*\* Linux releases",
+            f"Official **diffbrew `v{v}`** Linux releases",
             1,
         ),
         (
@@ -471,14 +471,14 @@ def _sync_docs_linux(text: str, data: ReleaseDocsData) -> str:
         ),
         (
             "intro-deb-install",
-            rf"sudo apt install \./GitTurtle-{VER_PAT}-{COMMIT12_PAT}-linux-amd64\.deb",
+            rf"sudo apt install \./diffbrew-{VER_PAT}-{COMMIT12_PAT}-linux-amd64\.deb",
             f"sudo apt install ./{data.deb_amd64_name}",
             1,
         ),
         (
             "tarball-pattern",
-            rf"GitTurtle-{VER_PAT}-{COMMIT12_PAT}-linux-\{{x86_64,aarch64\}}-release\.tar\.gz",
-            f"GitTurtle-{v}-{c}-linux-{{x86_64,aarch64}}-release.tar.gz",
+            rf"diffbrew-{VER_PAT}-{COMMIT12_PAT}-linux-\{{x86_64,aarch64\}}-release\.tar\.gz",
+            f"diffbrew-{v}-{c}-linux-{{x86_64,aarch64}}-release.tar.gz",
             1,
         ),
         (
@@ -518,26 +518,26 @@ def _sync_website_index(text: str, data: ReleaseDocsData) -> str:
         ),
         (
             "dmg-download-urls",
-            rf"{re.escape(DL_BASE)}/v{VER_PAT}/GitTurtle-{VER_PAT}-{MAC_TARGET}-{COMMIT12_PAT}-notarized\.dmg",
+            rf"{re.escape(DL_BASE)}/v{VER_PAT}/diffbrew-{VER_PAT}-{MAC_TARGET}-{COMMIT12_PAT}-notarized\.dmg",
             f"{DL_BASE}/v{v}/{data.dmg_name}",
             2,
         ),
         (
             "deb-amd64-download-url",
-            rf"{re.escape(DL_BASE)}/v{VER_PAT}/GitTurtle-{VER_PAT}-{COMMIT12_PAT}-linux-amd64\.deb",
+            rf"{re.escape(DL_BASE)}/v{VER_PAT}/diffbrew-{VER_PAT}-{COMMIT12_PAT}-linux-amd64\.deb",
             f"{DL_BASE}/v{v}/{data.deb_amd64_name}",
             1,
         ),
         (
             "tar-x86_64-download-url",
-            rf"{re.escape(DL_BASE)}/v{VER_PAT}/GitTurtle-{VER_PAT}-{COMMIT12_PAT}-linux-x86_64-release\.tar\.gz",
+            rf"{re.escape(DL_BASE)}/v{VER_PAT}/diffbrew-{VER_PAT}-{COMMIT12_PAT}-linux-x86_64-release\.tar\.gz",
             f"{DL_BASE}/v{v}/{data.tar_x86_64_name}",
             1,
         ),
         (
             "arch-dock-tar-command",
-            rf"(?<!/)GitTurtle-{VER_PAT}-{COMMIT12_PAT}-linux-x86_64-release",
-            f"GitTurtle-{v}-{c}-linux-x86_64-release",
+            rf"(?<!/)diffbrew-{VER_PAT}-{COMMIT12_PAT}-linux-x86_64-release",
+            f"diffbrew-{v}-{c}-linux-x86_64-release",
             2,
         ),
         (
@@ -582,8 +582,8 @@ def _sync_website_install_index(text: str, data: ReleaseDocsData) -> str:
     rules: list[tuple[str, str, str, int]] = [
         (
             "meta-description",
-            rf"<!-- description: Install GitTurtle {VER_PAT} on ",
-            f"<!-- description: Install GitTurtle {v} on ",
+            rf"<!-- description: Install diffbrew {VER_PAT} on ",
+            f"<!-- description: Install diffbrew {v} on ",
             1,
         ),
         (
@@ -594,8 +594,8 @@ def _sync_website_install_index(text: str, data: ReleaseDocsData) -> str:
         ),
         (
             "source-summary-release",
-            rf"GitTurtle <strong>v{VER_PAT}</strong> \(build {BUILD_PAT}, commit <code>{COMMIT12_PAT}</code>\) ships on <a href=\"{re.escape(TAG_BASE)}/v{VER_PAT}\">",
-            f'GitTurtle <strong>v{v}</strong> (build {b}, commit <code>{c}</code>) ships on <a href="{TAG_BASE}/v{v}">',
+            rf"diffbrew <strong>v{VER_PAT}</strong> \(build {BUILD_PAT}, commit <code>{COMMIT12_PAT}</code>\) ships on <a href=\"{re.escape(TAG_BASE)}/v{VER_PAT}\">",
+            f'diffbrew <strong>v{v}</strong> (build {b}, commit <code>{c}</code>) ships on <a href="{TAG_BASE}/v{v}">',
             1,
         ),
     ]
@@ -610,25 +610,25 @@ def _sync_website_install_macos(text: str, data: ReleaseDocsData) -> str:
     rules: list[tuple[str, str, str, int]] = [
         (
             "meta-description",
-            rf"<!-- description: Install GitTurtle {VER_PAT} on ",
-            f"<!-- description: Install GitTurtle {v} on ",
+            rf"<!-- description: Install diffbrew {VER_PAT} on ",
+            f"<!-- description: Install diffbrew {v} on ",
             1,
         ),
         (
             "version-build-prose",
-            rf"GitTurtle {VER_PAT} \(build {BUILD_PAT}\)",
-            f"GitTurtle {v} (build {b})",
+            rf"diffbrew {VER_PAT} \(build {BUILD_PAT}\)",
+            f"diffbrew {v} (build {b})",
             2,
         ),
         (
             "dmg-url",
-            rf"{re.escape(DL_BASE)}/v{VER_PAT}/GitTurtle-{VER_PAT}-{MAC_TARGET}-{COMMIT12_PAT}-notarized\.dmg",
+            rf"{re.escape(DL_BASE)}/v{VER_PAT}/diffbrew-{VER_PAT}-{MAC_TARGET}-{COMMIT12_PAT}-notarized\.dmg",
             f"{DL_BASE}/v{v}/{data.dmg_name}",
             1,
         ),
         (
             "zip-url",
-            rf"{re.escape(DL_BASE)}/v{VER_PAT}/GitTurtle-{VER_PAT}-{MAC_TARGET}-{COMMIT12_PAT}-notarized\.zip",
+            rf"{re.escape(DL_BASE)}/v{VER_PAT}/diffbrew-{VER_PAT}-{MAC_TARGET}-{COMMIT12_PAT}-notarized\.zip",
             f"{DL_BASE}/v{v}/{data.zip_name}",
             1,
         ),
@@ -646,13 +646,13 @@ def _sync_website_install_macos(text: str, data: ReleaseDocsData) -> str:
         ),
         (
             "verify-shasum",
-            rf"shasum -a 256 GitTurtle-{VER_PAT}-{MAC_TARGET}-{COMMIT12_PAT}-notarized\.dmg",
+            rf"shasum -a 256 diffbrew-{VER_PAT}-{MAC_TARGET}-{COMMIT12_PAT}-notarized\.dmg",
             f"shasum -a 256 {data.dmg_name}",
             1,
         ),
         (
             "verify-attestation",
-            rf"gh attestation verify GitTurtle-{VER_PAT}-{MAC_TARGET}-{COMMIT12_PAT}-notarized\.dmg",
+            rf"gh attestation verify diffbrew-{VER_PAT}-{MAC_TARGET}-{COMMIT12_PAT}-notarized\.dmg",
             f"gh attestation verify {data.dmg_name}",
             1,
         ),
@@ -668,25 +668,25 @@ def _sync_website_install_ubuntu(text: str, data: ReleaseDocsData) -> str:
     rules: list[tuple[str, str, str, int]] = [
         (
             "meta-description",
-            rf"<!-- description: Install GitTurtle {VER_PAT} on ",
-            f"<!-- description: Install GitTurtle {v} on ",
+            rf"<!-- description: Install diffbrew {VER_PAT} on ",
+            f"<!-- description: Install diffbrew {v} on ",
             1,
         ),
         (
             "deb-version-build",
-            rf"GitTurtle {VER_PAT} \(build {BUILD_PAT}\) ships as direct Debian/Ubuntu",
-            f"GitTurtle {v} (build {b}) ships as direct Debian/Ubuntu",
+            rf"diffbrew {VER_PAT} \(build {BUILD_PAT}\) ships as direct Debian/Ubuntu",
+            f"diffbrew {v} (build {b}) ships as direct Debian/Ubuntu",
             1,
         ),
         (
             "deb-amd64-url",
-            rf"{re.escape(DL_BASE)}/v{VER_PAT}/GitTurtle-{VER_PAT}-{COMMIT12_PAT}-linux-amd64\.deb",
+            rf"{re.escape(DL_BASE)}/v{VER_PAT}/diffbrew-{VER_PAT}-{COMMIT12_PAT}-linux-amd64\.deb",
             f"{DL_BASE}/v{v}/{data.deb_amd64_name}",
             1,
         ),
         (
             "deb-arm64-url",
-            rf"{re.escape(DL_BASE)}/v{VER_PAT}/GitTurtle-{VER_PAT}-{COMMIT12_PAT}-linux-arm64\.deb",
+            rf"{re.escape(DL_BASE)}/v{VER_PAT}/diffbrew-{VER_PAT}-{COMMIT12_PAT}-linux-arm64\.deb",
             f"{DL_BASE}/v{v}/{data.deb_arm64_name}",
             1,
         ),
@@ -704,31 +704,31 @@ def _sync_website_install_ubuntu(text: str, data: ReleaseDocsData) -> str:
         ),
         (
             "deb-verify-shasum",
-            rf"sha256sum GitTurtle-{VER_PAT}-{COMMIT12_PAT}-linux-amd64\.deb",
+            rf"sha256sum diffbrew-{VER_PAT}-{COMMIT12_PAT}-linux-amd64\.deb",
             f"sha256sum {data.deb_amd64_name}",
             1,
         ),
         (
             "deb-verify-attestation",
-            rf"gh attestation verify GitTurtle-{VER_PAT}-{COMMIT12_PAT}-linux-amd64\.deb",
+            rf"gh attestation verify diffbrew-{VER_PAT}-{COMMIT12_PAT}-linux-amd64\.deb",
             f"gh attestation verify {data.deb_amd64_name}",
             1,
         ),
         (
             "deb-install-cmd",
-            rf"sudo apt install \./GitTurtle-{VER_PAT}-{COMMIT12_PAT}-linux-amd64\.deb",
+            rf"sudo apt install \./diffbrew-{VER_PAT}-{COMMIT12_PAT}-linux-amd64\.deb",
             f"sudo apt install ./{data.deb_amd64_name}",
             1,
         ),
         (
             "tar-x86_64-url",
-            rf"{re.escape(DL_BASE)}/v{VER_PAT}/GitTurtle-{VER_PAT}-{COMMIT12_PAT}-linux-x86_64-release\.tar\.gz",
+            rf"{re.escape(DL_BASE)}/v{VER_PAT}/diffbrew-{VER_PAT}-{COMMIT12_PAT}-linux-x86_64-release\.tar\.gz",
             f"{DL_BASE}/v{v}/{data.tar_x86_64_name}",
             1,
         ),
         (
             "tar-aarch64-url",
-            rf"{re.escape(DL_BASE)}/v{VER_PAT}/GitTurtle-{VER_PAT}-{COMMIT12_PAT}-linux-aarch64-release\.tar\.gz",
+            rf"{re.escape(DL_BASE)}/v{VER_PAT}/diffbrew-{VER_PAT}-{COMMIT12_PAT}-linux-aarch64-release\.tar\.gz",
             f"{DL_BASE}/v{v}/{data.tar_aarch64_name}",
             1,
         ),
@@ -740,26 +740,26 @@ def _sync_website_install_ubuntu(text: str, data: ReleaseDocsData) -> str:
         ),
         (
             "tar-verify-shasum",
-            rf"sha256sum GitTurtle-{VER_PAT}-{COMMIT12_PAT}-linux-x86_64-release\.tar\.gz",
+            rf"sha256sum diffbrew-{VER_PAT}-{COMMIT12_PAT}-linux-x86_64-release\.tar\.gz",
             f"sha256sum {data.tar_x86_64_name}",
             1,
         ),
         (
             "tar-verify-attestation",
-            rf"gh attestation verify GitTurtle-{VER_PAT}-{COMMIT12_PAT}-linux-x86_64-release\.tar\.gz",
+            rf"gh attestation verify diffbrew-{VER_PAT}-{COMMIT12_PAT}-linux-x86_64-release\.tar\.gz",
             f"gh attestation verify {data.tar_x86_64_name}",
             1,
         ),
         (
             "tar-extract-cmd",
-            rf"tar -xzf GitTurtle-{VER_PAT}-{COMMIT12_PAT}-linux-x86_64-release\.tar\.gz",
+            rf"tar -xzf diffbrew-{VER_PAT}-{COMMIT12_PAT}-linux-x86_64-release\.tar\.gz",
             f"tar -xzf {data.tar_x86_64_name}",
             1,
         ),
         (
             "tar-install-cmd",
-            rf"python3 GitTurtle-{VER_PAT}-{COMMIT12_PAT}-linux-x86_64-release/install\.py",
-            f"python3 GitTurtle-{v}-{c}-linux-x86_64-release/install.py",
+            rf"python3 diffbrew-{VER_PAT}-{COMMIT12_PAT}-linux-x86_64-release/install\.py",
+            f"python3 diffbrew-{v}-{c}-linux-x86_64-release/install.py",
             1,
         ),
     ]
@@ -774,25 +774,25 @@ def _sync_website_install_arch(text: str, data: ReleaseDocsData) -> str:
     rules: list[tuple[str, str, str, int]] = [
         (
             "meta-description",
-            rf"<!-- description: Install GitTurtle {VER_PAT} on ",
-            f"<!-- description: Install GitTurtle {v} on ",
+            rf"<!-- description: Install diffbrew {VER_PAT} on ",
+            f"<!-- description: Install diffbrew {v} on ",
             1,
         ),
         (
             "version-build",
-            rf"GitTurtle {VER_PAT} \(build {BUILD_PAT}\) ships as minisign-signed",
-            f"GitTurtle {v} (build {b}) ships as minisign-signed",
+            rf"diffbrew {VER_PAT} \(build {BUILD_PAT}\) ships as minisign-signed",
+            f"diffbrew {v} (build {b}) ships as minisign-signed",
             1,
         ),
         (
             "tar-x86_64-url",
-            rf"{re.escape(DL_BASE)}/v{VER_PAT}/GitTurtle-{VER_PAT}-{COMMIT12_PAT}-linux-x86_64-release\.tar\.gz",
+            rf"{re.escape(DL_BASE)}/v{VER_PAT}/diffbrew-{VER_PAT}-{COMMIT12_PAT}-linux-x86_64-release\.tar\.gz",
             f"{DL_BASE}/v{v}/{data.tar_x86_64_name}",
             1,
         ),
         (
             "tar-aarch64-url",
-            rf"{re.escape(DL_BASE)}/v{VER_PAT}/GitTurtle-{VER_PAT}-{COMMIT12_PAT}-linux-aarch64-release\.tar\.gz",
+            rf"{re.escape(DL_BASE)}/v{VER_PAT}/diffbrew-{VER_PAT}-{COMMIT12_PAT}-linux-aarch64-release\.tar\.gz",
             f"{DL_BASE}/v{v}/{data.tar_aarch64_name}",
             1,
         ),
@@ -810,26 +810,26 @@ def _sync_website_install_arch(text: str, data: ReleaseDocsData) -> str:
         ),
         (
             "tar-verify-shasum",
-            rf'sha256sum "GitTurtle-{VER_PAT}-{COMMIT12_PAT}-linux-\$\{{ARCH\}}-release\.tar\.gz"',
-            f'sha256sum "GitTurtle-{v}-{c}-linux-${{ARCH}}-release.tar.gz"',
+            rf'sha256sum "diffbrew-{VER_PAT}-{COMMIT12_PAT}-linux-\$\{{ARCH\}}-release\.tar\.gz"',
+            f'sha256sum "diffbrew-{v}-{c}-linux-${{ARCH}}-release.tar.gz"',
             1,
         ),
         (
             "tar-verify-attestation",
-            rf'gh attestation verify "GitTurtle-{VER_PAT}-{COMMIT12_PAT}-linux-\$\{{ARCH\}}-release\.tar\.gz"',
-            f'gh attestation verify "GitTurtle-{v}-{c}-linux-${{ARCH}}-release.tar.gz"',
+            rf'gh attestation verify "diffbrew-{VER_PAT}-{COMMIT12_PAT}-linux-\$\{{ARCH\}}-release\.tar\.gz"',
+            f'gh attestation verify "diffbrew-{v}-{c}-linux-${{ARCH}}-release.tar.gz"',
             1,
         ),
         (
             "tar-extract-cmd",
-            rf'tar -xzf "GitTurtle-{VER_PAT}-{COMMIT12_PAT}-linux-\$\{{ARCH\}}-release\.tar\.gz"',
-            f'tar -xzf "GitTurtle-{v}-{c}-linux-${{ARCH}}-release.tar.gz"',
+            rf'tar -xzf "diffbrew-{VER_PAT}-{COMMIT12_PAT}-linux-\$\{{ARCH\}}-release\.tar\.gz"',
+            f'tar -xzf "diffbrew-{v}-{c}-linux-${{ARCH}}-release.tar.gz"',
             1,
         ),
         (
             "tar-install-cmd",
-            rf'python3 "GitTurtle-{VER_PAT}-{COMMIT12_PAT}-linux-\$\{{ARCH\}}-release/install\.py"',
-            f'python3 "GitTurtle-{v}-{c}-linux-${{ARCH}}-release/install.py"',
+            rf'python3 "diffbrew-{VER_PAT}-{COMMIT12_PAT}-linux-\$\{{ARCH\}}-release/install\.py"',
+            f'python3 "diffbrew-{v}-{c}-linux-${{ARCH}}-release/install.py"',
             1,
         ),
     ]
@@ -844,14 +844,14 @@ def _sync_website_releases(text: str, data: ReleaseDocsData) -> str:
     rules: list[tuple[str, str, str, int]] = [
         (
             "meta-description",
-            rf"<!-- description: Published GitTurtle {VER_PAT} macOS and Linux",
-            f"<!-- description: Published GitTurtle {v} macOS and Linux",
+            rf"<!-- description: Published diffbrew {VER_PAT} macOS and Linux",
+            f"<!-- description: Published diffbrew {v} macOS and Linux",
             1,
         ),
         (
             "availability-lead",
-            rf"<strong>GitTurtle {VER_PAT}</strong> \(build {BUILD_PAT}, commit <code>{COMMIT12_PAT}</code>\) is publicly available on <a href=\"{re.escape(TAG_BASE)}/v{VER_PAT}\">",
-            f'<strong>GitTurtle {v}</strong> (build {b}, commit <code>{c}</code>) is publicly available on <a href="{TAG_BASE}/v{v}">',
+            rf"<strong>diffbrew {VER_PAT}</strong> \(build {BUILD_PAT}, commit <code>{COMMIT12_PAT}</code>\) is publicly available on <a href=\"{re.escape(TAG_BASE)}/v{VER_PAT}\">",
+            f'<strong>diffbrew {v}</strong> (build {b}, commit <code>{c}</code>) is publicly available on <a href="{TAG_BASE}/v{v}">',
             1,
         ),
         (
@@ -862,19 +862,19 @@ def _sync_website_releases(text: str, data: ReleaseDocsData) -> str:
         ),
         (
             "card-dmg",
-            rf"{re.escape(DL_BASE)}/v{VER_PAT}/GitTurtle-{VER_PAT}-{MAC_TARGET}-{COMMIT12_PAT}-notarized\.dmg\"><strong>macOS {VER_PAT} installer \(\.dmg\)</strong>",
+            rf"{re.escape(DL_BASE)}/v{VER_PAT}/diffbrew-{VER_PAT}-{MAC_TARGET}-{COMMIT12_PAT}-notarized\.dmg\"><strong>macOS {VER_PAT} installer \(\.dmg\)</strong>",
             f'{DL_BASE}/v{v}/{data.dmg_name}"><strong>macOS {v} installer (.dmg)</strong>',
             1,
         ),
         (
             "card-deb",
-            rf"{re.escape(DL_BASE)}/v{VER_PAT}/GitTurtle-{VER_PAT}-{COMMIT12_PAT}-linux-amd64\.deb\"><strong>Linux {VER_PAT} package \(\.deb · amd64\)</strong>",
+            rf"{re.escape(DL_BASE)}/v{VER_PAT}/diffbrew-{VER_PAT}-{COMMIT12_PAT}-linux-amd64\.deb\"><strong>Linux {VER_PAT} package \(\.deb · amd64\)</strong>",
             f'{DL_BASE}/v{v}/{data.deb_amd64_name}"><strong>Linux {v} package (.deb · amd64)</strong>',
             1,
         ),
         (
             "card-tar",
-            rf"{re.escape(DL_BASE)}/v{VER_PAT}/GitTurtle-{VER_PAT}-{COMMIT12_PAT}-linux-x86_64-release\.tar\.gz\"><strong>Linux {VER_PAT} archive \(\.tar\.gz · x86-64\)</strong>",
+            rf"{re.escape(DL_BASE)}/v{VER_PAT}/diffbrew-{VER_PAT}-{COMMIT12_PAT}-linux-x86_64-release\.tar\.gz\"><strong>Linux {VER_PAT} archive \(\.tar\.gz · x86-64\)</strong>",
             f'{DL_BASE}/v{v}/{data.tar_x86_64_name}"><strong>Linux {v} archive (.tar.gz · x86-64)</strong>',
             1,
         ),

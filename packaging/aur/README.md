@@ -1,17 +1,17 @@
-# AUR package: gitturtle-bin
+# AUR package: diffbrew-bin
 
-`gitturtle-bin/` is the package for the [Arch User Repository](https://aur.archlinux.org/):
-GitTurtle's release executable for `x86_64` and `aarch64`, repackaged from the
+`diffbrew-bin/` is the package for the [Arch User Repository](https://aur.archlinux.org/):
+diffbrew's release executable for `x86_64` and `aarch64`, repackaged from the
 GitHub Release's Linux archive. It compiles nothing.
 
-`gitturtle-bin/` is pinned to GitHub Release **`v0.1.5`** (`0.1.5-1`, commit
+`diffbrew-bin/` is pinned to GitHub Release **`v0.1.5`** (`0.1.5-1`, commit
 `3e5c0be4919864a9fa2f954968258ae2be8a0ec0`) with verified `x86_64` and `aarch64`
 SHA-256 checksums, and is live-verified on Arch Linux ARM / Omarchy 4.6.1 via
 `makepkg`, `test-local.sh`, `namcap`, and `pacman -U`. Upstream publication to
 `aur.archlinux.org` is currently blocked on AUR's temporary new-account
 registration pause (`HTTP 503`); Arch users can already build and install
-locally from `packaging/aur/gitturtle-bin/` with `makepkg -si`, and pushing the
-checked-in `PKGBUILD` and `.SRCINFO` publishes `gitturtle-bin` once AUR
+locally from `packaging/aur/diffbrew-bin/` with `makepkg -si`, and pushing the
+checked-in `PKGBUILD` and `.SRCINFO` publishes `diffbrew-bin` once AUR
 registration reopens ([the steps](#at-release-time) are below).
 
 ## What it installs
@@ -21,19 +21,19 @@ there is no `.install` scriptlet.
 
 | Installed path | From the archive |
 | --- | --- |
-| `/usr/bin/gitturtle` | `bin/gitturtle`, byte for byte (`options=(!strip)`) |
-| `/usr/share/applications/com.gitturtle.GitTurtle.desktop` | Written by `package()`: the entry `install.py` writes, with `Exec=gitturtle %f` and `Icon=com.gitturtle.GitTurtle` in place of its per-user paths |
-| `/usr/share/icons/hicolor/<size>x<size>/apps/com.gitturtle.GitTurtle.png` | `icons/hicolor/`, in the installer's sizes: 16, 24, 32, 48, 64, 128, 256 and 512 |
-| `/usr/share/licenses/gitturtle-bin/` | The whole `licenses/` tree: GitTurtle's `LICENSE`, `THIRD_PARTY_NOTICES.md`, `dependencies.json` and every dependency's notices |
-| `/usr/share/doc/gitturtle-bin/README.md` | `README.md`, the [Linux guide](../../docs/linux.md) |
+| `/usr/bin/diffbrew` | `bin/diffbrew`, byte for byte (`options=(!strip)`) |
+| `/usr/share/applications/com.diffbrew.diffbrew.desktop` | Written by `package()`: the entry `install.py` writes, with `Exec=diffbrew %f` and `Icon=com.diffbrew.diffbrew` in place of its per-user paths |
+| `/usr/share/icons/hicolor/<size>x<size>/apps/com.diffbrew.diffbrew.png` | `icons/hicolor/`, in the installer's sizes: 16, 24, 32, 48, 64, 128, 256 and 512 |
+| `/usr/share/licenses/diffbrew-bin/` | The whole `licenses/` tree: diffbrew's `LICENSE`, `THIRD_PARTY_NOTICES.md`, `dependencies.json` and every dependency's notices |
+| `/usr/share/doc/diffbrew-bin/README.md` | `README.md`, the [Linux guide](../../docs/linux.md) |
 
 The desktop entry and the icons are named after the application ID,
-`com.gitturtle.GitTurtle`, which is also the window's Wayland app ID: a launcher
+`com.diffbrew.diffbrew`, which is also the window's Wayland app ID: a launcher
 finds the icon through that name. It is what [`install.py`](../../scripts/install-linux.py)
 installs for one user, system-wide. The installer's own files are left out
 (`install.py`, `package_identity.py`, `build-info.json`, `SHA256SUMS` and the
 1024-pixel `icons/app-icon.png`): pacman owns the installed files, and
-`gitturtle --build-info` prints the build's identity. A per-user installation
+`diffbrew --build-info` prints the build's identity. A per-user installation
 made by `install.py` stays where it is, and its desktop entry under
 `~/.local/share` takes precedence over the package's in the launcher.
 
@@ -63,9 +63,9 @@ build the release executable and package it under the release's asset name:
 
 ```sh
 target="$(uname -m)-unknown-linux-gnu"
-cargo build --locked --release -p gitturtle --target "$target"
-stem="GitTurtle-0.1.5-$(git rev-parse HEAD | cut -c1-12)-linux-$(uname -m)-release"
-scripts/package-linux.sh --no-build --binary "target/$target/release/gitturtle" --distribution "dist/$stem"
+cargo build --locked --release -p diffbrew --target "$target"
+stem="diffbrew-0.1.5-$(git rev-parse HEAD | cut -c1-12)-linux-$(uname -m)-release"
+scripts/package-linux.sh --no-build --binary "target/$target/release/diffbrew" --distribution "dist/$stem"
 packaging/aur/test-local.sh "dist/$stem.tar.gz"
 ```
 
@@ -73,7 +73,7 @@ packaging/aur/test-local.sh "dist/$stem.tar.gz"
 test refuses an archive of another version. That output directory gives the
 archive the name a release's has, and the one directory inside it the same
 name, which `package()` enters. An archive under another name works too, such
-as `dist/gitturtle-linux-<arch>.tar.gz` from the packager's default output:
+as `dist/diffbrew-linux-<arch>.tar.gz` from the packager's default output:
 the test then adds a `prepare()` to its copy of the `PKGBUILD` that renames the
 extracted directory, and `package()` runs as written.
 
@@ -110,8 +110,8 @@ tests [`scripts/release/update-aur-package.py`](../../scripts/release/update-aur
 ## At release time
 
 After each GitHub Release `v<version>` is published
-([Releases](../../docs/releases.md)), update `gitturtle-bin/PKGBUILD` and
-`gitturtle-bin/.SRCINFO` deterministically from the verified release `SHA256SUMS`
+([Releases](../../docs/releases.md)), update `diffbrew-bin/PKGBUILD` and
+`diffbrew-bin/.SRCINFO` deterministically from the verified release `SHA256SUMS`
 file (the tag must be `v<version>` because the release workflow also accepts a
 bare version as its tag, and this package would not find that release's assets):
 
@@ -128,7 +128,7 @@ bare version as its tag, and this package would not find that release's assets):
    Pass `--pkgrel <PKGREL>` (defaults to `1`) for a later packaging-only bump of
    the same `pkgver`. The script validates both `x86_64` and `aarch64` `.tar.gz`
    SHA-256 digests in `SHA256SUMS` and atomically renders both
-   `gitturtle-bin/PKGBUILD` and `gitturtle-bin/.SRCINFO` (matching
+   `diffbrew-bin/PKGBUILD` and `diffbrew-bin/.SRCINFO` (matching
    `makepkg --printsrcinfo` byte-for-byte).
 2. Verify byte-for-byte parity without writing via `--check`:
 
@@ -140,14 +140,14 @@ bare version as its tag, and this package would not find that release's assets):
      --check
    ```
 
-   On Arch, you can also verify `(cd packaging/aur/gitturtle-bin && makepkg --printsrcinfo)`
+   On Arch, you can also verify `(cd packaging/aur/diffbrew-bin && makepkg --printsrcinfo)`
    against `.SRCINFO`.
 3. Run `test_aur_package.py` and `test_release_aur_package.py`, then
    `packaging/aur/test-local.sh` on the release's downloaded archive on a machine
    of each architecture you can. With real values in the `PKGBUILD`, the test
    fails unless `_commit` and the checksum are that archive's.
 4. Commit the two files here. Then, in a clone of the AUR repository
-   (`git clone ssh://aur@aur.archlinux.org/gitturtle-bin.git`; the first push
+   (`git clone ssh://aur@aur.archlinux.org/diffbrew-bin.git`; the first push
    creates the package), copy `PKGBUILD` and `.SRCINFO` to its root, commit them
    and push. The push is the owner's.
 

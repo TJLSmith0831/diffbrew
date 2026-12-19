@@ -242,7 +242,7 @@ async fn a_stashed_models_canvas_keeps_its_ring_while_the_pointer_moves(
         (1480., 980., 13),
         (0, "model-canvas-1"),
     );
-    gitturtle_ui::test_support::sweep::prepare_window(cx);
+    diffbrew_ui::test_support::sweep::prepare_window(cx);
     assert_the_canvas_keeps_its_ring(cx, "model-canvas-1", "Stashes");
 }
 

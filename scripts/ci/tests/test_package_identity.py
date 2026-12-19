@@ -33,10 +33,10 @@ class IdentityTests(unittest.TestCase):
                       "-c", "commit.gpgSign=false", "commit", "-qm", "fixture"]):
             subprocess.run(["git", "-C", str(self.source), *args], check=True, capture_output=True)
         self.revision = subprocess.check_output(["git", "-C", str(self.source), "rev-parse", "HEAD"], text=True).strip()
-        self.value = dict(application="GitTurtle", version="0.1.0", build=1, source_revision=self.revision,
+        self.value = dict(application="diffbrew", version="0.1.0", build=1, source_revision=self.revision,
                           source_tree="clean", target=TARGET, profile="release",
                           rustc="rustc 1.98.0", build_unix_seconds="1789492155")
-        self.binary = self.root / "gitturtle"
+        self.binary = self.root / "diffbrew"
         header = bytearray(32)
         header[:6] = b"\x7fELF\x02\x01"
         header[18:20] = (62).to_bytes(2, "little")
@@ -373,7 +373,7 @@ class IdentityTests(unittest.TestCase):
 
     def test_probe_spawn_failure_releases_guard(self):
         program = self.root / "unlaunchable-probe"
-        program.write_text("#!/nonexistent/gitturtle-fixture-interpreter\n")
+        program.write_text("#!/nonexistent/diffbrew-fixture-interpreter\n")
         program.chmod(0o755)
         spawned = []
         actual_popen = subprocess.Popen

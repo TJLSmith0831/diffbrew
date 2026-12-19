@@ -1,6 +1,6 @@
 use super::WorktreesHost;
-use gitturtle_core::{StatusEntry, WorktreeCommand, WorktreeDetails, WriteCommand};
-use gitturtle_ui::{
+use diffbrew_core::{StatusEntry, WorktreeCommand, WorktreeDetails, WriteCommand};
+use diffbrew_ui::{
     a11y::{self as native_accessibility, text as label},
     appearance::{self, palette},
     button, copy_feedback, counted,
@@ -318,7 +318,7 @@ pub fn open_force_removal_dialog(
 mod tests {
     use super::*;
     use core::prelude::v1::test;
-    use gitturtle_core::{GitRepository, test_fixture::init_fixture_repo};
+    use diffbrew_core::{GitRepository, test_fixture::init_fixture_repo};
 
     fn git(path: &std::path::Path, args: &[&str]) {
         let output = std::process::Command::new("git")
@@ -338,7 +338,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let main = dir.path().join("main");
         init_fixture_repo(&main).unwrap();
-        git(&main, &["config", "user.name", "GitTurtle Test"]);
+        git(&main, &["config", "user.name", "diffbrew Test"]);
         git(&main, &["config", "user.email", "test@example.invalid"]);
         std::fs::write(main.join("tracked.txt"), "initial\n").unwrap();
         git(&main, &["add", "tracked.txt"]);

@@ -2,7 +2,7 @@
 //! Search never replaces the source entity or its selection, and owns a separate
 //! decoration collection so patch colors survive closing or updating Find.
 
-use gitturtle_ui::appearance::{editor_highlights, palette};
+use diffbrew_ui::appearance::{editor_highlights, palette};
 use gpui_kit::{
     AnyElement, App, AppContext, Context, DefiniteLength, Entity, EntityId, FocusHandle, Focusable,
     Global, HighlightStyle, InteractiveElement, IntoElement, ParentElement, Pixels, Render,
@@ -376,8 +376,8 @@ pub enum Side {
 
 thread_local! {
     /// The placeholders the shared bar's field last fitted on each side.
-    static BEFORE_FIT: gitturtle_ui::PlaceholderFit = const { RefCell::new(None) };
-    static AFTER_FIT: gitturtle_ui::PlaceholderFit = const { RefCell::new(None) };
+    static BEFORE_FIT: diffbrew_ui::PlaceholderFit = const { RefCell::new(None) };
+    static AFTER_FIT: diffbrew_ui::PlaceholderFit = const { RefCell::new(None) };
 }
 
 impl Side {
@@ -391,7 +391,7 @@ impl Side {
         }
     }
 
-    fn fit(self) -> &'static std::thread::LocalKey<gitturtle_ui::PlaceholderFit> {
+    fn fit(self) -> &'static std::thread::LocalKey<diffbrew_ui::PlaceholderFit> {
         match self {
             Self::Before => &BEFORE_FIT,
             Self::After => &AFTER_FIT,
@@ -403,7 +403,7 @@ impl Editor {
     pub fn new(state: &Entity<EditorState>) -> Self {
         Self {
             state: state.clone(),
-            native: NativeEditor::new(state).text_size(gitturtle_ui::appearance::code_text()),
+            native: NativeEditor::new(state).text_size(diffbrew_ui::appearance::code_text()),
             height: relative(1.),
             label: "File text".into(),
             beside: None,
@@ -441,7 +441,7 @@ impl Editor {
         let family = text.font_family.clone();
         let family = family.unwrap_or_else(|| Theme::global(cx).mono_font_family.clone());
         self.native
-            .font_features(gitturtle_ui::appearance::code_font_features_for(&family))
+            .font_features(diffbrew_ui::appearance::code_font_features_for(&family))
     }
     pub fn h(mut self, height: impl Into<DefiniteLength>) -> Self {
         self.height = height.into();
@@ -731,7 +731,7 @@ pub struct PaintedMatches {
     current: usize,
     colors: MatchColors,
 }
-/// Find's match backgrounds, fitted with the palette ([`gitturtle_ui::appearance::EditorHighlights`]),
+/// Find's match backgrounds, fitted with the palette ([`diffbrew_ui::appearance::EditorHighlights`]),
 /// and the current match's underline.
 #[derive(Clone, Copy, PartialEq, Eq)]
 struct MatchColors {
@@ -1011,12 +1011,12 @@ impl FindBar {
             .flex()
             .flex_col()
             .gap_1()
-            .px(gitturtle_ui::appearance::ui_size(
-                gitturtle_ui::appearance::PANE_INSET,
+            .px(diffbrew_ui::appearance::ui_size(
+                diffbrew_ui::appearance::PANE_INSET,
             ))
             .py_1()
             .border_b_1()
-            .text_size(gitturtle_ui::appearance::ui_text(11.))
+            .text_size(diffbrew_ui::appearance::ui_text(11.))
     }
 
     /// The measure of the bar's controls reading `count`: the gap between
@@ -1036,7 +1036,7 @@ impl FindBar {
         Fit {
             count,
             gap: window.pixel_snap(window.rem_size() * 0.25),
-            row: window.pixel_snap(gitturtle_ui::appearance::ui_size(28.)),
+            row: window.pixel_snap(diffbrew_ui::appearance::ui_size(28.)),
         }
     }
 
@@ -1065,8 +1065,8 @@ impl FindBar {
         let scale = window.scale_factor();
         // GPUI's `ceil_to_device_pixel`, as it sizes a measured element.
         let measured = |length: Pixels| px((f32::from(length) * scale).ceil() / scale);
-        let inset = window.pixel_snap(gitturtle_ui::appearance::ui_size(
-            gitturtle_ui::appearance::PANE_INSET,
+        let inset = window.pixel_snap(diffbrew_ui::appearance::ui_size(
+            diffbrew_ui::appearance::PANE_INSET,
         ));
         let room = (width - inset * 2.).max(px(0.));
         let controls = planned_width(room, scale);
@@ -1090,7 +1090,7 @@ impl FindBar {
         // The style where `views::split_room`'s frame runs, outside the bar,
         // which holds inside it: the bar sets only the text's size (and colour).
         let mut style = window.text_style();
-        style.font_size = gitturtle_ui::appearance::ui_text(11.).into();
+        style.font_size = diffbrew_ui::appearance::ui_text(11.).into();
         let rem = window.rem_size();
         let size = style.font_size.to_pixels(rem);
         let line = window.pixel_snap(style.line_height.to_pixels(size.into(), rem));
@@ -1141,7 +1141,7 @@ impl Render for FindBar {
             // the field binds the key to the kit's Escape; off it the key is
             // the app's Escape (`ClearSearch`), Back from Compare, so Escape
             // on Next left Compare for History.
-            .on_action(move |_: &gitturtle_ui::ClearSearch, window, cx| {
+            .on_action(move |_: &diffbrew_ui::ClearSearch, window, cx| {
                 let _ = dismiss.update(cx, |bar, cx| bar.hide(true, window, cx));
                 cx.stop_propagation();
             })
@@ -1236,10 +1236,10 @@ const FIELD_TEXT: f32 = 13. * 0.875;
 const COUNT_ROOM: &str = "000/000";
 
 /// The find bar's controls, laid out for the bar's width in the frame it is
-/// drawn ([`gitturtle_ui::in_frame`]): Close, Previous and Next each draw their
+/// drawn ([`diffbrew_ui::in_frame`]): Close, Previous and Next each draw their
 /// label, or their icon in the compact frame's 28 px square, scaled, with the
 /// same accessible name and their label as their tooltip
-/// ([`gitturtle_ui::controls::HeaderControl`]), and Match case its checkbox
+/// ([`diffbrew_ui::controls::HeaderControl`]), and Match case its checkbox
 /// or an "Aa" toggle named Match case, by [`Widths::forms`]. Each keeps its
 /// focus through a change of form.
 struct Controls {
@@ -1296,7 +1296,7 @@ pub struct Forms {
 }
 
 /// The find bar's texts at the sizes it lays them out at, in whole pixels
-/// ([`gitturtle_ui::line_widths`]), which [`Widths::measure`] places on the
+/// ([`diffbrew_ui::line_widths`]), which [`Widths::measure`] places on the
 /// display's device pixels on every frame: kept by the font and sizes they
 /// were laid out at, which do not change with the display's scale.
 #[derive(Clone, Copy)]
@@ -1304,7 +1304,7 @@ struct Labels {
     /// [`FIELD_FLOOR`] at the field's 0.875 rem.
     floor: Pixels,
     /// Close, Previous, Next and the "Aa" toggle's labels at a compact
-    /// Button's 12 pt ([`gitturtle_ui::widest_label_now`]).
+    /// Button's 12 pt ([`diffbrew_ui::widest_label_now`]).
     close: Pixels,
     previous: Pixels,
     next: Pixels,
@@ -1317,9 +1317,9 @@ struct Labels {
 
 thread_local! {
     /// [`Labels`], by the font and sizes they were laid out at.
-    static LABELS: RefCell<Option<(gitturtle_ui::LineKey, Labels)>> = const { RefCell::new(None) };
+    static LABELS: RefCell<Option<(diffbrew_ui::LineKey, Labels)>> = const { RefCell::new(None) };
     /// The count's text in whole pixels, by the same.
-    static COUNT: gitturtle_ui::TextWidth = const { RefCell::new(None) };
+    static COUNT: diffbrew_ui::TextWidth = const { RefCell::new(None) };
 }
 
 #[cfg(any(test, feature = "test-support"))]
@@ -1338,12 +1338,12 @@ impl Widths {
     /// and size ([`Labels`]) and placed here on every frame, by arithmetic,
     /// so a window moved to a display of another scale takes that scale's
     /// widths; the font and sizes are read once
-    /// ([`gitturtle_ui::LineKey::current`]): each read builds GPUI's
+    /// ([`diffbrew_ui::LineKey::current`]): each read builds GPUI's
     /// default font features, and the bar is measured every frame.
     ///
     /// Close, Previous and Next take the width layout places their labels
-    /// at (`gitturtle_ui::placed_button_width`), which a labelled one is drawn at
-    /// ([`gitturtle_ui::controls::HeaderControl::button`]), and the bar's
+    /// at (`diffbrew_ui::placed_button_width`), which a labelled one is drawn at
+    /// ([`diffbrew_ui::controls::HeaderControl::button`]), and the bar's
     /// forms and lines are chosen from those widths. Sized as the unrounded
     /// sum of their insets and labels rounded up to a device pixel, each was
     /// drawn a device pixel narrower than that at some size from 11 to
@@ -1351,33 +1351,33 @@ impl Widths {
     /// layout places its label at 79.17, at 1.2 and 18 pt), and the widths
     /// kept were the last display's, the key holding no display scale.
     pub fn measure(count: &str, gap: Pixels, window: &Window) -> Self {
-        let small = gitturtle_ui::appearance::ui_text(11.);
-        let key = gitturtle_ui::LineKey::current(window);
+        let small = diffbrew_ui::appearance::ui_text(11.);
+        let key = diffbrew_ui::LineKey::current(window);
         let count = COUNT.with_borrow_mut(|cached| match cached {
             Some((laid_out, text, width)) if *laid_out == key && text == count => *width,
             _ => {
-                let width = gitturtle_ui::line_widths(&[(count, small)], window);
+                let width = diffbrew_ui::line_widths(&[(count, small)], window);
                 *cached = Some((key.clone(), count.to_owned(), width));
                 width
             }
         });
-        let labels = gitturtle_ui::cached_width(&LABELS, &key, || {
+        let labels = diffbrew_ui::cached_width(&LABELS, &key, || {
             let rem = window.rem_size();
-            let button = |label: &str| gitturtle_ui::widest_label_now(&[label], window);
+            let button = |label: &str| diffbrew_ui::widest_label_now(&[label], window);
             Labels {
-                floor: gitturtle_ui::line_widths(&[(FIELD_FLOOR, rem * 0.875)], window),
+                floor: diffbrew_ui::line_widths(&[(FIELD_FLOOR, rem * 0.875)], window),
                 close: button("Close"),
                 previous: button("Previous"),
                 next: button("Next"),
                 toggle: button("Aa"),
-                case: gitturtle_ui::line_widths(&[("Match case", rem * 0.875)], window),
-                count: gitturtle_ui::line_widths(&[(COUNT_ROOM, small)], window),
+                case: diffbrew_ui::line_widths(&[("Match case", rem * 0.875)], window),
+                count: diffbrew_ui::line_widths(&[(COUNT_ROOM, small)], window),
             }
         });
         let scale = window.scale_factor();
         let device = |width: Pixels| px((f32::from(width) * scale).ceil() / scale);
-        let text = |width: Pixels| gitturtle_ui::laid_out_text_width(width, window);
-        let button = |label: Pixels| gitturtle_ui::placed_button_width(label, false, window);
+        let text = |width: Pixels| diffbrew_ui::laid_out_text_width(width, window);
+        let button = |label: Pixels| diffbrew_ui::placed_button_width(label, false, window);
         let rem = window.rem_size();
         Self {
             // The kit's small field: 8 px of padding and a 1 px border
@@ -1396,8 +1396,8 @@ impl Widths {
             count: text(labels.count.max(count)),
             // The icon form's 28 px square, on its device pixel as GPUI
             // rounds a length before layout.
-            icon: gitturtle_ui::on_device_pixel(
-                window.pixel_snap(gitturtle_ui::appearance::ui_size(28.)),
+            icon: diffbrew_ui::on_device_pixel(
+                window.pixel_snap(diffbrew_ui::appearance::ui_size(28.)),
                 window,
             ),
             gap,
@@ -1560,7 +1560,7 @@ impl Plan {
     /// scales 1.25 and 1.5.
     fn height(&self, row: Pixels, gap: Pixels, window: &Window) -> Pixels {
         let lines = self.lines.len() as f32;
-        let height = gitturtle_ui::on_device_pixel(row * lines + gap * (lines - 1.), window);
+        let height = diffbrew_ui::on_device_pixel(row * lines + gap * (lines - 1.), window);
         let scale = window.scale_factor();
         let device = (f32::from(height) * scale).round();
         let mut measured = f32::from(height);
@@ -1588,7 +1588,7 @@ impl Plan {
 /// code. The drawn width is never less than the planned one, so the planned
 /// lines fit it.
 ///
-/// It is no [`gitturtle_ui::in_frame::InFrame`], which builds what it holds in the
+/// It is no [`diffbrew_ui::in_frame::InFrame`], which builds what it holds in the
 /// frame it is drawn too: an `InFrame` takes no height of its own, and the
 /// bar takes the height of its lines.
 struct Fitted {
@@ -1717,7 +1717,7 @@ impl gpui_kit::Element for Fitted {
 impl Controls {
     /// The bar's lines as `plan` places its parts, `widths` wide.
     fn rows(&self, plan: Plan, widths: Widths, fit: &Fit) -> AnyElement {
-        use gitturtle_ui::controls::HeaderControl;
+        use diffbrew_ui::controls::HeaderControl;
         let forms = plan.forms;
         #[cfg(any(test, feature = "test-support"))]
         {
@@ -1750,7 +1750,7 @@ impl Controls {
             "Previous",
             format!(
                 "Previous Find match, {}",
-                gitturtle_ui::shortcuts::shifted(gitturtle_ui::shortcuts::ENTER)
+                diffbrew_ui::shortcuts::shifted(diffbrew_ui::shortcuts::ENTER)
             ),
             "chevron",
             widths.previous,
@@ -1763,7 +1763,7 @@ impl Controls {
             previous.icon(
                 gpui_kit::component::Icon::default()
                     .path("icons/chevron.svg")
-                    .size(gitturtle_ui::appearance::ui_size(16.))
+                    .size(diffbrew_ui::appearance::ui_size(16.))
                     .rotate(gpui_kit::percentage(0.5)),
             )
         }
@@ -1776,7 +1776,7 @@ impl Controls {
             "next-file-match",
             "next-file-match".into(),
             "Next",
-            format!("Next Find match, {}", gitturtle_ui::shortcuts::ENTER),
+            format!("Next Find match, {}", diffbrew_ui::shortcuts::ENTER),
             "chevron",
             widths.next,
         )
@@ -1813,7 +1813,7 @@ impl Controls {
                     .aria_label(format!("Find in {}", self.label)),
             )
             .children(self.side.map(|side| {
-                gitturtle_ui::placeholder_fit(
+                diffbrew_ui::placeholder_fit(
                     self.query.clone(),
                     side.fit(),
                     side.placeholders(),
@@ -1891,7 +1891,7 @@ pub fn match_case_toggle(
     focus: &FocusHandle,
     sensitive: bool,
 ) -> gpui_kit::component::button::Button {
-    gitturtle_ui::button("file-find-match-case", "Aa", "", sensitive)
+    diffbrew_ui::button("file-find-match-case", "Aa", "", sensitive)
         .track_focus(focus)
         .debug_selector(|| "file-find-match-case".into())
         .role(gpui_kit::accesskit::Role::CheckBox)
@@ -1967,7 +1967,7 @@ mod tests {
     }
     #[test]
     fn find_background_and_active_underline_survive_real_viewport_style_composition() {
-        use gitturtle_ui::appearance::ThemeChoice;
+        use diffbrew_ui::appearance::ThemeChoice;
         use gpui_kit::{HighlightStyle, combine_highlights, component::input::TextDecoration, rgb};
         for (theme, active) in ThemeChoice::ALL
             .into_iter()
@@ -2187,7 +2187,7 @@ mod tests {
         assert_eq!(desktop.is_calt_enabled(), Some(false));
         assert!(desktop.tag_value_list().contains(&("liga".into(), 0)));
 
-        code_family(gitturtle_ui::desktop_text::BUNDLED_CODE_FAMILY, cx);
+        code_family(diffbrew_ui::desktop_text::BUNDLED_CODE_FAMILY, cx);
         let bundled = rendered(super::Editor::new(&state), cx).expect("code features");
         assert!(bundled.tag_value_list().is_empty(), "{bundled:?}");
 

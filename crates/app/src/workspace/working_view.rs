@@ -1,9 +1,9 @@
 use super::*;
-use gitturtle_core::{ChangeArea, WriteCommand};
+use diffbrew_core::{ChangeArea, WriteCommand};
 use preferences::CommitDraft;
 use std::cell::RefCell;
 
-impl GitTurtle {
+impl Diffbrew {
     /// Why a control the running busy spell refuses waits: for the request
     /// of the GitHub panel that runs as the spell, which gives its own
     /// reason (`github_view::RequestKind::reason`), for a review another
@@ -39,7 +39,7 @@ impl GitTurtle {
         control: Button,
         key: &'static str,
         refused: bool,
-        tooltip: fn(&GitTurtle) -> WaitingTooltip,
+        tooltip: fn(&Diffbrew) -> WaitingTooltip,
         cx: &Context<Self>,
     ) -> Button {
         // Its parts as the control is built, held inline or shared: the text
@@ -190,7 +190,7 @@ const SECTION_FORMS: [(bool, bool, bool); 5] = [
     (false, false, false),
 ];
 
-impl GitTurtle {
+impl Diffbrew {
     /// The commit title's length in characters as committed, which its
     /// counter reads and its long-title note follows: its text without the
     /// part an input method is still composing, its marked range, which is
@@ -511,7 +511,7 @@ impl GitTurtle {
     /// found checked out, or no claim where it found none, as no status read
     /// says yet whether HEAD is detached. Unavailable where the shown tab is
     /// marked, whose branch would be the one from the last read
-    /// ([`GitTurtle::header_status`]). With no status read yet, it said
+    /// ([`diffbrew::header_status`]). With no status read yet, it said
     /// "Commit to detached HEAD" while the picker named the branch.
     pub(super) fn composer_branch(&self) -> ComposerBranch<'_> {
         if self.shown_tab_unavailable() {
@@ -855,7 +855,7 @@ pub(super) fn picture_control_variant(
 }
 
 /// A Working list control whose pointer presses can be passed over
-/// (`GitTurtle::passes_over_press`): a row's Stage or Unstage, a heading's
+/// (`diffbrew::passes_over_press`): a row's Stage or Unstage, a heading's
 /// Stage all or Unstage all.
 pub(super) trait PressedThrough {
     /// The control with `press` as its click and, where `assistive`, as an
@@ -894,7 +894,7 @@ impl PressedThrough for Button {
 }
 
 /// How the Working list scrolls to show a confirming heading whole
-/// ([`GitTurtle::reveal_confirming_heading`]). The list places the heading
+/// ([`diffbrew::reveal_confirming_heading`]). The list places the heading
 /// when it is next laid out, with the viewport it is drawn in then, which
 /// the frames around a write change from the one last drawn: the busy
 /// composer and the controls above the list are measured again, and a
@@ -1003,7 +1003,7 @@ fn split_commit_template(text: &str) -> (String, String) {
     (title, body)
 }
 
-impl GitTurtle {
+impl Diffbrew {
     pub(crate) fn current_commit_draft(&self, cx: &App) -> CommitDraft {
         CommitDraft {
             title: self.commit_title.read(cx).value().to_string(),
@@ -1456,7 +1456,7 @@ impl GitTurtle {
             return;
         }
         let strategy = std::rc::Rc::new(std::cell::Cell::new(
-            gitturtle_core::PullStrategy::FastForwardOnly,
+            diffbrew_core::PullStrategy::FastForwardOnly,
         ));
         let owner = cx.entity().downgrade();
         window.open_alert_dialog(cx, move |dialog, window, cx| {
@@ -1484,7 +1484,7 @@ impl GitTurtle {
                                 .text_color(rgb(p.muted))
                                 .child("Choose how Git should integrate upstream commits into the current branch."),
                         )
-                        .children(gitturtle_core::PullStrategy::ALL.into_iter().map(|choice| {
+                        .children(diffbrew_core::PullStrategy::ALL.into_iter().map(|choice| {
                             let is_selected = selected == choice;
                             let strategy = std::rc::Rc::clone(&strategy);
                             button(
@@ -1515,12 +1515,12 @@ impl GitTurtle {
                         }
                         let origin = confirmations::sync("pull", &this.path, &[&remote, &branch]);
                         let label = match chosen {
-                            gitturtle_core::PullStrategy::FastForwardOnly => {
+                            diffbrew_core::PullStrategy::FastForwardOnly => {
                                 "Pulling fast-forward…"
                             }
-                            gitturtle_core::PullStrategy::Merge => "Pulling with merge…",
-                            gitturtle_core::PullStrategy::Rebase => "Pulling with rebase…",
-                            gitturtle_core::PullStrategy::RebaseAutostash => {
+                            diffbrew_core::PullStrategy::Merge => "Pulling with merge…",
+                            diffbrew_core::PullStrategy::Rebase => "Pulling with rebase…",
+                            diffbrew_core::PullStrategy::RebaseAutostash => {
                                 "Pulling with rebase + autostash…"
                             }
                         };
@@ -2259,7 +2259,7 @@ impl GitTurtle {
     /// read of it runs: none read, a repository shown, the tab not marked
     /// and not reading ([`Self::working_status_unread`]), as after a
     /// working read that failed, a folder that lost its search permission
-    /// among them (`gitturtle_core::CouldNotCheck`). Nothing then claims a
+    /// among them (`diffbrew_core::CouldNotCheck`). Nothing then claims a
     /// branch or a detached HEAD: the branch picker reads "Not read" with
     /// the failure and offers no menu, the composer names no branch, and
     /// Fetch, Pull and Push refuse ([`NOT_READ_REASON`]). With no status
@@ -2435,7 +2435,7 @@ impl GitTurtle {
 
     /// The write's outcome the status line reads while it is fresh, if it
     /// reads one ([`Self::status_line`]): the keyboard hints beside it give
-    /// it their room (`GitTurtle::fit_status_bar`).
+    /// it their room (`diffbrew::fit_status_bar`).
     pub(crate) fn fresh_outcome(&self) -> Option<&str> {
         let outcome = self.status_outcome.as_ref()?;
         (self.page == AppPage::Repository
@@ -2795,7 +2795,7 @@ impl GitTurtle {
     /// The person's explicit choice of the selected working file, a click on
     /// its row or Enter on it: its conflict's result draft takes focus, at
     /// once where its view is open, else as the preview read under way lands
-    /// ([`GitTurtle::preview_activation`]). Selecting a row is not choosing
+    /// ([`diffbrew::preview_activation`]). Selecting a row is not choosing
     /// it: an arrow key, a write's status read or a refresh selects it and
     /// leaves focus where it is (`select_working`). While the list refuses
     /// a choice ([`Self::working_list_refuses`]), neither a click on the

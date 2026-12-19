@@ -3,13 +3,13 @@
 //! 14 and 16 of the security review in
 //! `docs/development/2026-11-02-linux-avif-jpeg2000-architecture.md`.
 //!
-//! Uses `gitturtle_helper::pdf_helper` and `gitturtle_helper::image_helper` directly.
+//! Uses `diffbrew_helper::pdf_helper` and `diffbrew_helper::image_helper` directly.
 #![cfg(all(
     target_os = "linux",
     any(target_arch = "x86_64", target_arch = "aarch64")
 ))]
 
-use gitturtle_helper::{image_helper, pdf_helper};
+use diffbrew_helper::{image_helper, pdf_helper};
 
 /// Checked-in codec fixtures from the preview crate, and the hostile inputs
 /// its tests build, rebuilt here from the same issues.
@@ -207,8 +207,8 @@ mod real {
     use std::process::{Command, Stdio};
     use std::time::{Duration, Instant};
 
-    use gitturtle_preview::confined_image_format;
-    use gitturtle_preview::pdf_helper::{
+    use diffbrew_preview::confined_image_format;
+    use diffbrew_preview::pdf_helper::{
         ConfinedFormat, ImageErrorKind, ImageReply, PROTOCOL_VERSION, encode_image_request,
         read_image_reply,
     };
@@ -218,8 +218,8 @@ mod real {
     use super::pdf_helper::{DEADLINE, HELPER_FLAG, HelperCommand, Runner, Slots};
 
     fn binary() -> std::ffi::OsString {
-        std::env::var_os("CARGO_BIN_EXE_gitturtle")
-            .unwrap_or_else(|| env!("CARGO_BIN_EXE_gitturtle").into())
+        std::env::var_os("CARGO_BIN_EXE_diffbrew")
+            .unwrap_or_else(|| env!("CARGO_BIN_EXE_diffbrew").into())
     }
     const MIB: u64 = 1024 * 1024;
 
@@ -628,7 +628,7 @@ mod real {
         ] {
             eprintln!("{name}: {}", field(status, name));
         }
-        assert_eq!(field(status, "Name"), "gitturtle-pdf");
+        assert_eq!(field(status, "Name"), "diffbrew-pdf");
         assert_eq!(field(status, "Seccomp"), "2");
         let filters: u32 = field(status, "Seccomp_filters").parse().unwrap();
         assert_eq!(filters, inherited + 1, "its own filter on top:\n{status}");
@@ -733,7 +733,7 @@ mod real {
                 (32, 32, caption)
             );
             assert_eq!(
-                gitturtle_preview::decode_image(&bytes, name, 1_600)
+                diffbrew_preview::decode_image(&bytes, name, 1_600)
                     .unwrap_err()
                     .to_string(),
                 refusal
@@ -755,7 +755,7 @@ mod client {
     use std::time::{Duration, Instant};
 
     use anyhow::anyhow;
-    use gitturtle_preview::pdf_helper::{
+    use diffbrew_preview::pdf_helper::{
         ConfinedFormat, IMAGE_REQUEST_HEADER_BYTES, ImageErrorKind, ImageFlags, ImageReply,
         PROTOCOL_VERSION, encode_image_request, max_image_reply_bytes,
     };
@@ -1159,7 +1159,7 @@ mod client {
         .unwrap();
         assert_eq!(reply.image.rgba, [7; 64]);
 
-        let missing = HelperCommand::new("/nonexistent/gitturtle-helper", [""; 0]);
+        let missing = HelperCommand::new("/nonexistent/diffbrew-helper", [""; 0]);
         let failure = decode_with(missing, LONG, &avif(), ConfinedFormat::Avif, 1_600).unwrap_err();
         assert!(matches!(failure, Failure::CouldNotStart), "{failure:?}");
         assert_eq!(failure.to_string(), COULD_NOT_START);
@@ -1303,7 +1303,7 @@ mod client {
             }
         }
         let missing = Client::with(Runner::with(
-            HelperCommand::new("/nonexistent/gitturtle-helper", [""; 0]),
+            HelperCommand::new("/nonexistent/diffbrew-helper", [""; 0]),
             deadline,
             &slots,
         ));

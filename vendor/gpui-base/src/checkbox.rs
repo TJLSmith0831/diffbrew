@@ -124,7 +124,7 @@ impl Checkbox {
         self
     }
 
-    /// GitTurtle patch: reports the checkbox disabled to assistive
+    /// diffbrew patch: reports the checkbox disabled to assistive
     /// technology while it keeps its enabled look and input, for a control
     /// its application refuses in its own handler before it dims it, as the
     /// Button's matching setter does. A disabled checkbox is reported
@@ -728,7 +728,7 @@ mod tests {
         assert_eq!(mixed.toggled(), Some(Toggled::Mixed));
         assert!(unchecked.supports_action(accesskit::Action::Click));
         assert!(!disabled.supports_action(accesskit::Action::Click));
-        // GitTurtle patch: a disabled checkbox is reported disabled, and so
+        // diffbrew patch: a disabled checkbox is reported disabled, and so
         // is one `accessibility_disabled` reports disabled alone, which
         // keeps its click; an enabled one is not.
         assert!(!unchecked.is_disabled());
@@ -737,7 +737,7 @@ mod tests {
         assert!(announced.supports_action(accesskit::Action::Click));
     }
 
-    /// GitTurtle patch: a checkbox `accessibility_disabled` reports disabled
+    /// diffbrew patch: a checkbox `accessibility_disabled` reports disabled
     /// keeps its input and its enabled styles, for the application's handler
     /// to refuse the press.
     #[gpui::test]

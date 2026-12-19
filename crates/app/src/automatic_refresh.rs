@@ -38,9 +38,9 @@ impl State {
     /// (`refresh_after_write`) runs, or waits for nothing but what starts it
     /// as it ends (a running read, a history load or search, a status read,
     /// a write): until it lands the window shows what the write found, and
-    /// menus refuse writes (`GitTurtle::write_unsettled`). `may_start` is
+    /// menus refuse writes (`diffbrew::write_unsettled`). `may_start` is
     /// false while another page or an open inspection holds quiet reads
-    /// (`GitTurtle::quiet_reads_held`), so the reload that waits then refuses
+    /// (`diffbrew::quiet_reads_held`), so the reload that waits then refuses
     /// nothing until the window returns to it: the menus of a window left on
     /// Blame or Settings once stayed refused, with nothing to say why. A read
     /// the watcher asked for alone refuses nothing, so saving a file never
@@ -115,7 +115,7 @@ impl State {
     /// Reports `change` through the repository's subscription, as the
     /// watcher reports a change made outside the app, for tests in other
     /// modules: the window takes it as it takes the watcher's
-    /// (`GitTurtle::listen_for_local_changes`).
+    /// (`diffbrew::listen_for_local_changes`).
     #[cfg(test)]
     pub(crate) fn report_local_change(&mut self, change: LocalChange) {
         self.watcher
@@ -164,7 +164,7 @@ impl State {
     }
 }
 
-impl GitTurtle {
+impl Diffbrew {
     pub(super) fn ensure_local_watcher(
         &mut self,
         force: bool,
@@ -567,8 +567,8 @@ impl GitTurtle {
         if error.is::<worker::RepositoryGone>() {
             self.tab_repository_gone(window, cx);
         } else if !(matches!(
-            gitturtle_core::CoreError::from_anyhow(&error),
-            Some(gitturtle_core::CoreError::ChangedWhileOpening { .. })
+            diffbrew_core::CoreError::from_anyhow(&error),
+            Some(diffbrew_core::CoreError::ChangedWhileOpening { .. })
         ) && self.shown_tab_unavailable())
         {
             self.automatic.report_failure(
@@ -589,7 +589,7 @@ impl GitTurtle {
     /// named, so one added to the status is compared or the build fails.
     fn shows_quiet_refresh(&self, refresh: &worker::QuietRefresh) -> bool {
         let working = &refresh.working;
-        let gitturtle_core::RepositoryStatus {
+        let diffbrew_core::RepositoryStatus {
             entries: _,
             branch,
             head,
@@ -760,7 +760,7 @@ impl GitTurtle {
                 Ok(worker::QuietPreview::Absent) => {
                     // Keep an actively edited resolution available for review.
                     if self.has_active_conflict_draft() {
-                        self.operation_notice = Some("The conflict changed outside GitTurtle. Your resolution draft is retained; refresh to review current files.".into());
+                        self.operation_notice = Some("The conflict changed outside diffbrew. Your resolution draft is retained; refresh to review current files.".into());
                     } else {
                         self.clear_preview();
                         self.files.clear();
@@ -770,7 +770,7 @@ impl GitTurtle {
                 }
                 Ok(worker::QuietPreview::Changed { file, content }) => {
                     if self.has_active_conflict_draft() {
-                        self.operation_notice = Some("The working file changed outside GitTurtle. Your resolution draft is retained; refresh to review the latest version.".into());
+                        self.operation_notice = Some("The working file changed outside diffbrew. Your resolution draft is retained; refresh to review the latest version.".into());
                     } else {
                         self.replace_quiet_preview(file, content, window, cx);
                     }
@@ -893,7 +893,7 @@ impl GitTurtle {
 
 /// What a quiet read's landing, or the watcher's setup, can change that the
 /// window draws besides the state a read brings
-/// ([`GitTurtle::shows_quiet_refresh`]), read as the reply lands and again
+/// ([`diffbrew::shows_quiet_refresh`]), read as the reply lands and again
 /// once it is applied: a reply that changes none of it, nor that state,
 /// draws no frame. Each reading is a handful of words and a hash of a few
 /// short texts, so a landing reads nothing in proportion to the history,
@@ -921,7 +921,7 @@ struct QuietDrawn {
     reading: bool,
 }
 impl QuietDrawn {
-    fn read(app: &GitTurtle) -> Self {
+    fn read(app: &Diffbrew) -> Self {
         use std::hash::{Hash, Hasher};
         let mut text = std::collections::hash_map::DefaultHasher::new();
         (
@@ -981,7 +981,7 @@ fn resolve_git_directories(repo: &GitRepository) -> anyhow::Result<(PathBuf, Pat
                 std::fs::symlink_metadata(dot_git.join("commondir")),
                 Err(error) if error.kind() == std::io::ErrorKind::NotFound
             )
-            && matches!(repo.verify_at_path(), Ok(gitturtle_core::FoundAtPath::Same))
+            && matches!(repo.verify_at_path(), Ok(diffbrew_core::FoundAtPath::Same))
         {
             return Ok((
                 repo.git_dir().to_path_buf(),
@@ -1014,7 +1014,7 @@ mod tests {
         assert!(!State::default().can_start(true, false, false, false));
     }
     /// A test's hold on quiet reads outlasts a reset, as opening another
-    /// repository or subscribing again (`GitTurtle::watch_through`) resets
+    /// repository or subscribing again (`diffbrew::watch_through`) resets
     /// the state: the hold is the held write's, and only the test lifts it.
     #[::core::prelude::v1::test]
     fn a_reset_keeps_a_tests_hold_on_quiet_reads() {
@@ -1269,7 +1269,7 @@ mod tests {
         );
         assert_ne!(
             plain_repo.verify_at_path().unwrap(),
-            gitturtle_core::FoundAtPath::Same
+            diffbrew_core::FoundAtPath::Same
         );
         assert_eq!(
             resolve_git_directories(&plain_repo).unwrap(),

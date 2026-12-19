@@ -16,12 +16,12 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[3]
 FLATPAK_DIR = ROOT / "packaging/flatpak"
-MANIFEST = FLATPAK_DIR / "com.gitturtle.GitTurtle.yml"
-METAINFO = FLATPAK_DIR / "com.gitturtle.GitTurtle.metainfo.xml"
+MANIFEST = FLATPAK_DIR / "com.diffbrew.diffbrew.yml"
+METAINFO = FLATPAK_DIR / "com.diffbrew.diffbrew.metainfo.xml"
 CARGO_SOURCES = FLATPAK_DIR / "cargo-sources.json"
 FLATHUB_JSON = FLATPAK_DIR / "flathub.json"
 GENERATOR = ROOT / "scripts/release/generate-flatpak-cargo-sources.py"
-APP_ID = "com.gitturtle.GitTurtle"
+APP_ID = "com.diffbrew.diffbrew"
 HEX_COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 COMMIT40_RE = re.compile(r"^[0-9a-f]{40}$")
@@ -38,10 +38,10 @@ EXPECTED_FINISH_ARGS = [
 
 
 def _load_generator():
-    spec = importlib.util.spec_from_file_location("gitturtle_flatpak_cargo_sources", GENERATOR)
+    spec = importlib.util.spec_from_file_location("diffbrew_flatpak_cargo_sources", GENERATOR)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
-    sys.modules["gitturtle_flatpak_cargo_sources"] = module
+    sys.modules["diffbrew_flatpak_cargo_sources"] = module
     spec.loader.exec_module(module)
     return module
 
@@ -82,7 +82,7 @@ class FlatpakManifestTests(unittest.TestCase):
             "runtime-version: '26.08'",
             "sdk: org.freedesktop.Sdk",
             "org.freedesktop.Sdk.Extension.rust-stable",
-            "command: gitturtle",
+            "command: diffbrew",
             "name: git",
             "https://www.kernel.org/pub/software/scm/git/git-",
             'CFLAGS="${CFLAGS:- -g -O2 -Wall}"',
@@ -96,15 +96,15 @@ class FlatpakManifestTests(unittest.TestCase):
             "/app/bin/git --version",
             "/app/libexec/git-core/git-remote-https",
             "append-path: /usr/lib/sdk/rust-stable/bin",
-            "CARGO_HOME: /run/build/gitturtle/cargo",
+            "CARGO_HOME: /run/build/diffbrew/cargo",
             "CARGO_NET_OFFLINE: 'true'",
-            "cargo build --release --locked --offline -p gitturtle",
+            "cargo build --release --locked --offline -p diffbrew",
             "ffmpeg -nostdin -v error -y -i assets/app-icon.png",
             "scripts/collect-third-party-licenses.py",
             "--require-complete",
             "SingleMainWindow=true",
-            "Exec=gitturtle %f",
-            "StartupWMClass=com.gitturtle.GitTurtle",
+            "Exec=diffbrew %f",
+            "StartupWMClass=com.diffbrew.diffbrew",
             "Keywords=Git;VersionControl;VCS;Repository;Commit;Diff;Branch;PR;Merge;",
             "- cargo-sources.json",
             "url: https://github.com/FernandoX7/GitTurtle.git",
@@ -125,7 +125,7 @@ class FlatpakManifestTests(unittest.TestCase):
             "sha256: not-released",
             "name: dav1d",
             "name: libdav1d",
-            "MimeType=x-scheme-handler/gitturtle",
+            "MimeType=x-scheme-handler/diffbrew",
         ):
             self.assertNotIn(forbidden, text, forbidden)
 
@@ -137,12 +137,12 @@ class FlatpakManifestTests(unittest.TestCase):
         self.assertRegex(git_sha_match.group(1), SHA256_RE)
 
         commit_match = re.search(r"commit: '([0-9a-f]+)'", text)
-        self.assertIsNotNone(commit_match, "gitturtle git source must quote a 40-hex commit")
+        self.assertIsNotNone(commit_match, "diffbrew git source must quote a 40-hex commit")
         self.assertRegex(commit_match.group(1), COMMIT40_RE)
         self.assertNotEqual(
             commit_match.group(1),
             "0" * 40,
-            "gitturtle git source commit must be pinned to a real release commit",
+            "diffbrew git source commit must be pinned to a real release commit",
         )
 
     def test_flathub_json_pins_supported_arches(self):
@@ -157,11 +157,11 @@ class FlatpakManifestTests(unittest.TestCase):
         self.assertEqual(root.findtext("id"), APP_ID)
         self.assertEqual(root.findtext("project_license"), "MIT")
         self.assertEqual(root.findtext("metadata_license"), "CC0-1.0")
-        self.assertEqual(root.findtext("name"), "GitTurtle")
+        self.assertEqual(root.findtext("name"), "diffbrew")
 
         developer = root.find("developer")
         self.assertIsNotNone(developer)
-        self.assertEqual(developer.attrib.get("id"), "com.gitturtle")
+        self.assertEqual(developer.attrib.get("id"), "com.diffbrew")
         self.assertEqual(developer.findtext("name"), "FernandoX7")
 
         urls = {

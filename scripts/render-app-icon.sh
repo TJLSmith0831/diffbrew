@@ -22,7 +22,7 @@ render_icon Dark assets/icon-previews/dark.png 256
 render_icon ClearLight assets/icon-previews/clear-light.png 256
 render_icon ClearDark assets/icon-previews/clear-dark.png 256
 
-icon_build="$(mktemp -d "${TMPDIR:-/tmp}/gitturtle-icon.XXXXXX")"
+icon_build="$(mktemp -d "${TMPDIR:-/tmp}/diffbrew-icon.XXXXXX")"
 trap 'rm -rf "$icon_build"' EXIT
 xcrun actool assets/AppIcon.icon --compile "$icon_build" \
   --platform macosx --minimum-deployment-target 12.0 --app-icon AppIcon \

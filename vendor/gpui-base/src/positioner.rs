@@ -43,7 +43,7 @@ enum Strategy {
         align: Align,
         offset: Pixels,
     },
-    /// GitTurtle patch: place the popup wholly below `position`, a pointer's
+    /// diffbrew patch: place the popup wholly below `position`, a pointer's
     /// place, or wholly above it, `gap` clear of the device pixel row the
     /// point lies in at `scale_factor`, the window's, which the positioner
     /// sets as it resolves the popup ([`Positioner::point`]).
@@ -55,7 +55,7 @@ enum Strategy {
 }
 
 impl Strategy {
-    /// GitTurtle patch: a [`Strategy::Point`] as the side placement it is:
+    /// diffbrew patch: a [`Strategy::Point`] as the side placement it is:
     /// below the device pixel row the point lies in and `gap` past it, its
     /// leading edge at the point, or above that row and its gap where the
     /// popup fits only there, or where it fits on neither side and there is
@@ -82,7 +82,7 @@ impl Strategy {
         }
     }
 
-    /// GitTurtle patch: for a [`Strategy::Point`], the tallest the popup may
+    /// diffbrew patch: for a [`Strategy::Point`], the tallest the popup may
     /// be in `viewport_size` with `margin` to lie wholly below or wholly
     /// above its point and gap: the larger of the rooms
     /// [`resolve_placement`] weighs ([`Positioner::point_room`]). `None`
@@ -102,7 +102,7 @@ impl Strategy {
         Some(below.max(above).max(px(0.)))
     }
 
-    /// GitTurtle patch: for a [`Strategy::Point`], whether `bounds`, where
+    /// diffbrew patch: for a [`Strategy::Point`], whether `bounds`, where
     /// [`resolve_in`] placed the popup, lie wholly below or wholly above the
     /// point's pixel row and gap, not clamped over them. `false` for the
     /// other placements.
@@ -115,7 +115,7 @@ impl Strategy {
     }
 }
 
-/// GitTurtle patch: where a popup opened at a pointer's place, `y`, may end
+/// diffbrew patch: where a popup opened at a pointer's place, `y`, may end
 /// above it and begin below it on a display of `scale_factor`: `gap` clear
 /// of the device pixel row the point lies in, the far edges rounded out to
 /// the device pixels at or past them, as [`Positioner::point`] places a
@@ -128,7 +128,7 @@ pub fn point_row_clear_by(y: Pixels, gap: Pixels, scale_factor: f32) -> (Pixels,
     )
 }
 
-/// GitTurtle patch: the device pixel row a pointer's place, `y`, lies in on
+/// diffbrew patch: the device pixel row a pointer's place, `y`, lies in on
 /// a display of `scale_factor`, as its top and bottom edges in logical
 /// pixels.
 pub fn point_device_row(y: Pixels, scale_factor: f32) -> (Pixels, Pixels) {
@@ -138,12 +138,12 @@ pub fn point_device_row(y: Pixels, scale_factor: f32) -> (Pixels, Pixels) {
     (px(row / scale_factor), px((row + 1.) / scale_factor))
 }
 
-/// GitTurtle patch: how near a popup's trailing edge lies to the window's
+/// diffbrew patch: how near a popup's trailing edge lies to the window's
 /// right or foot margin, or a popup's edge to a point's gap, to stand on
 /// it.
 const SIDE_TOLERANCE: Pixels = px(0.01);
 
-/// GitTurtle patch: the first device pixel boundary at or after `x` on a
+/// diffbrew patch: the first device pixel boundary at or after `x` on a
 /// display of `scale_factor`, in logical pixels.
 pub fn device_pixel_at_or_after(x: Pixels, scale_factor: f32) -> Pixels {
     const TOLERANCE: f32 = 1e-3;
@@ -151,7 +151,7 @@ pub fn device_pixel_at_or_after(x: Pixels, scale_factor: f32) -> Pixels {
     px((f32::from(x) * scale_factor - TOLERANCE).ceil() / scale_factor)
 }
 
-/// GitTurtle patch: the last device pixel boundary at or before `x` on a
+/// diffbrew patch: the last device pixel boundary at or before `x` on a
 /// display of `scale_factor`, in logical pixels.
 pub fn device_pixel_at_or_before(x: Pixels, scale_factor: f32) -> Pixels {
     const TOLERANCE: f32 = 1e-3;
@@ -189,12 +189,12 @@ pub struct ResolvedPosition {
 pub struct Positioner {
     strategy: Strategy,
     corner_position: Option<Rc<Cell<Point<Pixels>>>>,
-    /// GitTurtle patch: where a side popup's preferred side is read as it is
+    /// diffbrew patch: where a side popup's preferred side is read as it is
     /// prepainted ([`Positioner::placement_following`]).
     placement_following: Option<Rc<Cell<Option<Placement>>>>,
     on_position: Option<Box<dyn Fn(ResolvedPosition)>>,
     margin: Pixels,
-    /// GitTurtle patch: the room kept clear at the viewport's foot
+    /// diffbrew patch: the room kept clear at the viewport's foot
     /// ([`Positioner::bottom_inset`]).
     bottom_inset: Pixels,
     occlude: bool,
@@ -244,7 +244,7 @@ impl Positioner {
         }
     }
 
-    /// GitTurtle patch: places the popup at `position`, a pointer's place,
+    /// diffbrew patch: places the popup at `position`, a pointer's place,
     /// so that it never covers the point: wholly below the pointer's device
     /// pixel row where it fits, otherwise wholly above it, otherwise on the
     /// side with more room.
@@ -259,7 +259,7 @@ impl Positioner {
         }
     }
 
-    /// GitTurtle patch: for [`Positioner::point`], the tallest the popup
+    /// diffbrew patch: for [`Positioner::point`], the tallest the popup
     /// may be in `window` to lie wholly below or wholly above its point and
     /// gap, with this positioner's margin and bottom inset: the room on the
     /// side with more. `None` for the other placements.
@@ -268,7 +268,7 @@ impl Positioner {
         self.strategy_in(window).point_room(viewport, margin)
     }
 
-    /// GitTurtle patch: the strategy as `window` resolves it: a followed
+    /// diffbrew patch: the strategy as `window` resolves it: a followed
     /// corner as it stands now, a followed side as it stands now where it
     /// holds one, and a point on the window's device pixels.
     fn strategy_in(&self, window: &Window) -> Strategy {
@@ -330,7 +330,7 @@ impl Positioner {
         self
     }
 
-    /// GitTurtle patch: prefers the side `placement` holds when the popup is
+    /// diffbrew patch: prefers the side `placement` holds when the popup is
     /// prepainted, not when it is built, where it holds one, and otherwise
     /// [`Positioner::placement`]'s. Only meaningful for [`Positioner::side`].
     pub fn placement_following(mut self, placement: Rc<Cell<Option<Placement>>>) -> Self {
@@ -388,7 +388,7 @@ impl Positioner {
         self
     }
 
-    /// GitTurtle patch: keeps the popup at least `inset` above the
+    /// diffbrew patch: keeps the popup at least `inset` above the
     /// viewport's bottom edge, client inset included, where that is more
     /// than the margin: the room an application keeps at a window's foot,
     /// such as a status bar ([`crate::set_popup_bottom_inset`]). It decides
@@ -637,11 +637,11 @@ impl Element for Positioner {
         }
 
         let popup_size = (child_max - child_min).into();
-        // GitTurtle patch: a bottom inset larger than the margin shortens
+        // diffbrew patch: a bottom inset larger than the margin shortens
         // the viewport the popup is resolved in by the difference, so the
         // margin then ends at the inset.
         let (viewport, margin, frame) = self.viewport(window);
-        // GitTurtle patch: a followed corner or side as it stands now, and a
+        // diffbrew patch: a followed corner or side as it stands now, and a
         // point on the window's device pixels.
         let strategy = self.strategy_in(window);
         let position = resolve_in(
@@ -709,7 +709,7 @@ impl Element for Positioner {
         };
         let offset = point(x, y);
         // Ahead of the children so it blocks what is behind the popup without
-        // blocking the popup's own content. GitTurtle patch: at the bounds
+        // blocking the popup's own content. diffbrew patch: at the bounds
         // the popup is drawn at, not the bounds it was resolved at.
         if self.occlude {
             window.insert_hitbox(
@@ -1001,7 +1001,7 @@ mod tests {
         assert_eq!(untiled.bounds.right(), viewport().width - MARGIN - inset);
     }
 
-    /// GitTurtle patch: a point at `y`, `gap` clear of its pixel row, at
+    /// diffbrew patch: a point at `y`, `gap` clear of its pixel row, at
     /// `scale_factor`.
     fn point_at(y: f32, gap: f32, scale_factor: f32) -> Strategy {
         Strategy::Point {

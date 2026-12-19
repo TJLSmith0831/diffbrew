@@ -200,7 +200,7 @@ async fn the_open_controls_never_add_a_toolbar_row(cx: &mut TestAppContext) {
     /// The toolbar's height at each text size, mode and sampled width, and
     /// whether it held the controls there.
     fn toolbars(
-        app: &Entity<GitTurtle>,
+        app: &Entity<Diffbrew>,
         cx: &mut VisualTestContext,
         widths_by_case: &[Vec<u16>],
     ) -> Vec<(String, Pixels, bool)> {
@@ -323,7 +323,7 @@ async fn an_image_comparison_measures_its_captions_only_when_they_change(cx: &mu
         measures(cx, |cx| cx.simulate_resize(size(px(1480.), px(900.)))) > 0,
         "the comparison measures its captions"
     );
-    let redraw = |app: &Entity<GitTurtle>| {
+    let redraw = |app: &Entity<Diffbrew>| {
         let app = app.clone();
         move |cx: &mut VisualTestContext| app.update(cx, |_, cx| cx.notify())
     };
@@ -429,7 +429,7 @@ async fn the_pan_never_takes_a_toolbar_row(cx: &mut TestAppContext) {
         cx.debug_bounds(selector)
             .unwrap_or_else(|| panic!("{selector} is drawn"))
     };
-    let zoom = |app: &Entity<GitTurtle>, cx: &mut VisualTestContext, zoom: f32| {
+    let zoom = |app: &Entity<Diffbrew>, cx: &mut VisualTestContext, zoom: f32| {
         app.update(cx, |app, cx| {
             app.set_image_zoom(zoom);
             cx.notify();
@@ -703,7 +703,7 @@ async fn the_pan_never_takes_a_toolbar_row(cx: &mut TestAppContext) {
     // of the right. At the images' start Pan left and Pan up cannot move
     // them, so they are unavailable, and Pan left becomes available once
     // the images have moved right.
-    let moved = |app: &Entity<GitTurtle>, cx: &mut VisualTestContext| {
+    let moved = |app: &Entity<Diffbrew>, cx: &mut VisualTestContext| {
         app.read_with(cx, |app, _| app.image_pan())
     };
     let room = || crate::image_compare::PAN_ROOM.get();

@@ -210,13 +210,13 @@ const LAYER_OFFSET: Pixels = px(16.);
 /// Upstream's padding on every side of a dialog's panel.
 const PADDING: Pixels = px(16.);
 
-/// GitTurtle patch: the room [`set_dialog_side_room`] keeps beside a dialog's
+/// diffbrew patch: the room [`set_dialog_side_room`] keeps beside a dialog's
 /// text, or none where no application set it.
 struct DialogSideRoom(Rc<dyn Fn(&Window, &App) -> Pixels>);
 
 impl Global for DialogSideRoom {}
 
-/// GitTurtle patch: pads a dialog's sides, where its caller sets no padding of
+/// diffbrew patch: pads a dialog's sides, where its caller sets no padding of
 /// its own, by the larger of upstream's 16 px and the room `room` gives for
 /// that window: what an application's Button standing at the dialog's text
 /// edge, its frame before that edge, takes before it, so its focus ring is
@@ -227,7 +227,7 @@ pub fn set_dialog_side_room(cx: &mut App, room: impl Fn(&Window, &App) -> Pixels
     cx.set_global(DialogSideRoom(Rc::new(room)));
 }
 
-/// GitTurtle patch: the padding a dialog with none of its own takes at either
+/// diffbrew patch: the padding a dialog with none of its own takes at either
 /// side in `window`: upstream's 16 px, or the room [`set_dialog_side_room`]
 /// gives where that is larger.
 pub fn dialog_side_padding(window: &Window, cx: &App) -> Pixels {
@@ -237,7 +237,7 @@ pub fn dialog_side_padding(window: &Window, cx: &App) -> Pixels {
 
 #[derive(Clone)]
 pub(crate) struct DialogProps {
-    // GitTurtle patch: `None` until the caller sets a width, for
+    // diffbrew patch: `None` until the caller sets a width, for
     // [`DEFAULT_WIDTH`] narrowed by the theme's `dialog_margin`.
     width: Option<Pixels>,
     max_width: Option<Pixels>,
@@ -250,7 +250,7 @@ pub(crate) struct DialogProps {
     pub(crate) overlay_visible: bool,
     keyboard: bool,
     entrance: DialogEntrance,
-    // GitTurtle patch: the modal's kind, its accessible role.
+    // diffbrew patch: the modal's kind, its accessible role.
     kind: DialogKind,
 }
 
@@ -593,7 +593,7 @@ impl Dialog {
         self
     }
 
-    /// GitTurtle patch: sets the kind of modal, which decides the role
+    /// diffbrew patch: sets the kind of modal, which decides the role
     /// assistive technology announces, defaults to [`DialogKind::Dialog`].
     pub fn kind(mut self, kind: DialogKind) -> Self {
         self.props.kind = kind;
@@ -734,7 +734,7 @@ impl RenderOnce for Dialog {
             .map_or(1.0, |motion| motion.visibility.clamp(0., 1.));
         let fade_overlay = closing && self.props.overlay_visible;
         let travel = motion.distance_short.to_pixels(window.rem_size());
-        // GitTurtle patch: a dialog that sets no width of its own keeps the
+        // diffbrew patch: a dialog that sets no width of its own keeps the
         // theme's `dialog_margin` from the window's sides, as a 461 px half
         // tile is narrower than the default width and its margins.
         let width_margin = match self.props.width {
@@ -750,7 +750,7 @@ impl RenderOnce for Dialog {
 
         let base_size = window.text_style().font_size;
         let rem_size = window.rem_size();
-        // GitTurtle patch: a nested dialog opens `layer_offset` lower than the
+        // diffbrew patch: a nested dialog opens `layer_offset` lower than the
         // first; its caller's height cap gives that offset up, so its foot
         // stays where the cap puts the first dialog's. Also preserve the
         // caller's cap instead of letting the viewport clamp replace it.
@@ -767,7 +767,7 @@ impl RenderOnce for Dialog {
             _ => viewport_max_height,
         };
 
-        // GitTurtle patch: the sides take the room an application keeps
+        // diffbrew patch: the sides take the room an application keeps
         // there for a Button's ring (`set_dialog_side_room`).
         let side = dialog_side_padding(window, cx);
         let mut paddings = Edges {
@@ -816,7 +816,7 @@ impl RenderOnce for Dialog {
                         self.base
                             .take()
                             .expect("Dialog base host is always present")
-                            // GitTurtle patch: `Positioner::corner` places the
+                            // diffbrew patch: `Positioner::corner` places the
                             // dialog at its own window coordinates; align the
                             // host to top-left so `Positioner`'s layout origin
                             // stays at (0, 0) instead of shifting by half a
@@ -845,7 +845,7 @@ impl RenderOnce for Dialog {
                                 !closing && on_cancel(event, window, cx)
                             })
                             .on_close(move |event, window, cx| on_close(event, window, cx))
-                            // GitTurtle patch: a confirmed dialog gives
+                            // diffbrew patch: a confirmed dialog gives
                             // focus back as it closes, as a cancelled one
                             // does. Upstream deferred a confirm's return to
                             // the end of a 250 ms timer, which took focus
@@ -873,7 +873,7 @@ impl RenderOnce for Dialog {
                                         .debug_selector(move || format!("dialog-{layer_ix}"))
                                         .bg(cx.theme().tokens.background)
                                         .border_1()
-                                        // GitTurtle patch: the theme's dialog
+                                        // diffbrew patch: the theme's dialog
                                         // edge where it sets one.
                                         .border_color(
                                             cx.theme().dialog_edge.unwrap_or(cx.theme().border),
@@ -1644,7 +1644,7 @@ pub(crate) mod tests {
             .unwrap_or_else(|| panic!("{selector} is drawn"))
     }
 
-    /// GitTurtle patch: a dialog that sets no width of its own keeps the
+    /// diffbrew patch: a dialog that sets no width of its own keeps the
     /// theme's `dialog_margin` from a window too narrow for 448 px, and
     /// upstream's 16 px margin without it; a width its caller sets is its own
     /// (up to upstream's 16 px viewport clamp). Its content starts inside the
@@ -1683,7 +1683,7 @@ pub(crate) mod tests {
         );
     }
 
-    /// GitTurtle patch: a dialog's sides take the room an application sets
+    /// diffbrew patch: a dialog's sides take the room an application sets
     /// for them where it is larger than upstream's 16 px, and 16 px where it
     /// is smaller or unset, on the left and the right alike; a padding the
     /// dialog's caller sets is its own.
@@ -1733,7 +1733,7 @@ pub(crate) mod tests {
         assert_eq!(open_sides(cx, None), (px(16.), px(16.)), "a smaller room");
     }
 
-    /// GitTurtle patch: a dialog opened over another opens 16 px lower, and
+    /// diffbrew patch: a dialog opened over another opens 16 px lower, and
     /// its caller's height cap gives that offset up, so its foot ends where
     /// the cap puts the first dialog's: a tenth of the window down, plus the
     /// cap. With the cap as given, its foot ran 16 px further down.
@@ -1756,7 +1756,7 @@ pub(crate) mod tests {
         assert_eq!(foot, px(49.) + px(300.), "the first dialog's top plus the cap");
     }
 
-    /// GitTurtle patch: a dialog its Confirm closes, as Enter or its OK
+    /// diffbrew patch: a dialog its Confirm closes, as Enter or its OK
     /// does, gives focus back to the control it was opened from as it
     /// closes, as Escape and Cancel do, and a control focused after the
     /// close keeps focus once twice its opening animation's 250 ms have

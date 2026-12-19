@@ -5,15 +5,15 @@
     any(target_arch = "x86_64", target_arch = "aarch64")
 ))]
 
-use gitturtle_helper::{
+use diffbrew_helper::{
     mesh_helper::{self, Client, Failure},
     pdf_helper::{DEADLINE, HELPER_FLAG, HelperCommand, Runner, Slots},
 };
-use gitturtle_preview::pdf_helper::{MeshErrorKind, PROTOCOL_VERSION};
+use diffbrew_preview::pdf_helper::{MeshErrorKind, PROTOCOL_VERSION};
 
 fn binary() -> std::ffi::OsString {
-    std::env::var_os("CARGO_BIN_EXE_gitturtle")
-        .unwrap_or_else(|| env!("CARGO_BIN_EXE_gitturtle").into())
+    std::env::var_os("CARGO_BIN_EXE_diffbrew")
+        .unwrap_or_else(|| env!("CARGO_BIN_EXE_diffbrew").into())
 }
 
 fn real_client() -> Client<'static> {
@@ -37,7 +37,7 @@ fn real_seccomp_helper_decodes_obj_via_ufbx() {
 #[test]
 fn real_seccomp_helper_decodes_meshopt_glb_in_one_batch() {
     let glb = include_bytes!("../../preview/tests/fixtures/models/glb/meshopt-arch-before.glb");
-    let expected = gitturtle_preview::model3d::decode_geometry(glb, "arch.glb", || Ok(()))
+    let expected = diffbrew_preview::model3d::decode_geometry(glb, "arch.glb", || Ok(()))
         .expect("reference decode");
     let client = real_client();
     let confined = mesh_helper::decode_geometry_with(&client, glb, "arch.glb", &|| Ok(()))
@@ -66,7 +66,7 @@ fn real_seccomp_helper_rejects_corrupt_fbx_without_sigsys() {
 
 #[test]
 fn real_seccomp_helper_rejects_corrupt_meshopt_stream_without_sigsys() {
-    use gitturtle_preview::model3d::{MeshoptFilter, MeshoptMode, MeshoptViewJob};
+    use diffbrew_preview::model3d::{MeshoptFilter, MeshoptMode, MeshoptViewJob};
     let client = real_client();
     let bad_job = MeshoptViewJob {
         view_index: 0,

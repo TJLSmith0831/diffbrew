@@ -157,7 +157,7 @@ class LinuxPackageRefusalTests(unittest.TestCase):
         require_readelf()
 
     def setUp(self):
-        self.temporary = tempfile.TemporaryDirectory(prefix="gitturtle-package-refusal-")
+        self.temporary = tempfile.TemporaryDirectory(prefix="diffbrew-package-refusal-")
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
         self.source = self.root / "source with spaces"
@@ -215,7 +215,7 @@ if "--require-complete" in args:
         header[18:20] = ELF_MACHINE.to_bytes(2, "little")
         self.binary.write_bytes(header)
         self.binary.chmod(0o755)
-        self.output = self.root / "output with spaces" / "gitturtle"
+        self.output = self.root / "output with spaces" / "diffbrew"
 
     def tool(self, name, source):
         path = self.tools / name
@@ -330,12 +330,12 @@ if "--require-complete" in args:
         result = self.run_package(no_build=False)
         self.assertEqual(result.returncode, 73)
         command = self.events.read_text()
-        self.assertIn(f"build --release --locked -p gitturtle --target {TARGET}", command)
+        self.assertIn(f"build --release --locked -p diffbrew --target {TARGET}", command)
         self.assertIn(f"--target-dir {self.source}/target", command)
         self.assert_no_output()
 
     def test_default_bundle_is_named_for_the_host_architecture(self):
-        default = self.source / "dist" / f"gitturtle-linux-{platform.machine()}"
+        default = self.source / "dist" / f"diffbrew-linux-{platform.machine()}"
         default.mkdir(parents=True)
         result = subprocess.run(["bash", str(self.scripts / "package-linux.sh"), "--no-build",
                                  "--binary", str(self.binary)], env=self.environment,
@@ -357,7 +357,7 @@ if "--require-complete" in args:
         the notices and the identity check pass."""
         revision = subprocess.run(["git", "-C", str(self.source), "rev-parse", "HEAD"], check=True,
                                   capture_output=True, text=True).stdout.strip()
-        identity = dict(application="GitTurtle", source_revision=revision, version="0.1.0",
+        identity = dict(application="diffbrew", source_revision=revision, version="0.1.0",
                         build=1, target=TARGET, profile="release", source_tree="clean",
                         rustc="rustc 1.0.0 (fixture)", build_unix_seconds="0")
         return shared_object(json.dumps(identity).encode() + b"\n")
@@ -370,7 +370,7 @@ if "--require-complete" in args:
         self.binary.write_bytes(self.identity_printer())
         result = self.run_package()
         self.assertEqual(result.returncode, 1, result.stderr)
-        self.assertIn("The package ships an ELF that is not an executable: bin/gitturtle has no "
+        self.assertIn("The package ships an ELF that is not an executable: bin/diffbrew has no "
                       "PT_INTERP program header.", result.stderr)
         self.assertIn("collector ", self.events.read_text())
         self.assert_no_output()
@@ -391,7 +391,7 @@ if "--require-complete" in args:
         self.linked_executable()
         result = self.run_package()
         self.assertEqual(result.returncode, 1, result.stderr)
-        self.assertIn("Checked bin/gitturtle: no NEEDED libdav1d, .symtab present, 0 dav1d_* symbols "
+        self.assertIn("Checked bin/diffbrew: no NEEDED libdav1d, .symtab present, 0 dav1d_* symbols "
                       "imported and none defined, no RPATH or RUNPATH", result.stdout)
         self.assertNotIn("static copy", result.stderr)
         self.assert_no_output()
@@ -401,7 +401,7 @@ if "--require-complete" in args:
         result = self.run_package()
         self.assertEqual(result.returncode, 1, result.stderr)
         self.assertIn("lists a hard NEEDED libdav1d entry", result.stderr)
-        self.assertNotIn("Checked bin/gitturtle", result.stdout)
+        self.assertNotIn("Checked bin/diffbrew", result.stdout)
         self.assert_no_output()
 
     def test_a_fully_stripped_executable_is_refused(self):
@@ -410,19 +410,19 @@ if "--require-complete" in args:
         self.linked_executable(symbol_table=False)
         result = self.run_package()
         self.assertEqual(result.returncode, 1, result.stderr)
-        self.assertIn("Packaged executable bin/gitturtle has no .symtab section, so a static copy of "
+        self.assertIn("Packaged executable bin/diffbrew has no .symtab section, so a static copy of "
                       "dav1d would go unseen. Package an executable that keeps its symbol table, as "
                       "the release profile's strip = \"debuginfo\" does.", result.stderr)
-        self.assertNotIn("Checked bin/gitturtle", result.stdout)
+        self.assertNotIn("Checked bin/diffbrew", result.stdout)
         self.assert_no_output()
 
     def test_a_defined_dav1d_function_is_still_a_static_copy(self):
         self.linked_executable(defines=("dav1d_open",))
         result = self.run_package()
         self.assertEqual(result.returncode, 1, result.stderr)
-        self.assertIn("Packaged executable bin/gitturtle defines dav1d_* symbols, a static copy of "
+        self.assertIn("Packaged executable bin/diffbrew defines dav1d_* symbols, a static copy of "
                       "dav1d: .symtab defined dav1d_open \n", result.stderr)
-        self.assertNotIn("Checked bin/gitturtle", result.stdout)
+        self.assertNotIn("Checked bin/diffbrew", result.stdout)
         self.assert_no_output()
 
 

@@ -2,7 +2,7 @@
 //! Emits raw CSV; fixture/provenance collection and JSON conversion are documented
 //! in docs/benchmarks/2026-09-08-macos-milestone-backend.md.
 use anyhow::{Context, Result, ensure};
-use gitturtle_core::{Blame, BlameTarget, GitRepository, HistoryCancellation, IgnoreDestination};
+use diffbrew_core::{Blame, BlameTarget, GitRepository, HistoryCancellation, IgnoreDestination};
 use sha2::{Digest, Sha256};
 use std::{env, path::PathBuf, time::Instant};
 
@@ -10,7 +10,7 @@ const WARMUPS: usize = 3;
 const SAMPLES: usize = 24;
 
 fn fingerprint(bytes: &[u8]) -> String {
-    gitturtle_core::lower_hex(Sha256::digest(bytes))
+    diffbrew_core::lower_hex(Sha256::digest(bytes))
 }
 
 fn measure<T>(

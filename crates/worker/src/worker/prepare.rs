@@ -18,10 +18,10 @@ use super::{Cancellation, PREVIEW_EDGE};
 use super::{GRAPH_EDGE_LIMIT, GRAPH_LANE_LIMIT};
 use crate::{graph, text::PatchPresentation};
 use anyhow::{Result, anyhow, ensure};
-use gitturtle_core::{
+use diffbrew_core::{
     BoundedBlob, Branch, Commit, FileChange, GitRepository, TextPreview, Worktree,
 };
-use gitturtle_preview::{
+use diffbrew_preview::{
     ImagePreview, MAX_INPUT_BYTES, detect_lfs_pointer, is_image_path, metadata,
 };
 use gpui_kit::RenderImage;
@@ -47,16 +47,16 @@ pub(super) fn execute(
 
 fn search_tracked_paths_cached(
     repo: &GitRepository,
-    scope: &gitturtle_core::PathScope,
+    scope: &diffbrew_core::PathScope,
     query: &str,
     cache: Option<&Arc<Mutex<TrackedPathCache>>>,
     cancellation: &Cancellation,
-) -> Result<gitturtle_core::TrackedPaths> {
+) -> Result<diffbrew_core::TrackedPaths> {
     let Some(cache) = cache else {
         return repo.search_tracked_paths(scope, query, &cancellation.history);
     };
     match scope {
-        gitturtle_core::PathScope::Worktree => {
+        diffbrew_core::PathScope::Worktree => {
             let fingerprint = repo.index_fingerprint()?;
             cancellation.check()?;
             if let Some(fp) = fingerprint.as_ref() {
@@ -79,7 +79,7 @@ fn search_tracked_paths_cached(
             }
             index.search(query, &cancellation.history)
         }
-        gitturtle_core::PathScope::Revision(spec) => {
+        diffbrew_core::PathScope::Revision(spec) => {
             let hit = cache
                 .lock()
                 .unwrap_or_else(|e| e.into_inner())
@@ -132,7 +132,7 @@ pub(super) fn execute_metadata(
             Ok(Output::RevisionComparison(result))
         }
         Job::RevisionTargets { repo } => {
-            gitturtle_core::run_cancellable_inspection(cancellation.history.clone(), || {
+            diffbrew_core::run_cancellable_inspection(cancellation.history.clone(), || {
                 let mut targets = vec!["HEAD".into()];
                 targets.extend(repo.branches()?.into_iter().take(10_000).map(|b| {
                     format!(
@@ -184,10 +184,10 @@ pub(super) fn execute_metadata(
                 cancellation.check()?;
                 match scope_oid(scope.as_ref(), &branches, &worktrees)? {
                     Some(oid) if oid.bytes().all(|byte| byte == b'0') => {
-                        gitturtle_core::HistoryScope::PinnedRefs(Vec::new())
+                        diffbrew_core::HistoryScope::PinnedRefs(Vec::new())
                     }
-                    Some(oid) => gitturtle_core::HistoryScope::FromCommit(oid.to_owned()),
-                    None => gitturtle_core::HistoryScope::AllRefs,
+                    Some(oid) => diffbrew_core::HistoryScope::FromCommit(oid.to_owned()),
+                    None => diffbrew_core::HistoryScope::AllRefs,
                 }
             };
             let page = session.search_history_page(
@@ -316,7 +316,7 @@ pub(super) fn execute_metadata(
                         Ok(QuietHistory::Retained {
                             metadata,
                             vanished: error.downcast_ref::<VanishedScope>().cloned(),
-                            summary: gitturtle_core::failure_summary(&error),
+                            summary: diffbrew_core::failure_summary(&error),
                             error: format!("{error:#}"),
                         })
                     }
@@ -362,7 +362,7 @@ pub(super) fn execute_metadata(
                     // changed underneath us and old/new would mix pre-add index
                     // with post-edit worktree. Re-read status and preview once
                     // so the displayed diff stays self-consistent.
-                    if area == gitturtle_core::ChangeArea::Unstaged
+                    if area == diffbrew_core::ChangeArea::Unstaged
                         && let Ok(current_index_oid) = repo.index_blob_oid(&entry.path)
                         && current_index_oid.as_deref() != entry.index_oid()
                     {
@@ -525,12 +525,12 @@ pub(super) fn execute_preview(
         }
         Job::TrackedPreview { repo, entry, scope } => {
             let mut file = repo.tracked_path_change(&entry);
-            if matches!(scope, gitturtle_core::PathScope::Revision(_)) {
+            if matches!(scope, diffbrew_core::PathScope::Revision(_)) {
                 let mode = file.new_mode.clone();
-                let origins = gitturtle_preview_ui::markdown_view::Origins::revisions(
+                let origins = diffbrew_preview_ui::markdown_view::Origins::revisions(
                     None,
                     match scope {
-                        gitturtle_core::PathScope::Revision(oid) => Some(oid),
+                        diffbrew_core::PathScope::Revision(oid) => Some(oid),
                         _ => None,
                     },
                 );
@@ -554,8 +554,8 @@ pub(super) fn execute_preview(
                 resolved_lfs_text_content(&repo, &file, &[], &bytes, &mut lfs, false, cancellation)?
             {
                 content
-            } else if bytes.len() > gitturtle_core::MAX_DIFF_BYTES
-                || bytes.iter().filter(|b| **b == b'\n').count() > gitturtle_core::MAX_DIFF_LINES
+            } else if bytes.len() > diffbrew_core::MAX_DIFF_BYTES
+                || bytes.iter().filter(|b| **b == b'\n').count() > diffbrew_core::MAX_DIFF_LINES
             {
                 Content::Notice("File exceeds the 2 MiB / 100,000-line text preview limit. File history remains available.".into())
             } else if bytes.contains(&0) || std::str::from_utf8(&bytes).is_err() {
@@ -574,9 +574,9 @@ pub(super) fn execute_preview(
                 &mut content,
                 &repo,
                 &file,
-                &gitturtle_preview_ui::markdown_view::Origins {
+                &diffbrew_preview_ui::markdown_view::Origins {
                     old: None,
-                    new: Some(gitturtle_core::PreviewAssetScope::Worktree),
+                    new: Some(diffbrew_core::PreviewAssetScope::Worktree),
                 },
                 cancellation,
             )?;
@@ -628,17 +628,16 @@ pub(super) fn execute_preview(
 
 fn prepare_working_preview(
     repo: &GitRepository,
-    entry: &gitturtle_core::StatusEntry,
-    area: gitturtle_core::ChangeArea,
+    entry: &diffbrew_core::StatusEntry,
+    area: diffbrew_core::ChangeArea,
     head: Option<&str>,
     prepare_split: bool,
     options: PreviewRuntimeSnapshot,
     cancellation: &Cancellation,
 ) -> Result<(FileChange, Arc<Content>)> {
     if entry.conflicted {
-        let presentation = gitturtle_diff_ui::conflicts::Presentation::prepare(
-            repo.conflict_preview(&entry.path)?,
-        );
+        let presentation =
+            diffbrew_diff_ui::conflicts::Presentation::prepare(repo.conflict_preview(&entry.path)?);
         cancellation.check()?;
         return Ok((
             presentation.file(),
@@ -651,14 +650,14 @@ fn prepare_working_preview(
             new_path: Some(entry.path.clone()),
             old_oid: None,
             new_oid: None,
-            status: gitturtle_core::ChangeStatus::Added,
+            status: diffbrew_core::ChangeStatus::Added,
             old_mode: "000000".into(),
             new_mode: "040000".into(),
         };
         return Ok((
             file,
             Arc::new(Content::Notice(
-                "Untracked folder or nested repository. Add an ignore rule from its menu or inspect it outside GitTurtle.".into(),
+                "Untracked folder or nested repository. Add an ignore rule from its menu or inspect it outside diffbrew.".into(),
             )),
         ));
     }
@@ -700,8 +699,8 @@ fn prepare_working_preview(
                 new_bytes,
             } => Content::Notice(format!(
                 "Text preview exceeds the display budget · before {} · after {}.",
-                gitturtle_ui::counted(old_bytes, "byte", "bytes"),
-                gitturtle_ui::counted(new_bytes, "byte", "bytes")
+                diffbrew_ui::counted(old_bytes, "byte", "bytes"),
+                diffbrew_ui::counted(new_bytes, "byte", "bytes")
             )),
             TextPreview::Submodule { old_oid, new_oid } => Content::Notice(format!(
                 "Submodule · {} → {}",
@@ -714,13 +713,13 @@ fn prepare_working_preview(
     cancellation.check()?;
     attach_mermaid(&mut content, &file, lfs.pointers, options, cancellation)?;
     let origins = match area {
-        gitturtle_core::ChangeArea::Staged => gitturtle_preview_ui::markdown_view::Origins {
-            old: head.map(|oid| gitturtle_core::PreviewAssetScope::Revision(oid.to_owned())),
-            new: Some(gitturtle_core::PreviewAssetScope::Index),
+        diffbrew_core::ChangeArea::Staged => diffbrew_preview_ui::markdown_view::Origins {
+            old: head.map(|oid| diffbrew_core::PreviewAssetScope::Revision(oid.to_owned())),
+            new: Some(diffbrew_core::PreviewAssetScope::Index),
         },
-        gitturtle_core::ChangeArea::Unstaged => gitturtle_preview_ui::markdown_view::Origins {
-            old: Some(gitturtle_core::PreviewAssetScope::Index),
-            new: Some(gitturtle_core::PreviewAssetScope::Worktree),
+        diffbrew_core::ChangeArea::Unstaged => diffbrew_preview_ui::markdown_view::Origins {
+            old: Some(diffbrew_core::PreviewAssetScope::Index),
+            new: Some(diffbrew_core::PreviewAssetScope::Worktree),
         },
     };
     attach_markdown_assets(&mut content, repo, &file, &origins, cancellation)?;
@@ -736,18 +735,13 @@ fn prepare_working_preview(
     {
         if let Some(diff) = partial_diff {
             let diff = Arc::new(diff);
-            match gitturtle_diff_model::partial_view::prepare(
-                patch,
-                presentation,
-                Arc::clone(&diff),
-            ) {
+            match diffbrew_diff_model::partial_view::prepare(patch, presentation, Arc::clone(&diff))
+            {
                 Ok(actions) => {
                     *partial = Some(Arc::new(actions));
                     if let Some(split_pres) = split.as_deref()
                         && let Ok(split_actions) =
-                            gitturtle_diff_model::split_diff::prepare_split_partial(
-                                split_pres, diff,
-                            )
+                            diffbrew_diff_model::split_diff::prepare_split_partial(split_pres, diff)
                     {
                         *split_partial = Some(Arc::new(split_actions));
                     }
@@ -765,13 +759,13 @@ fn prepare_working_preview(
 fn prepare_preview(
     repo: &GitRepository,
     file: &FileChange,
-    origins: &gitturtle_preview_ui::markdown_view::Origins,
+    origins: &diffbrew_preview_ui::markdown_view::Origins,
     prepare_split: bool,
     options: PreviewRuntimeSnapshot,
     cache: &mut PreviewCache,
     cancellation: &Cancellation,
 ) -> Result<Arc<Content>> {
-    if origins.new == Some(gitturtle_core::PreviewAssetScope::Worktree) {
+    if origins.new == Some(diffbrew_core::PreviewAssetScope::Worktree) {
         return prepare_revision_vs_working_preview(
             repo,
             file,
@@ -823,7 +817,7 @@ fn prepare_preview(
 fn prepare_revision_vs_working_preview(
     repo: &GitRepository,
     file: &FileChange,
-    origins: &gitturtle_preview_ui::markdown_view::Origins,
+    origins: &diffbrew_preview_ui::markdown_view::Origins,
     prepare_split: bool,
     options: PreviewRuntimeSnapshot,
     cancellation: &Cancellation,
@@ -863,8 +857,8 @@ fn prepare_revision_vs_working_preview(
                 new_bytes,
             } => Content::Notice(format!(
                 "Text preview exceeds the display budget · before {} · after {}.",
-                gitturtle_ui::counted(old_bytes, "byte", "bytes"),
-                gitturtle_ui::counted(new_bytes, "byte", "bytes")
+                diffbrew_ui::counted(old_bytes, "byte", "bytes"),
+                diffbrew_ui::counted(new_bytes, "byte", "bytes")
             )),
             TextPreview::Submodule { old_oid, new_oid } => Content::Notice(format!(
                 "Submodule · {} → {}",
@@ -904,7 +898,7 @@ pub(super) fn read_snapshot(
     // thread (same fallback-to-sequential discipline as `tags()` below).
     let (branches, worktrees) = std::thread::scope(|threads| -> Result<_> {
         let beside = std::thread::Builder::new()
-            .name("gitturtle-worktrees".into())
+            .name("diffbrew-worktrees".into())
             .spawn_scoped(threads, || repository.worktrees())
             .ok();
         let branches = repository.branches()?;
@@ -925,10 +919,10 @@ pub(super) fn read_snapshot(
     };
     let scope = match oid {
         Some(oid) if oid.bytes().all(|byte| byte == b'0') => {
-            gitturtle_core::HistoryScope::PinnedRefs(Vec::new())
+            diffbrew_core::HistoryScope::PinnedRefs(Vec::new())
         }
-        Some(oid) => gitturtle_core::HistoryScope::FromCommit(oid.to_owned()),
-        None => gitturtle_core::HistoryScope::AllRefs,
+        Some(oid) => diffbrew_core::HistoryScope::FromCommit(oid.to_owned()),
+        None => diffbrew_core::HistoryScope::AllRefs,
     };
     // The tag and stash reads need nothing from the history page, so one scoped
     // thread reads tags, bounded stashes, and commit references while this one
@@ -940,7 +934,7 @@ pub(super) fn read_snapshot(
     ) = std::thread::scope(|threads| -> Result<_> {
         let references = || snapshot_sidebar_refs(&repository, &branches, cancellation);
         let beside = std::thread::Builder::new()
-            .name("gitturtle-tags".into())
+            .name("diffbrew-tags".into())
             .spawn_scoped(threads, references)
             .ok();
         let page = if limit == 0 {
@@ -1009,10 +1003,10 @@ const SIDEBAR_STASH_LIMIT: usize = 50;
 
 type SidebarRefs = (
     HistoryReferences,
-    Vec<gitturtle_core::Tag>,
+    Vec<diffbrew_core::Tag>,
     bool,
-    Vec<gitturtle_core::StashEntry>,
-    Vec<gitturtle_core::SubmoduleSummary>,
+    Vec<diffbrew_core::StashEntry>,
+    Vec<diffbrew_core::SubmoduleSummary>,
 );
 
 fn snapshot_sidebar_refs(
@@ -1021,7 +1015,7 @@ fn snapshot_sidebar_refs(
     cancellation: &Cancellation,
 ) -> Result<SidebarRefs> {
     let (tags, tags_truncated) =
-        gitturtle_core::run_cancellable_inspection(cancellation.history.clone(), || {
+        diffbrew_core::run_cancellable_inspection(cancellation.history.clone(), || {
             repository.tags()
         })
         .map(|list| (list.tags, list.truncated))
@@ -1030,7 +1024,7 @@ fn snapshot_sidebar_refs(
     let stashes = if repository.is_bare() {
         Vec::new()
     } else {
-        gitturtle_core::run_cancellable_inspection(cancellation.history.clone(), || {
+        diffbrew_core::run_cancellable_inspection(cancellation.history.clone(), || {
             repository.stash_list(0, SIDEBAR_STASH_LIMIT)
         })
         .map(|page| page.entries)
@@ -1040,7 +1034,7 @@ fn snapshot_sidebar_refs(
     let submodules = if repository.is_bare() {
         Vec::new()
     } else {
-        gitturtle_core::run_cancellable_inspection(cancellation.history.clone(), || {
+        diffbrew_core::run_cancellable_inspection(cancellation.history.clone(), || {
             repository.submodules()
         })
         .unwrap_or_default()
@@ -1207,7 +1201,7 @@ fn supplied_nontext_content(
     let model = [file.old_path.as_deref(), file.new_path.as_deref()]
         .into_iter()
         .flatten()
-        .any(gitturtle_preview::model3d::is_model_path);
+        .any(diffbrew_preview::model3d::is_model_path);
     // Models keep independently usable sides when only one LFS object is local.
     // Other documents retain their existing literal-pointer comparison path.
     if !model
@@ -1226,15 +1220,15 @@ fn supplied_nontext_content(
     }
     let side = |bytes: &[u8],
                 path: Option<&Path>|
-     -> Result<Arc<gitturtle_preview_ui::rich_preview::Side>> {
+     -> Result<Arc<diffbrew_preview_ui::rich_preview::Side>> {
         let Some(path) = path else {
             return Ok(Arc::new(
-                gitturtle_preview_ui::rich_preview::Side::unavailable(file.path(), false, None),
+                diffbrew_preview_ui::rich_preview::Side::unavailable(file.path(), false, None),
             ));
         };
         if bytes.len() > MAX_INPUT_BYTES {
             return Ok(Arc::new(
-                gitturtle_preview_ui::rich_preview::Side::unavailable(
+                diffbrew_preview_ui::rich_preview::Side::unavailable(
                     path,
                     true,
                     Some(format!(
@@ -1253,7 +1247,7 @@ fn supplied_nontext_content(
         )?))
     };
     Ok(Some(Content::Rich(
-        gitturtle_preview_ui::rich_preview::Comparison {
+        diffbrew_preview_ui::rich_preview::Comparison {
             old: side(old, file.old_path.as_deref())?,
             new: side(new, file.new_path.as_deref())?,
         },
@@ -1266,32 +1260,32 @@ fn captured_rich_side(
     path: &Path,
     kind: &str,
     cancellation: &Cancellation,
-) -> Result<gitturtle_preview_ui::rich_preview::Side> {
+) -> Result<diffbrew_preview_ui::rich_preview::Side> {
     cancellation.check()?;
     let Some(pointer) = detect_lfs_pointer(&bytes) else {
-        return gitturtle_preview_ui::rich_preview::Side::prepare(bytes, path, || {
+        return diffbrew_preview_ui::rich_preview::Side::prepare(bytes, path, || {
             cancellation.check()
         });
     };
     let local = repo.local_lfs_read(&pointer.oid, pointer.size, MAX_INPUT_BYTES);
     cancellation.check()?;
-    let absent = matches!(local, Ok(gitturtle_core::LocalLfsObject::Absent));
+    let absent = matches!(local, Ok(diffbrew_core::LocalLfsObject::Absent));
     let error = match local {
-        Ok(gitturtle_core::LocalLfsObject::Verified(local)) => {
-            return gitturtle_preview_ui::rich_preview::Side::prepare(local, path, || {
+        Ok(diffbrew_core::LocalLfsObject::Verified(local)) => {
+            return diffbrew_preview_ui::rich_preview::Side::prepare(local, path, || {
                 cancellation.check()
             });
         }
-        Ok(gitturtle_core::LocalLfsObject::Absent) => format!(
+        Ok(diffbrew_core::LocalLfsObject::Absent) => format!(
             "This {kind}’s LFS object is unavailable in the local store ({}). No download was attempted.",
-            gitturtle_ui::counted(pointer.size, "byte", "bytes")
+            diffbrew_ui::counted(pointer.size, "byte", "bytes")
         ),
-        Ok(gitturtle_core::LocalLfsObject::Failed(failure, _)) => {
-            gitturtle_preview_ui::lfs_download::failure_sentence(failure)
+        Ok(diffbrew_core::LocalLfsObject::Failed(failure, _)) => {
+            diffbrew_preview_ui::lfs_download::failure_sentence(failure)
         }
         Err(error) => format!("This {kind}’s local LFS object could not be verified: {error:#}."),
     };
-    let mut side = gitturtle_preview_ui::rich_preview::Side::unavailable(path, true, Some(error));
+    let mut side = diffbrew_preview_ui::rich_preview::Side::unavailable(path, true, Some(error));
     side.lfs_missing = absent;
     side.metadata = metadata::inspect(&bytes, path);
     side.metadata.format = "Git LFS pointer".into();
@@ -1373,15 +1367,15 @@ fn nontext_history_content(
     let model = [file.old_path.as_deref(), file.new_path.as_deref()]
         .into_iter()
         .flatten()
-        .any(gitturtle_preview::model3d::is_model_path);
+        .any(diffbrew_preview::model3d::is_model_path);
     // Keep readable and missing sides independent; a missing historical object
     // never substitutes a working file and is never cached as permanently absent.
     let side = |bytes: Result<Vec<u8>>,
                 path: Option<&Path>|
-     -> Result<Arc<gitturtle_preview_ui::rich_preview::Side>> {
+     -> Result<Arc<diffbrew_preview_ui::rich_preview::Side>> {
         let Some(path) = path else {
             return Ok(Arc::new(
-                gitturtle_preview_ui::rich_preview::Side::unavailable(file.path(), false, None),
+                diffbrew_preview_ui::rich_preview::Side::unavailable(file.path(), false, None),
             ));
         };
         Ok(Arc::new(match bytes {
@@ -1392,7 +1386,7 @@ fn nontext_history_content(
                 if model { "model" } else { "file" },
                 cancellation,
             )?,
-            Err(error) => gitturtle_preview_ui::rich_preview::Side::unavailable(
+            Err(error) => diffbrew_preview_ui::rich_preview::Side::unavailable(
                 path,
                 true,
                 Some(format!("{error:#}")),
@@ -1400,7 +1394,7 @@ fn nontext_history_content(
         }))
     };
     Ok(Some(Content::Rich(
-        gitturtle_preview_ui::rich_preview::Comparison {
+        diffbrew_preview_ui::rich_preview::Comparison {
             old: side(old, file.old_path.as_deref())?,
             new: side(new, file.new_path.as_deref())?,
         },
@@ -1415,9 +1409,11 @@ pub(super) fn prepared_text(
 ) -> Content {
     let presentation = Arc::new(PatchPresentation::prepare(&patch));
     let split = prepare_split.then(|| {
-        Arc::new(
-            gitturtle_diff_model::split_diff::SplitPresentation::prepare(&old, &new, &presentation),
-        )
+        Arc::new(diffbrew_diff_model::split_diff::SplitPresentation::prepare(
+            &old,
+            &new,
+            &presentation,
+        ))
     });
     Content::Text {
         diagrams: None,
@@ -1461,11 +1457,13 @@ fn ensure_split_in_content(content: &Arc<Content>) -> Option<Arc<Content>> {
     else {
         return None;
     };
-    let split = Arc::new(
-        gitturtle_diff_model::split_diff::SplitPresentation::prepare(old, new, presentation),
-    );
+    let split = Arc::new(diffbrew_diff_model::split_diff::SplitPresentation::prepare(
+        old,
+        new,
+        presentation,
+    ));
     let split_partial = partial.as_ref().and_then(|actions| {
-        gitturtle_diff_model::split_diff::prepare_split_partial(&split, Arc::clone(&actions.diff))
+        diffbrew_diff_model::split_diff::prepare_split_partial(&split, Arc::clone(&actions.diff))
             .ok()
             .map(Arc::new)
     });
@@ -1492,7 +1490,7 @@ fn ensure_split_in_content(content: &Arc<Content>) -> Option<Arc<Content>> {
 #[derive(Clone, Copy, Default)]
 pub(super) struct LfsSides {
     pub(super) missing: [bool; 2],
-    pub(super) failed: [Option<gitturtle_core::LfsObjectFailure>; 2],
+    pub(super) failed: [Option<diffbrew_core::LfsObjectFailure>; 2],
     /// Which sides are stored as pointers, whatever their objects: what a
     /// side resolved to no longer shows it.
     pub(super) pointers: [bool; 2],
@@ -1510,7 +1508,7 @@ impl LfsSides {
                 .failed
                 .iter()
                 .flatten()
-                .any(|failure| *failure != gitturtle_core::LfsObjectFailure::TooLarge)
+                .any(|failure| *failure != diffbrew_core::LfsObjectFailure::TooLarge)
     }
 
     /// Records them on `content`. Text shows each side beside these marks;
@@ -1529,7 +1527,7 @@ impl LfsSides {
             Content::Notice(message) => {
                 for (side, failure) in ["Before", "After"].into_iter().zip(self.failed) {
                     if let Some(failure) = failure {
-                        let words = gitturtle_preview_ui::lfs_download::failure_words(failure);
+                        let words = diffbrew_preview_ui::lfs_download::failure_words(failure);
                         message.push_str(&format!("\n\n{side}: {words}."));
                     }
                 }
@@ -1556,7 +1554,7 @@ fn attach_mermaid(
     } = content
         && markdown.is_none()
     {
-        *markdown = gitturtle_preview_ui::markdown_view::prepare_with_theme(
+        *markdown = diffbrew_preview_ui::markdown_view::prepare_with_theme(
             old,
             new,
             file,
@@ -1580,7 +1578,7 @@ fn attach_mermaid(
         *diagrams = if let Some(markdown) = markdown {
             markdown.diagrams().map(Arc::new)
         } else {
-            gitturtle_preview_ui::rich_preview::prepare_mermaid_with_theme(
+            diffbrew_preview_ui::rich_preview::prepare_mermaid_with_theme(
                 old,
                 new,
                 file,
@@ -1617,7 +1615,7 @@ fn attach_markdown_assets(
     content: &mut Content,
     repo: &GitRepository,
     file: &FileChange,
-    origins: &gitturtle_preview_ui::markdown_view::Origins,
+    origins: &diffbrew_preview_ui::markdown_view::Origins,
     cancellation: &Cancellation,
 ) -> Result<()> {
     if let Content::Text {
@@ -1626,7 +1624,7 @@ fn attach_markdown_assets(
     } = content
         && let Some(markdown) = Arc::get_mut(markdown)
     {
-        gitturtle_preview_ui::markdown_view::capture_assets(
+        diffbrew_preview_ui::markdown_view::capture_assets(
             markdown,
             repo,
             file,
@@ -1759,8 +1757,8 @@ fn text_content(
             {
                 lfs.pointers[index] = true;
                 match repo.local_lfs_read(&pointer.oid, pointer.size, MAX_INPUT_BYTES) {
-                    Ok(gitturtle_core::LocalLfsObject::Absent) => lfs.missing[index] = true,
-                    Ok(gitturtle_core::LocalLfsObject::Failed(failure, _)) => {
+                    Ok(diffbrew_core::LocalLfsObject::Absent) => lfs.missing[index] = true,
+                    Ok(diffbrew_core::LocalLfsObject::Failed(failure, _)) => {
                         lfs.failed[index] = Some(failure);
                     }
                     _ => {}
@@ -1833,7 +1831,7 @@ fn resolved_lfs_text_content(
     if ([file.old_path.as_deref(), file.new_path.as_deref()]
         .into_iter()
         .flatten()
-        .any(gitturtle_preview::model3d::is_model_path)
+        .any(diffbrew_preview::model3d::is_model_path)
         || [sources.old.as_slice(), sources.new.as_slice()]
             .iter()
             .any(|bytes| !metadata::is_literal_text(bytes) || bytes.starts_with(b"%PDF-")))
@@ -1890,27 +1888,27 @@ pub(super) fn working_image_side(
             // Before the read, so a read that fails outright leaves it too.
             stays_pointer = true;
             match repo.local_lfs_read(&pointer.oid, pointer.size, MAX_INPUT_BYTES)? {
-                gitturtle_core::LocalLfsObject::Verified(local) => {
+                diffbrew_core::LocalLfsObject::Verified(local) => {
                     bytes = local;
                     stays_pointer = false;
                 }
-                gitturtle_core::LocalLfsObject::Absent => {
+                diffbrew_core::LocalLfsObject::Absent => {
                     missing_pointer = Some(bytes.clone());
                     return Err(anyhow!(
                         "Git LFS object is unavailable in the local store · {}. No download was attempted.",
-                        gitturtle_ui::counted(pointer.size, "byte", "bytes")
+                        diffbrew_ui::counted(pointer.size, "byte", "bytes")
                     ));
                 }
-                gitturtle_core::LocalLfsObject::Failed(failure, _) => {
+                diffbrew_core::LocalLfsObject::Failed(failure, _) => {
                     return Err(anyhow!(
-                        gitturtle_preview_ui::lfs_download::failure_sentence(failure)
+                        diffbrew_preview_ui::lfs_download::failure_sentence(failure)
                     ));
                 }
             }
         }
         cancellation.check()?;
-        if gitturtle_preview::animation::is_gif(&bytes) {
-            match gitturtle_preview_ui::gif_playback::prepare(&bytes, || cancellation.check()) {
+        if diffbrew_preview::animation::is_gif(&bytes) {
+            match diffbrew_preview_ui::gif_playback::prepare(&bytes, || cancellation.check()) {
                 Ok(prepared) => {
                     cancellation.check()?;
                     animation = Some(prepared.timeline);
@@ -1930,7 +1928,7 @@ pub(super) fn working_image_side(
         // ends, so the same preview asked for again meanwhile takes the
         // decode over (`Cancellation::unobserved`).
         let decode = || {
-            gitturtle_helper::image_helper::decode(&bytes, name, PREVIEW_EDGE, &|| {
+            diffbrew_helper::image_helper::decode(&bytes, name, PREVIEW_EDGE, &|| {
                 cancellation.check()
             })
         };
@@ -1943,14 +1941,14 @@ pub(super) fn working_image_side(
         let (metadata, render) = render_image_with_metadata(decoded)?;
         Ok((metadata, render, bytes.len()))
     })();
-    let literal_source = (bytes.len() <= gitturtle_preview::MAX_SVG_BYTES)
+    let literal_source = (bytes.len() <= diffbrew_preview::MAX_SVG_BYTES)
         .then(|| std::str::from_utf8(&bytes).ok().map(Arc::<str>::from))
         .flatten();
     let captured =
         (bytes.len() <= MAX_INPUT_BYTES && !stays_pointer).then(|| Arc::<[u8]>::from(bytes));
     // A cancelled decision offers nothing; the caller's next check ends the job.
     let system_preview = captured.as_deref().and_then(|bytes| {
-        gitturtle_preview_ui::system_preview::offer(bytes, &|| cancellation.check())
+        diffbrew_preview_ui::system_preview::offer(bytes, &|| cancellation.check())
             .ok()
             .flatten()
     });
@@ -1980,7 +1978,7 @@ pub(super) fn working_image_side(
     }
 }
 
-/// Whether [`gitturtle_helper::image_helper::decode`] decodes `bytes` in this process,
+/// Whether [`diffbrew_helper::image_helper::decode`] decodes `bytes` in this process,
 /// where it checks nothing until it ends, rather than in the confined helper,
 /// which runs the reader's check at least every 25 ms.
 fn decoded_in_process(bytes: &[u8]) -> bool {
@@ -1989,7 +1987,7 @@ fn decoded_in_process(bytes: &[u8]) -> bool {
         any(target_arch = "x86_64", target_arch = "aarch64")
     ))]
     {
-        gitturtle_preview::confined_image_format(bytes).is_none()
+        diffbrew_preview::confined_image_format(bytes).is_none()
     }
     #[cfg(not(all(
         target_os = "linux",
@@ -2001,7 +1999,7 @@ fn decoded_in_process(bytes: &[u8]) -> bool {
     }
 }
 
-pub(crate) use gitturtle_preview_ui::types::render_image;
+pub(crate) use diffbrew_preview_ui::types::render_image;
 
 pub(super) fn render_image_with_metadata(
     mut preview: ImagePreview,
@@ -2018,17 +2016,17 @@ pub(super) fn render_image_with_metadata(
 }
 
 fn retained_area(
-    preferred: gitturtle_core::ChangeArea,
+    preferred: diffbrew_core::ChangeArea,
     staged: bool,
     unstaged: bool,
-) -> Option<gitturtle_core::ChangeArea> {
+) -> Option<diffbrew_core::ChangeArea> {
     match preferred {
-        gitturtle_core::ChangeArea::Staged if staged => Some(gitturtle_core::ChangeArea::Staged),
-        gitturtle_core::ChangeArea::Unstaged if unstaged => {
-            Some(gitturtle_core::ChangeArea::Unstaged)
+        diffbrew_core::ChangeArea::Staged if staged => Some(diffbrew_core::ChangeArea::Staged),
+        diffbrew_core::ChangeArea::Unstaged if unstaged => {
+            Some(diffbrew_core::ChangeArea::Unstaged)
         }
-        _ if staged => Some(gitturtle_core::ChangeArea::Staged),
-        _ if unstaged => Some(gitturtle_core::ChangeArea::Unstaged),
+        _ if staged => Some(diffbrew_core::ChangeArea::Staged),
+        _ if unstaged => Some(diffbrew_core::ChangeArea::Unstaged),
         _ => None,
     }
 }

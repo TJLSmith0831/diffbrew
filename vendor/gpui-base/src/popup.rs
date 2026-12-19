@@ -15,13 +15,13 @@ const WINDOW_MARGIN: Pixels = px(8.);
 /// Deferred paint priority for interactive surfaces that must appear above dialogs.
 pub const POPUP_PRIORITY: usize = 100;
 
-/// GitTurtle patch: the room an application keeps clear of popups at a
+/// diffbrew patch: the room an application keeps clear of popups at a
 /// window's foot, from the viewport's bottom edge ([`set_popup_bottom_inset`]).
 struct PopupBottomInset(Rc<dyn Fn(&Window) -> Pixels>);
 
 impl gpui::Global for PopupBottomInset {}
 
-/// GitTurtle patch: keeps every popup menu and popover a window's [`Popup`]
+/// diffbrew patch: keeps every popup menu and popover a window's [`Popup`]
 /// host or a context menu places clear of the room `inset` gives for that
 /// window, measured up from the viewport's bottom edge, such as a status bar
 /// and the margin kept above it. The host's own margin still applies where it
@@ -30,7 +30,7 @@ pub fn set_popup_bottom_inset(cx: &mut App, inset: impl Fn(&Window) -> Pixels + 
     cx.set_global(PopupBottomInset(Rc::new(inset)));
 }
 
-/// GitTurtle patch: the room [`set_popup_bottom_inset`] keeps clear of popups
+/// diffbrew patch: the room [`set_popup_bottom_inset`] keeps clear of popups
 /// at `window`'s foot, or nothing where no application set it.
 pub fn popup_bottom_inset(window: &Window, cx: &App) -> Pixels {
     cx.try_global::<PopupBottomInset>()
@@ -55,7 +55,7 @@ pub struct Popup {
     style: StyleRefinement,
     anchor: Anchor,
     offset: Pixels,
-    /// GitTurtle patch: how far the content stays inside the window
+    /// diffbrew patch: how far the content stays inside the window
     /// ([`Popup::margin`]).
     margin: Pixels,
     on_position: Option<Box<dyn Fn(ResolvedPosition, Bounds<Pixels>)>>,
@@ -90,7 +90,7 @@ impl Popup {
         self
     }
 
-    /// GitTurtle patch: keeps the content `margin` inside the window's
+    /// diffbrew patch: keeps the content `margin` inside the window's
     /// sides and top, and its foot, where no larger bottom inset applies
     /// ([`set_popup_bottom_inset`]), in place of the host's 8 px. A caller
     /// whose content draws outside its box, as a ring outside a menu's fill,

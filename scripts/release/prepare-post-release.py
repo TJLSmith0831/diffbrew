@@ -15,8 +15,8 @@ network calls and fail-closed verification:
    - `website/public/updates/` (`appcast.xml`, `macos/notes/<version>.html` with
      orphaned note pruning, `linux.json`, `linux.json.minisig`)
    - `website/public/apt/` and `website/public/_redirects`
-   - `packaging/homebrew/gitturtle.rb` (via `update-homebrew-cask.py`)
-   - `packaging/aur/gitturtle-bin/{PKGBUILD,.SRCINFO}` (via `update-aur-package.py`)
+   - `packaging/homebrew/diffbrew.rb` (via `update-homebrew-cask.py`)
+   - `packaging/aur/diffbrew-bin/{PKGBUILD,.SRCINFO}` (via `update-aur-package.py`)
    - `README.md`, `docs/linux.md`, `docs/user-guide.md`, `website/public/index.html`,
      `website/guides/reference/**`, and generated `website/public/**`
      (via `sync-release-docs.py` + `website/build_guides.py`)
@@ -345,7 +345,7 @@ def prepare_post_release(
     # 1. Verify required assembly artifacts against manifest.
     _verify_assembly_asset(assembly, "SHA256SUMS", assets_by_name)
     appcast_bytes = _verify_assembly_asset(assembly, "appcast.xml", assets_by_name)
-    notes_asset_name = f"GitTurtle-{version}-macos-notes.html"
+    notes_asset_name = f"diffbrew-{version}-macos-notes.html"
     notes_bytes = _verify_assembly_asset(assembly, notes_asset_name, assets_by_name)
     linux_json_bytes = _verify_assembly_asset(assembly, "linux.json", assets_by_name)
     linux_sig_bytes = _verify_assembly_asset(assembly, "linux.json.minisig", assets_by_name)
@@ -393,7 +393,7 @@ def prepare_post_release(
     _replace_directory_from_verified_map(root / "website/public/apt", apt_tree_files)
     _atomic_write_bytes(root / "website/public/_redirects", redirects_bytes)
 
-    # 5. Update packaging/homebrew/gitturtle.rb via deterministic helper.
+    # 5. Update packaging/homebrew/diffbrew.rb via deterministic helper.
     _run_checked(
         [
             sys.executable,
@@ -408,13 +408,13 @@ def prepare_post_release(
             "--updater-config",
             str(root / "scripts/release/updater-config.json"),
             "--output",
-            str(root / "packaging/homebrew/gitturtle.rb"),
+            str(root / "packaging/homebrew/diffbrew.rb"),
         ],
         cwd=root,
         label="update-homebrew-cask.py",
     )
 
-    # 6. Update packaging/aur/gitturtle-bin/{PKGBUILD,.SRCINFO} via deterministic helper.
+    # 6. Update packaging/aur/diffbrew-bin/{PKGBUILD,.SRCINFO} via deterministic helper.
     _run_checked(
         [
             sys.executable,
@@ -427,9 +427,9 @@ def prepare_post_release(
             "--commit",
             commit,
             "--pkgbuild",
-            str(root / "packaging/aur/gitturtle-bin/PKGBUILD"),
+            str(root / "packaging/aur/diffbrew-bin/PKGBUILD"),
             "--srcinfo",
-            str(root / "packaging/aur/gitturtle-bin/.SRCINFO"),
+            str(root / "packaging/aur/diffbrew-bin/.SRCINFO"),
         ],
         cwd=root,
         label="update-aur-package.py",

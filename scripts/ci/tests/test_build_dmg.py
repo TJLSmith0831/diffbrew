@@ -14,7 +14,7 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[3]
 SCRIPT = ROOT / "scripts/release/build-dmg.py"
-SPEC = importlib.util.spec_from_file_location("gitturtle_build_dmg_test", SCRIPT)
+SPEC = importlib.util.spec_from_file_location("diffbrew_build_dmg_test", SCRIPT)
 dmg = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(dmg)
 
@@ -22,10 +22,10 @@ SAMPLE_TIFF = b"II*\x00" + b"\x08\x00\x00\x00" + b"fixture-tiff-payload"
 
 
 def _make_app(parent: Path, *, icon_bytes: bytes = b"fixture-icns") -> Path:
-    app = parent / "GitTurtle.app"
+    app = parent / "diffbrew.app"
     (app / "Contents/MacOS").mkdir(parents=True)
     (app / "Contents/Resources").mkdir(parents=True)
-    exe = app / "Contents/MacOS/gitturtle"
+    exe = app / "Contents/MacOS/diffbrew"
     exe.write_bytes(b"\xcf\xfa\xed\xfefixture-bin")
     exe.chmod(0o755)
     (app / "Contents/Info.plist").write_bytes(b"<plist/>")
@@ -92,9 +92,9 @@ class DmgLayoutAndPinTests(unittest.TestCase):
             ("extra-visible-file", lambda m: (m / "README.txt").write_text("clutter")),
             ("extra-visible-symlink", lambda m: os.symlink("/etc/passwd", m / "Leak")),
             ("extra-hidden-file", lambda m: (m / ".sneaky").write_text("x")),
-            ("root-appledouble", lambda m: (m / "._GitTurtle.app").write_bytes(b"ad")),
-            ("bundle-appledouble", lambda m: (m / "GitTurtle.app/Contents/._Info.plist").write_bytes(b"ad")),
-            ("bundle-symlink", lambda m: os.symlink("/etc/hosts", m / "GitTurtle.app/Contents/Resources/link")),
+            ("root-appledouble", lambda m: (m / "._diffbrew.app").write_bytes(b"ad")),
+            ("bundle-appledouble", lambda m: (m / "diffbrew.app/Contents/._Info.plist").write_bytes(b"ad")),
+            ("bundle-symlink", lambda m: os.symlink("/etc/hosts", m / "diffbrew.app/Contents/Resources/link")),
             ("missing-ds-store", lambda m: (m / ".DS_Store").unlink()),
             ("missing-volume-icon", lambda m: (m / ".VolumeIcon.icns").unlink()),
             ("extra-background-file", lambda m: (m / ".background/extra.png").write_bytes(b"x")),
@@ -103,8 +103,8 @@ class DmgLayoutAndPinTests(unittest.TestCase):
                 os.symlink("/etc/hosts", m / ".background/background.tiff"),
             )),
             ("mismatched-volume-icon", lambda m: (m / ".VolumeIcon.icns").write_bytes(b"other-icon")),
-            ("private-bundle-file-mode", lambda m: (m / "GitTurtle.app/Contents/Info.plist").chmod(0o600)),
-            ("exec-bundle-resource-mode", lambda m: (m / "GitTurtle.app/Contents/Info.plist").chmod(0o755)),
+            ("private-bundle-file-mode", lambda m: (m / "diffbrew.app/Contents/Info.plist").chmod(0o600)),
+            ("exec-bundle-resource-mode", lambda m: (m / "diffbrew.app/Contents/Info.plist").chmod(0o755)),
             ("optional-hidden-symlink", lambda m: os.symlink("/tmp", m / ".fseventsd")),
             ("private-bg-dir", lambda m: (m / ".background").chmod(0o700)),
             ("private-bg-file", lambda m: (m / ".background/background.tiff").chmod(0o600)),
@@ -124,8 +124,8 @@ class DmgLayoutAndPinTests(unittest.TestCase):
         mount = self.root / "mnt"
         app = _make_valid_mount(mount)
         expected = dmg.app_snapshot(app)
-        (app / "Contents/MacOS/gitturtle").write_bytes(b"\xcf\xfa\xed\xfetampered")
-        (app / "Contents/MacOS/gitturtle").chmod(0o755)
+        (app / "Contents/MacOS/diffbrew").write_bytes(b"\xcf\xfa\xed\xfetampered")
+        (app / "Contents/MacOS/diffbrew").chmod(0o755)
         with self.assertRaisesRegex(dmg.DmgError, "differs"):
             dmg.verify_mounted_layout(mount, expected_app=expected)
         mount2 = self.root / "mnt2"

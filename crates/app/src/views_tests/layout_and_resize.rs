@@ -272,7 +272,7 @@ async fn a_compare_width_step_draws_one_frame_where_it_settles(cx: &mut TestAppC
 /// directory until the test ends.
 async fn a_hundred_files_in_compare(
     cx: &mut TestAppContext,
-) -> (tempfile::TempDir, Entity<GitTurtle>, &mut VisualTestContext) {
+) -> (tempfile::TempDir, Entity<Diffbrew>, &mut VisualTestContext) {
     let paths: Vec<String> = (0..100).map(|index| format!("f-{index:03}.txt")).collect();
     let files: Vec<(&str, &[u8])> = paths
         .iter()
@@ -292,11 +292,11 @@ async fn a_hundred_files_in_compare(
 /// list's view in the one frame that draws them, which lays the list
 /// out at a new width.
 fn request_as_the_file_list_resizes(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     top: usize,
     width: f32,
-    request: impl FnOnce(&Entity<GitTurtle>, &mut Window, &mut App),
+    request: impl FnOnce(&Entity<Diffbrew>, &mut Window, &mut App),
 ) -> Bounds<Pixels> {
     let list = |cx: &mut VisualTestContext| {
         app.read_with(cx, |app, _| app.file_scroll.0.borrow().base_handle.bounds())
@@ -323,7 +323,7 @@ fn request_as_the_file_list_resizes(
 
 /// Asserts the selected changed file is drawn at the centre of `list`.
 fn assert_file_centred(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     list: Bounds<Pixels>,
     at: &str,
@@ -507,7 +507,7 @@ fn repository_frames() -> usize {
 /// Asserts the last frame drew `row`'s graph node inside its graph cell,
 /// among the lanes History shows: the selected commit's 10 px node, as
 /// [`narrowing_history_keeps_the_selected_row_and_lane_in_view`] reads it.
-fn assert_lane_shown(app: &Entity<GitTurtle>, row: usize, cx: &mut VisualTestContext, at: &str) {
+fn assert_lane_shown(app: &Entity<Diffbrew>, row: usize, cx: &mut VisualTestContext, at: &str) {
     let (lane, offset, capacity) = app.read_with(cx, |app, cx| {
         let rows = app.history_rows(cx);
         (
@@ -551,7 +551,7 @@ fn assert_lane_shown(app: &Entity<GitTurtle>, row: usize, cx: &mut VisualTestCon
 /// the one frame the step draws, at 13 and 18 pt: the side commit, on
 /// the second lane, which the wider graph showed from its first. History
 /// reveals the lane as it takes the new width, before its header and
-/// rows are built ([`GitTurtle::take_history_width`]).
+/// rows are built ([`diffbrew::take_history_width`]).
 #[gpui::test]
 async fn narrowing_history_draws_the_selected_lane_in_the_step_frame(cx: &mut TestAppContext) {
     let (_fixture, app, cx) = history_window_from(cx, &references_script(2)).await;
@@ -631,7 +631,7 @@ async fn a_warm_tab_shown_at_another_width_draws_its_selected_lane(cx: &mut Test
 /// the commit selected and the first lane History's graph shows.
 type TabState = (Option<FocusHandle>, Point<Pixels>, Option<usize>, usize);
 
-fn tab_state(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) -> TabState {
+fn tab_state(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) -> TabState {
     cx.update(|window, cx| {
         let app = app.read(cx);
         (
@@ -644,7 +644,7 @@ fn tab_state(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) -> TabState {
 }
 
 /// Scrolls History's list `rows` rows down from its top.
-fn scroll_history_rows(app: &Entity<GitTurtle>, rows: usize, cx: &mut VisualTestContext) {
+fn scroll_history_rows(app: &Entity<Diffbrew>, rows: usize, cx: &mut VisualTestContext) {
     app.update(cx, |app, _| {
         let height = app.settings.density.history_row_height();
         app.history_scroll
@@ -667,7 +667,7 @@ async fn two_history_tabs(
     cx: &mut TestAppContext,
 ) -> (
     [tempfile::TempDir; 2],
-    Entity<GitTurtle>,
+    Entity<Diffbrew>,
     &mut VisualTestContext,
     [(TabState, usize); 2],
 ) {
@@ -737,7 +737,7 @@ struct WarmSwitch {
 /// landed, so none lands among the frames counted or the time taken: a
 /// reply draws what it brings, not the switch.
 async fn switch_warm_tab(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     index: usize,
     cx: &mut VisualTestContext,
 ) -> WarmSwitch {
@@ -790,7 +790,7 @@ async fn switch_warm_tab(
 /// focus: the page's repaint drew the tab again at the next frame, and
 /// focus, left on the window's root for the frame that drew the tab, came
 /// back from a frame callback two frames later, with a frame of its own
-/// (`GitTurtle::return_tab_focus`). Each tab is left with focus on a list
+/// (`diffbrew::return_tab_focus`). Each tab is left with focus on a list
 /// of its own, so a switch that gave the other tab's focus, or the shown
 /// mode's list, fails here.
 #[gpui::test]
@@ -831,7 +831,7 @@ async fn a_warm_tab_switch_draws_one_frame_each_way(cx: &mut TestAppContext) {
 /// again, before any other frame, gives focus back as it closes to the
 /// control the tab came back with: a person on the keyboard shows the
 /// first tab of [`two_history_tabs`] by its keys and then the second,
-/// left with its changed files focused, opens GitTurtle Activity by its
+/// left with its changed files focused, opens diffbrew Activity by its
 /// keys and closes it with Done, whose close waits for the kit's
 /// animation before the kit gives focus back; the frames drawn
 /// meanwhile focus the changed files, and so does the window once the
@@ -841,7 +841,7 @@ async fn a_warm_tab_switch_draws_one_frame_each_way(cx: &mut TestAppContext) {
 /// pointer draws a frame before it acts, which sees the tab's control;
 /// on the keyboard none does, so the window last saw focus in the
 /// switch's frame, on the root where the switch left it until that
-/// frame gave it back (`GitTurtle::return_tab_focus`), and without the
+/// frame gave it back (`diffbrew::return_tab_focus`), and without the
 /// return noted there Done left focus on the root, where nothing draws
 /// it, until the kit's animation ended.
 #[gpui::test]
@@ -879,7 +879,7 @@ async fn a_dialog_opened_right_after_a_warm_switch_returns_to_the_tabs_control(
     cx.simulate_keystrokes("ctrl-shift-a");
     assert!(
         cx.update(|window, cx| window.has_active_dialog(cx)),
-        "GitTurtle Activity opens"
+        "diffbrew Activity opens"
     );
     cx.simulate_keystrokes("enter");
     assert!(
@@ -1500,12 +1500,12 @@ async fn a_focused_field_emptied_and_focused_from_code_shows_its_caret(cx: &mut 
 type ChangesState = (
     Point<Pixels>,
     (usize, usize),
-    Option<(usize, gitturtle_core::ChangeArea)>,
+    Option<(usize, diffbrew_core::ChangeArea)>,
     Option<FocusHandle>,
     Bounds<Pixels>,
 );
 
-fn changes_state(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) -> ChangesState {
+fn changes_state(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) -> ChangesState {
     let (offset, selected, cursor, focus, position) = cx.update(|window, cx| {
         let app = app.read(cx);
         let cursor = app.working_selected;
@@ -1533,7 +1533,7 @@ fn changes_state(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) -> Changes
 /// rows down, three rows from its thirteenth file selected, the cursor on
 /// the last of them and the list focused.
 async fn leave_changes_tab(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     root: &std::path::Path,
     cx: &mut VisualTestContext,
 ) -> ChangesState {
@@ -1589,7 +1589,7 @@ async fn leave_changes_tab(
 /// cursor on its row, drawn where it was, and the list focused. Each
 /// return prepared the tab's rows again as a filter query's are, which
 /// clears the selection and scrolls to the first row, so the tab came
-/// back at its top with nothing selected (`GitTurtle::restore_warm_tab`).
+/// back at its top with nothing selected (`diffbrew::restore_warm_tab`).
 #[gpui::test]
 async fn a_warm_changes_tab_comes_back_scrolled_and_selected_as_left(cx: &mut TestAppContext) {
     let (_fixture, app, cx) = history_window_from(cx, &history_script(40, 3)).await;
@@ -1635,9 +1635,9 @@ struct LeftTab {
     working: (Point<Pixels>, (usize, usize), Option<WorkingCursor>),
 }
 
-type WorkingCursor = (usize, gitturtle_core::ChangeArea);
+type WorkingCursor = (usize, diffbrew_core::ChangeArea);
 
-fn left_tab(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) -> LeftTab {
+fn left_tab(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) -> LeftTab {
     cx.update(|window, cx| {
         let app = app.read(cx);
         LeftTab {
@@ -1665,7 +1665,7 @@ fn left_tab(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) -> LeftTab {
 /// Opens a clone of the shown repository, `name` in `clones`, in a tab
 /// of its own, every reply landed, and returns its worktree.
 async fn open_clone(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     clones: &std::path::Path,
     name: &str,
     cx: &mut VisualTestContext,
@@ -1698,7 +1698,7 @@ async fn tabs_in_each_mode(
     cx: &mut TestAppContext,
 ) -> (
     [tempfile::TempDir; 2],
-    Entity<GitTurtle>,
+    Entity<Diffbrew>,
     &mut VisualTestContext,
     [LeftTab; 3],
 ) {
@@ -1753,7 +1753,7 @@ async fn tabs_in_each_mode(
 /// Shows tab `index` again with nothing held and counts the frames the
 /// window draws until every reply its return asks for has landed, and
 /// the frame callbacks after them, three times, have run.
-fn switch_and_land(app: &Entity<GitTurtle>, index: usize, cx: &mut VisualTestContext) -> usize {
+fn switch_and_land(app: &Entity<Diffbrew>, index: usize, cx: &mut VisualTestContext) -> usize {
     land_every_reply(app, cx);
     repository_frames();
     cx.update(|window, cx| app.update(cx, |app, cx| app.switch_repository_tab(index, window, cx)));
@@ -1808,7 +1808,7 @@ async fn a_warm_tab_switch_draws_one_frame_as_its_replies_land(cx: &mut TestAppC
 /// and lays them out again in a second frame where they changed. The tab
 /// keeps the layout it last drew, which a resize leaves nearer than the
 /// estimates a layout starts from: started again from them, the return
-/// drew three frames (`GitTurtle::working_inspector_layout`).
+/// drew three frames (`diffbrew::working_inspector_layout`).
 #[gpui::test]
 async fn a_changes_tab_shown_again_after_a_resize_draws_as_a_resize_does(cx: &mut TestAppContext) {
     let (_fixtures, app, cx, left) = tabs_in_each_mode(cx).await;
@@ -2131,7 +2131,7 @@ async fn an_image_comparison_widened_from_461_to_980_draws_one_frame_where_it_se
 /// draw counted in `next_frame_frames`. The per-window width caches the
 /// header and status bar keep are warm after the first pass.
 #[gpui::test]
-#[ignore = "Opt-in release benchmark: set GITTURTLE_WIDTH_STEPS_BENCH_OUTPUT and run with --release --ignored"]
+#[ignore = "Opt-in release benchmark: set DIFFBREW_WIDTH_STEPS_BENCH_OUTPUT and run with --release --ignored"]
 async fn width_steps_release_benchmark(cx: &mut TestAppContext) {
     use crate::in_frame::probe;
     use crate::system_preview::tests::png;
@@ -2141,7 +2141,7 @@ async fn width_steps_release_benchmark(cx: &mut TestAppContext) {
         !std::hint::black_box(cfg!(debug_assertions)),
         "performance evidence requires --release"
     );
-    let output = std::env::var_os("GITTURTLE_WIDTH_STEPS_BENCH_OUTPUT")
+    let output = std::env::var_os("DIFFBREW_WIDTH_STEPS_BENCH_OUTPUT")
         .expect("the runner supplies the result destination");
     let (before, after) = (png(Some(b"before")), png(Some(b"after")));
     let paths: Vec<String> = (0..40).map(|index| format!("f-{index:02}.txt")).collect();
@@ -2265,14 +2265,14 @@ async fn width_steps_release_benchmark(cx: &mut TestAppContext) {
 /// timed apart in `next_frame_ms`, with any frame they draw counted in
 /// `next_frame_frames`.
 #[gpui::test]
-#[ignore = "Opt-in release benchmark: set GITTURTLE_TAB_SWITCH_BENCH_OUTPUT and run with --release --ignored"]
+#[ignore = "Opt-in release benchmark: set DIFFBREW_TAB_SWITCH_BENCH_OUTPUT and run with --release --ignored"]
 async fn warm_tab_switch_release_benchmark(cx: &mut TestAppContext) {
     const SWITCHES: usize = 40;
     assert!(
         !std::hint::black_box(cfg!(debug_assertions)),
         "performance evidence requires --release"
     );
-    let output = std::env::var_os("GITTURTLE_TAB_SWITCH_BENCH_OUTPUT")
+    let output = std::env::var_os("DIFFBREW_TAB_SWITCH_BENCH_OUTPUT")
         .expect("the runner supplies the result destination");
     let (_fixtures, app, cx, _) = two_history_tabs(cx).await;
     crate::in_frame::probe::watch();
@@ -2365,14 +2365,14 @@ fn many_refs_script(commits: usize, branches: usize) -> String {
 /// nothing new does not draw (`frames`). Forty landings each, after one
 /// untimed pass of forty.
 #[gpui::test]
-#[ignore = "Opt-in release benchmark: set GITTURTLE_QUIET_LANDING_BENCH_OUTPUT and run with --release --ignored"]
+#[ignore = "Opt-in release benchmark: set DIFFBREW_QUIET_LANDING_BENCH_OUTPUT and run with --release --ignored"]
 async fn quiet_landing_release_benchmark(cx: &mut TestAppContext) {
     const LANDINGS: usize = 40;
     assert!(
         !std::hint::black_box(cfg!(debug_assertions)),
         "performance evidence requires --release"
     );
-    let output = std::env::var_os("GITTURTLE_QUIET_LANDING_BENCH_OUTPUT")
+    let output = std::env::var_os("DIFFBREW_QUIET_LANDING_BENCH_OUTPUT")
         .expect("the runner supplies the result destination");
     let (_fixture, app, cx) = history_window_from(cx, &many_refs_script(5_000, 3_000)).await;
     cx.simulate_resize(size(px(1480.), px(980.)));
@@ -2482,14 +2482,14 @@ async fn quiet_landing_release_benchmark(cx: &mut TestAppContext) {
 /// Pro host):
 ///
 /// ```text
-/// cargo test --locked --release -p gitturtle --bin gitturtle --no-run
-/// GITTURTLE_CHROME_REST_BENCH_OUTPUT=/absolute/path/chrome-rest.json \
+/// cargo test --locked --release -p diffbrew --bin diffbrew --no-run
+/// DIFFBREW_CHROME_REST_BENCH_OUTPUT=/absolute/path/chrome-rest.json \
 ///     taskset -c 4-11 <the executable the build printed> \
 ///     --ignored --exact views::tests::chrome_at_rest_release_benchmark \
 ///     --test-threads=1
 /// ```
 #[gpui::test]
-#[ignore = "Opt-in release benchmark: set GITTURTLE_CHROME_REST_BENCH_OUTPUT and run with --release --ignored"]
+#[ignore = "Opt-in release benchmark: set DIFFBREW_CHROME_REST_BENCH_OUTPUT and run with --release --ignored"]
 async fn chrome_at_rest_release_benchmark(cx: &mut TestAppContext) {
     const FRAMES: usize = 300;
     const WARMUP: usize = 30;
@@ -2497,7 +2497,7 @@ async fn chrome_at_rest_release_benchmark(cx: &mut TestAppContext) {
         !std::hint::black_box(cfg!(debug_assertions)),
         "performance evidence requires --release"
     );
-    let output = std::env::var_os("GITTURTLE_CHROME_REST_BENCH_OUTPUT")
+    let output = std::env::var_os("DIFFBREW_CHROME_REST_BENCH_OUTPUT")
         .expect("the runner supplies the result destination");
     let thread_cpu_ms = || {
         let mut time = libc::timespec {
@@ -2969,7 +2969,7 @@ async fn the_header_and_status_bar_fit_the_body_they_are_drawn_in(cx: &mut TestA
 
     // The full header's height, its trailing controls and whether
     // History's root keeps the Projects slot, for a header `width` wide.
-    let header = |app: &GitTurtle, width: Pixels, narrow: bool, window: &Window| {
+    let header = |app: &Diffbrew, width: Pixels, narrow: bool, window: &Window| {
         let widths = app.chrome_widths(window);
         let height =
             |projects| app.full_header_height(width, narrow, projects, false, &widths, window);
@@ -3026,7 +3026,7 @@ async fn the_header_and_status_bar_fit_the_body_they_are_drawn_in(cx: &mut TestA
     step(1500, cx);
     // The bar `width` wide, keeping Cancel's room where a full header
     // as wide sends the widest label's status there.
-    let bar = |app: &GitTurtle, width: Pixels, window: &mut Window, cx: &mut App| {
+    let bar = |app: &Diffbrew, width: Pixels, window: &mut Window, cx: &mut App| {
         let widths = app.chrome_widths(window);
         let narrow = width < appearance::ui_size(COMPACT_HEADER_WIDTH);
         let room = app
@@ -3147,7 +3147,7 @@ async fn the_tab_strip_and_the_chrome_fit_the_body_they_are_drawn_in(cx: &mut Te
     settle(&app, cx).await;
     draw(cx);
     let paths = [path.clone(), second.path().to_owned()];
-    let name = |name: &'static str, app: &Entity<GitTurtle>, cx: &mut VisualTestContext| {
+    let name = |name: &'static str, app: &Entity<Diffbrew>, cx: &mut VisualTestContext| {
         let paths = paths.clone();
         app.update(cx, |app, cx| {
             for path in paths {

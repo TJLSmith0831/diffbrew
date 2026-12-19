@@ -10,14 +10,14 @@ use std::fmt::Write as _;
 #[ignore = "Opt-in release benchmark: see docs/benchmarks/2026-10-28-history-snapshot-tags.md"]
 fn read_snapshot_release_benchmark() {
     let var = |name: &str| std::env::var(name).unwrap_or_else(|_| panic!("{name} is not set"));
-    let repository = PathBuf::from(var("GITTURTLE_SNAPSHOT_BENCH_REPO"));
-    let output = PathBuf::from(var("GITTURTLE_SNAPSHOT_BENCH_OUT"));
-    let samples: usize = std::env::var("GITTURTLE_SNAPSHOT_BENCH_SAMPLES")
+    let repository = PathBuf::from(var("DIFFBREW_SNAPSHOT_BENCH_REPO"));
+    let output = PathBuf::from(var("DIFFBREW_SNAPSHOT_BENCH_OUT"));
+    let samples: usize = std::env::var("DIFFBREW_SNAPSHOT_BENCH_SAMPLES")
         .map_or(40, |value| value.parse().expect("a sample count"));
     let cancellation = Cancellation {
         generation: 1,
         latest: Arc::new(AtomicU64::new(1)),
-        history: gitturtle_core::HistoryCancellation::default(),
+        history: diffbrew_core::HistoryCancellation::default(),
         preparation: None,
     };
     let read = |session: &mut RepositorySession| {

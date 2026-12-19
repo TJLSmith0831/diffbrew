@@ -1,4 +1,4 @@
-pub(crate) use gitturtle_preview_ui::markdown_view::*;
+pub(crate) use diffbrew_preview_ui::markdown_view::*;
 
 pub(crate) fn pause(content: Option<&crate::worker::Content>) {
     if let Some(crate::worker::Content::Text {
@@ -26,18 +26,18 @@ mod tests {
         } else {
             "ctrl-f"
         };
-        let captured: Rc<RefCell<Option<Entity<GitTurtle>>>> = Default::default();
+        let captured: Rc<RefCell<Option<Entity<Diffbrew>>>> = Default::default();
         let output = captured.clone();
         crate::views::tests::init_app(cx);
         cx.update(|cx| {
             cx.bind_keys([
-                KeyBinding::new(find_shortcut, Search, Some("GitTurtleList")),
-                KeyBinding::new("escape", ClearSearch, Some("GitTurtle")),
+                KeyBinding::new(find_shortcut, Search, Some("diffbrewList")),
+                KeyBinding::new("escape", ClearSearch, Some("diffbrew")),
             ]);
         });
         let (_, cx) = cx.add_window_view(move |window, cx| {
             let app = cx.new(|cx| {
-                let mut app = GitTurtle::new(
+                let mut app = Diffbrew::new(
                     None,
                     Preferences::default(),
                     repository_tabs::Session::default(),

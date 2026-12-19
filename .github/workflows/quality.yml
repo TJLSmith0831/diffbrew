@@ -171,7 +171,7 @@ jobs:
       GIT_CONFIG_NOSYSTEM: 1
     steps:
       - name: Isolate CI Git configuration
-        run: printf 'GIT_CONFIG_GLOBAL=%s/gitturtle-ci-gitconfig\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+        run: printf 'GIT_CONFIG_GLOBAL=%s/diffbrew-ci-gitconfig\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -231,7 +231,7 @@ jobs:
       CARGO_PROFILE_TEST_CODEGEN_UNITS: '64'
     steps:
       - name: Isolate CI Git configuration
-        run: printf 'GIT_CONFIG_GLOBAL=%s/gitturtle-ci-gitconfig\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+        run: printf 'GIT_CONFIG_GLOBAL=%s/diffbrew-ci-gitconfig\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -323,7 +323,7 @@ jobs:
       GIT_CONFIG_NOSYSTEM: 1
     steps:
       - name: Isolate CI Git configuration
-        run: printf 'GIT_CONFIG_GLOBAL=%s/gitturtle-ci-gitconfig\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+        run: printf 'GIT_CONFIG_GLOBAL=%s/diffbrew-ci-gitconfig\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -380,7 +380,7 @@ jobs:
       CARGO_PROFILE_TEST_CODEGEN_UNITS: '64'
     steps:
       - name: Isolate CI Git configuration
-        run: printf 'GIT_CONFIG_GLOBAL=%s/gitturtle-ci-gitconfig\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+        run: printf 'GIT_CONFIG_GLOBAL=%s/diffbrew-ci-gitconfig\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -466,7 +466,7 @@ jobs:
       GIT_CONFIG_NOSYSTEM: 1
     steps:
       - name: Isolate CI Git configuration
-        run: printf 'GIT_CONFIG_GLOBAL=%s/gitturtle-ci-gitconfig\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+        run: printf 'GIT_CONFIG_GLOBAL=%s/diffbrew-ci-gitconfig\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -560,7 +560,7 @@ jobs:
       CARGO_PROFILE_TEST_CODEGEN_UNITS: '64'
     steps:
       - name: Isolate CI Git configuration
-        run: printf 'GIT_CONFIG_GLOBAL=%s/gitturtle-ci-gitconfig\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+        run: printf 'GIT_CONFIG_GLOBAL=%s/diffbrew-ci-gitconfig\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -633,7 +633,7 @@ jobs:
       GIT_CONFIG_NOSYSTEM: 1
     steps:
       - name: Isolate CI Git configuration
-        run: printf 'GIT_CONFIG_GLOBAL=%s/gitturtle-ci-gitconfig\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+        run: printf 'GIT_CONFIG_GLOBAL=%s/diffbrew-ci-gitconfig\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -660,7 +660,7 @@ jobs:
         if: needs.changes.outputs.seed-only != 'true' || steps.setup.outputs.cache-hit != 'true'
         env:
           PACKAGE_TARGET: ${{ matrix.target }}
-        run: python3 scripts/ci/metrics.py measure --name release --directory "$RUNNER_TEMP/ci-metrics" -- cargo build --release --locked -p gitturtle --target "$PACKAGE_TARGET" --timings
+        run: python3 scripts/ci/metrics.py measure --name release --directory "$RUNNER_TEMP/ci-metrics" -- cargo build --release --locked -p diffbrew --target "$PACKAGE_TARGET" --timings
       - name: Package the exact optimized executable and enforce complete notices
         id: package
         if: needs.changes.outputs.seed-only != 'true' || steps.setup.outputs.cache-hit != 'true'
@@ -744,7 +744,7 @@ jobs:
       GIT_CONFIG_NOSYSTEM: 1
     steps:
       - name: Isolate CI Git configuration
-        run: printf 'GIT_CONFIG_GLOBAL=%s/gitturtle-ci-gitconfig\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+        run: printf 'GIT_CONFIG_GLOBAL=%s/diffbrew-ci-gitconfig\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -773,7 +773,7 @@ jobs:
         if: needs.changes.outputs.seed-only != 'true' || steps.setup.outputs.cache-hit != 'true'
         env:
           PACKAGE_TARGET: aarch64-apple-darwin
-        run: python3 scripts/ci/metrics.py measure --name release --directory "$RUNNER_TEMP/ci-metrics" -- cargo build --release --locked -p gitturtle --target "$PACKAGE_TARGET" --timings
+        run: python3 scripts/ci/metrics.py measure --name release --directory "$RUNNER_TEMP/ci-metrics" -- cargo build --release --locked -p diffbrew --target "$PACKAGE_TARGET" --timings
       - name: Download and SHA-256-verify pinned Sparkle 2.10.1 archive
         if: needs.changes.outputs.seed-only != 'true' || steps.setup.outputs.cache-hit != 'true'
         run: python3 scripts/release/macos_bundle.py fetch-sparkle --cache-dir "$RUNNER_TEMP/sparkle-2.10.1" --github-env "$GITHUB_ENV"
@@ -944,7 +944,7 @@ jobs:
       # The setup action sets CARGO_HOME to its own isolated cache root.
       - name: Isolate CI Git configuration and Rust storage
         run: |
-          printf 'GIT_CONFIG_GLOBAL=%s/gitturtle-ci-gitconfig\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+          printf 'GIT_CONFIG_GLOBAL=%s/diffbrew-ci-gitconfig\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
           printf 'RUSTUP_HOME=%s/rustup\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -1158,7 +1158,7 @@ jobs:
           setpriv --reuid=builder --regid=builder --init-groups -- id
           setpriv --reuid=builder --regid=builder --init-groups -- grep -qE '^CapEff:[[:space:]]+0+$' /proc/self/status
       - name: Isolate CI Git configuration
-        run: printf 'GIT_CONFIG_GLOBAL=%s/gitturtle-ci-gitconfig\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+        run: printf 'GIT_CONFIG_GLOBAL=%s/diffbrew-ci-gitconfig\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false

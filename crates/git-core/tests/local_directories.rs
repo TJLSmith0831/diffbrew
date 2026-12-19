@@ -1,4 +1,4 @@
-use gitturtle_core::GitRepository;
+use diffbrew_core::GitRepository;
 use std::{fs, path::Path, process::Command};
 
 fn git(path: &Path, args: &[&str]) {

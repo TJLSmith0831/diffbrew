@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fail-closed offline update signing, feed generation, and public-key verification.
 
-Supports GitTurtle's split Phase 5 auto-updater design (ADR 0005 / docs/updater.md):
+Supports diffbrew's split Phase 5 auto-updater design (ADR 0005 / docs/updater.md):
 - macOS (`aarch64-apple-darwin`): Sparkle 2.10.1 signed `appcast.xml` (trailing
   `<!-- sparkle-signatures: ... -->` comment), signed post-staple notarized `.zip`
   enclosure (strictly AFTER `stapler staple` and appending `build-info.json`),
@@ -81,10 +81,10 @@ def _load_sibling(name: str, filename: str):
     return module
 
 
-ed25519 = _load_sibling("gitturtle_release_ed25519", "_ed25519.py")
-macos_bundle = _load_sibling("gitturtle_macos_bundle", "macos_bundle.py")
+ed25519 = _load_sibling("diffbrew_release_ed25519", "_ed25519.py")
+macos_bundle = _load_sibling("diffbrew_macos_bundle", "macos_bundle.py")
 
-APP_ID = "com.gitturtle.GitTurtle"
+APP_ID = "com.diffbrew.diffbrew"
 CHANNEL = "stable"
 REPOSITORY = "FernandoX7/GitTurtle"
 WEBSITE_HOST = "gitturtle.com"
@@ -133,7 +133,7 @@ COMMIT_RE = re.compile(r"^[0-9a-f]{40}$")
 SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 RFC3339_UTC_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$")
 ASSET_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,199}$")
-DELTA_NAME_RE = re.compile(r"^GitTurtle-[A-Za-z0-9._-]{1,180}\.delta$")
+DELTA_NAME_RE = re.compile(r"^diffbrew-[A-Za-z0-9._-]{1,180}\.delta$")
 LOCALE_LIST_RE = re.compile(r"^[A-Za-z0-9_-]+(?:,[A-Za-z0-9_-]+)*$")
 HOST_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$")
 FORBIDDEN_PERCENT_RE = re.compile(r"%2[ef]|%5c", re.IGNORECASE)
@@ -495,13 +495,13 @@ def canonical_macos_notes_url(version: str) -> str:
 def expected_macos_zip_name(version: str, commit: str) -> str:
     parse_semver(version)
     validate_commit(commit)
-    return f"GitTurtle-{version}-{MAC_TARGET}-{commit[:12]}-notarized.zip"
+    return f"diffbrew-{version}-{MAC_TARGET}-{commit[:12]}-notarized.zip"
 
 
 def expected_macos_dmg_name(version: str, commit: str) -> str:
     parse_semver(version)
     validate_commit(commit)
-    return f"GitTurtle-{version}-{MAC_TARGET}-{commit[:12]}-notarized.dmg"
+    return f"diffbrew-{version}-{MAC_TARGET}-{commit[:12]}-notarized.dmg"
 
 
 def expected_linux_archive_name(version: str, commit: str, target: str) -> str:
@@ -509,7 +509,7 @@ def expected_linux_archive_name(version: str, commit: str, target: str) -> str:
     validate_commit(commit)
     if target not in LINUX_ARCH_LABELS:
         raise FeedError("Unsupported Linux target")
-    return f"GitTurtle-{version}-{commit[:12]}-{LINUX_ARCH_LABELS[target]}-release.tar.gz"
+    return f"diffbrew-{version}-{commit[:12]}-{LINUX_ARCH_LABELS[target]}-release.tar.gz"
 
 
 def canonical_linux_manifest_comment(version: str, build: int, commit: str) -> str:
@@ -848,7 +848,7 @@ def render_release_notes_html(version: str, summary: str, highlights: list[str] 
         "<head>\n"
         '  <meta charset="utf-8">\n'
         f'  <meta http-equiv="Content-Security-Policy" content="{EXPECTED_NOTES_CSP}">\n'
-        f"  <title>GitTurtle {html_escape(version, quote=True)}</title>\n"
+        f"  <title>diffbrew {html_escape(version, quote=True)}</title>\n"
         "  <style>\n"
         "    :root { color-scheme: light dark; }\n"
         "    body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; "
@@ -859,7 +859,7 @@ def render_release_notes_html(version: str, summary: str, highlights: list[str] 
         "  </style>\n"
         "</head>\n"
         "<body>\n"
-        f"  <h1>GitTurtle {html_escape(version, quote=True)}</h1>\n"
+        f"  <h1>diffbrew {html_escape(version, quote=True)}</h1>\n"
         f"  <p>{html_escape(clean_summary, quote=True)}</p>"
         f"{list_block}\n"
         f'  <p><a href="{html_escape(tag_url, quote=True)}" rel="noopener noreferrer">'
@@ -974,7 +974,7 @@ def _wipe_tree(root: Path) -> bool:
 
 
 @contextmanager
-def private_key_workspace(prefix: str = "gitturtle-update-sign-"):
+def private_key_workspace(prefix: str = "diffbrew-update-sign-"):
     """Own a `0700` workspace under `/private/tmp` (when available); shred and remove on exit/signal."""
     base = _private_tmp_root()
     created = Path(tempfile.mkdtemp(prefix=prefix, dir=str(base)))
@@ -1175,7 +1175,7 @@ def verify_macos_zip_identity(
         macos_bundle.verify_zip_entries(
             zip_path,
             FeedError,
-            roots=("GitTurtle.app", "build-info.json"),
+            roots=("diffbrew.app", "build-info.json"),
             max_entries=macos_bundle.MAX_BUNDLE_ENTRIES,
             max_expanded=macos_bundle.MAX_TREE_BYTES,
             require_sparkle=require_sparkle,
@@ -1184,13 +1184,13 @@ def verify_macos_zip_identity(
         )
         with zipfile.ZipFile(zip_path) as archive:
             names = set(archive.namelist())
-            exe_name = "GitTurtle.app/Contents/MacOS/gitturtle"
-            plist_name = "GitTurtle.app/Contents/Info.plist"
-            ticket_name = "GitTurtle.app/Contents/CodeResources"
+            exe_name = "diffbrew.app/Contents/MacOS/diffbrew"
+            plist_name = "diffbrew.app/Contents/Info.plist"
+            ticket_name = "diffbrew.app/Contents/CodeResources"
             if exe_name not in names or plist_name not in names:
-                raise FeedError("macOS ZIP is missing GitTurtle executable or Info.plist")
+                raise FeedError("macOS ZIP is missing diffbrew executable or Info.plist")
             if ticket_name not in names:
-                raise FeedError("macOS ZIP is missing stapled ticket (GitTurtle.app/Contents/CodeResources)")
+                raise FeedError("macOS ZIP is missing stapled ticket (diffbrew.app/Contents/CodeResources)")
             if "build-info.json" not in names:
                 raise FeedError("macOS ZIP is missing appended build-info.json (must sign final post-append ZIP)")
             with archive.open(exe_name) as stream:
@@ -1213,13 +1213,13 @@ def verify_macos_zip_identity(
             compiled = build_info.get("compiled_identity")
             if (
                 build_info.get("format") != 2
-                or build_info.get("application") != "GitTurtle"
+                or build_info.get("application") != "diffbrew"
                 or build_info.get("bundle_id") != APP_ID
                 or build_info.get("target") != MAC_TARGET
                 or build_info.get("signing") != "developer-id-notarized"
                 or build_info.get("distribution") != "complete-notices"
                 or not isinstance(compiled, dict)
-                or compiled.get("application") != "GitTurtle"
+                or compiled.get("application") != "diffbrew"
                 or compiled.get("version") != version
                 or type(compiled.get("build")) is not int
                 or compiled.get("build") != build
@@ -1261,7 +1261,7 @@ def verify_linux_tarball_arch(tar_path: Path, *, target: str, version: str, buil
     if tar_path.name != expected_name:
         raise FeedError(f"Linux archive filename does not match target {target}")
     stem = expected_name.removesuffix(".tar.gz")
-    exe_member = f"{stem}/bin/gitturtle"
+    exe_member = f"{stem}/bin/diffbrew"
     info_member = f"{stem}/build-info.json"
     allowed_execs = {exe_member, f"{stem}/install.py"}
     found_exe = False
@@ -1331,14 +1331,14 @@ def verify_linux_tarball_arch(tar_path: Path, *, target: str, version: str, buil
                     compiled = binfo.get("compiled_identity")
                     if (
                         binfo.get("format") != 2
-                        or binfo.get("application") != "GitTurtle"
+                        or binfo.get("application") != "diffbrew"
                         or binfo.get("bundle_id") != APP_ID
                         or binfo.get("target") != target
                         or binfo.get("signing") != "unsigned"
                         or binfo.get("distribution") != "complete-notices"
                         or binfo.get("packaged_from_revision") != commit
                         or not isinstance(compiled, dict)
-                        or compiled.get("application") != "GitTurtle"
+                        or compiled.get("application") != "diffbrew"
                         or compiled.get("version") != version
                         or type(compiled.get("build")) is not int
                         or compiled.get("build") != build
@@ -1356,7 +1356,7 @@ def verify_linux_tarball_arch(tar_path: Path, *, target: str, version: str, buil
     finally:
         os.close(fd)
     if not found_exe:
-        raise FeedError("Linux tarball is missing bin/gitturtle")
+        raise FeedError("Linux tarball is missing bin/diffbrew")
     if not found_info:
         raise FeedError("Linux tarball is missing build-info.json")
 
@@ -1487,9 +1487,9 @@ def parse_appcast_items(content: bytes) -> list[ParsedAppcastItem]:
     if channel.text.strip():
         raise FeedError("Unexpected text inside <channel>")
     expected_meta = {
-        "title": "GitTurtle Updates",
+        "title": "diffbrew Updates",
         "link": f"https://{WEBSITE_HOST}",
-        "description": "Signed release feed for GitTurtle on Apple Silicon macOS.",
+        "description": "Signed release feed for diffbrew on Apple Silicon macOS.",
         "language": "en",
     }
     seen_meta: dict[str, str] = {}
@@ -1548,8 +1548,8 @@ def _parse_item_node(node: _StrictXMLNode) -> ParsedAppcastItem:
     parse_semver(version)
     build = parse_build_number(by_tag[_sp("version")].text)
     title = by_tag["title"].text
-    if title != f"GitTurtle {version}":
-        raise FeedError("appcast <item> title must equal 'GitTurtle <version>'")
+    if title != f"diffbrew {version}":
+        raise FeedError("appcast <item> title must equal 'diffbrew <version>'")
     pub_date = validate_rfc2822_utc(by_tag["pubDate"].text)
     min_os = by_tag[_sp("minimumSystemVersion")].text
     if min_os != MIN_MACOS_VERSION:
@@ -1580,10 +1580,10 @@ def _parse_item_node(node: _StrictXMLNode) -> ParsedAppcastItem:
     parsed_enc = validate_strict_https_url(enc_url, expected_host=GITHUB_HOST, label="enclosure")
     enc_prefix = f"/{REPOSITORY}/releases/download/v{version}/"
     if not parsed_enc.path.startswith(enc_prefix):
-        raise FeedError("enclosure URL does not match GitTurtle release download path")
+        raise FeedError("enclosure URL does not match diffbrew release download path")
     asset_name = parsed_enc.path[len(enc_prefix):]
     if not re.fullmatch(
-        rf"GitTurtle-{re.escape(version)}-{re.escape(MAC_TARGET)}-[0-9a-f]{{12}}-notarized\.zip",
+        rf"diffbrew-{re.escape(version)}-{re.escape(MAC_TARGET)}-[0-9a-f]{{12}}-notarized\.zip",
         asset_name,
     ):
         raise FeedError("enclosure URL filename does not match Apple Silicon notarized ZIP naming")
@@ -1622,7 +1622,7 @@ def _parse_item_node(node: _StrictXMLNode) -> ParsedAppcastItem:
             d_url = child.attrs["url"]
             parsed_d = validate_strict_https_url(d_url, expected_host=GITHUB_HOST, label="delta enclosure")
             if not parsed_d.path.startswith(enc_prefix):
-                raise FeedError("Delta enclosure URL does not match GitTurtle release path")
+                raise FeedError("Delta enclosure URL does not match diffbrew release path")
             d_name = parsed_d.path[len(enc_prefix):]
             if not DELTA_NAME_RE.fullmatch(d_name) or ".." in d_name:
                 raise FeedError("Invalid delta filename in appcast")
@@ -1675,9 +1675,9 @@ def render_appcast_xml(items: list[ParsedAppcastItem]) -> bytes:
         '<?xml version="1.0" encoding="utf-8"?>',
         f'<rss version="2.0" xmlns:sparkle={xml_quoteattr(SPARKLE_NS)}>',
         "  <channel>",
-        "    <title>GitTurtle Updates</title>",
+        "    <title>diffbrew Updates</title>",
         f"    <link>https://{WEBSITE_HOST}</link>",
-        "    <description>Signed release feed for GitTurtle on Apple Silicon macOS.</description>",
+        "    <description>Signed release feed for diffbrew on Apple Silicon macOS.</description>",
         "    <language>en</language>",
     ]
     for item in ordered:
@@ -2025,7 +2025,7 @@ def sign_macos(
 
     output_dir.mkdir(mode=0o700)
     try:
-        with private_key_workspace("gitturtle-sparkle-sign-") as work:
+        with private_key_workspace("diffbrew-sparkle-sign-") as work:
             staged_notes = work / f"{version}.html"
             staged_notes.write_bytes(notes_bytes)
             os.chmod(staged_notes, 0o600)
@@ -2063,7 +2063,7 @@ def sign_macos(
                 delta_map[delta.path.name] = delta.path
 
             new_item = ParsedAppcastItem(
-                title=f"GitTurtle {version}",
+                title=f"diffbrew {version}",
                 pub_date=pub_date,
                 build=build,
                 version=version,
@@ -2400,7 +2400,7 @@ def _sign_with_minisign_cli(
         "-S",
         "-H",
         "-s", str(key_file),
-        "-c", "signature from GitTurtle release key",
+        "-c", "signature from diffbrew release key",
         "-t", trusted_comment,
         "-x", str(output_sig),
         "-m", str(input_file),
@@ -2501,7 +2501,7 @@ def sign_linux(
 
     output_dir.mkdir(mode=0o700)
     try:
-        with private_key_workspace("gitturtle-linux-sign-") as work:
+        with private_key_workspace("diffbrew-linux-sign-") as work:
             key_file = write_secret_file(work, "minisign.key", secret_bytes)
             try:
                 staged_manifest = work / "linux.json"

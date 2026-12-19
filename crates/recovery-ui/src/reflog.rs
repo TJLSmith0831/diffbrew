@@ -2,11 +2,11 @@
 
 use crate::host::{RecoveryHost, dialog_max_height, short_oid};
 use crate::tags::FieldReturn;
-use gitturtle_core::{
+use diffbrew_core::{
     Commit, FileChange, GitRepository, ReflogEntry, ReflogPage, ReflogRecoveryPlan, WriteCommand,
 };
-use gitturtle_diff_ui::{editor_find, text};
-use gitturtle_ui::{
+use diffbrew_diff_ui::{editor_find, text};
+use diffbrew_ui::{
     a11y::{self as native_accessibility, static_text},
     appearance::{self, palette},
     controls::{button, edge_button, edge_row, ghost_pull, refusing},
@@ -248,7 +248,7 @@ type WaitingRead = Box<dyn FnOnce(&mut ReflogBrowser, &mut Window, &mut Context<
 pub struct ReflogBrowser {
     host: Rc<dyn RecoveryHost>,
     repo: GitRepository,
-    reader: gitturtle_ui::operations::SerialExecutor,
+    reader: diffbrew_ui::operations::SerialExecutor,
     pub task: Option<Task<()>>,
     reading: bool,
     waiting: Option<WaitingRead>,
@@ -256,7 +256,7 @@ pub struct ReflogBrowser {
     #[cfg(any(test, feature = "test-support"))]
     pub submitted: usize,
     field_return: FieldReturn,
-    pub(crate) cancellation: gitturtle_core::HistoryCancellation,
+    pub(crate) cancellation: diffbrew_core::HistoryCancellation,
     pub scope: Entity<InputState>,
     pub query: Entity<InputState>,
     pub name: Entity<InputState>,
@@ -322,7 +322,7 @@ impl ReflogBrowser {
         self.reader.drain();
     }
 
-    pub fn hold_reader(&self) -> gitturtle_ui::operations::Held {
+    pub fn hold_reader(&self) -> diffbrew_ui::operations::Held {
         self.reader.hold()
     }
 
@@ -439,7 +439,7 @@ impl ReflogBrowser {
         Self {
             host,
             repo,
-            reader: gitturtle_ui::operations::SerialExecutor::new("reflog-browser"),
+            reader: diffbrew_ui::operations::SerialExecutor::new("reflog-browser"),
             task: None,
             reading: false,
             waiting: None,
@@ -626,7 +626,7 @@ impl ReflogBrowser {
         self.cancellation = Default::default();
         let cancellation = self.cancellation.clone();
         let response = self.reader.submit_read(move || {
-            gitturtle_core::run_cancellable_inspection(cancellation, || operation(repo))
+            diffbrew_core::run_cancellable_inspection(cancellation, || operation(repo))
         });
         self.reading = true;
         #[cfg(any(test, feature = "test-support"))]

@@ -4093,9 +4093,9 @@ mod tests {
             .args(args)
             .env("GIT_CONFIG_NOSYSTEM", "1")
             .env("GIT_CONFIG_GLOBAL", "/dev/null")
-            .env("GIT_AUTHOR_NAME", "GitTurtle Test")
+            .env("GIT_AUTHOR_NAME", "diffbrew Test")
             .env("GIT_AUTHOR_EMAIL", "test@example.invalid")
-            .env("GIT_COMMITTER_NAME", "GitTurtle Test")
+            .env("GIT_COMMITTER_NAME", "diffbrew Test")
             .env("GIT_COMMITTER_EMAIL", "test@example.invalid");
         for name in [
             "GIT_DIR",
@@ -4208,7 +4208,7 @@ mod tests {
         for stamp_changed in [false, true] {
             re_point(&link, &elsewhere);
             if stamp_changed {
-                git(&root, &["config", "gitturtle.marker", "1"]);
+                git(&root, &["config", "diffbrew.marker", "1"]);
             }
             let (back, target) = (link.clone(), root.clone());
             let found = verify_changed_part_way(&repository, move || re_point(&back, &target));
@@ -4988,7 +4988,7 @@ mod tests {
         let confirmed = guards(&opened);
         assert_eq!(confirmed.len(), 1, "the commondir");
 
-        git(&own, &["config", "gitturtle.marker", "1"]);
+        git(&own, &["config", "diffbrew.marker", "1"]);
         OPEN_REFUSED.set(true);
         let found = opened.verify_at_path();
         OPEN_REFUSED.set(false);
@@ -5207,7 +5207,7 @@ mod tests {
 
     fn outside_message(path: &Path, work_tree: &Path) -> String {
         format!(
-            "GitTurtle opens a repository only inside the folder Git found it in: the work tree of the repository at {} is {} (core.worktree).",
+            "diffbrew opens a repository only inside the folder Git found it in: the work tree of the repository at {} is {} (core.worktree).",
             path.display(),
             work_tree.display()
         )
@@ -5742,7 +5742,7 @@ mod tests {
         let inside = cancellation.clone();
         let error = run_cancellable_inspection(cancellation, || {
             inside.cancel();
-            bounded_output(Command::new("/nonexistent/gitturtle-fixture"), GIT_TIMEOUT)
+            bounded_output(Command::new("/nonexistent/diffbrew-fixture"), GIT_TIMEOUT)
         })
         .unwrap_err();
         assert_eq!(error.to_string(), "Repository inspection cancelled");

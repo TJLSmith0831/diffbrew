@@ -53,10 +53,10 @@ uninlined_format_args = "warn"
 debug = 1
 
 # Keep all 18 workspace library crates at `opt-level = 0` for fast test and
-# incremental builds while compiling `gitturtle` (`crates/app`) at -O1 so its
+# incremental builds while compiling `diffbrew` (`crates/app`) at -O1 so its
 # Mach-O test binary stays comfortably under Apple ld64's 16 MiB __eh_frame
 # ceiling (~12.1 MiB) with zero linker warnings.
-[profile.dev.package.gitturtle]
+[profile.dev.package.diffbrew]
 opt-level = 1
 
 [profile.dev.package."*"]
@@ -72,17 +72,17 @@ strip = "debuginfo"
 # Keep UI framework, app, Git, diff, text-shaping, syntax-runtime, and raster/image
 # hot paths at -O3 while cold D-Bus, shader-compiler, component-library, grammar,
 # and extracted cold UI crates (github-ui, history-ui, preview-ui, projects-ui, recovery-ui, settings-ui, updater-ui, worker) optimize for size (-Os).
-[profile.release.package.gitturtle]
+[profile.release.package.diffbrew]
 opt-level = 3
-[profile.release.package.gitturtle-core]
+[profile.release.package.diffbrew-core]
 opt-level = 3
-[profile.release.package.gitturtle-diff-model]
+[profile.release.package.diffbrew-diff-model]
 opt-level = 3
-[profile.release.package.gitturtle-diff-ui]
+[profile.release.package.diffbrew-diff-ui]
 opt-level = 3
-[profile.release.package.gitturtle-preview]
+[profile.release.package.diffbrew-preview]
 opt-level = 3
-[profile.release.package.gitturtle-ui]
+[profile.release.package.diffbrew-ui]
 opt-level = 3
 [profile.release.package.gpui-pre]
 opt-level = 3

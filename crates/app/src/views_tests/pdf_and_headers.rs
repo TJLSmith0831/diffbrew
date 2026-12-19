@@ -1291,7 +1291,7 @@ async fn a_pdf_side_header_scrolls_only_where_its_narrowest_form_overflows(
 #[cfg(target_os = "linux")]
 fn assert_tab_shows_each_control_whole(
     cx: &mut VisualTestContext,
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     name: &'static str,
     header: &'static str,
     controls: &[crate::focus_reveal::tests::Control],
@@ -1390,7 +1390,7 @@ async fn a_narrow_side_header_keeps_its_content_and_reveals_its_controls(cx: &mu
         cx.debug_bounds(selector)
             .unwrap_or_else(|| panic!("{selector} is drawn"))
     };
-    let select = |path: &str, app: &Entity<GitTurtle>, cx: &mut VisualTestContext| {
+    let select = |path: &str, app: &Entity<Diffbrew>, cx: &mut VisualTestContext| {
         let index = app.read_with(cx, |app, _| {
             app.files
                 .iter()
@@ -1399,7 +1399,7 @@ async fn a_narrow_side_header_keeps_its_content_and_reveals_its_controls(cx: &mu
         });
         cx.update(|window, cx| app.update(cx, |app, cx| app.select_file(index, window, cx)));
     };
-    let reveal = |name: &'static str, app: &Entity<GitTurtle>, cx: &mut VisualTestContext| {
+    let reveal = |name: &'static str, app: &Entity<Diffbrew>, cx: &mut VisualTestContext| {
         cx.update(|_, cx| crate::system_preview::side_header(app.entity_id(), name, cx))
             .expect("the side's header")
     };
@@ -2135,7 +2135,7 @@ async fn each_seed_releases_the_app_it_built(cx: &mut TestAppContext) {
 /// The test macro's teardown quit with parking forbidden, so such a reply
 /// tripped GPUI's check that no other thread wakes a deterministic test,
 /// and on a loaded host any seed could fail with "Detected activity on
-/// thread gitturtle-preferences" (`vendor/gpui-pre-macros`). The thread is
+/// thread diffbrew-preferences" (`vendor/gpui-pre-macros`). The thread is
 /// held until the shutdown has polled the app's observers, so the replies
 /// land then every time; the check runs as the seed ends.
 #[gpui::test]
@@ -2390,7 +2390,7 @@ async fn changes_reports_the_working_tree_in_the_status_bar(cx: &mut TestAppCont
                 .iter()
                 .position(|entry| entry.path == std::path::Path::new("a.txt"))
                 .unwrap();
-            app.select_working(index, gitturtle_core::ChangeArea::Unstaged, window, cx);
+            app.select_working(index, diffbrew_core::ChangeArea::Unstaged, window, cx);
         })
     });
     settle(&app, cx).await;
@@ -2941,7 +2941,7 @@ async fn a_status_of_more_lines_draws_only_its_first_line(cx: &mut TestAppContex
     );
 
     // Another tab's write, its path the status's first part
-    // (`GitTurtle::tab_operation_feedback`).
+    // (`diffbrew::tab_operation_feedback`).
     let failed = "Git operation failed in /srv/a\nb";
     app.update(cx, |app, cx| {
         app.set_status_parts(&[failed, "open that tab for details"]);

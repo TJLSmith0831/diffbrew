@@ -191,11 +191,7 @@ impl Series {
 
 /// Shows the comparison in `mode` and returns the editor Find opens over:
 /// the unified patch, or Split's first side.
-fn show(
-    app: &Entity<GitTurtle>,
-    mode: TextMode,
-    cx: &mut VisualTestContext,
-) -> Entity<EditorState> {
+fn show(app: &Entity<Diffbrew>, mode: TextMode, cx: &mut VisualTestContext) -> Entity<EditorState> {
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             app.text_mode = mode;
@@ -285,14 +281,14 @@ fn editor_top(width: f32, cx: &mut VisualTestContext) -> f32 {
 /// leaves are delivered apart, timed in `next_frame_us`; the preview's frames
 /// drawn in each are counted in `frames` and `next_frame_frames`. Fixture
 /// setup, opening Compare and Find and every warm-up are untimed. Samples
-/// per series come from `GITTURTLE_FIND_FRAME_BENCH_SAMPLES` (200 unless
+/// per series come from `DIFFBREW_FIND_FRAME_BENCH_SAMPLES` (200 unless
 /// set); a debug build runs only as a check of the driver, at ten or fewer.
 #[gpui::test]
-#[ignore = "Opt-in release benchmark: set GITTURTLE_FIND_FRAME_BENCH_OUTPUT and run with --release --ignored"]
+#[ignore = "Opt-in release benchmark: set DIFFBREW_FIND_FRAME_BENCH_OUTPUT and run with --release --ignored"]
 async fn find_bar_frame_release_benchmark(cx: &mut TestAppContext) {
-    let output = std::env::var_os("GITTURTLE_FIND_FRAME_BENCH_OUTPUT")
+    let output = std::env::var_os("DIFFBREW_FIND_FRAME_BENCH_OUTPUT")
         .expect("the runner supplies the result destination");
-    let samples: usize = std::env::var("GITTURTLE_FIND_FRAME_BENCH_SAMPLES")
+    let samples: usize = std::env::var("DIFFBREW_FIND_FRAME_BENCH_SAMPLES")
         .map(|count| count.parse().expect("a whole number of samples"))
         .unwrap_or(200);
     let release = !std::hint::black_box(cfg!(debug_assertions));

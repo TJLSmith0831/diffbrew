@@ -21,7 +21,7 @@ import zlib
 class Asset:
     def __init__(self):
         self.binary = bytearray()
-        self.doc = {"asset": {"version": "2.0", "generator": "GitTurtle public workflow fixture"},
+        self.doc = {"asset": {"version": "2.0", "generator": "diffbrew public workflow fixture"},
                     "scene": 0, "scenes": [{"nodes": [0]}], "nodes": [{"mesh": 0}],
                     "meshes": [{"primitives": []}], "bufferViews": [], "accessors": []}
 

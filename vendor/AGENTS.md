@@ -4,13 +4,13 @@ Vendored crates under `vendor/` are pinned via root [Cargo.toml](../Cargo.toml) 
 
 | Dependency | Patch note |
 | --- | --- |
-| `accesskit_atspi_common` | [GITTURTLE-PATCH.md](accesskit_atspi_common/GITTURTLE-PATCH.md) |
-| `accesskit_macos` | [GITTURTLE-PATCH.md](accesskit_macos/GITTURTLE-PATCH.md) |
-| `accesskit_unix` | [GITTURTLE-PATCH.md](accesskit_unix/GITTURTLE-PATCH.md) |
-| `gpui-base` | [GITTURTLE-PATCH.md](gpui-base/GITTURTLE-PATCH.md) |
-| `gpui-component` | [GITTURTLE-PATCH.md](gpui-component/GITTURTLE-PATCH.md) |
-| `gpui-pre-linux` | [GITTURTLE-PATCH.md](gpui-pre-linux/GITTURTLE-PATCH.md) |
-| `gpui-pre-macos` | [GITTURTLE-PATCH.md](gpui-pre-macos/GITTURTLE-PATCH.md) |
-| `gpui-pre-macros` | [GITTURTLE-PATCH.md](gpui-pre-macros/GITTURTLE-PATCH.md) |
-| `gpui-pre-wgpu` | [GITTURTLE-PATCH.md](gpui-pre-wgpu/GITTURTLE-PATCH.md) |
-| `mermaid-rs-renderer` | [GITTURTLE-PATCH.md](mermaid-rs-renderer/GITTURTLE-PATCH.md) |
+| `accesskit_atspi_common` | [DIFFBREW-PATCH.md](accesskit_atspi_common/DIFFBREW-PATCH.md) |
+| `accesskit_macos` | [DIFFBREW-PATCH.md](accesskit_macos/DIFFBREW-PATCH.md) |
+| `accesskit_unix` | [DIFFBREW-PATCH.md](accesskit_unix/DIFFBREW-PATCH.md) |
+| `gpui-base` | [DIFFBREW-PATCH.md](gpui-base/DIFFBREW-PATCH.md) |
+| `gpui-component` | [DIFFBREW-PATCH.md](gpui-component/DIFFBREW-PATCH.md) |
+| `gpui-pre-linux` | [DIFFBREW-PATCH.md](gpui-pre-linux/DIFFBREW-PATCH.md) |
+| `gpui-pre-macos` | [DIFFBREW-PATCH.md](gpui-pre-macos/DIFFBREW-PATCH.md) |
+| `gpui-pre-macros` | [DIFFBREW-PATCH.md](gpui-pre-macros/DIFFBREW-PATCH.md) |
+| `gpui-pre-wgpu` | [DIFFBREW-PATCH.md](gpui-pre-wgpu/DIFFBREW-PATCH.md) |
+| `mermaid-rs-renderer` | [DIFFBREW-PATCH.md](mermaid-rs-renderer/DIFFBREW-PATCH.md) |

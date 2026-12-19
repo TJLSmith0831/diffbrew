@@ -46,15 +46,15 @@ struct ItemIvars {
 }
 
 define_class!(
-    // SAFETY: `NSObject` has no subclassing requirements and `GitTurtleQuickLookItem`
+    // SAFETY: `NSObject` has no subclassing requirements and `DiffbrewQuickLookItem`
     // does not implement `Drop`; `define_class!` drops its ivars on `dealloc`.
     #[unsafe(super(NSObject))]
     #[ivars = ItemIvars]
-    struct GitTurtleQuickLookItem;
+    struct DiffbrewQuickLookItem;
 
-    unsafe impl NSObjectProtocol for GitTurtleQuickLookItem {}
+    unsafe impl NSObjectProtocol for DiffbrewQuickLookItem {}
 
-    impl GitTurtleQuickLookItem {
+    impl DiffbrewQuickLookItem {
         #[unsafe(method_id(previewItemURL))]
         fn preview_item_url(&self) -> Retained<NSURL> {
             self.ivars().url.clone()
@@ -67,7 +67,7 @@ define_class!(
     }
 );
 
-impl GitTurtleQuickLookItem {
+impl DiffbrewQuickLookItem {
     fn new(path: &std::path::Path, title: &str) -> Option<Retained<Self>> {
         let path_str = path.to_str()?;
         let ns_path = NSString::from_str(path_str);
@@ -82,11 +82,11 @@ impl GitTurtleQuickLookItem {
 define_class!(
     // SAFETY: `NSObject` has no subclassing requirements and holds no ivars.
     #[unsafe(super(NSObject))]
-    struct GitTurtleQuickLookDataSource;
+    struct DiffbrewQuickLookDataSource;
 
-    unsafe impl NSObjectProtocol for GitTurtleQuickLookDataSource {}
+    unsafe impl NSObjectProtocol for DiffbrewQuickLookDataSource {}
 
-    impl GitTurtleQuickLookDataSource {
+    impl DiffbrewQuickLookDataSource {
         #[unsafe(method(numberOfPreviewItemsInPreviewPanel:))]
         fn number_of_preview_items(&self, _panel: *mut AnyObject) -> isize {
             catch_unwind(AssertUnwindSafe(|| {
@@ -106,7 +106,7 @@ define_class!(
             &self,
             _panel: *mut AnyObject,
             index: isize,
-        ) -> Option<Retained<GitTurtleQuickLookItem>> {
+        ) -> Option<Retained<DiffbrewQuickLookItem>> {
             if index != 0 {
                 None
             } else {
@@ -119,7 +119,7 @@ define_class!(
     }
 );
 
-impl GitTurtleQuickLookDataSource {
+impl DiffbrewQuickLookDataSource {
     fn new() -> Retained<Self> {
         let this = Self::alloc().set_ivars(());
         // SAFETY: `NSObject`'s `init` is its designated initializer.
@@ -144,8 +144,8 @@ impl Drop for CloseObserver {
 struct PanelState {
     responder_installed: bool,
     presenting: bool,
-    data_source: Option<Retained<GitTurtleQuickLookDataSource>>,
-    item: Option<Retained<GitTurtleQuickLookItem>>,
+    data_source: Option<Retained<DiffbrewQuickLookDataSource>>,
+    item: Option<Retained<DiffbrewQuickLookItem>>,
     directory: Option<TempDir>,
     close_observer: Option<CloseObserver>,
 }
@@ -178,7 +178,7 @@ impl Drop for PresentingGuard {
 fn drop_temp_dir_off_main(dir: Option<TempDir>) {
     if let Some(dir) = dir {
         let _ = std::thread::Builder::new()
-            .name("gitturtle-ql-cleanup".into())
+            .name("diffbrew-ql-cleanup".into())
             .spawn(move || drop(dir));
     }
 }
@@ -219,7 +219,7 @@ unsafe extern "C-unwind" fn begin_preview_panel_control(
             Some(
                 state
                     .data_source
-                    .get_or_insert_with(GitTurtleQuickLookDataSource::new)
+                    .get_or_insert_with(DiffbrewQuickLookDataSource::new)
                     .clone(),
             )
         }) else {
@@ -229,7 +229,7 @@ unsafe extern "C-unwind" fn begin_preview_panel_control(
         // main thread; `data_source` is retained inside `PANEL_STATE` for the
         // controller's lifetime and no `RefCell` borrow is held across the call.
         unsafe {
-            let ds_ptr: *const GitTurtleQuickLookDataSource = Retained::as_ptr(&data_source);
+            let ds_ptr: *const DiffbrewQuickLookDataSource = Retained::as_ptr(&data_source);
             let _: () = msg_send![panel, setDataSource: ds_ptr];
         }
     }));
@@ -373,7 +373,7 @@ pub fn present(
         return Err((directory, path));
     }
 
-    let Some(item) = GitTurtleQuickLookItem::new(&path, title) else {
+    let Some(item) = DiffbrewQuickLookItem::new(&path, title) else {
         return Err((directory, path));
     };
     ensure_close_observer(panel);
@@ -383,7 +383,7 @@ pub fn present(
         state.presenting = true;
         let ds = state
             .data_source
-            .get_or_insert_with(GitTurtleQuickLookDataSource::new)
+            .get_or_insert_with(DiffbrewQuickLookDataSource::new)
             .clone();
         state.item = Some(item);
         let old = state.directory.replace(directory);
@@ -399,7 +399,7 @@ pub fn present(
     // in `PANEL_STATE` until `endPreviewPanelControl:` or `close_on_quit`, and
     // no `PANEL_STATE` borrow is held across these Objective-C calls.
     unsafe {
-        let ds_ptr: *const GitTurtleQuickLookDataSource = Retained::as_ptr(&data_source);
+        let ds_ptr: *const DiffbrewQuickLookDataSource = Retained::as_ptr(&data_source);
         let _: () = msg_send![panel, makeKeyAndOrderFront: std::ptr::null::<AnyObject>()];
         let _: () = msg_send![panel, updateController];
         let _: () = msg_send![panel, setDataSource: ds_ptr];

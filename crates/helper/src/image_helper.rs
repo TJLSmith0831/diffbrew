@@ -1,7 +1,7 @@
 //! Preview images for the app. On Linux x86-64 and AArch64, [`decode`] sends
-//! the formats `gitturtle_preview::confined_image_format` names (AVIF, JP2 and
-//! raw J2K codestreams) to GitTurtle's confined helper process and every other
-//! image to `gitturtle_preview::decode_image`, which is the only decoder on
+//! the formats `diffbrew_preview::confined_image_format` names (AVIF, JP2 and
+//! raw J2K codestreams) to diffbrew's confined helper process and every other
+//! image to `diffbrew_preview::decode_image`, which is the only decoder on
 //! other targets. A confined format never falls back to an in-process decode,
 //! whatever the helper's failure: `decode_image` refuses it there too.
 //!
@@ -17,8 +17,8 @@
 //! confined images to a helper once one of them timed out or stopped, or
 //! once their helpers have run for one deadline in total (requirement 17).
 //!
-//! The module depends only on std, `anyhow`, `gitturtle-preview`, and
-//! `crate::pdf_helper`, and is exposed from `gitturtle-helper` so
+//! The module depends only on std, `anyhow`, `diffbrew-preview`, and
+//! `crate::pdf_helper`, and is exposed from `diffbrew-helper` so
 //! `crates/app/tests/image_helper.rs` and
 //! `crates/app/tests/image_decode_bench.rs` use it directly without recompiling it.
 
@@ -33,12 +33,12 @@ use std::fmt;
 ))]
 use std::time::Duration;
 
-use gitturtle_preview::ImagePreview;
+use diffbrew_preview::ImagePreview;
 #[cfg(all(
     target_os = "linux",
     any(target_arch = "x86_64", target_arch = "aarch64")
 ))]
-use gitturtle_preview::pdf_helper::{
+use diffbrew_preview::pdf_helper::{
     ConfinedFormat, ImageErrorKind, ImageReply, MAX_HELPER_IMAGE_EDGE, encode_image_request,
     max_image_reply_bytes, read_image_reply,
 };
@@ -77,7 +77,7 @@ pub fn decode(
     )))]
     {
         let _ = check;
-        gitturtle_preview::decode_image(bytes, name, edge)
+        diffbrew_preview::decode_image(bytes, name, edge)
     }
 }
 
@@ -93,8 +93,8 @@ pub fn decode_with(
     edge: u32,
     check: &dyn Fn() -> anyhow::Result<()>,
 ) -> anyhow::Result<ImagePreview> {
-    let Some(format) = gitturtle_preview::confined_image_format(bytes) else {
-        return gitturtle_preview::decode_image(bytes, name, edge);
+    let Some(format) = diffbrew_preview::confined_image_format(bytes) else {
+        return diffbrew_preview::decode_image(bytes, name, edge);
     };
     client
         .decode(bytes, format, edge, check)
@@ -178,8 +178,8 @@ impl DocumentImages {
         edge: u32,
         check: &dyn Fn() -> anyhow::Result<()>,
     ) -> anyhow::Result<ImagePreview> {
-        let Some(format) = gitturtle_preview::confined_image_format(bytes) else {
-            return gitturtle_preview::decode_image(bytes, name, edge);
+        let Some(format) = diffbrew_preview::confined_image_format(bytes) else {
+            return diffbrew_preview::decode_image(bytes, name, edge);
         };
         anyhow::ensure!(
             !self.stopped && self.ran < client.runner.deadline(),
@@ -259,7 +259,7 @@ pub mod named {
         UNSTARTABLE
             .get_or_init(|| {
                 Arc::new(Client::with(Runner::with(
-                    HelperCommand::new("/nonexistent/gitturtle-image-helper", [""; 0]),
+                    HelperCommand::new("/nonexistent/diffbrew-image-helper", [""; 0]),
                     DEADLINE,
                     &SLOTS,
                 )))

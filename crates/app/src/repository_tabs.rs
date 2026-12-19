@@ -82,17 +82,17 @@ pub enum SavedHistoryScope {
     Commit(String),
 }
 impl SavedHistoryScope {
-    fn from_scope(scope: &gitturtle_core::HistoryScope) -> Option<Self> {
+    fn from_scope(scope: &diffbrew_core::HistoryScope) -> Option<Self> {
         match scope {
-            gitturtle_core::HistoryScope::PinnedRefs(tips) => Some(Self::Pinned(tips.clone())),
-            gitturtle_core::HistoryScope::FromCommit(oid) => Some(Self::Commit(oid.clone())),
+            diffbrew_core::HistoryScope::PinnedRefs(tips) => Some(Self::Pinned(tips.clone())),
+            diffbrew_core::HistoryScope::FromCommit(oid) => Some(Self::Commit(oid.clone())),
             _ => None,
         }
     }
-    fn scope(&self) -> gitturtle_core::HistoryScope {
+    fn scope(&self) -> diffbrew_core::HistoryScope {
         match self {
-            Self::Pinned(tips) => gitturtle_core::HistoryScope::PinnedRefs(tips.clone()),
-            Self::Commit(oid) => gitturtle_core::HistoryScope::FromCommit(oid.clone()),
+            Self::Pinned(tips) => diffbrew_core::HistoryScope::PinnedRefs(tips.clone()),
+            Self::Commit(oid) => diffbrew_core::HistoryScope::FromCommit(oid.clone()),
         }
     }
 }
@@ -197,11 +197,11 @@ impl SavedFile {
             old_mode: self.old_mode.clone(),
             new_mode: self.new_mode.clone(),
             status: match self.status.as_str() {
-                "A" => gitturtle_core::ChangeStatus::Added,
-                "D" => gitturtle_core::ChangeStatus::Deleted,
-                "R" => gitturtle_core::ChangeStatus::Renamed,
-                "T" => gitturtle_core::ChangeStatus::TypeChanged,
-                _ => gitturtle_core::ChangeStatus::Modified,
+                "A" => diffbrew_core::ChangeStatus::Added,
+                "D" => diffbrew_core::ChangeStatus::Deleted,
+                "R" => diffbrew_core::ChangeStatus::Renamed,
+                "T" => diffbrew_core::ChangeStatus::TypeChanged,
+                _ => diffbrew_core::ChangeStatus::Modified,
             },
         }
     }
@@ -265,7 +265,7 @@ pub struct SavedGitDirectories {
     pub git_dir_inode: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub common_inode: Option<u64>,
-    /// Since the Unix epoch ([`gitturtle_core::GitRepository::git_dir_birth`]).
+    /// Since the Unix epoch ([`diffbrew_core::GitRepository::git_dir_birth`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub git_dir_birth: Option<std::time::Duration>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -409,7 +409,7 @@ pub struct Tab {
     /// quiet reads, a restore at launch) must find there again
     /// ([`State::reopen_root`]): `false` only while a tab's explicit open of
     /// the folder the person chose has not been accepted
-    /// ([`GitTurtle::tab_snapshot_accepted`]), when it may still land on
+    /// ([`diffbrew::tab_snapshot_accepted`]), when it may still land on
     /// the work tree enclosing that folder.
     resolved: bool,
     /// The Git directories Git reported at the tab's root when its snapshot
@@ -426,13 +426,13 @@ pub struct Tab {
     pub error: Option<String>,
     /// The working state the window held as this tab was last seen marked,
     /// the one read before the mark or behind it, kept until another lands
-    /// with the mark cleared ([`GitTurtle::note_the_mark`]): until then what
+    /// with the mark cleared ([`diffbrew::note_the_mark`]): until then what
     /// the tab holds of its repository, shown or retained while another tab
     /// is, its Git identity with it, is not read since the mark
-    /// ([`GitTurtle::read_since_the_mark`]). Dangling where no state was
+    /// ([`diffbrew::read_since_the_mark`]). Dangling where no state was
     /// held. Weak, so the status it names is not kept, while no later
     /// status can take its address.
-    before_mark: Option<std::sync::Weak<gitturtle_core::RepositoryStatus>>,
+    before_mark: Option<std::sync::Weak<diffbrew_core::RepositoryStatus>>,
 }
 /// Why a session save did not finish: a full queue refused it, which only
 /// asks again, or it really failed, which the window reports.
@@ -449,9 +449,9 @@ type SessionSaveCompletion = futures::future::Shared<
 /// for as long as its repository is the one shown. A cold tab's restore
 /// landing in Compare uses it to keep the control the person focused while
 /// the tab was restored, where the frame that draws Compare still draws it
-/// ([`GitTurtle::land_restore_focus`]), and a failed one that shows Projects
+/// ([`diffbrew::land_restore_focus`]), and a failed one that shows Projects
 /// to keep a control that page draws too
-/// ([`GitTurtle::show_projects_for_failed_open`]).
+/// ([`diffbrew::show_projects_for_failed_open`]).
 struct FocusReturn {
     /// The page the return is for: another shown since supersedes it.
     page: AppPage,
@@ -464,9 +464,9 @@ struct FocusReturn {
 }
 
 /// History's search asked for while the shown tab's snapshot is read
-/// ([`GitTurtle::defer_search`]), for the tab it was asked in and the focus
+/// ([`diffbrew::defer_search`]), for the tab it was asked in and the focus
 /// the key found. It opens once the tab can show History's search, unless
-/// focus has moved since ([`GitTurtle::run_pending_search`]).
+/// focus has moved since ([`diffbrew::run_pending_search`]).
 struct PendingSearch {
     path: PathBuf,
     focus: Option<FocusHandle>,
@@ -485,13 +485,13 @@ pub struct State {
     pub restoring: Option<Bookmark>,
     pub document_restore: Option<Bookmark>,
     /// The focus a warm tab shown again gives back as the frame that draws
-    /// it is built ([`GitTurtle::return_tab_focus`]).
+    /// it is built ([`diffbrew::return_tab_focus`]).
     focus_return: Option<FocusReturn>,
     /// The watch on the control a cold restore landing in Compare left
-    /// focus on, until focus leaves it ([`GitTurtle::land_focus_leaving`]).
+    /// focus on, until focus leaves it ([`diffbrew::land_focus_leaving`]).
     landed_focus: Option<Subscription>,
     /// History's search asked for while the shown tab's snapshot is read,
-    /// until the tab can show it ([`GitTurtle::run_pending_search`]).
+    /// until the tab can show it ([`diffbrew::run_pending_search`]).
     pending_search: Option<PendingSearch>,
     panel_observers: Vec<Subscription>,
     pub save_pending: Option<Task<()>>,
@@ -502,34 +502,34 @@ pub struct State {
     closing: bool,
     /// Why the tab strip last refused what it was asked, drawn beneath the
     /// strip until dismissed or a tab opens, closes or is shown
-    /// ([`GitTurtle::refuse_in_tab_strip`]).
+    /// ([`diffbrew::refuse_in_tab_strip`]).
     refusal: Option<String>,
     /// The strip's refusals so far, which gives each its own line node, so
     /// the same refusal asked for again is announced again.
     refusals: usize,
     /// The explicit Open of a marked tab's folder under way, which reads it
-    /// afresh ([`GitTurtle::open_repository_tab`]).
+    /// afresh ([`diffbrew::open_repository_tab`]).
     recapture: Option<Recapture>,
     /// What held keyboard focus as the shown tab's latest Open began,
     /// before its return to History took focus to the list
-    /// ([`GitTurtle::note_open_focus`]): where that read marks the tab or
+    /// ([`diffbrew::note_open_focus`]): where that read marks the tab or
     /// leaves it marked, a menu's focus goes to the mark's way back
-    /// ([`GitTurtle::close_menus_for_the_mark`]), and so does the way back's
-    /// own ([`GitTurtle::return_to_the_way_back`]).
+    /// ([`diffbrew::close_menus_for_the_mark`]), and so does the way back's
+    /// own ([`diffbrew::return_to_the_way_back`]).
     open_focus: OpenFocus,
     /// The presses of the navigation's Refresh under the mark's line that a
     /// running write refused as they began, each refused until it ends
-    /// ([`GitTurtle::way_back_key_down`],
-    /// [`GitTurtle::way_back_pointer_down`]).
+    /// ([`diffbrew::way_back_key_down`],
+    /// [`diffbrew::way_back_pointer_down`]).
     refused_press: RefusedPress,
     /// Return's and Space's presses in the window, each from its first
-    /// key-down until its key-up ([`GitTurtle::note_key_press_down`]), with
+    /// key-down until its key-up ([`diffbrew::note_key_press_down`]), with
     /// whether the mark's way back held focus as it began: the way back's
     /// Refresh takes no press that began on another control
-    /// ([`GitTurtle::way_back_key_down`]).
+    /// ([`diffbrew::way_back_key_down`]).
     key_presses: [Option<KeyPress>; 2],
     /// The key-ups [`Self::key_presses`] has counted, so that a key-up's
-    /// end of a press ([`GitTurtle::note_key_press_up`]) is its own.
+    /// end of a press ([`diffbrew::note_key_press_up`]) is its own.
     key_ups: u64,
     /// While a press is noted ([`Self::key_presses`]): ends every noted
     /// press as the window loses keyboard focus, to another app or to
@@ -560,7 +560,7 @@ struct KeyPress {
 /// ([`State::refused_press`]): each key's and the pointer's, each its own,
 /// so none ends another. While a key's is down no key's click presses the
 /// Refresh, and while the pointer's is down no click does
-/// ([`GitTurtle::press_way_back`]); a key's never refuses the pointer's
+/// ([`diffbrew::press_way_back`]); a key's never refuses the pointer's
 /// click (decided 2026-11-12, one press per input): a Return whose key-up
 /// came outside the window refused every later click, with nothing to say
 /// why, until a key went down or focus moved.
@@ -576,7 +576,7 @@ struct RefusedPress {
     /// the write pressed Refresh.
     blur: Option<Subscription>,
     /// The pointer's, until it comes up, over the Refresh or off it
-    /// ([`GitTurtle::way_back_pointer_up`]).
+    /// ([`diffbrew::way_back_pointer_up`]).
     pointer: bool,
 }
 /// A refused press of Return or Space on the mark's Refresh
@@ -608,11 +608,11 @@ enum OpenFocus {
     Elsewhere,
     /// A menu open on the tab.
     Menu,
-    /// The mark's way back (`GitTurtle::mark_way_back`): the navigation's
+    /// The mark's way back (`diffbrew::mark_way_back`): the navigation's
     /// Refresh under its line or the rail's Open repository.
     WayBack,
     /// The mark's way back, on a marked tab read again in place, which
-    /// keeps focus for the whole read ([`GitTurtle::open_keeps_the_way_back`]).
+    /// keeps focus for the whole read ([`diffbrew::open_keeps_the_way_back`]).
     KeptOnWayBack,
     /// Settings' Name or Email, which a marked tab refuses and takes out of
     /// the Tab order: where the read marks the tab, focus goes on to the way
@@ -624,8 +624,8 @@ enum OpenFocus {
 /// another repository there, the work tree enclosing the folder among them.
 /// The tab keeps the root, Git directory and mark it had until that read's
 /// snapshot is accepted, which replaces them
-/// ([`GitTurtle::tab_snapshot_accepted`]); a failed read leaves them as they
-/// were ([`GitTurtle::tab_opening_failed`]). Cleared as the Open was asked,
+/// ([`diffbrew::tab_snapshot_accepted`]); a failed read leaves them as they
+/// were ([`diffbrew::tab_opening_failed`]). Cleared as the Open was asked,
 /// a failed one once left the tab with nothing captured, saved as
 /// unresolved, and its next Refresh, an explicit open too, could open the
 /// enclosing repository in the tab, writes following it.
@@ -633,24 +633,24 @@ enum Recapture {
     /// Asked for, until the Open's read is: an Open of this folder then is
     /// that read ([`State::recapture_asked`]).
     Asked(PathBuf),
-    /// That read, by its generation (`GitTurtle::generation`).
+    /// That read, by its generation (`diffbrew::generation`).
     Reading(u64),
     /// That read failed, or an Open could not check the folder, for the tab
     /// at `path`, with what the window and the Projects page say for it in
     /// place of the mark's own reason: it goes with that tab's mark, never
-    /// another's ([`GitTurtle::tab_found_readable`]).
+    /// another's ([`diffbrew::tab_found_readable`]).
     Failed { path: PathBuf, error: String },
 }
 /// The tab strip's refusal of a ninth tab, in the same words wherever the
 /// person asked for it: the strip's own line or the Projects page's.
 /// The local library's refusal of a repository past its bound, said where
-/// the person asked ([`GitTurtle::set_tab_library`]).
+/// the person asked ([`diffbrew::set_tab_library`]).
 const LIBRARY_FULL_REFUSAL: &str =
     "Local library holds up to 128 repositories. Remove an entry before adding another.";
 pub(super) const TAB_LIMIT_REFUSAL: &str =
     "Switch to an open tab, or close one to open another; its commit drafts remain saved.";
 /// The refusal of a switch past the retained allowance, said where the
-/// person asked, as the tab limit's is ([`GitTurtle::refuse_where_asked`]).
+/// person asked, as the tab limit's is ([`diffbrew::refuse_where_asked`]).
 const RETAINED_ALLOWANCE_REFUSAL: &str = "Retained tabs would exceed the 512 MiB preview allowance. Close a tab to release its retained inspection before switching; drafts stay saved.";
 impl State {
     /// Whether an Open of `path` is the read an explicit Open of its marked
@@ -677,9 +677,9 @@ impl State {
     /// captured, a repository cloned again at that path during the run saved
     /// its old inodes and marked the tab at the next launch. Only the tab
     /// the repository is at takes them; an Open's accepted snapshot writes
-    /// its own ([`GitTurtle::tab_snapshot_accepted`]), and a warm tab shown
+    /// its own ([`diffbrew::tab_snapshot_accepted`]), and a warm tab shown
     /// again holds what it held when it was left.
-    pub(super) fn follow_read_repository(&mut self, repository: &gitturtle_core::GitRepository) {
+    pub(super) fn follow_read_repository(&mut self, repository: &diffbrew_core::GitRepository) {
         if let Some(tab) = self
             .active
             .and_then(|index| self.tabs.get_mut(index))
@@ -690,14 +690,14 @@ impl State {
     }
     /// Drops History's search held while a snapshot was read, as another
     /// read of a repository starts or another tab shows
-    /// ([`GitTurtle::run_pending_search`]).
+    /// ([`diffbrew::run_pending_search`]).
     pub(super) fn drop_pending_search(&mut self) {
         self.pending_search = None;
     }
 
     /// Keeps History's search held for the path a tab was opened by once
     /// its snapshot names the repository's own path, which the window then
-    /// shows ([`GitTurtle::run_pending_search`]).
+    /// shows ([`diffbrew::run_pending_search`]).
     pub(super) fn resolve_pending_search(&mut self, opened: Option<&Path>, resolved: &Path) {
         if let Some(pending) = self.pending_search.as_mut()
             && opened == Some(pending.path.as_path())
@@ -708,11 +708,11 @@ impl State {
 
     /// Whether the restore under way lands in Compare, on a captured
     /// comparison or an older session's chosen file, where History's search
-    /// held meanwhile opens ([`GitTurtle::land_restore_focus`]), or in
+    /// held meanwhile opens ([`diffbrew::land_restore_focus`]), or in
     /// History where it never gets there: its file gone or none chosen
-    /// (`restore_tab_file`), or a read of its own that `GitTurtle::request`
+    /// (`restore_tab_file`), or a read of its own that `diffbrew::request`
     /// sends, or its saved query's search page
-    /// (`GitTurtle::continue_history_search`), failed or dropped.
+    /// (`diffbrew::continue_history_search`), failed or dropped.
     pub(super) fn restore_lands_in_compare(&self) -> bool {
         self.restoring
             .as_ref()
@@ -1128,7 +1128,7 @@ fn macos_titlebar_drag_backdrop(window: &mut Window, cx: &mut App) -> AnyElement
         .into_any_element()
 }
 
-impl GitTurtle {
+impl Diffbrew {
     fn tab_retained_bytes(&self) -> usize {
         history_bytes(&self.commits, &self.graph)
             + self.inspector_message.retained_bytes()
@@ -1159,7 +1159,7 @@ impl GitTurtle {
                 .tags
                 .iter()
                 .map(|tag| {
-                    std::mem::size_of::<gitturtle_core::Tag>()
+                    std::mem::size_of::<diffbrew_core::Tag>()
                         + tag.name.capacity()
                         + tag.oid.capacity()
                         + tag.target_oid.capacity()
@@ -1171,7 +1171,7 @@ impl GitTurtle {
                 .stashes
                 .iter()
                 .map(|stash| {
-                    std::mem::size_of::<gitturtle_core::StashEntry>()
+                    std::mem::size_of::<diffbrew_core::StashEntry>()
                         + stash.selector.capacity()
                         + stash.oid.capacity()
                         + stash.name.capacity()
@@ -1181,7 +1181,7 @@ impl GitTurtle {
                 .submodules
                 .iter()
                 .map(|sub| {
-                    std::mem::size_of::<gitturtle_core::SubmoduleSummary>()
+                    std::mem::size_of::<diffbrew_core::SubmoduleSummary>()
                         + sub.name.capacity()
                         + sub.path.as_os_str().len()
                         + sub.index_oid.capacity()
@@ -1240,7 +1240,7 @@ impl GitTurtle {
                 )
             });
         let revisions = [origins.old, origins.new].map(|scope| match scope {
-            Some(gitturtle_core::PreviewAssetScope::Revision(oid)) => Some(oid),
+            Some(diffbrew_core::PreviewAssetScope::Revision(oid)) => Some(oid),
             _ => None,
         });
         let (pdf, model) = if let Some(Content::Rich(content)) = self.content.as_deref() {
@@ -1513,7 +1513,7 @@ impl GitTurtle {
         self.seed_folders = false;
         self.automatic.retained_commit = warm.retained_commit;
         // What a read of another tab failed with is not this one's to say
-        // (`GitTurtle::working_read_failure`).
+        // (`diffbrew::working_read_failure`).
         self.working_read_failure = None;
         self.working_paths.restore_counts(warm.working_counts);
         self.automatic.restore_failure(warm.local_refresh_failure);
@@ -1778,14 +1778,14 @@ fn same_git_directories(shown: &worker::GitDirectories, found: &worker::GitDirec
     }
 }
 
-impl GitTurtle {
+impl Diffbrew {
     /// Whether `found`, the repository a read the window accepts found at
     /// the shown tab (an Open's or Refresh's snapshot, Show latest's, a
     /// quiet read's), is another than the one the shown working status and
-    /// remotes were read from (`GitTurtle::working_identity`), or, with none
+    /// remotes were read from (`diffbrew::working_identity`), or, with none
     /// read yet, than the window's handle ([`same_git_directories`]). Such a
     /// read is a fresh capture: what the window read of the other goes
-    /// (`GitTurtle::forget_repository_state`) before the found one's status
+    /// (`diffbrew::forget_repository_state`) before the found one's status
     /// read starts. Compared with the handle alone, it missed a re-clone
     /// that Show latest or a quiet read had installed already, whose handle
     /// it compared with itself while the status and remotes shown were the
@@ -2025,7 +2025,7 @@ impl GitTurtle {
     /// A fresh capture of a marked tab's folder that fails ([`Recapture`])
     /// leaves the tab its root, Git directory and mark as they were, the
     /// failure said as an Open's. So does an Open that `could_not_check` its
-    /// folder ([`gitturtle_core::CouldNotCheck`]): a lost permission or a
+    /// folder ([`diffbrew_core::CouldNotCheck`]): a lost permission or a
     /// volume that stopped answering says nothing of the repository, so it
     /// marks nothing new and leaves a mark as it was, and the next read
     /// that finds the folder decides ([`Self::tab_found_readable`]).
@@ -2074,7 +2074,7 @@ impl GitTurtle {
         else {
             return;
         };
-        let same = |before: &std::sync::Weak<gitturtle_core::RepositoryStatus>| {
+        let same = |before: &std::sync::Weak<diffbrew_core::RepositoryStatus>| {
             held.is_none_or(|held| std::ptr::eq(before.as_ptr(), Arc::as_ptr(held)))
         };
         if tab.error.is_some() {
@@ -2482,7 +2482,7 @@ impl GitTurtle {
     }
     /// At the tab limit, refuses in the tab strip before a folder is asked
     /// for, in the words the limit refuses a chosen folder with, and returns
-    /// true: every route into [`GitTurtle::choose_repository`] (the Open and
+    /// true: every route into [`diffbrew::choose_repository`] (the Open and
     /// New Tab shortcuts, the menu, the palette, the strip's + and the
     /// rail's folder). Asked first, a person chose a folder only to be told
     /// that no tab could hold it.
@@ -2586,7 +2586,7 @@ impl GitTurtle {
     /// none was. Those bars say what the mark says instead. Read each frame
     /// rather than cleared at the mark, since a mark goes on and off without
     /// a status read, and a retained status read may still land behind it.
-    pub(crate) fn header_status(&self) -> Option<&gitturtle_core::RepositoryStatus> {
+    pub(crate) fn header_status(&self) -> Option<&diffbrew_core::RepositoryStatus> {
         self.work_status
             .as_deref()
             .filter(|_| !self.shown_tab_unavailable())
@@ -3666,7 +3666,7 @@ impl GitTurtle {
             }
             // Each failure the banner reports is another refusal, so the
             // same one again is announced again and its box opens at its
-            // top (`GitTurtle::operation_error_line`).
+            // top (`diffbrew::operation_error_line`).
             if error.is_some() {
                 self.error_refusals = self.error_refusals.wrapping_add(1);
             }
@@ -3692,7 +3692,7 @@ impl GitTurtle {
     }
 }
 
-impl GitTurtle {
+impl Diffbrew {
     pub(super) fn tab_is_pinned(&self, path: &Path) -> bool {
         self.repository_tabs
             .library
@@ -4297,7 +4297,7 @@ impl GitTurtle {
     /// The width the tab list takes with every tab whole
     /// (`tab_whole_width_each`) beside its 28 px close button, [`tab_gap`]
     /// apart: what the strip's labelled actions give way to
-    /// (`GitTurtle::tab_strip_labels`).
+    /// (`diffbrew::tab_strip_labels`).
     pub(super) fn tabs_whole_width(&self, window: &Window) -> Pixels {
         let gap = tab_gap(window);
         let close = window.pixel_snap(appearance::ui_size(28.));
@@ -4339,7 +4339,7 @@ pub(super) fn tab_list_ring_room(window: &Window, cx: &App) -> Pixels {
 /// The strip keeps its controls the same gap apart, the window controls
 /// beside it and each other, Main Menu, the tab list, New tab and
 /// Workspaces, and predicts the list's
-/// room with it (`GitTurtle::tab_list_room`, `window_chrome::strip_width`):
+/// room with it (`diffbrew::tab_list_room`, `window_chrome::strip_width`):
 /// with the strip's 0.25 rem, at 11 pt and scale factor 1.25 or 2 Main
 /// Menu's ring reached a device pixel into a selected first tab, whose fill
 /// covered it, the first tab's ring a device pixel over Menu, and New tab's
@@ -4473,7 +4473,7 @@ pub(super) fn tab_strip_min_height(ring_room: Pixels) -> Pixels {
 
 /// The tab strip's minimum height in `window`, where it is drawn
 /// (`render_repository_tabs`) and where the chrome predicts it
-/// (`views::GitTurtle::chrome`): [`tab_strip_min_height`] for the tab
+/// (`views::diffbrew::chrome`): [`tab_strip_min_height`] for the tab
 /// list's room, rounded up to a device pixel ([`tab_list_ring_room`]), and
 /// where that grows the strip past its 36 px, the room above and below a
 /// control as layout snaps the control's 28 px, rounded up to a whole
@@ -4495,7 +4495,7 @@ pub(super) fn tab_strip_height(window: &Window, cx: &App) -> Pixels {
 }
 
 struct LibraryView {
-    owner: WeakEntity<GitTurtle>,
+    owner: WeakEntity<Diffbrew>,
     session: Session,
     active: Option<PathBuf>,
     project_names: HashMap<PathBuf, String>,
@@ -4509,7 +4509,7 @@ struct LibraryView {
 }
 impl LibraryView {
     fn new(
-        owner: WeakEntity<GitTurtle>,
+        owner: WeakEntity<Diffbrew>,
         session: Session,
         active: Option<PathBuf>,
         project_names: HashMap<PathBuf, String>,
@@ -4591,7 +4591,7 @@ impl Render for LibraryView {
                 .children(self.session.library.clone().into_iter().enumerate().map(|(index,entry)|{
                     let path=entry.path.path();let remove=path.clone();
                     let identity=self.project_identity(&path);
-                    let label = gitturtle_core::strip_bidi_controls(&format!(
+                    let label = diffbrew_core::strip_bidi_controls(&format!(
                         "{}{}{}",
                         if entry.pinned { "★ " } else { "" },
                         identity,
@@ -4601,7 +4601,7 @@ impl Render for LibraryView {
                             .map_or(String::new(), |group| format!(" · {group}"))
                     ))
                     .into_owned();
-                    let accessible = gitturtle_core::strip_bidi_controls(&format!(
+                    let accessible = diffbrew_core::strip_bidi_controls(&format!(
                         "{}repository {}{}",
                         if entry.pinned { "Pinned " } else { "" },
                         identity,

@@ -115,7 +115,7 @@ impl GitRepository {
         }
         ensure!(
             !expected.is_untracked_directory(),
-            "Untracked directories, including nested repositories, are not deleted here. Remove them outside GitTurtle."
+            "Untracked directories, including nested repositories, are not deleted here. Remove them outside diffbrew."
         );
         ensure!(
             !expected.conflicted,
@@ -173,7 +173,7 @@ impl GitRepository {
             if entry.untracked {
                 ensure!(
                     present,
-                    "Untracked directories, including nested repositories, are not deleted here. Remove them outside GitTurtle."
+                    "Untracked directories, including nested repositories, are not deleted here. Remove them outside diffbrew."
                 );
             } else {
                 // Git would replace a directory or special file at the path
@@ -250,9 +250,9 @@ impl GitRepository {
         };
         let output = checked_write_output(command, input, WRITE_TIMEOUT).map_err(|error| {
             error.context(if plan.entry.untracked {
-                "Deleting the untracked file did not report success. Refresh Changes and inspect the file before another attempt; GitTurtle did not retry."
+                "Deleting the untracked file did not report success. Refresh Changes and inspect the file before another attempt; diffbrew did not retry."
             } else {
-                "Discarding changes did not report success. Git may have restored part of the file. Refresh Changes and inspect the file before another attempt; GitTurtle did not retry."
+                "Discarding changes did not report success. Git may have restored part of the file. Refresh Changes and inspect the file before another attempt; diffbrew did not retry."
             })
         })?;
         let status = self.status()?;
@@ -353,7 +353,7 @@ impl GitRepository {
             }
             ensure!(
                 !candidate.is_untracked_directory(),
-                "Untracked directories, including nested repositories, are not deleted here. Remove {} outside GitTurtle.",
+                "Untracked directories, including nested repositories, are not deleted here. Remove {} outside diffbrew.",
                 candidate.path.display()
             );
             ensure!(
@@ -402,7 +402,7 @@ impl GitRepository {
                 if entry.untracked {
                     ensure!(
                         present,
-                        "Untracked directories, including nested repositories, are not deleted here. Remove {} outside GitTurtle.",
+                        "Untracked directories, including nested repositories, are not deleted here. Remove {} outside diffbrew.",
                         path.display()
                     );
                 } else {
@@ -482,7 +482,7 @@ impl GitRepository {
             let output = checked_write_output(command, Some(path_input(&tracked_paths)?), WRITE_TIMEOUT)
                 .map_err(|error| {
                     error.context(
-                        "Discarding selected tracked files did not report success. Git may have restored part of the selection. Refresh Changes and inspect the files before another attempt; GitTurtle did not retry.",
+                        "Discarding selected tracked files did not report success. Git may have restored part of the selection. Refresh Changes and inspect the files before another attempt; diffbrew did not retry.",
                     )
                 })?;
             let text_out = format!("{}{}", text(&output.stdout), text(&output.stderr));
@@ -502,7 +502,7 @@ impl GitRepository {
                 .args(chunk);
             let output = checked_write_output(command, None, WRITE_TIMEOUT).map_err(|error| {
                 error.context(
-                    "Deleting selected untracked files did not report success. Refresh Changes and inspect the files before another attempt; GitTurtle did not retry.",
+                    "Deleting selected untracked files did not report success. Refresh Changes and inspect the files before another attempt; diffbrew did not retry.",
                 )
             })?;
             let text_out = format!("{}{}", text(&output.stdout), text(&output.stderr));
@@ -705,7 +705,7 @@ impl GitRepository {
         )
         .map_err(|error| {
             error.context(
-                "Restoring the file did not report success. Refresh Changes and inspect the file before another attempt; GitTurtle did not retry.",
+                "Restoring the file did not report success. Refresh Changes and inspect the file before another attempt; diffbrew did not retry.",
             )
         })?;
         let short = &plan.revision_oid[..8.min(plan.revision_oid.len())];

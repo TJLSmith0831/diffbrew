@@ -181,7 +181,7 @@ async fn gone_inside_another(
     cx: &mut TestAppContext,
 ) -> (
     tempfile::TempDir,
-    Entity<GitTurtle>,
+    Entity<Diffbrew>,
     &mut VisualTestContext,
     PathBuf,
     PathBuf,
@@ -439,7 +439,7 @@ async fn a_quiet_read_with_no_repository_found_marks_the_tab(cx: &mut TestAppCon
 
 /// Has the shown tab's quiet read fail with `error`, as its reply lands.
 fn quiet_read_fails(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     error: impl Into<anyhow::Error>,
 ) {
@@ -453,7 +453,7 @@ async fn settled_history_window(
     cx: &mut TestAppContext,
 ) -> (
     tempfile::TempDir,
-    Entity<GitTurtle>,
+    Entity<Diffbrew>,
     &mut VisualTestContext,
     PathBuf,
 ) {
@@ -480,7 +480,7 @@ async fn a_quiet_read_that_finds_it_changed_while_opening_writes_no_banner_besid
     quiet_read_fails(
         &app,
         cx,
-        gitturtle_core::CoreError::ChangedWhileOpening {
+        diffbrew_core::CoreError::ChangedWhileOpening {
             found: Some(path.clone()),
             path,
         },
@@ -509,7 +509,7 @@ async fn a_quiet_read_that_finds_it_changed_while_opening_keeps_the_banner_on_an
     quiet_read_fails(
         &app,
         cx,
-        gitturtle_core::CoreError::ChangedWhileOpening {
+        diffbrew_core::CoreError::ChangedWhileOpening {
             found: Some(root.clone()),
             path: root.clone(),
         },
@@ -539,7 +539,7 @@ async fn a_quiet_read_that_finds_it_changed_while_opening_keeps_the_banner_on_an
 #[gpui::test]
 async fn the_next_quiet_read_takes_only_its_own_banner(cx: &mut TestAppContext) {
     let (_fixture, app, cx, root) = settled_history_window(cx).await;
-    let settle_read = async |app: &Entity<GitTurtle>, cx: &mut VisualTestContext| {
+    let settle_read = async |app: &Entity<Diffbrew>, cx: &mut VisualTestContext| {
         quiet_read_landed(app, cx);
         crate::views::tests::settle(app, cx).await;
     };
@@ -605,7 +605,7 @@ async fn a_quiet_read_s_banner_keeps_its_summary_and_goes_by_its_whole_failure(
     quiet_read_fails(
         &app,
         cx,
-        gitturtle_core::CoreError::NotARepository {
+        diffbrew_core::CoreError::NotARepository {
             message: "the whole report\nof what Git said".into(),
             summary: Some("the line that says it".into()),
         },
@@ -849,10 +849,10 @@ async fn refresh_cannot_check(cx: &mut TestAppContext, which: Denied) {
 
 /// A Refresh in Changes that cannot check the folder, its parent's
 /// search permission lost, fails its working read as
-/// `gitturtle_core::CouldNotCheck` and leaves no status and no read
+/// `diffbrew_core::CouldNotCheck` and leaves no status and no read
 /// running: nothing claims a branch or a detached HEAD, the picker
 /// saying the failure and the way back
-/// (`GitTurtle::working_status_not_read`). The picker, Fetch, Pull, Push
+/// (`diffbrew::working_status_not_read`). The picker, Fetch, Pull, Push
 /// and the composer fell to "Detached HEAD" while Changes said "Changes
 /// unavailable". With the permission back, Refresh reads the branch
 /// again.
@@ -1008,7 +1008,7 @@ async fn a_marked_tab_s_navigation_lists_nothing_from_before(cx: &mut TestAppCon
 }
 
 /// A branch's menu open as the tab's mark lands closes, as a resize
-/// closes it (`GitTurtle::close_menus_for_the_mark`): no menu is drawn,
+/// closes it (`diffbrew::close_menus_for_the_mark`): no menu is drawn,
 /// focus moves from it to the mark's way back, the navigation's
 /// Refresh, the keyboard hint goes and the tree is named by its line and
 /// the way back. It was hidden, never closed: focus stayed on a menu no
@@ -1311,7 +1311,7 @@ async fn a_right_click_menu_open_as_the_mark_lands_closes_to_the_way_back(cx: &m
 
 /// The Linux Main Menu open as the tab's mark lands closes too, by the
 /// mark's close itself, the one every tab change uses
-/// (`GitTurtle::close_menus_for_the_mark`), and focus moves from it to
+/// (`diffbrew::close_menus_for_the_mark`), and focus moves from it to
 /// the mark's way back, the navigation's Refresh, never back to the
 /// list it opened from: opened for the repository read before the mark,
 /// its items acted on that repository. The mark clearing brings no menu
@@ -1395,7 +1395,7 @@ async fn the_main_menu_open_as_the_mark_lands_closes_to_the_way_back(cx: &mut Te
 /// pointer while it holds focus or the Refresh shortcut there, and so
 /// does the Refresh shortcut on the rail's Open repository, the way back
 /// where the rail stands in the navigation's place
-/// (`GitTurtle::return_to_the_way_back`). Open's return to History took
+/// (`diffbrew::return_to_the_way_back`). Open's return to History took
 /// focus to the list the marked tab draws empty, where Return again did
 /// nothing.
 #[gpui::test]
@@ -1492,7 +1492,7 @@ async fn a_refresh_that_leaves_the_tab_marked_gives_focus_back_to_the_way_back(
 
 /// Refresh pressed on a marked tab's way back keeps focus there for the
 /// whole read, never passing through the commit list the tab draws
-/// empty (`GitTurtle::open_keeps_the_way_back`), by Return, the pointer
+/// empty (`diffbrew::open_keeps_the_way_back`), by Return, the pointer
 /// and the Refresh shortcut on the navigation's Refresh and the
 /// shortcut on the rail's Open repository: every frame of the held read
 /// draws focus on the way back and nothing else takes focus, so a
@@ -1648,8 +1648,8 @@ async fn a_marked_tab_s_refresh_keeps_focus_for_its_whole_read(cx: &mut TestAppC
 /// (`refusing_with_reason`): announced unavailable at once, and dimmed
 /// with the busy reason in its tooltip once the write looks busy, or at
 /// once as a press is refused. A press refused as it begins stays
-/// refused for its whole press (`GitTurtle::way_back_key_down`,
-/// `GitTurtle::way_back_pointer_down`): Return held, its repeats marked
+/// refused for its whole press (`diffbrew::way_back_key_down`,
+/// `diffbrew::way_back_pointer_down`): Return held, its repeats marked
 /// held and, as X11 sends them, fresh, through the write's end reads
 /// nothing as it comes up, and nor does the pointer's release after the
 /// write; the next press reads the repository again. It was drawn
@@ -1784,8 +1784,8 @@ async fn a_marked_tab_s_refresh_says_why_a_write_refuses_its_whole_press(cx: &mu
 }
 
 /// A press of the marked tab's Refresh refused as it began ends as
-/// FU45-A5's rule ends a refused press (`GitTurtle::way_back_key_down`,
-/// `GitTurtle::way_back_pointer_down`): a key's at its key-up or as focus
+/// FU45-A5's rule ends a refused press (`diffbrew::way_back_key_down`,
+/// `diffbrew::way_back_pointer_down`): a key's at its key-up or as focus
 /// moves to another control inside the window, never as the window goes
 /// inactive, so a Return held through an X11 keyboard grab and the
 /// write's end presses nothing with its next repeat or its key-up; a
@@ -2064,7 +2064,7 @@ async fn a_marked_tab_s_refused_refresh_press_ends_only_as_it_ends(cx: &mut Test
 /// Return or Space pressed on the marked tab's Refresh while the other
 /// key's refused press is down is refused with it, though the write has
 /// ended, and its key-up leaves the first key's press refused
-/// (`GitTurtle::way_back_key_down`), in either key order and whichever
+/// (`diffbrew::way_back_key_down`), in either key order and whichever
 /// comes up first: the first key's repeats after it and its key-up press
 /// nothing, and the next press of it reads once. The second key going
 /// down ended the first's press, so the press GPUI armed on the second
@@ -2174,7 +2174,7 @@ async fn a_marked_tab_s_refused_refresh_key_press_refuses_the_other_key(cx: &mut
 /// A Return or Space held in Settings' Name as the read that marks the
 /// tab gives focus on to the mark's way back presses nothing there, as
 /// its press began on Name (decided 2026-11-14: a press acts only on the
-/// control it began on; `GitTurtle::way_back_key_down`): its repeats,
+/// control it began on; `diffbrew::way_back_key_down`): its repeats,
 /// marked held and, as X11 sends them, fresh or a release with its
 /// press, and its key-up read nothing, while a fresh press after its
 /// key-up reads once. The repeats armed the Refresh, so a release with
@@ -2443,7 +2443,7 @@ async fn a_marked_tab_s_refresh_takes_a_press_after_the_window_lost_keyboard_foc
 async fn a_tab_follows_a_repository_cloned_again(
     cx: &mut TestAppContext,
     name: &str,
-    read: impl FnOnce(&Entity<GitTurtle>, &mut VisualTestContext),
+    read: impl FnOnce(&Entity<Diffbrew>, &mut VisualTestContext),
 ) {
     use crate::views::tests::{fixture_git, fixture_repository};
     cx.executor().allow_parking();
@@ -2598,7 +2598,7 @@ async fn marked_by_a_swapped_git(
     cx: &mut TestAppContext,
 ) -> (
     tempfile::TempDir,
-    Entity<GitTurtle>,
+    Entity<Diffbrew>,
     &mut VisualTestContext,
     PathBuf,
     PathBuf,
@@ -2625,7 +2625,7 @@ async fn marked_by_a_swapped_git(
 }
 
 /// Opens a tab on a new repository at `path` and lands its read.
-async fn open_another_tab(app: &Entity<GitTurtle>, cx: &mut VisualTestContext, path: &Path) {
+async fn open_another_tab(app: &Entity<Diffbrew>, cx: &mut VisualTestContext, path: &Path) {
     let repository = crate::views::tests::fixture_repository(path);
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
@@ -2710,7 +2710,7 @@ async fn a_marked_tab_s_header_shows_nothing_from_before(cx: &mut TestAppContext
     );
     let read_identity = |cx: &mut VisualTestContext| {
         app.update(cx, |app, cx| {
-            app.profile = Some(gitturtle_core::GitProfile {
+            app.profile = Some(diffbrew_core::GitProfile {
                 name: "Ada Lovelace".into(),
                 email: "ada@example.invalid".into(),
                 private_worktree: false,
@@ -2826,7 +2826,7 @@ async fn a_marked_tab_s_git_actions_refuse_and_say_the_mark(cx: &mut TestAppCont
     let with_a_remote = |cx: &mut VisualTestContext| {
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
-                app.remotes.push(gitturtle_core::Remote {
+                app.remotes.push(diffbrew_core::Remote {
                     name: "origin".into(),
                     url: "https://example.invalid/fixture.git".into(),
                     push_url: "https://example.invalid/fixture.git".into(),
@@ -2997,7 +2997,7 @@ async fn a_refresh_that_finds_another_git_directory_in_place_captures_it_afresh(
 /// Show latest over a re-clone at the tab's path captures it afresh,
 /// and a Refresh that follows it shows nothing from before either. A
 /// sequencing check only: the capture forgot the status's repository
-/// (`GitTurtle::working_identity`), so this Refresh compares the found
+/// (`diffbrew::working_identity`), so this Refresh compares the found
 /// repository with the window's handle, itself, and runs as a plain
 /// Refresh, which reads everything again. The comparison with the
 /// repository the shown status was read from rather than the handle
@@ -3053,7 +3053,7 @@ async fn a_refresh_compares_the_status_s_repository_not_the_window_s_handle(
     );
     std::fs::rename(root.join(".git"), base.join("before-git-away")).unwrap();
     std::fs::rename(third.git_dir(), root.join(".git")).unwrap();
-    let found = gitturtle_core::GitRepository::open(&root).unwrap();
+    let found = diffbrew_core::GitRepository::open(&root).unwrap();
     assert!(!same_git_directories(
         &read,
         &worker::GitDirectories::of(&found)
@@ -3145,7 +3145,7 @@ async fn a_status_read_taken_over_names_the_newer_request_s_repository(cx: &mut 
     cx.update(|window, cx| app.update(cx, |app, cx| app.refresh_worktree(window, cx)));
     std::fs::rename(root.join(".git"), base.join("before-git-away")).unwrap();
     std::fs::rename(third.git_dir(), root.join(".git")).unwrap();
-    let found = gitturtle_core::GitRepository::open(&root).unwrap();
+    let found = diffbrew_core::GitRepository::open(&root).unwrap();
     let found_directories = worker::GitDirectories::of(&found);
     assert!(!same_git_directories(&replaced, &found_directories));
     // The handle moves to the re-clone and Changes is read again while
@@ -3270,7 +3270,7 @@ impl ReClone {
 
     /// The write refused before Git started, in a marked tab's words:
     /// at the tab's root Git now finds the repository at its `.git`.
-    fn assert_refused(&self, app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+    fn assert_refused(&self, app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
         let error = app.read_with(cx, |app, _| {
             (app.operation_error.as_ref()).map(|error| error.banner().to_string())
         });
@@ -3369,7 +3369,7 @@ async fn a_write_run_after_a_re_clone_in_place_is_refused(cx: &mut TestAppContex
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             app.write(
-                gitturtle_core::WriteCommand::CreateBranch {
+                diffbrew_core::WriteCommand::CreateBranch {
                     name: "made-after".into(),
                     start_point: None,
                 },
@@ -3443,7 +3443,7 @@ async fn a_refused_press_reads_the_repository_again(cx: &mut TestAppContext, pre
     cx.update(|window, cx| app.update(cx, |app, cx| app.ensure_local_watcher(false, window, cx)));
     // Nothing waits to read: the press's own read is the only one that
     // can find the re-clone.
-    let quiet = |app: &GitTurtle, _: &App| {
+    let quiet = |app: &Diffbrew, _: &App| {
         app.automatic.watching()
             && !app.automatic.quiet_read_requested()
             && app.automatic.replies_landed()
@@ -3481,7 +3481,7 @@ async fn a_refused_press_reads_the_repository_again(cx: &mut TestAppContext, pre
     });
     let elsewhere = tempfile::tempdir().unwrap();
     clone.again_in_place(elsewhere.path());
-    let found = gitturtle_core::GitRepository::open(&root).unwrap();
+    let found = diffbrew_core::GitRepository::open(&root).unwrap();
     assert_ne!(found.git_dir_inode(), replaced, "another Git directory");
     let row = app.read_with(cx, |app, _| {
         let entries = &app.work_status.as_ref().expect("a status").entries;
@@ -3514,7 +3514,7 @@ async fn a_refused_press_reads_the_repository_again(cx: &mut TestAppContext, pre
         app.automatic.hold_quiet_reads(false);
     });
     drop(held);
-    let landed = |app: &GitTurtle, _: &App| {
+    let landed = |app: &Diffbrew, _: &App| {
         app.repository
             .as_ref()
             .is_some_and(|repo| repo.git_dir_inode() == found.git_dir_inode())
@@ -3668,14 +3668,14 @@ fn a_refusal_at_a_74_character_root(base: &Path) -> crate::views::OperationFailu
     let third = fixture_repository(base.join("third"));
     std::fs::rename(root.join(".git"), base.join("before-git-away")).unwrap();
     std::fs::rename(third.git_dir(), root.join(".git")).unwrap();
-    let error = gitturtle_core::run_controlled(Default::default(), || {
-        repository.execute(&gitturtle_core::WriteCommand::CreateBranch {
+    let error = diffbrew_core::run_controlled(Default::default(), || {
+        repository.execute(&diffbrew_core::WriteCommand::CreateBranch {
             name: "made-after".into(),
             start_point: None,
         })
     })
     .expect_err("refused");
-    assert!(gitturtle_core::write_refused(&error), "{error:#}");
+    assert!(diffbrew_core::write_refused(&error), "{error:#}");
     crate::views::OperationFailure::of(&error).followed_by(crate::workspace::REFUSED_READ_AGAIN)
 }
 
@@ -3683,7 +3683,7 @@ fn a_refusal_at_a_74_character_root(base: &Path) -> crate::views::OperationFailu
 /// `interface` pt, Midnight with the app's key bindings, as the focus
 /// sweep walks a window.
 fn a_refusal_shown(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut gpui::VisualTestContext,
     refusal: crate::views::OperationFailure,
     interface: u8,
@@ -4314,10 +4314,10 @@ async fn a_refused_write_s_box_gone_under_a_dialog_gives_focus_to_the_control_as
 }
 
 /// `failure` reported in the banner of `app`'s shown tab as a write's
-/// reply reports it (`GitTurtle::tab_operation_feedback`), a fresh
+/// reply reports it (`diffbrew::tab_operation_feedback`), a fresh
 /// refusal each time; `None` takes the banner away.
 fn a_failure_reported(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut gpui::VisualTestContext,
     failure: Option<crate::views::OperationFailure>,
 ) {
@@ -4688,7 +4688,7 @@ async fn a_quiet_read_that_finds_a_re_clone_beside_a_vanished_scope_reads_all_hi
         })
     });
     crate::views::tests::settle(&app, cx).await;
-    let paging = |app: &GitTurtle, cx: &App| {
+    let paging = |app: &Diffbrew, cx: &App| {
         (
             app.history_paging.scope.is_some(),
             app.history_paging.offset,
@@ -4714,7 +4714,7 @@ async fn a_quiet_read_that_finds_a_re_clone_beside_a_vanished_scope_reads_all_hi
     std::fs::rename(root.join(".git"), base.join("before-git-away")).unwrap();
     std::fs::rename(third.git_dir(), root.join(".git")).unwrap();
     let found_tip = tip(&root);
-    let found = gitturtle_core::GitRepository::open(&root)
+    let found = diffbrew_core::GitRepository::open(&root)
         .unwrap()
         .git_dir_inode();
     cx.update(|window, cx| {
@@ -4735,7 +4735,7 @@ async fn a_quiet_read_that_finds_a_re_clone_beside_a_vanished_scope_reads_all_hi
     // the capture asks for on the operation thread and which hold the
     // rescan back, and the history it reads in place have answered too:
     // the reader's idle wait alone never saw the capture land.
-    let landed = |app: &GitTurtle, _: &App| {
+    let landed = |app: &Diffbrew, _: &App| {
         app.repository
             .as_ref()
             .is_some_and(|repo| repo.git_dir_inode() == found)
@@ -4845,7 +4845,7 @@ async fn a_quiet_read_that_finds_the_scope_gone_keeps_the_history_it_shows(
         })
     });
     crate::views::tests::settle(&app, cx).await;
-    let paging = |app: &GitTurtle, cx: &App| {
+    let paging = |app: &Diffbrew, cx: &App| {
         (
             app.history_paging.scope.is_some(),
             app.history_paging.offset,
@@ -5000,7 +5000,7 @@ async fn an_open_says_its_status_is_being_read_until_it_lands(cx: &mut TestAppCo
             assert!(said.ends_with(reading), "{while_read}: {id} says {said}");
         }
         // The look comes once the read has lasted a moment, as a
-        // write's does (`GitTurtle::track_unread_look`).
+        // write's does (`diffbrew::track_unread_look`).
         cx.executor()
             .advance_clock(crate::workspace::BUSY_LOOK_DELAY);
         cx.update(|window, cx| {
@@ -5113,7 +5113,7 @@ async fn an_open_says_its_status_is_being_read_before_its_snapshot_lands(cx: &mu
             assert!(said.ends_with(reading), "{route}: {id} says {said}");
         }
         // Looking it once the read has lasted a moment
-        // (`GitTurtle::track_unread_look`).
+        // (`diffbrew::track_unread_look`).
         cx.executor()
             .advance_clock(crate::workspace::BUSY_LOOK_DELAY);
         cx.update(|window, cx| {
@@ -5530,7 +5530,7 @@ async fn a_failed_open_keeps_the_marked_tab(cx: &mut TestAppContext, from_anothe
     kept(cx, "Refresh");
     assert_gone(&app, cx, 0, &root, &enclosing, "Refresh");
 
-    let enclosing_git = gitturtle_core::GitRepository::open(&enclosing)
+    let enclosing_git = diffbrew_core::GitRepository::open(&enclosing)
         .unwrap()
         .git_dir()
         .to_owned();
@@ -5611,7 +5611,7 @@ async fn a_failed_open_s_failure_goes_with_the_mark_it_kept(cx: &mut TestAppCont
 
 /// Lands the quiet read a change in the shown tab's work tree asks for,
 /// as the watcher would report it, with no watcher needed.
-async fn work_tree_changed(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+async fn work_tree_changed(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             let change = crate::local_refresh::LocalChange {

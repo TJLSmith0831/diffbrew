@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Render GitTurtle's 1x + 2x Retina macOS DMG background TIFF deterministically.
+"""Render diffbrew's 1x + 2x Retina macOS DMG background TIFF deterministically.
 
 Uses macOS CoreGraphics + CoreText via Xcode's `swiftc` toolchain and the
 repository's SIL OFL 1.1 `IBMPlexSans-Medium.ttf` font (zero external Python or
 network dependencies, zero SVG scriptability), then combines the 1x (660x400)
 and 2x (1320x800) sRGB PNGs with `/usr/bin/tiffutil -cathidpicheck`.
 
-macOS Finder draws icon-view item labels (`GitTurtle`, `Applications`) in black
+macOS Finder draws icon-view item labels (`diffbrew`, `Applications`) in black
 text in BOTH Light and Dark system appearances whenever a custom background
-picture (`icvp.backgroundType = 2`) is configured. Using GitTurtle's soft
+picture (`icvp.backgroundType = 2`) is configured. Using diffbrew's soft
 Braden light surface (`#F4F6FA` edges with a gentle radial highlight) paired
 with matching `icvp` background color guarantees > 18:1 icon-label readability,
 seamless edge blending if resized, and crisp harmony with both Light and Dark
@@ -101,10 +101,10 @@ ctx.scaleBy(x: CGFloat(scale), y: CGFloat(scale))
 ctx.translateBy(x: 0, y: h)
 ctx.scaleBy(x: 1, y: -1)
 
-// GitTurtle Braden (`Daylight`) palette tokens:
+// diffbrew Braden (`Daylight`) palette tokens:
 //   canvas #F4F6FA, panel #FFFFFF, subtle #EDF1F7, border #D2DCE8,
 //   accent #08755D, added_background #E2F1E9.
-// GitTurtle Midnight palette tokens (caption capsule echoing the navy app icon):
+// diffbrew Midnight palette tokens (caption capsule echoing the navy app icon):
 //   panel #171E2B, border #2B3749, text #E8EEF7.
 ctx.setFillColor(rgba(0xF4F6FA, 1.0))
 ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
@@ -133,13 +133,13 @@ let appX: CGFloat = 180
 let appsX: CGFloat = 480
 
 // Tightly proportioned 144x144 squircle guide wells leave airy vertical clearance above
-// Finder's native black `GitTurtle` and `Applications` icon labels below each icon.
+// Finder's native black `diffbrew` and `Applications` icon labels below each icon.
 let wellSize: CGFloat = 144
 let wellRadius: CGFloat = 30
 let leftWell = CGRect(x: appX - wellSize / 2, y: iconY - wellSize / 2, width: wellSize, height: wellSize)
 let rightWell = CGRect(x: appsX - wellSize / 2, y: iconY - wellSize / 2, width: wellSize, height: wellSize)
 
-// Left well: quiet elevated Braden panel card behind GitTurtle.app.
+// Left well: quiet elevated Braden panel card behind diffbrew.app.
 let leftPath = CGPath(roundedRect: leftWell, cornerWidth: wellRadius, cornerHeight: wellRadius, transform: nil)
 ctx.saveGState()
 ctx.setShadow(offset: CGSize(width: 0, height: 2), blur: 10, color: rgba(0x253247, 0.055))
@@ -166,7 +166,7 @@ ctx.addPath(rightPath)
 ctx.strokePath()
 ctx.restoreGState()
 
-// Center transfer badge with GitTurtle Braden evergreen accent (#08755D on #FFFFFF = 5.6:1 WCAG contrast).
+// Center transfer badge with diffbrew Braden evergreen accent (#08755D on #FFFFFF = 5.6:1 WCAG contrast).
 let badgeR: CGFloat = 23
 let badgeRect = CGRect(x: centerX - badgeR, y: iconY - badgeR, width: badgeR * 2, height: badgeR * 2)
 let badgePath = CGPath(ellipseIn: badgeRect, transform: nil)
@@ -204,8 +204,8 @@ ctx.addLine(to: CGPoint(x: centerX + 2.5, y: iconY + 6.5))
 ctx.strokePath()
 ctx.restoreGState()
 
-// Bottom cue pill using GitTurtle's Midnight panel (#171E2B) + text (#E8EEF7, 14.2:1 contrast),
-// echoing the deep navy of the GitTurtle app icon tile.
+// Bottom cue pill using diffbrew's Midnight panel (#171E2B) + text (#E8EEF7, 14.2:1 contrast),
+// echoing the deep navy of the diffbrew app icon tile.
 let fontURL = URL(fileURLWithPath: fontPath) as CFURL
 guard let descriptors = CTFontManagerCreateFontDescriptorsFromURL(fontURL) as? [CTFontDescriptor],
       let descriptor = descriptors.first else {
@@ -213,7 +213,7 @@ guard let descriptors = CTFontManagerCreateFontDescriptorsFromURL(fontURL) as? [
     exit(1)
 }
 let font = CTFontCreateWithFontDescriptor(descriptor, 12.5, nil)
-let caption = "Drag GitTurtle to Applications"
+let caption = "Drag diffbrew to Applications"
 let attrs: [NSAttributedString.Key: Any] = [
     NSAttributedString.Key(kCTFontAttributeName as String): font,
     NSAttributedString.Key(kCTForegroundColorAttributeName as String): rgba(0xE8EEF7, 1.0),

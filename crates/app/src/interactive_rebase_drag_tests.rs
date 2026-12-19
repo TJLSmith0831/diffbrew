@@ -27,7 +27,7 @@ async fn open_loaded_rebase<'a>(
     repo: &GitRepository,
     reduce_motion: bool,
 ) -> (
-    Entity<GitTurtle>,
+    Entity<Diffbrew>,
     Entity<RebaseForm>,
     &'a mut VisualTestContext,
 ) {
@@ -40,7 +40,7 @@ async fn open_loaded_rebase<'a>(
     });
     cx.simulate_resize(size(px(1100.), px(780.)));
     app.update(cx, |app, cx| {
-        app.work_status = Some(Arc::new(gitturtle_core::RepositoryStatus {
+        app.work_status = Some(Arc::new(diffbrew_core::RepositoryStatus {
             branch: Some("main".into()),
             ..Default::default()
         }));

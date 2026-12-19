@@ -1,5 +1,5 @@
 use super::*;
-use gitturtle_core::{ChangeArea, StatusEntry};
+use diffbrew_core::{ChangeArea, StatusEntry};
 use gpui_kit::component::menu::PopupMenu;
 use std::cell::RefCell;
 
@@ -10,7 +10,7 @@ use std::cell::RefCell;
 /// tooltips and names, the operation in progress and the branch and target
 /// they name in every frame, and copied Targets' fields to read them, only
 /// to draw the same text. The text is built again only when one of these
-/// changes (`GitTurtle::render_git_actions`); it reads no font, size or
+/// changes (`diffbrew::render_git_actions`); it reads no font, size or
 /// width, and holds every form a frame can draw, so a resize, a text size
 /// or the compact bar builds nothing. Each field is everything one of the
 /// text's builders reads, so a change any of them would show changes this.
@@ -35,10 +35,10 @@ pub(super) struct GitActionsInputs<'a> {
     /// for, saying the mark ahead of any remote or branch from before.
     pub(super) unavailable: bool,
     /// Whether the working status is not read yet, which Fetch, Pull and
-    /// Push wait for, saying so (`GitTurtle::working_status_unread`).
+    /// Push wait for, saying so (`diffbrew::working_status_unread`).
     pub(super) reading: bool,
     /// Whether it is not read and no read of it runs, which Fetch, Pull and
-    /// Push refuse for, saying so (`GitTurtle::working_status_not_read`).
+    /// Push refuse for, saying so (`diffbrew::working_status_not_read`).
     pub(super) not_read: bool,
 }
 
@@ -85,10 +85,10 @@ impl GitActionsInputs<'_> {
 }
 
 /// What Changes, and Fetch, Pull and Push, say while the shown tab's
-/// working status is not read yet ([`GitTurtle::working_status_unread`]).
+/// working status is not read yet ([`diffbrew::working_status_unread`]).
 pub(crate) const READING_WORKING_TREE: &str = "Reading the working tree…";
 /// Why Fetch, Pull and Push refuse where the working status is not read and
-/// no read of it runs (`GitTurtle::working_status_not_read`), and the way
+/// no read of it runs (`diffbrew::working_status_not_read`), and the way
 /// back.
 pub(crate) const NOT_READ_REASON: &str = "Working tree not read · Refresh";
 
@@ -275,7 +275,7 @@ thread_local! {
         const { std::cell::RefCell::new(None) };
 }
 
-/// What the composer says it commits to (`GitTurtle::composer_branch`).
+/// What the composer says it commits to (`diffbrew::composer_branch`).
 #[derive(Clone, Copy)]
 pub(super) enum ComposerBranch<'a> {
     /// The branch checked out, or "detached HEAD" where the status read
@@ -288,7 +288,7 @@ pub(super) enum ComposerBranch<'a> {
     Reading,
     /// The status not read and no read of it running, as after a read that
     /// failed: no branch and no detached HEAD, as the branch picker reads
-    /// "Not read" (`GitTurtle::working_status_not_read`).
+    /// "Not read" (`diffbrew::working_status_not_read`).
     NotRead,
     /// A marked tab, whose branch would be the one from the last read.
     Unavailable,
@@ -366,18 +366,18 @@ impl MenuRow {
     }
 }
 
-/// The Working Changes row a keyboard menu acts on (`GitTurtle::file_menu_row`).
+/// The Working Changes row a keyboard menu acts on (`diffbrew::file_menu_row`).
 pub(crate) struct WorkingMenu {
     /// Its file as the menu's items were last built from it, by path and
     /// group.
     pub(crate) target: MenuRow,
     /// Why a write refused the items as they were last built, which each
-    /// states (`GitTurtle::menu_wait`), or `None` where none did: built
+    /// states (`diffbrew::menu_wait`), or `None` where none did: built
     /// again as that changes, so an ended write is named no more once its
     /// status read is all the items wait for.
     pub(crate) wait: Option<native_accessibility::MenuWait>,
     /// Why the items were built refused while the rows were prepared, which
-    /// each states (`GitTurtle::working_rows_wait`), or `None` where they
+    /// each states (`diffbrew::working_rows_wait`), or `None` where they
     /// were not: the rows' landing builds them again, and so does a change
     /// of that reason meanwhile.
     pub(crate) waiting: Option<&'static str>,
@@ -416,11 +416,11 @@ pub(crate) fn working_row_id(path: &std::path::Path, area: ChangeArea) -> Elemen
 /// The element IDs of the rows of one status's files, made as the list
 /// first draws each row and reused in every frame after, a clone of a
 /// shared string, until the rows show another status
-/// (`GitTurtle::working_row_key`). The status is held weakly, which keeps
+/// (`diffbrew::working_row_key`). The status is held weakly, which keeps
 /// its allocation, so another status never takes its address.
 #[derive(Default)]
 pub(crate) struct WorkingRowIds {
-    status: std::sync::Weak<gitturtle_core::RepositoryStatus>,
+    status: std::sync::Weak<diffbrew_core::RepositoryStatus>,
     ids: HashMap<(usize, bool), ElementId>,
 }
 
@@ -428,7 +428,7 @@ impl WorkingRowIds {
     /// The ID of the row of `status`'s `index`th file in `area`.
     pub(crate) fn get(
         &mut self,
-        status: &Arc<gitturtle_core::RepositoryStatus>,
+        status: &Arc<diffbrew_core::RepositoryStatus>,
         index: usize,
         area: ChangeArea,
     ) -> ElementId {
@@ -452,7 +452,7 @@ pub(crate) const REFRESHING_ROWS: &str = "Refreshing…";
 pub(crate) const FILTERING_ROWS: &str = "Filtering…";
 /// Why a control acting on the listed files waits while a newer status's
 /// rows are prepared, in its accessible name at once and its tooltip once
-/// it dims (`GitTurtle::rows_wait`).
+/// it dims (`diffbrew::rows_wait`).
 pub(crate) const REFRESHING_ROWS_REASON: &str = "Wait for the file list to refresh";
 /// Why it waits while the rows of the filter's query or the Directories
 /// grouping are prepared.
@@ -466,8 +466,8 @@ pub(crate) const FILTERING_ROWS_REASON: &str = "Wait for the filter to finish";
 /// on its file by path: a Stage or Unstage departs from where the file's row
 /// stands when it acts, which rows coming or going before it may have moved
 /// since the menu opened. `wait`, a write or what it reads after it
-/// (`GitTurtle::menu_wait`), refuses every item; so does `waiting`, while the
-/// rows are prepared (`GitTurtle::working_rows_wait`), whatever else an item
+/// (`diffbrew::menu_wait`), refuses every item; so does `waiting`, while the
+/// rows are prepared (`diffbrew::working_rows_wait`), whatever else an item
 /// waits for. Each item they refuse states why, as every menu's items do
 /// (`native_accessibility::waiting_item`): the write's or the rows' label at
 /// its row's end and, in its accessible name, "Stage, available when staging
@@ -477,7 +477,7 @@ pub(crate) const FILTERING_ROWS_REASON: &str = "Wait for the filter to finish";
 #[expect(clippy::too_many_arguments)]
 pub(crate) fn working_row_menu(
     menu: PopupMenu,
-    owner: WeakEntity<GitTurtle>,
+    owner: WeakEntity<Diffbrew>,
     repository: Option<PathBuf>,
     target: MenuRow,
     wait: Option<native_accessibility::MenuWait>,
@@ -735,12 +735,12 @@ pub(super) fn action_inset() -> Pixels {
 }
 
 /// The Git writes that confirm on the control that asked for them
-/// ([`GitTurtle::write_from`]): each control's icon at rest and the word it
+/// ([`diffbrew::write_from`]): each control's icon at rest and the word it
 /// reads once Git reports success, after the check or, in the action bar's
 /// labelled Fetch, Pull and Push, alone (`copy_feedback::Fit`).
 pub(crate) mod confirmations {
     use crate::copy_feedback::{Action, Mark};
-    use gitturtle_core::{BranchCommand, ChangeArea, WriteCommand};
+    use diffbrew_core::{BranchCommand, ChangeArea, WriteCommand};
     use std::path::{Path, PathBuf};
 
     /// A file row's control in Staged, which unstages at rest and reads
@@ -845,7 +845,7 @@ pub(crate) mod confirmations {
     }
 
     /// Where a write confirms once Git reports success
-    /// (`GitTurtle::write_from`); a write with none keeps the window-wide
+    /// (`diffbrew::write_from`); a write with none keeps the window-wide
     /// notice.
     #[derive(Clone, Debug)]
     pub(crate) enum Origin {
@@ -942,8 +942,8 @@ pub(crate) fn retained_area(
 }
 
 pub(super) fn remote_defaults(
-    status: &gitturtle_core::RepositoryStatus,
-    remotes: &[gitturtle_core::Remote],
+    status: &diffbrew_core::RepositoryStatus,
+    remotes: &[diffbrew_core::Remote],
 ) -> (String, String) {
     if let Some(upstream) = &status.upstream
         && let Some((remote, branch)) = remotes
@@ -967,7 +967,7 @@ pub(super) fn remote_defaults(
 }
 
 pub(crate) fn display_remote_url(url: &str) -> String {
-    let cleaned = gitturtle_core::strip_bidi_controls(url);
+    let cleaned = diffbrew_core::strip_bidi_controls(url);
     let without_query = cleaned.split(['?', '#']).next().unwrap_or(cleaned.as_ref());
     if let Some((scheme, remainder)) = without_query.split_once("://") {
         let (authority, path) = remainder

@@ -265,7 +265,7 @@ type Layout = (BTreeSet<&'static str>, Vec<bool>);
 struct Walk<'a> {
     page: Page,
     text: u8,
-    app: &'a Entity<GitTurtle>,
+    app: &'a Entity<Diffbrew>,
     /// The path Compare shows, which stays whole.
     path: Option<&'static str>,
     findings: Vec<Finding>,
@@ -1134,7 +1134,7 @@ async fn walk_with(
 /// Subscribes `app`'s repository again through a watcher that cannot start,
 /// as one cannot once the host's inotify instances are exhausted, and waits
 /// for the status bar to say that some changes need Refresh.
-pub(crate) fn unwatch(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+pub(crate) fn unwatch(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             app.watch_through(local_refresh::Backend::Unavailable, window, cx)
@@ -1165,7 +1165,7 @@ pub(crate) fn unwatch(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
 /// (`appearance::tests::more_contrast_moves_nothing_on_any_page`). The
 /// rescan starts only on a repository page, so `open` lands it in History
 /// before it shows any other.
-fn identity_lands(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+fn identity_lands(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     // The watcher's setup is made on the operation thread, and asks for its
     // rescan as its reply lands.
     app.read_with(cx, |app, _| app.operations.drain());
@@ -1208,7 +1208,7 @@ pub(crate) async fn open(
     cx: &mut TestAppContext,
 ) -> (
     tempfile::TempDir,
-    Entity<GitTurtle>,
+    Entity<Diffbrew>,
     &mut VisualTestContext,
     Option<&'static str>,
 ) {
@@ -1288,7 +1288,7 @@ pub(crate) async fn open(
             cx.update(|window, cx| {
                 app.update(cx, |app, cx| {
                     app.text_mode = crate::TextMode::Unified;
-                    app.select_working(index, gitturtle_core::ChangeArea::Staged, window, cx);
+                    app.select_working(index, diffbrew_core::ChangeArea::Staged, window, cx);
                 })
             });
             settle(&app, cx).await;
@@ -1730,7 +1730,7 @@ async fn a_changed_file_row_ends_a_line_it_cannot_hold_inside_its_room(cx: &mut 
 /// 18 pt in a 461 px window).
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Dialog {
-    /// About GitTurtle, its details scrolled under the dialog's height cap.
+    /// About diffbrew, its details scrolled under the dialog's height cap.
     About,
     Reflog,
     Rebase,
@@ -1833,7 +1833,7 @@ impl Dialog {
     }
 
     /// Opens it from History once its reads land, as the focus sweep does.
-    async fn open(self, app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+    async fn open(self, app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
         use crate::focus_ring::sweep::open_dialog;
         let name = format!("{self:?}");
         match self {
@@ -1972,7 +1972,7 @@ impl Dialog {
                         "Stage every file".into(),
                         "Stage every working change.".into(),
                         "Stage all",
-                        gitturtle_core::WriteCommand::StageAll,
+                        diffbrew_core::WriteCommand::StageAll,
                         window,
                         cx,
                     )
@@ -3065,7 +3065,7 @@ fn every_dialog_is_walked_or_left_out_by_name() {
 async fn about_copies_bug_diagnostics(text: u8, cx: &mut TestAppContext) {
     use crate::copy_feedback::tests::{Shows, announced, clipboard, shows, wait};
     const COPY: &str = "copy-bug-diagnostics";
-    const DETAILS: &str = "about-gitturtle-details";
+    const DETAILS: &str = "about-diffbrew-details";
     let (_fixture, app, cx, _) = open(Page::History, cx).await;
     cx.update(|_, cx| {
         theme_editor::init(cx);

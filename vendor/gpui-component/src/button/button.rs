@@ -152,7 +152,7 @@ impl ButtonCustomVariant {
     /// Set the disabled background and border color, default is the
     /// background color at 15%.
     ///
-    /// GitTurtle patch: a custom variant that stands in for a selected
+    /// diffbrew patch: a custom variant that stands in for a selected
     /// secondary Button can take the neutral fill a disabled secondary one
     /// rests on, where 15% of its transparent background drew none.
     pub fn disabled(mut self, color: Hsla) -> Self {
@@ -241,10 +241,10 @@ pub struct Button {
         Option<(Rc<Box<dyn gpui::Action>>, Option<SharedString>)>,
     )>,
     tooltip_placement: Option<Placement>,
-    /// GitTurtle patch: where the side of the button [`Self::tooltip_builder`]'s tooltip
+    /// diffbrew patch: where the side of the button [`Self::tooltip_builder`]'s tooltip
     /// prefers is read as the tooltip is placed ([`Self::tooltip_view_at`]).
     tooltip_placement_following: Option<Rc<Cell<Option<Placement>>>>,
-    /// GitTurtle patch: whether a press leaves the tooltip shown.
+    /// diffbrew patch: whether a press leaves the tooltip shown.
     tooltip_through_press: bool,
     tooltip_show_delay: Option<Duration>,
     tooltip_builder: Option<Rc<dyn Fn(&mut Window, &mut App) -> gpui::AnyView>>,
@@ -461,7 +461,7 @@ impl Button {
     /// renders, so it follows state that changes while it is shown; it
     /// replaces a [`Self::tooltip`] text.
     ///
-    /// GitTurtle patch: upstream keeps this builder without a setter, and a
+    /// diffbrew patch: upstream keeps this builder without a setter, and a
     /// text tooltip is captured when the pointer enters, so it kept its words
     /// while shown.
     pub fn tooltip_view(
@@ -479,7 +479,7 @@ impl Button {
     /// in, where it fits there, and otherwise as the positioner flips it;
     /// where `placement` holds none, as [`Self::tooltip_view`] places it.
     ///
-    /// GitTurtle patch: upstream's managed tooltip takes a placement, which
+    /// diffbrew patch: upstream's managed tooltip takes a placement, which
     /// the Button never passed, so its tooltip always preferred the side
     /// above, over whatever a caller knows lies there. The side is read as
     /// the tooltip is prepainted, not as its hover begins, so a caller that
@@ -501,7 +501,7 @@ impl Button {
     /// Default hides it on mouse down until the pointer leaves and enters
     /// again.
     ///
-    /// GitTurtle patch: a copy button answers its press in its tooltip
+    /// diffbrew patch: a copy button answers its press in its tooltip
     /// ("Copied"), which the press itself hid.
     pub fn tooltip_through_press(mut self) -> Self {
         self.tooltip_through_press = true;
@@ -586,13 +586,13 @@ impl Button {
         self
     }
 
-    /// GitTurtle patch: the caller-owned focus handle this Button tracks, if
+    /// diffbrew patch: the caller-owned focus handle this Button tracks, if
     /// it was given one ([`Self::track_focus`]).
     pub(crate) fn provided_focus_handle(&self) -> Option<&FocusHandle> {
         self.focus_handle.as_ref()
     }
 
-    /// GitTurtle patch: whether Tab stops on this Button.
+    /// diffbrew patch: whether Tab stops on this Button.
     pub(crate) fn is_tab_stop(&self) -> bool {
         self.tab_stop
     }
@@ -629,7 +629,7 @@ impl Button {
         self
     }
 
-    /// GitTurtle patch: reports the button disabled to assistive technology
+    /// diffbrew patch: reports the button disabled to assistive technology
     /// while it keeps its enabled look and still takes input, for a control
     /// its application refuses in its own handler before it dims it, as a
     /// write that has only just started does. Its handler must refuse, since
@@ -740,7 +740,7 @@ impl InteractiveElement for Button {
     }
 }
 
-// GitTurtle patch: the states GPUI keeps on this trait, such as `aria_expanded`,
+// diffbrew patch: the states GPUI keeps on this trait, such as `aria_expanded`,
 // reach the base Button's node, as they do on `gpui_base::Button`.
 impl gpui::StatefulInteractiveElement for Button {}
 
@@ -755,7 +755,7 @@ impl Button {
     /// node names it and says whether it is available, which an
     /// application's tests read by rendering it.
     ///
-    /// GitTurtle patch: upstream builds it inside `render`.
+    /// diffbrew patch: upstream builds it inside `render`.
     pub fn base(self, window: &mut Window, cx: &mut App) -> gpui_base::Button {
         let style: ButtonVariant = self.variant;
         let interactive = self.interactive();
@@ -807,7 +807,7 @@ impl Button {
             ButtonRounded::Size(px) => px,
             ButtonRounded::None => Pixels::ZERO,
         };
-        // GitTurtle patch: a disabled Button that keeps a fill draws the
+        // diffbrew patch: a disabled Button that keeps a fill draws the
         // theme's disabled edge, so it keeps its shape where that fill nearly
         // equals the surface beneath. One that is not an outline and has a
         // border its caller gave it draws the edge as that border's disabled
@@ -825,7 +825,7 @@ impl Button {
             .theme()
             .disabled_edge
             .filter(|_| disabled && !own_border && style.keeps_a_disabled_fill());
-        // GitTurtle patch: an enabled Button that rests on a fill of its own
+        // diffbrew patch: an enabled Button that rests on a fill of its own
         // and has no border draws the theme's resting edge from the same
         // layer, in every pointer state and while selected, so it keeps its
         // shape where that fill nearly equals the surface beneath.
@@ -943,7 +943,7 @@ impl Button {
                 // Always register the hover style: GPUI only refreshes the cached
                 // hover state while one is present. If a selected button skipped it,
                 // the stale state would keep hover colors after unselecting.
-                // GitTurtle patch: apply the caller's hover before the variant's
+                // diffbrew patch: apply the caller's hover before the variant's
                 // while enabled, and refine nothing while disabled so a disabled
                 // Button keeps its disabled look.
                 let this = if let Some(hover_style) = caller_hover_style
@@ -1324,7 +1324,7 @@ impl ButtonVariant {
     fn border_color(&self, outline: bool, cx: &mut App) -> Hsla {
         match self {
             Self::Default => cx.theme().input,
-            // GitTurtle patch: the theme's secondary edge where it sets one.
+            // diffbrew patch: the theme's secondary edge where it sets one.
             Self::Secondary => cx.theme().secondary_edge.unwrap_or(cx.theme().border),
             Self::Primary => cx.theme().primary,
             Self::Danger => {
@@ -1608,7 +1608,7 @@ impl ButtonVariant {
         }
     }
 
-    /// GitTurtle patch: whether a disabled Button of this variant keeps a
+    /// diffbrew patch: whether a disabled Button of this variant keeps a
     /// fill: a primary or secondary one rests on the neutral secondary fill,
     /// and a custom variant on the disabled fill it sets. The others turn
     /// transparent or keep a tint, and draw no disabled edge.
@@ -1620,7 +1620,7 @@ impl ButtonVariant {
         }
     }
 
-    /// GitTurtle patch: whether an enabled Button of this variant rests on a
+    /// diffbrew patch: whether an enabled Button of this variant rests on a
     /// fill of its own, the fill [`crate::Theme::resting_edge`] outlines: a
     /// secondary one always, and a custom variant whose resting fill, or
     /// selected fill while `selected`, is not transparent. A primary
@@ -1642,7 +1642,7 @@ impl ButtonVariant {
     fn disabled(&self, outline: bool, cx: &mut App) -> ButtonVariantStyle {
         let bg = match self {
             Self::Default | Self::Link | Self::Ghost | Self::Text => cx.theme().transparent.into(),
-            // GitTurtle patch: a disabled primary Button rests on the neutral
+            // diffbrew patch: a disabled primary Button rests on the neutral
             // fill a disabled secondary one does, rather than a tint of the
             // accent that reads as a different control beside it.
             Self::Primary | Self::Secondary => {
@@ -1667,7 +1667,7 @@ impl ButtonVariant {
                 cx.theme().input.opacity(0.5),
             )
         } else {
-            // GitTurtle patch: a Button that keeps a fill, is neither an
+            // diffbrew patch: a Button that keeps a fill, is neither an
             // outline nor the default variant (both above) and has a border
             // its caller gave it draws the theme's disabled edge there.
             let edge = cx.theme().disabled_edge;
@@ -2447,7 +2447,7 @@ mod tests {
         });
     }
 
-    /// GitTurtle patch: a page holding one Button centred in the window, its
+    /// diffbrew patch: a page holding one Button centred in the window, its
     /// tooltip view placed from the cell given, where one is given.
     struct TooltipPage(Option<Rc<Cell<Option<Placement>>>>);
     impl gpui::Render for TooltipPage {
@@ -2473,7 +2473,7 @@ mod tests {
         }
     }
 
-    /// GitTurtle patch: draws `cx`'s window once, with what it waits for
+    /// diffbrew patch: draws `cx`'s window once, with what it waits for
     /// before and after.
     fn settle(cx: &mut gpui::VisualTestContext) {
         cx.run_until_parked();
@@ -2481,7 +2481,7 @@ mod tests {
         cx.run_until_parked();
     }
 
-    /// GitTurtle patch: a [`TooltipPage`] in a 400 × 300 window whose
+    /// diffbrew patch: a [`TooltipPage`] in a 400 × 300 window whose
     /// pointer has rested on its Button past the 500 ms show delay, and the
     /// Button's bounds.
     fn shown_tooltip(
@@ -2504,7 +2504,7 @@ mod tests {
         (cx, trigger)
     }
 
-    /// GitTurtle patch: a Button's tooltip view set with a placement shows on
+    /// diffbrew patch: a Button's tooltip view set with a placement shows on
     /// that side of the button where it fits there, and one set without a
     /// placement, or with the side above, shows above it: the pointer resting
     /// on a Button in the middle of a 400 × 300 window past the 500 ms show
@@ -2539,7 +2539,7 @@ mod tests {
         }
     }
 
-    /// GitTurtle patch: a shown Button tooltip takes the side its caller sets
+    /// diffbrew patch: a shown Button tooltip takes the side its caller sets
     /// in the next frame drawn, with no hover change, no notification and no
     /// new request: shown below the button, the cell set to the side above,
     /// the next frame draws it wholly above; set to none, above, the
@@ -2575,7 +2575,7 @@ mod tests {
         }
     }
 
-    /// GitTurtle patch: a bordered secondary Button, such as an application's
+    /// diffbrew patch: a bordered secondary Button, such as an application's
     /// dialog Cancel, draws the theme's `secondary_edge` at rest, hovered,
     /// pressed and selected where the theme sets one, and the shared `border`
     /// otherwise, as upstream does. Its hover and pressed styles set the
@@ -2603,7 +2603,7 @@ mod tests {
         });
     }
 
-    /// GitTurtle patch: a disabled Button that keeps a fill, a primary one
+    /// diffbrew patch: a disabled Button that keeps a fill, a primary one
     /// here, draws the theme's `disabled_edge` as a 1 px edge over its bounds
     /// where the theme sets one, and none otherwise, as upstream draws none;
     /// enabled, or a disabled ghost, which keeps no fill, it draws none. The
@@ -2935,7 +2935,7 @@ mod tests {
         cx.update(|_, cx| crate::Theme::global_mut(cx).resting_edge = edge);
     }
 
-    /// GitTurtle patch: with the theme's `resting_edge` set, an enabled
+    /// diffbrew patch: with the theme's `resting_edge` set, an enabled
     /// Button that rests on a fill of its own and draws no border of its own
     /// paints one 1 px edge of that colour over its bounds, with the corners
     /// of its fill, at rest, hovered, pressed and selected; its bounds and
@@ -2979,7 +2979,7 @@ mod tests {
         }
     }
 
-    /// GitTurtle patch: a primary, ghost, default, danger, link or text
+    /// diffbrew patch: a primary, ghost, default, danger, link or text
     /// Button, a custom variant transparent at rest, an outline or bordered
     /// secondary Button and a disabled filled one draw no resting edge, in
     /// any pointer state; disabled, a filled Button keeps the disabled edge.
@@ -3008,7 +3008,7 @@ mod tests {
         }
     }
 
-    /// GitTurtle patch: with the theme's `resting_edge` unset, as upstream,
+    /// diffbrew patch: with the theme's `resting_edge` unset, as upstream,
     /// every Button paints what upstream's rule paints, at rest, hovered and
     /// pressed, selected or disabled: the fill its variant's style gives that
     /// state, where it is not transparent, and no edge over its bounds but

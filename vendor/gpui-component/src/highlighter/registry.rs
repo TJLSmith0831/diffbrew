@@ -126,7 +126,7 @@ pub struct SyntaxColors {
     pub comment_doc: Option<ThemeStyle>,
     pub constant: Option<ThemeStyle>,
     pub constructor: Option<ThemeStyle>,
-    /// GitTurtle patch: a unified diff's context lines, file header (`---`,
+    /// diffbrew patch: a unified diff's context lines, file header (`---`,
     /// `+++`), hunk location (`@@`), and removed and added lines, which the
     /// bundled diff query captures under names of their own.
     #[serde(rename = "diff.context")]

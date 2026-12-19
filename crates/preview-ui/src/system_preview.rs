@@ -30,14 +30,14 @@
 
 use anyhow::Result;
 #[cfg(any(test, feature = "test-support"))]
-pub use gitturtle_ui::DRAWN_CONTROLS;
+pub use diffbrew_ui::DRAWN_CONTROLS;
 #[cfg(all(test, target_os = "linux"))]
-use gitturtle_ui::DrawnControl;
-use gitturtle_ui::a11y::LiveRegion as _;
-use gitturtle_ui::appearance::{self, palette};
-use gitturtle_ui::copy_feedback::{Action, Mark};
-use gitturtle_ui::{self, controls::*, copy_feedback};
-pub use gitturtle_ui::{Form, HeaderControl};
+use diffbrew_ui::DrawnControl;
+use diffbrew_ui::a11y::LiveRegion as _;
+use diffbrew_ui::appearance::{self, palette};
+use diffbrew_ui::copy_feedback::{Action, Mark};
+use diffbrew_ui::{self, controls::*, copy_feedback};
+pub use diffbrew_ui::{Form, HeaderControl};
 use gpui_kit::component::button::Button;
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::{self, prelude::*, *};
@@ -279,7 +279,7 @@ pub enum Category {
     #[cfg(any(target_os = "linux", test, feature = "test-support"))]
     NoDefaultApplication(String),
     /// The captured bytes exceed the private copy's size limit
-    /// ([`gitturtle_preview::MAX_INPUT_BYTES`]), so no copy was written.
+    /// ([`diffbrew_preview::MAX_INPUT_BYTES`]), so no copy was written.
     #[cfg(any(target_os = "linux", test, feature = "test-support"))]
     TooLarge,
     /// Anything else, such as a missing program, the portal's answer or the
@@ -340,7 +340,7 @@ impl Category {
             Self::TooLarge => {
                 return format!(
                     "Over {} MiB, so not opened",
-                    gitturtle_preview::MAX_INPUT_BYTES >> 20
+                    diffbrew_preview::MAX_INPUT_BYTES >> 20
                 );
             }
             // `Other`, and any category added without a line here.
@@ -351,7 +351,7 @@ impl Category {
 }
 
 /// One showing of a comparison. Its owner takes a new one whenever the
-/// preview it shows is replaced or restored (`GitTurtle::clear_preview`, a
+/// preview it shows is replaced or restored (`diffbrew::clear_preview`, a
 /// restored inspection, the rewrite review's next file), so a line beneath an
 /// open control stays with the showing it was made in and is gone when the
 /// same file, kept by the worker's cache, is shown again. Showings are
@@ -398,7 +398,7 @@ fn node_path_probe(key: impl FnOnce() -> String) -> Option<AnyElement> {
                             .collect::<Vec<_>>()
                             .join(".")
                     });
-                    gitturtle_ui::a11y::written::record_node_path(key, path);
+                    diffbrew_ui::a11y::written::record_node_path(key, path);
                 },
                 |_, _, _, _| {},
             )
@@ -421,10 +421,10 @@ pub struct Opener {
     /// The scrolling container the comparison is drawn in, if it reveals
     /// its controls, and the margin it reveals them with
     /// ([`Self::revealed_by`]).
-    reveal: Option<(gitturtle_ui::focus_reveal::FocusReveal, Pixels)>,
+    reveal: Option<(diffbrew_ui::focus_reveal::FocusReveal, Pixels)>,
     /// The window's keyboard focus ring, which a comparison that draws its
     /// own focus asks ([`Self::ringed_by`]).
-    ring: gitturtle_ui::focus_ring::FocusRing,
+    ring: diffbrew_ui::focus_ring::FocusRing,
     /// Told where each line beneath one of its controls is drawn
     /// ([`Self::on_line`]).
     line: Option<LineDrawn>,
@@ -468,14 +468,14 @@ impl Opener {
     /// and animation timeline, keeps its ring while the pointer moves
     /// ([`crate::focus_ring`]). Without one, nothing it draws shows a ring.
     /// The ring is passed in rather than read from `owner`, which a frame of
-    /// the `GitTurtle` itself, as Compare's, cannot read.
-    pub fn ringed_by(mut self, ring: gitturtle_ui::focus_ring::FocusRing) -> Self {
+    /// the `diffbrew` itself, as Compare's, cannot read.
+    pub fn ringed_by(mut self, ring: diffbrew_ui::focus_ring::FocusRing) -> Self {
         self.ring = ring;
         self
     }
 
     /// The window's keyboard focus ring ([`Self::ringed_by`]).
-    pub fn ring(&self) -> &gitturtle_ui::focus_ring::FocusRing {
+    pub fn ring(&self) -> &diffbrew_ui::focus_ring::FocusRing {
         &self.ring
     }
 
@@ -483,12 +483,12 @@ impl Opener {
     /// container, whose open controls are among the container's controls
     /// ([`Target::control`]): the keyboard reveals each with its ring,
     /// `margin`, and one holding focus counts as the container's
-    /// ([`gitturtle_ui::focus_reveal::FocusReveal::holds_focus`]). Unknown to the
+    /// ([`diffbrew_ui::focus_reveal::FocusReveal::holds_focus`]). Unknown to the
     /// Stashes detail, a focused open control was not revealed, and the note
     /// that a pause had ended scrolled it out of view.
     pub fn revealed_by(
         mut self,
-        reveal: gitturtle_ui::focus_reveal::FocusReveal,
+        reveal: diffbrew_ui::focus_reveal::FocusReveal,
         margin: Pixels,
     ) -> Self {
         self.reveal = Some((reveal, margin));
@@ -537,7 +537,7 @@ impl Opener {
 
 thread_local! {
     /// The labelled control's label, laid out.
-    static LABEL: gitturtle_ui::TextWidth = const { std::cell::RefCell::new(None) };
+    static LABEL: diffbrew_ui::TextWidth = const { std::cell::RefCell::new(None) };
 }
 
 impl Offer {
@@ -553,7 +553,7 @@ impl Offer {
 
     /// The control's width labelled, its frame, icon and label, as layout
     /// places it on this display's device pixels
-    /// (`gitturtle_ui::labelled_button_width`): its form is chosen from it, and a
+    /// (`diffbrew_ui::labelled_button_width`): its form is chosen from it, and a
     /// header that lays its controls out in lines by their drawn widths
     /// measures it, as the PDF page view's does (`pdf_view::full_fits`).
     pub fn placed_width(self, window: &Window) -> Pixels {
@@ -730,7 +730,7 @@ impl Target {
             });
         // Tests read each frame's form where the control is drawn
         // (`in_frame::probe`).
-        gitturtle_ui::in_frame::probed(button, "open-control").accessibility_label(name)
+        diffbrew_ui::in_frame::probed(button, "open-control").accessibility_label(name)
     }
 
     /// [`Self::button`] as a comparison places it. Where the opener's
@@ -757,7 +757,7 @@ impl Target {
         #[cfg(not(target_os = "linux"))]
         let tooltip: SharedString = self.offer.icon_tooltip().into();
         #[cfg(any(any(test, feature = "test-support"), feature = "test-support"))]
-        gitturtle_ui::note_control_tooltip(
+        diffbrew_ui::note_control_tooltip(
             &ElementId::Name(self.control.to_string().into()),
             &tooltip,
         );
@@ -952,11 +952,11 @@ pub struct HeaderEnd {
 /// whole where that holds its controls and otherwise in a region that tall
 /// which scrolls, revealing the control Tab moves onto, so its controls stay
 /// inside the preview and the line whole beneath them. The region is cued
-/// as every scrolling list is ([`gitturtle_ui::scroll_cue::ScrollCue`]): by a scrollbar
+/// as every scrolling list is ([`diffbrew_ui::scroll_cue::ScrollCue`]): by a scrollbar
 /// where its thumb moves along the region, and at the region's 36–44 px
 /// floor, where the kit's 48 px thumb filled its track, by a fade at each
 /// edge its controls continue past, which stops short of the ring of the
-/// control holding focus ([`gitturtle_ui::scroll_cue::ScrollCue::revealing`]): there a
+/// control holding focus ([`diffbrew_ui::scroll_cue::ScrollCue::revealing`]): there a
 /// control revealed with its ring's room lies within the fade's height of
 /// an edge, and the fade once covered its ring. A side's `foot`, the model's
 /// details, gives way before the header does. In a narrow side, at 13 and
@@ -972,7 +972,7 @@ pub fn header_ends(
     answers: Vec<Option<Answer>>,
     end: HeaderEnd,
     body: AnyElement,
-) -> gitturtle_ui::in_frame::InFrame {
+) -> diffbrew_ui::in_frame::InFrame {
     let Some(OwnHeader {
         header,
         foot,
@@ -1088,7 +1088,7 @@ pub fn header_ends_for_room(
     answers: Vec<Option<Answer>>,
     end: HeaderEnd,
     body: AnyElement,
-) -> gitturtle_ui::in_frame::InFrame {
+) -> diffbrew_ui::in_frame::InFrame {
     own_header_ends(
         name,
         Box::new(header),
@@ -1113,9 +1113,9 @@ fn own_header_ends(
     answers: Vec<Option<Answer>>,
     end: HeaderEnd,
     body: AnyElement,
-) -> gitturtle_ui::in_frame::InFrame {
+) -> diffbrew_ui::in_frame::InFrame {
     let answered = answers.iter().any(Option::is_some);
-    gitturtle_ui::in_frame::in_frame(move |bounds, window, cx| {
+    diffbrew_ui::in_frame::in_frame(move |bounds, window, cx| {
         let height = bounds.size.height;
         // The rule and the line beneath the header, and the most the header
         // holds above the content's minimum ([`HeaderRoom::new`]).
@@ -1123,7 +1123,7 @@ fn own_header_ends(
         let most = room.most;
         let content = height - reserve - most;
         let header = header(room, window, cx);
-        let cue = gitturtle_ui::scroll_cue::ScrollCue::revealing(&held.reveal, px(0.));
+        let cue = diffbrew_ui::scroll_cue::ScrollCue::revealing(&held.reveal, px(0.));
         let region = div()
             .on_children_prepainted(cue.observe(held.reveal.observe()))
             .id(SharedString::from(format!("{name}/header")))
@@ -1174,7 +1174,7 @@ fn own_header_ends(
 /// The width a control in a side's own header has on a line to itself, in a
 /// side `side` wide whose header keeps `inset` either side: the side less its
 /// right rule, those insets and the gutter the header's region keeps for its
-/// scrollbar while it scrolls ([`gitturtle_ui::scroll_cue::ScrollCue`]), counted whether
+/// scrollbar while it scrolls ([`diffbrew_ui::scroll_cue::ScrollCue`]), counted whether
 /// or not it scrolls, so a control's form never changes with the scroll it
 /// causes. Its focus ring lies in the insets. A labelled control wider than
 /// this draws a shorter form, its icon or a shorter reading, its whole label
@@ -1194,7 +1194,7 @@ pub fn header_line_room(side: Pixels, inset: Pixels) -> Pixels {
 /// scroll it causes, and a header that fits its room keeps none.
 pub fn side_line_room(side: Pixels, inset: Pixels, scrolls: bool) -> Pixels {
     let gutter = if scrolls {
-        gitturtle_ui::scroll_cue::ScrollCue::gutter()
+        diffbrew_ui::scroll_cue::ScrollCue::gutter()
     } else {
         Pixels::ZERO
     };
@@ -1222,18 +1222,18 @@ pub struct OwnHeader {
 /// start at their top.
 #[derive(Clone)]
 pub struct SideHeader {
-    reveal: gitturtle_ui::focus_reveal::FocusReveal,
+    reveal: diffbrew_ui::focus_reveal::FocusReveal,
     foot: ScrollHandle,
     scrollbar: &'static str,
     /// The scrolling container the side lies in, where it reveals the
     /// comparison's controls, and its margin ([`Self::within`]).
-    container: Option<(gitturtle_ui::focus_reveal::FocusReveal, Pixels)>,
+    container: Option<(diffbrew_ui::focus_reveal::FocusReveal, Pixels)>,
 }
 
 /// One side header's state, with the showing it was made for.
 struct HeldSide {
     showing: Showing,
-    reveal: gitturtle_ui::focus_reveal::FocusReveal,
+    reveal: diffbrew_ui::focus_reveal::FocusReveal,
     foot: ScrollHandle,
 }
 
@@ -1260,8 +1260,8 @@ impl SideHeader {
         let view = cx.entity_id();
         let fresh = || HeldSide {
             showing,
-            reveal: gitturtle_ui::focus_reveal::FocusReveal::new(
-                gitturtle_ui::focus_reveal::Trigger::Keyboard,
+            reveal: diffbrew_ui::focus_reveal::FocusReveal::new(
+                diffbrew_ui::focus_reveal::Trigger::Keyboard,
             ),
             foot: ScrollHandle::new(),
         };
@@ -1297,7 +1297,7 @@ impl SideHeader {
     /// the header tracks ([`Self::track`]) is one of the container's too:
     /// focus on it lies in both, and each reveals it in its own scroll, the
     /// container where the header's region has scrolled it in the same
-    /// frame ([`gitturtle_ui::focus_reveal::FocusReveal::control_within`]). Only
+    /// frame ([`diffbrew_ui::focus_reveal::FocusReveal::control_within`]). Only
     /// the open control was the detail's, so Tab onto a PDF's page arrows
     /// or page number, or a model's camera, views or clip controls, left
     /// the detail where it was, the control below its fold.
@@ -1311,9 +1311,9 @@ impl SideHeader {
     /// [`OwnHeader`]'s foot is: with no minimum height, so it shrinks with
     /// the foot to nothing and its lines, with the padding `area` keeps
     /// inside it, stay within its reach, and cued while they overflow as
-    /// every scrolling list is ([`gitturtle_ui::scroll_cue::ScrollCue`]): by the
+    /// every scrolling list is ([`diffbrew_ui::scroll_cue::ScrollCue`]): by the
     /// always-visible scrollbar `scrollbar` where it is tall enough for a
-    /// thumb that moves ([`gitturtle_ui::scroll_cue::SHORTEST_SCROLL_TRACK`]), and
+    /// thumb that moves ([`diffbrew_ui::scroll_cue::SHORTEST_SCROLL_TRACK`]), and
     /// otherwise by a fade at each edge its lines continue past. Shrunk to
     /// a sliver, the model's details once showed a part of their lines with
     /// no sign that the rest scrolled, and a little taller, a thumb that ran
@@ -1322,8 +1322,8 @@ impl SideHeader {
         &self,
         area: Stateful<Div>,
         scrollbar: &'static str,
-    ) -> gitturtle_ui::scroll_cue::CuedList {
-        let cue = gitturtle_ui::scroll_cue::ScrollCue::new(&self.foot, px(0.));
+    ) -> diffbrew_ui::scroll_cue::CuedList {
+        let cue = diffbrew_ui::scroll_cue::ScrollCue::new(&self.foot, px(0.));
         let observe = cue.observe(|_, _, _| {});
         let area = area.min_h_0().overflow_y_scroll().track_scroll(&self.foot);
         cue.list(area, scrollbar)
@@ -1383,7 +1383,7 @@ pub fn side_header(
     view: EntityId,
     name: &'static str,
     cx: &App,
-) -> Option<gitturtle_ui::focus_reveal::FocusReveal> {
+) -> Option<diffbrew_ui::focus_reveal::FocusReveal> {
     cx.try_global::<SideHeaders>()
         .and_then(|headers| headers.0.get(&(view, name)))
         .map(|held| held.reveal.clone())
@@ -1396,8 +1396,8 @@ fn ends(
     answers: Vec<Option<Answer>>,
     end: HeaderEnd,
     body: AnyElement,
-) -> gitturtle_ui::in_frame::InFrame {
-    gitturtle_ui::in_frame::in_frame(move |bounds, window, cx| {
+) -> diffbrew_ui::in_frame::InFrame {
+    diffbrew_ui::in_frame::in_frame(move |bounds, window, cx| {
         let size = appearance::ui_text(11.);
         let line = crate::image_compare::text_line(size, window);
         let sides = answers.len().max(1) as f32;
@@ -1431,7 +1431,7 @@ fn ends(
             // rule, the padding goes first.
             let padded = bounds.size.height >= line * shown as f32 + end.bottom + px(1.);
             header.when(padded, |header| header.pb(end.bottom)).child(
-                gitturtle_ui::in_frame::probed(answer.short_line(clamp, cx), "header-note"),
+                diffbrew_ui::in_frame::probed(answer.short_line(clamp, cx), "header-note"),
             )
         });
         div()
@@ -1439,7 +1439,7 @@ fn ends(
             .flex()
             .flex_col()
             .child(div().flex().min_w_0().children(ends))
-            .child(gitturtle_ui::in_frame::probed(
+            .child(diffbrew_ui::in_frame::probed(
                 div()
                     .debug_selector(move || format!("{name}/body"))
                     .flex_1()
@@ -1638,8 +1638,8 @@ pub mod test_support {
         at: &str,
         (view, name): (EntityId, &'static str),
         (floor, shown): (Pixels, Shown),
-        first: &gitturtle_ui::focus_reveal::tests::Control,
-        controls: &[gitturtle_ui::focus_reveal::tests::Control],
+        first: &diffbrew_ui::focus_reveal::tests::Control,
+        controls: &[diffbrew_ui::focus_reveal::tests::Control],
     ) {
         use crate::test_support::{draw, rendered};
         let slack = px(0.5);
@@ -1671,7 +1671,7 @@ pub mod test_support {
             ),
         }
         if shown == Shown::Floor {
-            gitturtle_ui::focus_reveal::tests::assert_every_frame_reveals(
+            diffbrew_ui::focus_reveal::tests::assert_every_frame_reveals(
                 cx, &list, region, controls,
             );
             return;
@@ -1800,7 +1800,7 @@ pub mod test_support {
         region: &'static str,
     ) -> std::collections::BTreeSet<&'static str> {
         use crate::test_support::draw;
-        use gitturtle_ui::in_frame::probe;
+        use diffbrew_ui::in_frame::probe;
         let icon = |cx: &mut gpui_kit::VisualTestContext| {
             cx.update(|window, _| window.pixel_snap(appearance::ui_size(28.))) + px(1.)
         };
@@ -1936,7 +1936,7 @@ pub mod tests {
     use super::*;
     use ::core::prelude::v1::test;
     #[cfg(target_os = "linux")]
-    use gitturtle_ui::appearance::ThemeChoiceExt as _;
+    use diffbrew_ui::appearance::ThemeChoiceExt as _;
 
     /// A narrow side, 88 px wide and a scaled `height` tall, whose own header
     /// holds `controls` icon controls padded `padding` rems above and below
@@ -1969,7 +1969,7 @@ pub mod tests {
                 .px_2()
                 .py(rems(self.padding));
             for index in 0..self.controls {
-                let control = gitturtle_ui::button(("floor-control", index), "", "plus", false)
+                let control = diffbrew_ui::button(("floor-control", index), "", "plus", false)
                     .debug_selector(move || format!("floor-control-{index}"));
                 header = header.child(held.track(("floor-control", index), control, cx));
             }
@@ -2016,7 +2016,7 @@ pub mod tests {
     fn walk_floor_sides(
         cx: &mut gpui_kit::TestAppContext,
         controls: usize,
-        check: impl Fn(&mut gpui_kit::VisualTestContext, &str, &gitturtle_ui::focus_reveal::FocusReveal),
+        check: impl Fn(&mut gpui_kit::VisualTestContext, &str, &diffbrew_ui::focus_reveal::FocusReveal),
     ) {
         cx.update(gpui_kit::init);
         cx.update(|cx| appearance::ThemeChoice::Midnight.apply(None, cx));
@@ -2120,7 +2120,7 @@ pub mod tests {
         fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
             let held =
                 SideHeader::new("foot-side", "foot-side/scrollbar", self.showing, window, cx);
-            let control = gitturtle_ui::button("foot-control", "", "plus", false);
+            let control = diffbrew_ui::button("foot-control", "", "plus", false);
             let header = div()
                 .px_2()
                 .py(rems(0.25))
@@ -3249,7 +3249,7 @@ pub mod tests {
     fn the_copy_size_limit_has_its_own_category() {
         let folder = tempfile::tempdir().unwrap();
         let store = store::Store::new(folder.path().join("captured-copies"));
-        let large = vec![b'a'; gitturtle_preview::MAX_INPUT_BYTES + 1];
+        let large = vec![b'a'; diffbrew_preview::MAX_INPUT_BYTES + 1];
         let Err(error) = store.write(&large, passive::Kind::Text) else {
             panic!("a copy over the limit is refused");
         };
@@ -3311,7 +3311,7 @@ pub mod tests {
                 // Read as it is built: the window's next draw starts its live
                 // regions afresh, and these lines are drawn outside it.
                 let id = gpui::Element::id(&element).expect("the line's ID");
-                let announced = gitturtle_ui::a11y::written::announced(&id.to_string());
+                let announced = diffbrew_ui::a11y::written::announced(&id.to_string());
                 written.push((announced, node));
             }
             div()
@@ -3326,7 +3326,7 @@ pub mod tests {
             // A failure interrupts: it is announced at once, as a whole.
             assert_eq!(
                 announced,
-                Some(gitturtle_ui::a11y::written::Announced::ASSERTIVE)
+                Some(diffbrew_ui::a11y::written::Announced::ASSERTIVE)
             );
         }
     }

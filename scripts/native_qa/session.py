@@ -1,8 +1,8 @@
-"""One isolated GitTurtle launch: seed, start, find the window by PID, drive a scenario, stop.
+"""One isolated diffbrew launch: seed, start, find the window by PID, drive a scenario, stop.
 
 The session terminates only the process it started, with SIGTERM. It never
 sends SIGKILL and never kills by name, because the operator often runs their
-own GitTurtle; a process that outlives SIGTERM is reported and left alone.
+own diffbrew; a process that outlives SIGTERM is reported and left alone.
 With Mutter input, nothing is sent while the desktop is locked: Mutter
 delivers keys to whatever surface has compositor focus, the lock screen's
 password field included. A `read_only` step's paths get their modes back in

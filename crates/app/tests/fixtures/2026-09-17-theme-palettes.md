@@ -2,7 +2,7 @@
 
 ## Decision and scope
 
-- Question: which ten palettes join the ten in [`crates/app/src/appearance.rs`](../../crates/app/src/appearance.rs) (revision `a5a35d9`) so GitTurtle ships twenty built-in themes, and what each license requires of [`THIRD_PARTY_NOTICES.md`](../../THIRD_PARTY_NOTICES.md).
+- Question: which ten palettes join the ten in [`crates/app/src/appearance.rs`](../../crates/app/src/appearance.rs) (revision `a5a35d9`) so diffbrew ships twenty built-in themes, and what each license requires of [`THIRD_PARTY_NOTICES.md`](../../THIRD_PARTY_NOTICES.md).
 - User-visible outcome: ten more cards in the Settings theme picker — five widely used editor and terminal families, each in its dark and its light form — with the same readability guarantees as the existing themes.
 - Recommendation: **Solarized** (Dark, Light), **One** (Dark, Light), **Rosé Pine** (Main, Dawn), **Dracula** (Dracula, Alucard) and **Kanagawa** (Wave, Lotus). All five families are MIT-licensed, each publishes both a dark and a light variant from one upstream source, and together they add five light palettes to a set that today has seven dark and three light. They complement rather than repeat the existing set: the current dark themes are slate, charcoal, city blue, pastel, arctic, ocean and plum; the new ones bring the two classics (Solarized, One), the most installed dark palette (Dracula), a rosé/muted family and an ink-and-paper family.
 - Variant rule: one dark and one light entry per family, the family's primary variant of each. Secondary variants (Rosé Pine Moon, Kanagawa Dragon, Solarized's alternate terminal lightness) stay out; a user who wants one starts a custom theme from the nearest built-in.
@@ -48,7 +48,7 @@ Checked on 2026-09-17 with `gh api` (repository metadata and raw file contents) 
 
 ### Source values for the chosen palettes
 
-These are the upstream values the palette-sources task copies into `crates/app/src/appearance/sources.rs`; attempt sessions may run without network access, so the note carries them. Semantic mapping to GitTurtle's 21 tokens is the batch tasks' work and follows the same rule as Nord: readability thresholds win over exact source values, and every tuned token is recorded in `DESIGN.md`.
+These are the upstream values the palette-sources task copies into `crates/app/src/appearance/sources.rs`; attempt sessions may run without network access, so the note carries them. Semantic mapping to diffbrew's 21 tokens is the batch tasks' work and follows the same rule as Nord: readability thresholds win over exact source values, and every tuned token is recorded in `DESIGN.md`.
 
 **Solarized** (`README.md`, `62f656a`): base03 `#002b36`, base02 `#073642`, base01 `#586e75`, base00 `#657b83`, base0 `#839496`, base1 `#93a1a1`, base2 `#eee8d5`, base3 `#fdf6e3`; yellow `#b58900`, orange `#cb4b16`, red `#dc322f`, magenta `#d33682`, violet `#6c71c4`, blue `#268bd2`, cyan `#2aa198`, green `#859900`. Dark: canvas base03, panel base02, text base0, muted base1. Light: canvas base3, panel base2, text base00, muted base01. Expect `base1` on dark and `base01` on light to need darkening or lightening for 4.5:1 on selected/hover surfaces.
 
@@ -73,7 +73,7 @@ These are the upstream values the palette-sources task copies into `crates/app/s
 ## Compatibility and alternatives
 
 - No dependency changes: `ThemeChoice` gains ten variants with snake_case serde names, `ALL` grows from 10 to 20, `is_light` and the picker's light/dark grouping adapt, and the existing `#[serde(other)]` default keeps older stores readable.
-- MIT obligations are the copyright notice and the permission notice in copies of the software. GitTurtle stores each text under `docs/licenses/assets/`, pins it to the inspected revision with a SHA-256 in `sources.json` (verified by `scripts/collect-third-party-licenses.py`), and names the family in `THIRD_PARTY_NOTICES.md`. No in-app attribution string is required; theme names are used descriptively and imply no endorsement.
+- MIT obligations are the copyright notice and the permission notice in copies of the software. diffbrew stores each text under `docs/licenses/assets/`, pins it to the inspected revision with a SHA-256 in `sources.json` (verified by `scripts/collect-third-party-licenses.py`), and names the family in `THIRD_PARTY_NOTICES.md`. No in-app attribution string is required; theme names are used descriptively and imply no endorsement.
 - Alternatives: a ten-family set with every variant (about seventeen entries) was rejected because the request fixes the count at twenty; Catppuccin Latte is the first addition if the count is relaxed. Gruvbox would otherwise be an obvious pick, but its repository has no license file, so a compliant copy cannot be documented; Gruvbox Material (`sainnhe/gruvbox-material`, MIT) is a derived palette and was not evaluated.
 - What would change the recommendation: an upstream license change at a later revision (the pinned revisions are what was inspected), a preference for more dark-only palettes, or a readability mapping that cannot reach the thresholds without leaving the family recognizable — in that case the batch task reports it and the family is swapped for an eligible candidate above.
 

@@ -44,18 +44,18 @@ def _make_clean_vendor_repo(root: Path, *, sha256: str = "a" * 64, version: str 
     )
     (crate / "src" / "lib.rs").write_text("pub fn patched() -> u32 { 2 }\n", encoding="utf-8")
     (crate / "LICENSE-APACHE").write_text("Apache-2.0\n", encoding="utf-8")
-    (crate / "GITTURTLE-PATCH.md").write_text(
+    (crate / "DIFFBREW-PATCH.md").write_text(
         f"# Patch to demo-crate {version}\n\nArchive SHA-256: `{sha256}`.\n\n## Removal\n\nDrop when upstream.\n",
         encoding="utf-8",
     )
     (root / "vendor" / "AGENTS.md").write_text(
-        "| Dependency | Note |\n| --- | --- |\n| `demo-crate` | [GITTURTLE-PATCH.md](demo-crate/GITTURTLE-PATCH.md) |\n",
+        "| Dependency | Note |\n| --- | --- |\n| `demo-crate` | [DIFFBREW-PATCH.md](demo-crate/DIFFBREW-PATCH.md) |\n",
         encoding="utf-8",
     )
     (root / "THIRD_PARTY_NOTICES.md").write_text(
         "| Vendored package | License | Modification record |\n"
         "| --- | --- | --- |\n"
-        f"| `demo-crate` {version} | [Apache-2.0](vendor/demo-crate/LICENSE-APACHE) | [Patch](vendor/demo-crate/GITTURTLE-PATCH.md) |\n"
+        f"| `demo-crate` {version} | [Apache-2.0](vendor/demo-crate/LICENSE-APACHE) | [Patch](vendor/demo-crate/DIFFBREW-PATCH.md) |\n"
         "\n## Other table\n\n"
         "| Asset | License |\n| --- | --- |\n| `not-a-crate` 9.9.9 | MIT |\n",
         encoding="utf-8",
@@ -81,7 +81,7 @@ class VendorPatchAuditTests(unittest.TestCase):
             repo = Path(tmp)
             _make_clean_vendor_repo(repo, version="0.3.1")
             # 0.3.12 must NOT satisfy version 0.3.1.
-            (repo / "vendor/demo-crate/GITTURTLE-PATCH.md").write_text(
+            (repo / "vendor/demo-crate/DIFFBREW-PATCH.md").write_text(
                 f"# Patch 0.3.12\n\nSHA: {'a' * 64}\n\n## Removal\n\nDrop.\n",
                 encoding="utf-8",
             )
@@ -92,7 +92,7 @@ class VendorPatchAuditTests(unittest.TestCase):
                 "| `demo-crate` 0.3.2 | MIT | Patch |\n",
                 encoding="utf-8",
             )
-            (repo / "vendor/demo-crate/README.gitturtle.md").symlink_to("dangling-target")
+            (repo / "vendor/demo-crate/README.diffbrew.md").symlink_to("dangling-target")
             (repo / "vendor/demo-crate/LICENSE-APACHE").write_text("", encoding="utf-8")
             (repo / "vendor/symlinked-crate").symlink_to(repo / "vendor/demo-crate")
 
@@ -146,7 +146,7 @@ class VendorPatchAuditTests(unittest.TestCase):
             self.assertEqual(stats["lines_removed"], 1)
 
             # Wrong checksum fails when cache archive is present.
-            (repo / "vendor/demo-crate/GITTURTLE-PATCH.md").write_text(
+            (repo / "vendor/demo-crate/DIFFBREW-PATCH.md").write_text(
                 f"# Patch 1.2.3\n\nSHA: {'b' * 64}\n\n## Removal\n\nLater.\n",
                 encoding="utf-8",
             )

@@ -105,7 +105,7 @@ def _unzip_tree_with_symlinks(zipped: Path, output: Path) -> None:
 
 class PackageFixtures(unittest.TestCase):
     def setUp(self):
-        self.temporary = tempfile.TemporaryDirectory(prefix="gitturtle-macos-source-")
+        self.temporary = tempfile.TemporaryDirectory(prefix="diffbrew-macos-source-")
         self.addCleanup(self.temporary.cleanup)
         # macOS temporary parents commonly use /var -> /private/var. Match the
         # packager's canonical output parent so race hooks compare real paths.
@@ -132,14 +132,14 @@ class PackageFixtures(unittest.TestCase):
         self.git("add", ".")
         self.git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qm", "fixture")
         self.revision = self.git("rev-parse", "HEAD").strip()
-        self.binary = self.project / f"target/{package.TARGET}/release/gitturtle"
+        self.binary = self.project / f"target/{package.TARGET}/release/diffbrew"
         self.binary.parent.mkdir(parents=True)
         self.binary.write_bytes(ARM64_MACHO + b"fixture executable")
         self.binary.chmod(0o755)
-        self.compiled = dict(application="GitTurtle", version="0.1.0", build=1, source_revision=self.revision,
+        self.compiled = dict(application="diffbrew", version="0.1.0", build=1, source_revision=self.revision,
                              source_tree="clean", target=package.TARGET, profile="release",
                              rustc="rustc 1.98.0 (fixture)", build_unix_seconds="1789490000")
-        self.bundle = self.root / "output/GitTurtle.app"
+        self.bundle = self.root / "output/diffbrew.app"
         self.archive_dir = self.root / "archives"
         self.sparkle_archive = self.root / "Sparkle-2.10.1.tar.xz"
         self.sparkle_archive.write_bytes(b"fixture-sparkle-archive")
@@ -154,7 +154,7 @@ class PackageFixtures(unittest.TestCase):
         self.reviews = []
         self.generated = dict(CFBundleIconFile="AppIcon", CFBundleIconName="AppIcon")
         self.xcode = "Xcode 26.0\nBuild version FIXTURE\n"
-        self.signature = "Executable=/private/fixture/GitTurtle.app/Contents/MacOS/gitturtle\nSignature=adhoc\nIdentifier=com.gitturtle.GitTurtle\n"
+        self.signature = "Executable=/private/fixture/diffbrew.app/Contents/MacOS/diffbrew\nSignature=adhoc\nIdentifier=com.diffbrew.diffbrew\n"
         self.catalog = '[{"Name": "AppIcon", "AssetType": "Icon Stack"}]'
         self.probe = mock.patch.object(package.identity, "probe", side_effect=lambda path: dict(self.compiled))
         self.probe.start()
@@ -235,8 +235,8 @@ class PackageFixtures(unittest.TestCase):
             if target.suffix == ".dmg":
                 with target.open("ab") as stream:
                     stream.write(b"+adhoc-dmg-sig")
-            elif target.name == "GitTurtle.app":
-                with (target / "Contents/MacOS/gitturtle").open("ab") as stream:
+            elif target.name == "diffbrew.app":
+                with (target / "Contents/MacOS/diffbrew").open("ab") as stream:
                     stream.write(b"simulated signature")
             return ""
         if any(item.endswith("build-dmg.py") for item in command):
@@ -265,25 +265,25 @@ class PackageFixtures(unittest.TestCase):
     def legacy_bundle(self):
         (self.bundle / "Contents/MacOS").mkdir(parents=True)
         (self.bundle / "Contents/Resources").mkdir()
-        shutil.copy2(self.binary, self.bundle / "Contents/MacOS/gitturtle")
-        info = dict(CFBundleIdentifier=package.identity.APP_ID, CFBundleExecutable="gitturtle", CFBundlePackageType="APPL")
+        shutil.copy2(self.binary, self.bundle / "Contents/MacOS/diffbrew")
+        info = dict(CFBundleIdentifier=package.identity.APP_ID, CFBundleExecutable="diffbrew", CFBundlePackageType="APPL")
         (self.bundle / "Contents/Info.plist").write_bytes(plistlib.dumps(info))
         return package.tree_digest(self.bundle)
 
     def assert_no_published_output(self):
         self.assertFalse(self.bundle.exists())
         if self.archive_dir.exists():
-            self.assertFalse(any(path.name.startswith("GitTurtle-") for path in self.archive_dir.iterdir()))
+            self.assertFalse(any(path.name.startswith("diffbrew-") for path in self.archive_dir.iterdir()))
 
     def test_complete_outputs_match_final_signed_bytes(self):
         original = package.identity.digest(self.binary)
         outputs = self.invoke("--expected-sha256", original)
         self.assertEqual(len(outputs), 5)
-        sidecar = self.bundle.with_name("GitTurtle.app.build-info.json")
+        sidecar = self.bundle.with_name("diffbrew.app.build-info.json")
         value = package.identity.read_json(sidecar)
         self.assertEqual(value["input_binary_sha256"], original)
         self.assertNotEqual(value["binary_sha256"], original)
-        self.assertEqual(value["binary_sha256"], package.identity.digest(self.bundle / "Contents/MacOS/gitturtle"))
+        self.assertEqual(value["binary_sha256"], package.identity.digest(self.bundle / "Contents/MacOS/diffbrew"))
         self.assertEqual(value["signing"], "ad-hoc")
         self.assertEqual(value["macos_package"]["notarization"], "not-performed")
         self.assertNotIn("/private/fixture", json.dumps(value))
@@ -306,7 +306,7 @@ class PackageFixtures(unittest.TestCase):
         self.reviews = ["block-0.1.6", "objc_exception-0.1.2"]
         self.invoke()
         self.assertTrue((self.bundle / "Contents/Resources/licenses/REVIEW_REQUIRED.md").is_file())
-        value = package.identity.read_json(self.bundle.with_name("GitTurtle.app.build-info.json"))
+        value = package.identity.read_json(self.bundle.with_name("diffbrew.app.build-info.json"))
         self.assertEqual(value["distribution"], "development")
         self.assertEqual(value["license_review_required"], self.reviews)
 
@@ -318,7 +318,7 @@ class PackageFixtures(unittest.TestCase):
         self.assertEqual(package.tree_digest(self.bundle), old)
         self.assertFalse(any(command[0] == "codesign" for command in self.commands))
         self.assertFalse(any(command[:2] == ["xcrun", "actool"] and "--compile" in command for command in self.commands))
-        self.assertEqual(len(list(self.bundle.parent.glob(".gitturtle-package-*/failure.txt"))), 1)
+        self.assertEqual(len(list(self.bundle.parent.glob(".diffbrew-package-*/failure.txt"))), 1)
 
     def test_incomplete_inventory_cannot_bypass_collector(self):
         self.reviews = ["block-0.1.6"]
@@ -335,7 +335,7 @@ class PackageFixtures(unittest.TestCase):
 
     def test_successful_distribution_still_reports_ad_hoc(self):
         self.invoke("--distribution")
-        value = package.identity.read_json(self.bundle.with_name("GitTurtle.app.build-info.json"))
+        value = package.identity.read_json(self.bundle.with_name("diffbrew.app.build-info.json"))
         self.assertEqual(value["distribution"], "complete-notices")
         self.assertEqual(value["signing"], "ad-hoc")
         info = plistlib.loads((self.bundle / "Contents/Info.plist").read_bytes())
@@ -354,7 +354,7 @@ class PackageFixtures(unittest.TestCase):
             [{
                 "CFBundleURLName": package.identity.APP_ID,
                 "CFBundleTypeRole": "Viewer",
-                "CFBundleURLSchemes": ["gitturtle"],
+                "CFBundleURLSchemes": ["diffbrew"],
             }],
         )
 
@@ -443,7 +443,7 @@ class PackageFixtures(unittest.TestCase):
 
     def test_existing_unrelated_manifest_refused(self):
         self.bundle.parent.mkdir()
-        sidecar = self.bundle.with_name("GitTurtle.app.build-info.json")
+        sidecar = self.bundle.with_name("diffbrew.app.build-info.json")
         sidecar.write_text("unrelated")
         with self.assertRaisesRegex(package.PackageError, "unrelated existing package manifest"):
             self.invoke()
@@ -464,7 +464,7 @@ class PackageFixtures(unittest.TestCase):
                 with self.assertRaisesRegex(package.PackageError, "simulated"):
                     self.invoke()
                 self.assertEqual(package.tree_digest(self.bundle), old)
-        self.assertFalse(any(path.name.startswith("GitTurtle-") for path in self.archive_dir.iterdir()))
+        self.assertFalse(any(path.name.startswith("diffbrew-") for path in self.archive_dir.iterdir()))
 
     def test_unsupported_xcode_and_missing_catalog_metadata_refused(self):
         self.xcode = "Xcode 16.4\n"
@@ -514,7 +514,7 @@ class PackageFixtures(unittest.TestCase):
         args = package.parser().parse_args(["--debug", "--no-build", "--binary", str(self.binary), str(self.bundle)])
         outputs = package.package(args, self.project)
         self.assertEqual(len(outputs), 2)
-        self.assertEqual(package.identity.read_json(self.bundle.with_name("GitTurtle.app.build-info.json"))["compiled_identity"]["profile"], "debug")
+        self.assertEqual(package.identity.read_json(self.bundle.with_name("diffbrew.app.build-info.json"))["compiled_identity"]["profile"], "debug")
 
     def test_no_build_option_contract(self):
         for options in (["--binary", str(self.binary)], ["--distribution"], ["--distribution", "--debug", "--archive-dir", str(self.archive_dir)]):
@@ -539,8 +539,8 @@ class PackageFixtures(unittest.TestCase):
             with self.assertRaisesRegex(OSError, "publication failure"):
                 self.invoke()
         self.assertEqual(package.tree_digest(self.bundle), old)
-        self.assertFalse(self.bundle.with_name("GitTurtle.app.build-info.json").exists())
-        self.assertFalse(any(path.name.startswith("GitTurtle-") for path in self.archive_dir.iterdir()))
+        self.assertFalse(self.bundle.with_name("diffbrew.app.build-info.json").exists())
+        self.assertFalse(any(path.name.startswith("diffbrew-") for path in self.archive_dir.iterdir()))
 
     def test_concurrent_output_change_does_not_get_removed(self):
         old = self.legacy_bundle()
@@ -557,7 +557,7 @@ class PackageFixtures(unittest.TestCase):
         self.assertEqual((self.bundle / "Contents/Resources/concurrent.txt").read_text(), "keep this")
 
     def test_zip_traversal_and_duplicate_members_refused(self):
-        for name in ("../escape", "/absolute", "GitTurtle.app/../escape", "other/file", "GitTurtle.app\\escape"):
+        for name in ("../escape", "/absolute", "diffbrew.app/../escape", "other/file", "diffbrew.app\\escape"):
             with self.subTest(name=name):
                 path = self.root / "bad.zip"
                 with zipfile.ZipFile(path, "w") as archive:
@@ -581,9 +581,9 @@ class PackageFixtures(unittest.TestCase):
                 self.invoke()
         self.assertTrue(changed)
         self.assertEqual(marker.read_text(), "preserve concurrent app bytes")
-        self.assertEqual(len(list(self.bundle.parent.glob(".gitturtle-package-*/failure.txt"))), 1)
-        self.assertFalse(self.bundle.with_name("GitTurtle.app.build-info.json").exists())
-        self.assertFalse(any(path.name.startswith("GitTurtle-") for path in self.archive_dir.iterdir()))
+        self.assertEqual(len(list(self.bundle.parent.glob(".diffbrew-package-*/failure.txt"))), 1)
+        self.assertFalse(self.bundle.with_name("diffbrew.app.build-info.json").exists())
+        self.assertFalse(any(path.name.startswith("diffbrew-") for path in self.archive_dir.iterdir()))
 
     def test_sidecar_change_during_backup_capture_restores_app_and_sidecar(self):
         # Create a recognized current bundle/sidecar pair, then use a fresh
@@ -591,7 +591,7 @@ class PackageFixtures(unittest.TestCase):
         self.invoke()
         self.archive_dir = self.root / "second-archives"
         old_app = package.tree_digest(self.bundle)
-        sidecar = self.bundle.with_name("GitTurtle.app.build-info.json")
+        sidecar = self.bundle.with_name("diffbrew.app.build-info.json")
         new_bytes = sidecar.read_bytes() + b"\n"
         real_rename = package.rename_exclusive
         changed = False
@@ -607,8 +607,8 @@ class PackageFixtures(unittest.TestCase):
         self.assertTrue(changed)
         self.assertEqual(package.tree_digest(self.bundle), old_app)
         self.assertEqual(sidecar.read_bytes(), new_bytes)
-        self.assertEqual(len(list(self.bundle.parent.glob(".gitturtle-package-*/failure.txt"))), 1)
-        self.assertFalse(any(path.name.startswith("GitTurtle-") for path in self.archive_dir.iterdir()))
+        self.assertEqual(len(list(self.bundle.parent.glob(".diffbrew-package-*/failure.txt"))), 1)
+        self.assertFalse(any(path.name.startswith("diffbrew-") for path in self.archive_dir.iterdir()))
 
     def test_captured_app_changed_during_publication_is_restored(self):
         self.legacy_bundle()
@@ -617,7 +617,7 @@ class PackageFixtures(unittest.TestCase):
         def link(source, destination, *args, **kwargs):
             nonlocal changed
             if str(destination).endswith(".zip.sha256") and not changed:
-                backups = list(self.bundle.parent.glob(".gitturtle-package-*/previous-0"))
+                backups = list(self.bundle.parent.glob(".diffbrew-package-*/previous-0"))
                 self.assertEqual(len(backups), 1)
                 (backups[0] / "Contents/Resources/concurrent-user-file.txt").write_text("preserve captured app bytes")
                 changed = True
@@ -627,8 +627,8 @@ class PackageFixtures(unittest.TestCase):
                 self.invoke()
         self.assertTrue(changed)
         self.assertEqual((self.bundle / "Contents/Resources/concurrent-user-file.txt").read_text(), "preserve captured app bytes")
-        self.assertFalse(self.bundle.with_name("GitTurtle.app.build-info.json").exists())
-        self.assertFalse(any(path.name.startswith("GitTurtle-") for path in self.archive_dir.iterdir()))
+        self.assertFalse(self.bundle.with_name("diffbrew.app.build-info.json").exists())
+        self.assertFalse(any(path.name.startswith("diffbrew-") for path in self.archive_dir.iterdir()))
 
     def test_exclusive_rename_preserves_existing_empty_directory(self):
         source, destination = self.root / "source", self.root / "destination"
@@ -658,7 +658,7 @@ class PackageFixtures(unittest.TestCase):
         def run(command, **kwargs):
             result = real_run(command, **kwargs)
             if list(map(str, command))[:2] == ["ditto", "-x"]:
-                (Path(command[-1]) / "GitTurtle.app/Contents/Resources/AppIcon.icns").write_bytes(b"corruption")
+                (Path(command[-1]) / "diffbrew.app/Contents/Resources/AppIcon.icns").write_bytes(b"corruption")
             return result
         with mock.patch.object(package, "run", side_effect=run):
             with self.assertRaisesRegex(package.PackageError, "Extracted archive differs"):
@@ -671,7 +671,7 @@ class PackageFixtures(unittest.TestCase):
             with self.assertRaises(KeyboardInterrupt):
                 self.invoke()
         self.assertEqual(package.tree_digest(self.bundle), old)
-        self.assertFalse(self.bundle.with_name(".GitTurtle.app.package-lock").exists())
+        self.assertFalse(self.bundle.with_name(".diffbrew.app.package-lock").exists())
 
     def test_bundle_and_zip_modes_normalized_under_umask_077_with_private_staging(self):
         previous_umask = os.umask(0o077)
@@ -688,7 +688,7 @@ class PackageFixtures(unittest.TestCase):
                 lock = self.bundle.with_name("." + self.bundle.name + ".package-lock")
                 observed["lock"] = stat.S_IMODE(lock.lstat().st_mode)
             result = real_run(command, **kwargs)
-            if parts[:2] == ["codesign", "--force"] and Path(parts[-1]).name == "GitTurtle.app":
+            if parts[:2] == ["codesign", "--force"] and Path(parts[-1]).name == "diffbrew.app":
                 app = Path(parts[-1])
                 sig_dir = app / "Contents/_CodeSignature"
                 sig_dir.mkdir(mode=0o700)
@@ -744,12 +744,12 @@ class PackageFixtures(unittest.TestCase):
                     self.assertEqual(mode, 0o644, rel)
                     self.assertEqual(mode & 0o111, 0, rel)
 
-        sidecar = self.bundle.with_name("GitTurtle.app.build-info.json")
+        sidecar = self.bundle.with_name("diffbrew.app.build-info.json")
         archive = self.archive_dir / package.archive_name("0.1.0", self.revision, "release")
         for private_file in (sidecar, archive, Path(str(archive) + ".sha256"), Path(str(archive) + ".manifest.json")):
             self.assertEqual(stat.S_IMODE(private_file.lstat().st_mode), 0o600, private_file.name)
 
-        allowed_zip_execs = {f"GitTurtle.app/{rel}" for rel in allowed_execs}
+        allowed_zip_execs = {f"diffbrew.app/{rel}" for rel in allowed_execs}
         with zipfile.ZipFile(archive) as zipped:
             entries = zipped.infolist()
             self.assertTrue(entries)
@@ -761,7 +761,7 @@ class PackageFixtures(unittest.TestCase):
                 mode = stat.S_IMODE(full_mode)
                 if stat.S_ISLNK(full_mode):
                     self.assertIn(mode, package.macos_bundle.ALLOWED_ZIP_SYMLINK_MODES, entry.filename)
-                    rel = entry.filename.removeprefix("GitTurtle.app/")
+                    rel = entry.filename.removeprefix("diffbrew.app/")
                     self.assertEqual(zipped.read(entry).decode("utf-8"), allowed_links[rel], entry.filename)
                 elif entry.is_dir() or entry.filename in allowed_zip_execs:
                     self.assertEqual(mode, 0o755, entry.filename)
@@ -788,11 +788,11 @@ class PackageFixtures(unittest.TestCase):
 
     def test_inspect_zip_rejects_appledouble_macosx_and_bad_modes(self):
         base = [
-            ("GitTurtle.app/", stat.S_IFDIR | 0o755, b""),
-            ("GitTurtle.app/Contents/", stat.S_IFDIR | 0o755, b""),
-            ("GitTurtle.app/Contents/MacOS/", stat.S_IFDIR | 0o755, b""),
-            ("GitTurtle.app/Contents/MacOS/gitturtle", stat.S_IFREG | 0o755, b"bin"),
-            ("GitTurtle.app/Contents/Info.plist", stat.S_IFREG | 0o644, b"plist"),
+            ("diffbrew.app/", stat.S_IFDIR | 0o755, b""),
+            ("diffbrew.app/Contents/", stat.S_IFDIR | 0o755, b""),
+            ("diffbrew.app/Contents/MacOS/", stat.S_IFDIR | 0o755, b""),
+            ("diffbrew.app/Contents/MacOS/diffbrew", stat.S_IFREG | 0o755, b"bin"),
+            ("diffbrew.app/Contents/Info.plist", stat.S_IFREG | 0o644, b"plist"),
             ("build-info.json", stat.S_IFREG | 0o644, b"{}"),
         ]
 
@@ -808,15 +808,15 @@ class PackageFixtures(unittest.TestCase):
 
         package.inspect_zip(write_zip(base))
         bad_cases = (
-            ("macosx-root", [*base, ("__MACOSX/._GitTurtle.app", stat.S_IFREG | 0o644, b"ad")]),
-            ("inline-appledouble", [*base, ("GitTurtle.app/Contents/._Info.plist", stat.S_IFREG | 0o644, b"ad")]),
+            ("macosx-root", [*base, ("__MACOSX/._diffbrew.app", stat.S_IFREG | 0o644, b"ad")]),
+            ("inline-appledouble", [*base, ("diffbrew.app/Contents/._Info.plist", stat.S_IFREG | 0o644, b"ad")]),
             ("root-appledouble", [*base, ("._build-info.json", stat.S_IFREG | 0o644, b"ad")]),
-            ("private-dir", [(n, (stat.S_IFDIR | 0o700) if n == "GitTurtle.app/Contents/" else m, d) for n, m, d in base]),
+            ("private-dir", [(n, (stat.S_IFDIR | 0o700) if n == "diffbrew.app/Contents/" else m, d) for n, m, d in base]),
             ("private-file", [(n, (stat.S_IFREG | 0o600) if n.endswith("Info.plist") else m, d) for n, m, d in base]),
             ("private-build-info", [(n, (stat.S_IFREG | 0o600) if n == "build-info.json" else m, d) for n, m, d in base]),
             ("exec-resource", [(n, (stat.S_IFREG | 0o755) if n.endswith("Info.plist") else m, d) for n, m, d in base]),
-            ("nonexec-binary", [(n, (stat.S_IFREG | 0o644) if n.endswith("gitturtle") else m, d) for n, m, d in base]),
-            ("setuid-binary", [(n, (stat.S_IFREG | 0o4755) if n.endswith("gitturtle") else m, d) for n, m, d in base]),
+            ("nonexec-binary", [(n, (stat.S_IFREG | 0o644) if n.endswith("diffbrew") else m, d) for n, m, d in base]),
+            ("setuid-binary", [(n, (stat.S_IFREG | 0o4755) if n.endswith("diffbrew") else m, d) for n, m, d in base]),
             ("missing-ifmt", [(n, 0o644 if n.endswith("Info.plist") else m, d) for n, m, d in base]),
             ("build-info-dir", [*base, ("build-info.json/nested", stat.S_IFREG | 0o644, b"x")]),
         )
@@ -834,7 +834,7 @@ class PackageFixtures(unittest.TestCase):
             package.inspect_zip(dos_path)
         setuid_app = self.root / "Setuid.app"
         (setuid_app / "Contents/MacOS").mkdir(parents=True)
-        exe = setuid_app / "Contents/MacOS/gitturtle"
+        exe = setuid_app / "Contents/MacOS/diffbrew"
         exe.write_bytes(b"bin")
         exe.chmod(0o4755)
         with self.assertRaisesRegex(package.PackageError, "special mode bits"):
@@ -863,7 +863,7 @@ class PackageFixtures(unittest.TestCase):
         self.assertIn("-E", build_cmd)
         self.assertIn("-s", build_cmd)
         dmg_sign = next(cmd for cmd in self.commands if cmd[:2] == ["codesign", "--force"] and cmd[-1].endswith(".dmg"))
-        self.assertEqual(dmg_sign[dmg_sign.index("--identifier") + 1], "com.gitturtle.GitTurtle.dmg")
+        self.assertEqual(dmg_sign[dmg_sign.index("--identifier") + 1], "com.diffbrew.diffbrew.dmg")
 
         # Existing DMG or sidecar refuses without overwriting.
         with self.assertRaisesRegex(package.PackageError, "Archive or archive sidecar exists"):
@@ -898,8 +898,8 @@ class PackageFixtures(unittest.TestCase):
         self.assertTrue(sign_cmds[1][-1].endswith("/Updater.app/Contents/MacOS/Updater"))
         self.assertTrue(sign_cmds[2][-1].endswith("/Updater.app"))
         self.assertTrue(sign_cmds[3][-1].endswith("/Sparkle.framework"))
-        self.assertTrue(sign_cmds[4][-1].endswith("/GitTurtle.app"))
-        meta = package.identity.read_json(self.bundle.with_name("GitTurtle.app.build-info.json"))["macos_package"]
+        self.assertTrue(sign_cmds[4][-1].endswith("/diffbrew.app"))
+        meta = package.identity.read_json(self.bundle.with_name("diffbrew.app.build-info.json"))["macos_package"]
         self.assertEqual(meta["minimum_deployment_target"], "12.0")
         self.assertEqual(meta["build_number"], 1)
         self.assertEqual(meta["rpath"], "@executable_path/../Frameworks")
@@ -907,7 +907,7 @@ class PackageFixtures(unittest.TestCase):
 
         # Missing LC_RPATH must fail before creating any output.
         shutil.rmtree(self.bundle)
-        self.bundle.with_name("GitTurtle.app.build-info.json").unlink()
+        self.bundle.with_name("diffbrew.app.build-info.json").unlink()
         shutil.rmtree(self.archive_dir)
         self.rpath = "Load command 0\n          cmd LC_SEGMENT_64\n"
         with self.assertRaisesRegex(package.PackageError, "LC_RPATH"):
@@ -919,7 +919,7 @@ class CatalogCommandTests(unittest.TestCase):
     """Exercise the actual consumer/command wrapper with a harmless fake xcrun."""
 
     def setUp(self):
-        temporary = tempfile.TemporaryDirectory(prefix="gitturtle-catalog-command-")
+        temporary = tempfile.TemporaryDirectory(prefix="diffbrew-catalog-command-")
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name).resolve()
         self.catalog = self.root / "Assets.car"
@@ -993,7 +993,7 @@ class AliasedTemporaryDirectoryTests(unittest.TestCase):
     def test_backup_race_hooks_fire_with_symlinked_temporary_parent(self):
         # Reproduce macOS's /var alias on every host. The actual race fixtures
         # must inject and preserve the concurrent bytes, not merely succeed.
-        with tempfile.TemporaryDirectory(prefix="gitturtle-temp-alias-") as temporary:
+        with tempfile.TemporaryDirectory(prefix="diffbrew-temp-alias-") as temporary:
             parent = Path(temporary).resolve()
             real = parent / "real"
             real.mkdir()

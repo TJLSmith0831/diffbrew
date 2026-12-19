@@ -51,7 +51,7 @@ def build_info(binary: Path, timeout: float = 20.0) -> dict:
     A build too old to know the flag would treat it as a repository path; it
     then has no display to open and no real preference store to write.
     """
-    with tempfile.TemporaryDirectory(prefix="gitturtle-build-info-") as scratch:
+    with tempfile.TemporaryDirectory(prefix="diffbrew-build-info-") as scratch:
         env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "LANG": "C.UTF-8", "HOME": scratch,
                "XDG_CONFIG_HOME": scratch, "XDG_DATA_HOME": scratch, "XDG_CACHE_HOME": scratch,
                "XDG_STATE_HOME": scratch}

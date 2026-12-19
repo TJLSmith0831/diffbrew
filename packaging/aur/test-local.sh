@@ -1,13 +1,13 @@
 #!/bin/bash
-# Build gitturtle-bin from a local release archive and check the built package.
+# Build diffbrew-bin from a local release archive and check the built package.
 #
 #   packaging/aur/test-local.sh ARCHIVE [WORK-DIRECTORY]
 #
 # ARCHIVE is this machine's Linux archive: a downloaded release asset, or one
 # made by scripts/package-linux.sh --distribution. A release's archive holds
-# one directory named after it, GitTurtle-<version>-<commit, 12
+# one directory named after it, diffbrew-<version>-<commit, 12
 # hex>-linux-<arch>-release, which package() enters. An archive packaged under
-# another name, such as the packager's default gitturtle-linux-<arch>, holds a
+# another name, such as the packager's default diffbrew-linux-<arch>, holds a
 # directory of that name: the copy of the PKGBUILD then gets a prepare() that
 # renames the extracted directory to the release's name, and package() runs as
 # it is written.
@@ -26,7 +26,7 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-package_dir="$here/gitturtle-bin"
+package_dir="$here/diffbrew-bin"
 pkgbuild="$package_dir/PKGBUILD"
 repository=https://github.com/FernandoX7/GitTurtle
 # What the PKGBUILD carries until a release exists.
@@ -34,7 +34,7 @@ unreleased_commit=0000000000000000000000000000000000000000
 unreleased_sum=not-released
 
 fail() {
-  echo "gitturtle-bin local test failed: $*" >&2
+  echo "diffbrew-bin local test failed: $*" >&2
   exit 1
 }
 step() {
@@ -72,7 +72,7 @@ if [[ "$#" -eq 2 ]]; then
   mkdir -- "$2"
   work="$(cd -- "$2" && pwd)"
 else
-  work="$(mktemp -d "${TMPDIR:-/tmp}/gitturtle-bin-test.XXXXXX")"
+  work="$(mktemp -d "${TMPDIR:-/tmp}/diffbrew-bin-test.XXXXXX")"
 fi
 build="$work/build"
 mkdir "$work/checked-in" "$build" "$work/out" "$work/archive" "$work/package" "$work/home" "$work/tmp"
@@ -127,7 +127,7 @@ if [[ "$target" != "$machine-unknown-linux-gnu" ]]; then
   fail "the archive targets $target, but this machine builds the $machine package."
 fi
 # What the release workflow names this build's archive and its directory.
-release_stem="GitTurtle-$version-${revision:0:12}-linux-$machine-release"
+release_stem="diffbrew-$version-${revision:0:12}-linux-$machine-release"
 echo "version $version, source $revision, sha256 $sum"
 if [[ "$top" == "$release_stem" ]]; then
   echo "holds $top/, a release archive's directory: package() enters it as written"
@@ -208,7 +208,7 @@ if ! run_makepkg "$build" > "$work/makepkg.log" 2>&1; then
   tail -n 30 "$work/makepkg.log" >&2
   fail "makepkg did not build the package (log: $work/makepkg.log)."
 fi
-package="$work/out/gitturtle-bin-$version-$pkgrel-$machine.pkg.tar"
+package="$work/out/diffbrew-bin-$version-$pkgrel-$machine.pkg.tar"
 if [[ ! -f "$package" ]]; then
   fail "makepkg did not write $package."
 fi
@@ -236,14 +236,14 @@ import sys
 import tarfile
 
 work, top, built, app_id = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3]), sys.argv[4]
-pkgname = "gitturtle-bin"
+pkgname = "diffbrew-bin"
 archive, package, home = work / "archive" / top, work / "package", work / "home"
 data = home / ".local/share"
 info = json.loads((archive / "build-info.json").read_text())
 
 
 def fail(message):
-    sys.exit("gitturtle-bin local test failed: " + message)
+    sys.exit("diffbrew-bin local test failed: " + message)
 
 
 def digest(path):
@@ -281,7 +281,7 @@ def below(directory):
     return [name[len(prefix):] for name in listed if name.startswith(prefix) and not name.endswith("/")]
 
 
-files = {"usr/bin/gitturtle", f"usr/share/applications/{app_id}.desktop",
+files = {"usr/bin/diffbrew", f"usr/share/applications/{app_id}.desktop",
          f"usr/share/doc/{pkgname}/README.md",
          *(f"usr/share/icons/hicolor/{name}" for name in below("icons/hicolor")),
          *(f"usr/share/licenses/{pkgname}/{name}" for name in below("licenses"))}
@@ -294,7 +294,7 @@ with tarfile.open(built) as members:
         name = member.name.rstrip("/")
         if name.startswith("."):
             continue
-        wanted = 0o755 if member.isdir() or name == "usr/bin/gitturtle" else 0o644
+        wanted = 0o755 if member.isdir() or name == "usr/bin/diffbrew" else 0o644
         if not (member.isdir() or member.isreg()) or member.mode != wanted or (member.uid, member.gid) != (0, 0):
             fail(f"{name} has type {member.type!r}, mode {member.mode:o}, owner {member.uid}:{member.gid}.")
 print(f"file list: {len(files)} files in {len(directories)} directories, as expected; "
@@ -306,8 +306,8 @@ notices = [name for name in files if "/licenses/" in name]
 print(f"  /usr/share/licenses/{pkgname}/ ({len(notices)} files, LICENSE among them)")
 
 # 2. The executable is the archive's, byte for byte, and names the same source.
-binary = package / "usr/bin/gitturtle"
-if not digest(binary) == digest(archive / "bin/gitturtle") == info["binary_sha256"]:
+binary = package / "usr/bin/diffbrew"
+if not digest(binary) == digest(archive / "bin/diffbrew") == info["binary_sha256"]:
     fail("the packaged executable is not the archive's executable.")
 probe = subprocess.run([str(binary), "--build-info"], capture_output=True, text=True, timeout=30,
                        env={"PATH": os.environ["PATH"], "HOME": str(home)})
@@ -341,7 +341,7 @@ plain = {"Exec", "Icon"}
 same("The desktop entry's values", [pair for pair in installed if pair[0] not in plain],
      [pair for pair in packaged if pair[0] not in plain])
 installed, packaged = dict(installed), dict(packaged)
-program = f'"{home / ".local/bin/gitturtle"}"'
+program = f'"{home / ".local/bin/diffbrew"}"'
 if not installed["Exec"].startswith(program):
     fail("the installer's Exec does not start with its installed executable.")
 if packaged["Exec"] != binary.name + installed["Exec"][len(program):]:
@@ -356,9 +356,9 @@ print(f"desktop entry: the installer's {len(installed) - len(plain)} other keys,
 # 4. The icons, notices, executable and README are the installer's and the archive's.
 same("The installer's hicolor icons and the package's", tree(data / "icons/hicolor", ".png"),
      tree(package / "usr/share/icons/hicolor"))
-same("The installer's notices and the package's", tree(data / "gitturtle/licenses"),
+same("The installer's notices and the package's", tree(data / "diffbrew/licenses"),
      tree(package / f"usr/share/licenses/{pkgname}"))
-if digest(home / ".local/bin/gitturtle") != digest(binary):
+if digest(home / ".local/bin/diffbrew") != digest(binary):
     fail("the installer's executable is not the package's.")
 if digest(package / f"usr/share/doc/{pkgname}/README.md") != digest(archive / "README.md"):
     fail("the packaged README is not the archive's.")
@@ -374,4 +374,4 @@ if command -v namcap >/dev/null; then
 else
   echo "namcap is not installed; skipped"
 fi
-echo "gitturtle-bin local test passed: $name -> $(basename -- "$package"), source $revision (work directory: $work)"
+echo "diffbrew-bin local test passed: $name -> $(basename -- "$package"), source $revision (work directory: $work)"

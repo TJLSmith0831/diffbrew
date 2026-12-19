@@ -1,19 +1,19 @@
 //! A retained native commit-series inspector and a separate reviewed lease push.
 use crate::*;
 #[cfg(test)]
-use gitturtle_core::RewriteReview;
+use diffbrew_core::RewriteReview;
 use gpui_kit::component::WindowExt;
 use std::rc::Rc;
 #[cfg(test)]
 use std::sync::Arc;
 
 #[cfg(test)]
-pub(crate) use gitturtle_recovery_ui::rewrite_review::{
+pub(crate) use diffbrew_recovery_ui::rewrite_review::{
     NOT_SHOWN, READING, UNREVIEWABLE, painted_actions,
 };
-pub(crate) use gitturtle_recovery_ui::rewrite_review::{SeriesBrowser, build_series_dialog};
+pub(crate) use diffbrew_recovery_ui::rewrite_review::{SeriesBrowser, build_series_dialog};
 
-impl GitTurtle {
+impl Diffbrew {
     pub(super) fn open_rewrite_review(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.open_series_review(window, cx);
     }
@@ -30,7 +30,7 @@ impl GitTurtle {
             return None;
         }
         let repo = self.repository.clone()?;
-        let host: Rc<dyn gitturtle_recovery_ui::RecoveryHost> =
+        let host: Rc<dyn diffbrew_recovery_ui::RecoveryHost> =
             Rc::new(crate::recovery::AppRecoveryHost(cx.entity().downgrade()));
         let remote = self.remote_name.read(cx).value().trim().to_owned();
         let branch = self.remote_branch.read(cx).value().trim().to_owned();
@@ -91,7 +91,7 @@ fn open_series_dialog(form: Entity<SeriesBrowser>, window: &mut Window, cx: &mut
 /// a check's end runs in `page_navigation::tests`. The check needs a
 /// remote the fixture has none of, so Git refuses it as soon as it runs.
 #[cfg(test)]
-pub(crate) fn check_publication(app: &Entity<GitTurtle>, window: &mut Window, cx: &mut App) {
+pub(crate) fn check_publication(app: &Entity<Diffbrew>, window: &mut Window, cx: &mut App) {
     let repo = app.read(cx).repository.clone().expect("a repository");
     let review = RewriteReview {
         root: repo.path().to_owned(),
@@ -103,7 +103,7 @@ pub(crate) fn check_publication(app: &Entity<GitTurtle>, window: &mut Window, cx
         rewritten: Vec::new(),
         rows: Vec::new(),
     };
-    let host: Rc<dyn gitturtle_recovery_ui::RecoveryHost> =
+    let host: Rc<dyn diffbrew_recovery_ui::RecoveryHost> =
         Rc::new(crate::recovery::AppRecoveryHost(app.downgrade()));
     let browser =
         cx.new(|cx| SeriesBrowser::new(host, repo, "origin".into(), "main".into(), window, cx));

@@ -1,15 +1,15 @@
 //! Application-integrated entry points for the updater banner and Update
-//! Review modal dialog (`gitturtle-updater-ui`).
+//! Review modal dialog (`diffbrew-updater-ui`).
 
 use gpui_kit::component::{WindowExt, dialog::DialogKind};
 use gpui_kit::*;
 
 use crate::appearance;
-use crate::{GitTurtle, native_accessibility, tags};
+use crate::{Diffbrew, native_accessibility, tags};
 
 use super::AppUpdater;
 
-impl GitTurtle {
+impl Diffbrew {
     /// Entry point for `Check for Updates…` from the menu bar, Linux Main Menu,
     /// command palette, and Settings.
     pub(crate) fn check_for_updates(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -39,7 +39,7 @@ impl GitTurtle {
     ) {
         native_accessibility::dismiss_menus_for_overlay(window, cx);
         super::ensure_host();
-        let body = gitturtle_updater_ui::prepare_update_review_dialog(cx);
+        let body = diffbrew_updater_ui::prepare_update_review_dialog(cx);
         window.open_alert_dialog(cx, move |dialog, window, _| {
             dialog
                 .kind(DialogKind::Dialog)
@@ -63,7 +63,7 @@ impl GitTurtle {
     ) -> Option<AnyElement> {
         let snap = AppUpdater::snapshot(cx);
         let app = cx.entity();
-        gitturtle_updater_ui::render_updater_banner_from_snapshot(
+        diffbrew_updater_ui::render_updater_banner_from_snapshot(
             &snap,
             window,
             move |window, cx| {

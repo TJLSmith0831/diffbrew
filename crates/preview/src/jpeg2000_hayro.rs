@@ -2,7 +2,7 @@
 //! `hayro-jpeg2000` through its `image` integration after
 //! [`crate::jpeg2000::preflight`]. Only [`crate::image_helper`] calls this.
 //!
-//! The entry is `Image::new` with GitTurtle's own settings followed by its
+//! The entry is `Image::new` with diffbrew's own settings followed by its
 //! `ImageDecoder` reads; the crate's reader-based decoder and its process-wide
 //! `image` hook stay unused (a source test in `avif.rs` holds that). Preflight
 //! refuses oversized inputs before tile vectors are allocated, the helper turns
@@ -93,7 +93,7 @@ fn open<'a>(
     };
     let image = Image::new(bytes, &settings).map_err(|_| Jpeg2000Unreadable)?;
     // hayro-jpeg2000 computes the size it decodes from SIZ and the levels it
-    // chose to skip. It must be the size GitTurtle computes for the full image
+    // chose to skip. It must be the size diffbrew computes for the full image
     // or for a level it may skip, so the budget below holds for what is
     // decoded. `total_bytes()` and `DynamicImage::from_decoder`'s buffer both
     // derive from this size, so no later check of either can disagree.
@@ -993,7 +993,7 @@ mod tests {
         let issue_1549 = issue_1549();
         // https://github.com/LaurenzV/hayro/pull/1558 (comment of 2026-10-22):
         // 16383 × 16383 with 1 × 1 tiles passes hayro's sample budget and still
-        // asks for 25.8 GB of tiles; GitTurtle's pixel limit refuses it first.
+        // asks for 25.8 GB of tiles; diffbrew's pixel limit refuses it first.
         let mut one_pixel_tiles = issue_1549.clone();
         for offset in [8, 12] {
             set(&mut one_pixel_tiles, offset, &16_383u32.to_be_bytes());

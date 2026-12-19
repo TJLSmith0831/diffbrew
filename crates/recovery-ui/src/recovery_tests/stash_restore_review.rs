@@ -26,8 +26,8 @@ async fn a_failed_read_left_before_it_shows_is_never_said(cx: &mut gpui_kit::Tes
         .arg(&repository)
         .args(["rev-parse", &format!("{commit}^{{tree}}")])
         .env(
-            gitturtle_core::test_fixture::FSYNC_NONE_ENV.0,
-            gitturtle_core::test_fixture::FSYNC_NONE_ENV.1,
+            diffbrew_core::test_fixture::FSYNC_NONE_ENV.0,
+            diffbrew_core::test_fixture::FSYNC_NONE_ENV.1,
         )
         .output()
         .unwrap();
@@ -636,7 +636,7 @@ async fn review_restore_answers_only_what_stashes_still_shows(cx: &mut gpui::Tes
         host.state.borrow().operation_busy == Some(crate::recovery::PREPARING)
     };
     let pressable = || {
-        gitturtle_ui::controls::refusals::get("restore-saved-stash")
+        diffbrew_ui::controls::refusals::get("restore-saved-stash")
             .is_some_and(|refusal| !refusal.announced && !refusal.dimmed)
     };
     // The review open, by its explanation.

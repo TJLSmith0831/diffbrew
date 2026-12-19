@@ -27,7 +27,7 @@ const CONTEXT: &str = "PopupMenu";
 /// measured before it gives up scrolling to the checked item.
 const SCROLL_TO_CHECKED_FRAMES: u8 = 4;
 
-/// GitTurtle patch: a row's text, kept on one line. Upstream let a row's
+/// diffbrew patch: a row's text, kept on one line. Upstream let a row's
 /// text wrap wherever the menu was narrower than it, which an item's fixed
 /// height then cut; a row now ends with an ellipsis instead, its whole text
 /// staying its accessible name. The text and its row shrink below their
@@ -44,7 +44,7 @@ fn menu_row_text(text: SharedString) -> gpui::Div {
         .child(text)
 }
 
-/// GitTurtle patch: how a scrollable menu's rows meet its cap
+/// diffbrew patch: how a scrollable menu's rows meet its cap
 /// ([`PopupMenu::max_h`]).
 ///
 /// Upstream capped the items column but let its rows shrink, as flex items
@@ -64,7 +64,7 @@ enum Fold {
     At(Pixels),
 }
 
-/// GitTurtle patch: the [`Fold`] of a menu whose rows lie at `rows`, each
+/// diffbrew patch: the [`Fold`] of a menu whose rows lie at `rows`, each
 /// row's top and bottom below the top of the items column and whether the
 /// menu may end after it ([`PopupMenuItem::ends_fold`]), in a column that
 /// keeps `padding` below its last row and is no taller than `cap`. The fold
@@ -96,7 +96,7 @@ fn fold_rows(
     Fold::Fits
 }
 
-/// GitTurtle patch: the item the keyboard's cursor was on as its menu was
+/// diffbrew patch: the item the keyboard's cursor was on as its menu was
 /// built again ([`PopupMenu::rebuild`]): its name ([`PopupMenuItem::name`]),
 /// where it has one, its order among the items of that name, and its place
 /// among the menu's entries, which follows the item while a rebuild finds
@@ -108,7 +108,7 @@ struct KeptCursor {
     index: usize,
 }
 
-/// GitTurtle patch: the keys that confirm a menu's selected item, each with
+/// diffbrew patch: the keys that confirm a menu's selected item, each with
 /// the context it confirms in and whether it is the secondary confirm: Enter
 /// in every menu, as upstream bound it here; Space in a menu inside a
 /// popover, as a dropdown's is, whose own binding reached the menu's
@@ -141,7 +141,7 @@ fn parse_confirm_keystrokes(
     })
 }
 
-/// GitTurtle patch: confirm keys parsed once per platform family, each key and
+/// diffbrew patch: confirm keys parsed once per platform family, each key and
 /// context as [`KeyBinding::new`] parses them, for [`PopupMenu::confirm_key`]
 /// to match every key-down in a menu against as their bindings match it.
 /// Parsed on each key-down, the three bindings were built again for every key
@@ -168,7 +168,7 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("down", SelectDown, Some(CONTEXT)),
         KeyBinding::new("left", SelectLeft, Some(CONTEXT)),
         KeyBinding::new("right", SelectRight, Some(CONTEXT)),
-        // GitTurtle patch: Home and End move the keyboard's cursor to the
+        // diffbrew patch: Home and End move the keyboard's cursor to the
         // first and last item it stops on, as a native menu's do.
         KeyBinding::new("home", SelectFirst, Some(CONTEXT)),
         KeyBinding::new("end", SelectLast, Some(CONTEXT)),
@@ -187,13 +187,13 @@ pub enum PopupMenuItem {
         label: SharedString,
         disabled: bool,
         checked: bool,
-        /// GitTurtle patch: whether the item toggles a state, so it is
+        /// diffbrew patch: whether the item toggles a state, so it is
         /// announced as a check menu item, ticked or not.
         checkable: bool,
-        /// GitTurtle patch: the name assistive technology reads, when it
+        /// diffbrew patch: the name assistive technology reads, when it
         /// should say more than the label shows.
         accessibility_label: Option<SharedString>,
-        /// GitTurtle patch: disabled for a reason the item states
+        /// diffbrew patch: disabled for a reason the item states
         /// ([`PopupMenuItem::reason_stated`]), so the keyboard's cursor
         /// stops on it.
         reason_stated: bool,
@@ -207,14 +207,14 @@ pub enum PopupMenuItem {
         icon: Option<Icon>,
         disabled: bool,
         checked: bool,
-        /// GitTurtle patch: as for [`PopupMenuItem::Item`].
+        /// diffbrew patch: as for [`PopupMenuItem::Item`].
         checkable: bool,
-        /// GitTurtle patch: the name assistive technology reads; an element
+        /// diffbrew patch: the name assistive technology reads; an element
         /// item has no label of its own.
         accessibility_label: Option<SharedString>,
-        /// GitTurtle patch: as for [`PopupMenuItem::Item`].
+        /// diffbrew patch: as for [`PopupMenuItem::Item`].
         reason_stated: bool,
-        /// GitTurtle patch: the name a menu built again finds the item by,
+        /// diffbrew patch: the name a menu built again finds the item by,
         /// where its accessible name says more than the command it is
         /// ([`PopupMenuItem::named`]).
         name: Option<SharedString>,
@@ -227,7 +227,7 @@ pub enum PopupMenuItem {
         icon: Option<Icon>,
         label: SharedString,
         disabled: bool,
-        /// GitTurtle patch: as for [`PopupMenuItem::Item`].
+        /// diffbrew patch: as for [`PopupMenuItem::Item`].
         accessibility_label: Option<SharedString>,
         menu: Entity<PopupMenu>,
     },
@@ -355,7 +355,7 @@ impl PopupMenuItem {
     ///
     /// NOTE: If `check_side` is [`Side::Left`], the icon will replace with a check icon.
     ///
-    /// GitTurtle patch: this also makes the item checkable, so it is announced
+    /// diffbrew patch: this also makes the item checkable, so it is announced
     /// as a check menu item whether it is ticked or not.
     pub fn checked(mut self, checked: bool) -> Self {
         match &mut self {
@@ -377,7 +377,7 @@ impl PopupMenuItem {
         self
     }
 
-    /// GitTurtle patch: set the name assistive technology reads for the item
+    /// diffbrew patch: set the name assistive technology reads for the item
     /// when it should say more than the label shows, as an icon button's
     /// accessible name does: "More context, 3 lines shown" for an item that
     /// shows "More context (3 lines)". The label stays what is drawn.
@@ -402,7 +402,7 @@ impl PopupMenuItem {
         self
     }
 
-    /// GitTurtle patch: the name a menu built again finds an element item
+    /// diffbrew patch: the name a menu built again finds an element item
     /// by ([`PopupMenu::rebuild`]), its command, where its accessible name
     /// says more, as an item that states the condition it waits for does:
     /// found by that name, the refused item is the one the keyboard's
@@ -415,7 +415,7 @@ impl PopupMenuItem {
         self
     }
 
-    /// GitTurtle patch: marks a disabled item as unavailable for a reason it
+    /// diffbrew patch: marks a disabled item as unavailable for a reason it
     /// states, as an item that waits for a write says in its accessible name
     /// what it waits for ("Browse stashes…, available when fetching
     /// finishes"). The keyboard's cursor stops on such an item while it is
@@ -495,7 +495,7 @@ impl PopupMenuItem {
             )
     }
 
-    /// GitTurtle patch: whether the keyboard's cursor stops on this entry: an
+    /// diffbrew patch: whether the keyboard's cursor stops on this entry: an
     /// item that can act, or a disabled one that states why it cannot
     /// ([`Self::reason_stated`]), so the person hears the reason. A label, a
     /// separator and a disabled item that states nothing are passed over.
@@ -520,7 +520,7 @@ impl PopupMenuItem {
         matches!(self, PopupMenuItem::Separator)
     }
 
-    /// GitTurtle patch: whether a scrolling menu may end after this entry
+    /// diffbrew patch: whether a scrolling menu may end after this entry
     /// ([`Fold`]): after a row that offers something, not after a separator
     /// or a heading whose rows lie below the fold.
     fn ends_fold(&self) -> bool {
@@ -541,7 +541,7 @@ impl PopupMenuItem {
     }
 
     #[inline]
-    /// GitTurtle patch: `Some(checked)` for a checkable item, `None` otherwise.
+    /// diffbrew patch: `Some(checked)` for a checkable item, `None` otherwise.
     fn check_state(&self) -> Option<bool> {
         match self {
             PopupMenuItem::Item {
@@ -584,7 +584,7 @@ impl PopupMenuItem {
         }
     }
 
-    /// GitTurtle patch: the name a menu built again finds this item by, so
+    /// diffbrew patch: the name a menu built again finds this item by, so
     /// the keyboard's cursor stays on it ([`PopupMenu::rebuild`]): an item's
     /// or a submenu's label, or an element item's accessible name, which is
     /// all it has to tell it apart. A label or a separator has none: the
@@ -602,7 +602,7 @@ impl PopupMenuItem {
     }
 }
 
-/// GitTurtle patch: a menu built again left the keyboard's cursor resting
+/// diffbrew patch: a menu built again left the keyboard's cursor resting
 /// because the item it was on, which could act, is still offered but can no
 /// longer act, as while a write refuses it ([`PopupMenu::rebuild`]): on
 /// nothing, or on the item itself where it states why it is unavailable or
@@ -639,7 +639,7 @@ pub struct PopupMenu {
     /// the very frame the menu opens. GPUI looks a handle up in the previously
     /// rendered frame, and the trigger was in it when the menu was not yet.
     pub(crate) trigger_focus_handle: Option<FocusHandle>,
-    /// GitTurtle patch: the control that opened this menu, where neither
+    /// diffbrew patch: the control that opened this menu, where neither
     /// handle above names it: a dropdown's trigger, or the place an
     /// application's right-click menu returns focus to. A dialog one of the
     /// menu's items opens gives focus back to it as it closes
@@ -647,48 +647,48 @@ pub struct PopupMenu {
     /// how the menu closes or which shortcuts it shows.
     dialog_return_focus: Option<FocusHandle>,
     selected_index: Option<usize>,
-    /// GitTurtle patch: the keyboard placed the selection (Up, Down, or Right
+    /// diffbrew patch: the keyboard placed the selection (Up, Down, or Right
     /// into a submenu), so the item draws as the keyboard's cursor rather than
     /// the pointer's hover; the pointer entering an item clears it.
     keyboard_selection: bool,
-    /// GitTurtle patch: the item the keyboard's cursor was on when a rebuild
+    /// diffbrew patch: the item the keyboard's cursor was on when a rebuild
     /// found it gone or unable to act, as while a write refuses it, so the
     /// cursor rests on nothing: a later rebuild that offers it able to act
     /// places the cursor there again ([`PopupMenu::rebuild`]), and Up and
     /// Down start from its place. A menu key or the pointer that moves the
     /// selection forgets it. While it is held nothing is selected.
     kept_cursor: Option<KeptCursor>,
-    /// GitTurtle patch: the pointer took the selection, or took the
+    /// diffbrew patch: the pointer took the selection, or took the
     /// keyboard's cursor off its row, since a menu key last placed it, so a
     /// rebuild selects nothing, whatever its builder selects
     /// ([`PopupMenu::rebuild`]). A menu key or a dismissal clears it.
     pointer_selection: bool,
-    /// GitTurtle patch: where the pointer rested when a wheel scrolled the
+    /// diffbrew patch: where the pointer rested when a wheel scrolled the
     /// rows under it, the menu was laid out at another place or size around
     /// it, or the menu was built again under it, until it moves from there.
     /// Meanwhile no row draws the pointer's hover or takes its selection:
     /// the person never moved to the row that arrived under it.
     still_pointer: Option<Point<Pixels>>,
-    /// GitTurtle patch: the item GPUI last reported under the pointer, which
+    /// diffbrew patch: the item GPUI last reported under the pointer, which
     /// takes the selection once a still pointer moves onto it
     /// ([`PopupMenu::pointer_moved`]).
     hovered_index: Option<usize>,
-    /// GitTurtle patch: the item a press of the primary button went down on,
+    /// diffbrew patch: the item a press of the primary button went down on,
     /// by its index; only a release on that item acts
     /// ([`PopupMenu::on_click`]). A rebuild forgets it.
     pressed: Option<usize>,
-    /// GitTurtle patch: how many times the menu has been built again
+    /// diffbrew patch: how many times the menu has been built again
     /// ([`PopupMenu::rebuild`]); a row drawn before the latest rebuild
     /// records no press ([`PopupMenu::pressed_on`]).
     builds: usize,
-    /// GitTurtle patch: where the last frame drew each drawn row, by its
+    /// diffbrew patch: where the last frame drew each drawn row, by its
     /// item's index, scrolled and clipped as drawn; none after a rebuild
     /// until the next layout ([`PopupMenu::rows_laid_out`]).
     rows: Vec<Bounds<Pixels>>,
-    /// GitTurtle patch: the surface's bounds as the last frame laid it out,
+    /// diffbrew patch: the surface's bounds as the last frame laid it out,
     /// or `None` before its first layout ([`PopupMenu::surface_laid_out`]).
     surface: Option<Bounds<Pixels>>,
-    /// GitTurtle patch: where the pointer was as the last frame laid the
+    /// diffbrew patch: where the pointer was as the last frame laid the
     /// surface out. A hover report with the pointer still there came from
     /// rows that moved, not from the pointer.
     pointer_at_layout: Option<Point<Pixels>>,
@@ -702,7 +702,7 @@ pub struct PopupMenu {
     /// The parent menu of this menu, if this is a submenu
     parent_menu: Option<WeakEntity<Self>>,
     scrollable: bool,
-    /// GitTurtle patch: where a scrollable menu's items met its cap when it
+    /// diffbrew patch: where a scrollable menu's items met its cap when it
     /// was last laid out, or `None` before its first layout.
     fold: Option<Fold>,
     /// Frames left to scroll the checked item into view on open. Zero once
@@ -844,7 +844,7 @@ impl PopupMenu {
         }
     }
 
-    /// GitTurtle patch: the control that opened this menu, which a dialog one
+    /// diffbrew patch: the control that opened this menu, which a dialog one
     /// of its items opens gives focus back to as it closes. Where it is
     /// unset, that is the focus the menu restores as it closes, or none.
     pub fn set_dialog_return_focus(&mut self, handle: Option<FocusHandle>) {
@@ -1178,7 +1178,7 @@ impl PopupMenu {
     /// })
     /// .detach();
     /// ```
-    /// GitTurtle patch: the keyboard's cursor stays on the item it was on,
+    /// diffbrew patch: the keyboard's cursor stays on the item it was on,
     /// found again by its name ([`PopupMenuItem::name`]) and its order among
     /// the items of that name wherever the builder now places it, as an item
     /// added above it moves it, or, for an item without a name, at its place
@@ -1299,7 +1299,7 @@ impl PopupMenu {
         cx.notify();
     }
 
-    /// GitTurtle patch: the item the keyboard's cursor is on, or the item a
+    /// diffbrew patch: the item the keyboard's cursor is on, or the item a
     /// rebuild found it could not place it on and remembers, for a rebuild
     /// to keep ([`Self::rebuild`]); `None` where the pointer made the
     /// selection or nothing holds it.
@@ -1326,7 +1326,7 @@ impl PopupMenu {
         })
     }
 
-    /// GitTurtle patch: where `cursor`'s item stands among the items, if
+    /// diffbrew patch: where `cursor`'s item stands among the items, if
     /// anywhere: the item of its name in its order among the items of that
     /// name, so items added above it, one of its name among them, leave it
     /// on its own; or, for an item without a name, the entry at its place
@@ -1349,7 +1349,7 @@ impl PopupMenu {
         }
     }
 
-    /// GitTurtle patch: places the keyboard's `cursor`, kept across a
+    /// diffbrew patch: places the keyboard's `cursor`, kept across a
     /// rebuild, on its item where the cursor stops on that item, as it does
     /// on one that can act or one that states why it is unavailable or waits
     /// ([`PopupMenuItem::is_keyboard_stop`]), scrolling a capped menu to it
@@ -1386,7 +1386,7 @@ impl PopupMenu {
         icon: Option<Icon>,
         action: Box<dyn Action>,
         disabled: bool,
-        // GitTurtle patch: `Some` for the check builders, which make the item
+        // diffbrew patch: `Some` for the check builders, which make the item
         // checkable; `None` for a plain item.
         checked: Option<bool>,
     ) -> &mut Self {
@@ -1418,7 +1418,7 @@ impl PopupMenu {
                     disabled,
                     ..
                 } => {
-                    // GitTurtle patch: a platform menu action says only whether
+                    // diffbrew patch: a platform menu action says only whether
                     // it is ticked, so only a ticked one is announced as checkable.
                     self = if checked {
                         self.menu_with_check_and_disabled(
@@ -1474,7 +1474,7 @@ impl PopupMenu {
             .filter(|(_, item)| item.is_clickable())
     }
 
-    /// GitTurtle patch: the indices of the entries the menu keys move the
+    /// diffbrew patch: the indices of the entries the menu keys move the
     /// keyboard's cursor between, in order: the items that can act and those
     /// that state why they are unavailable or wait
     /// ([`PopupMenuItem::is_keyboard_stop`]).
@@ -1486,7 +1486,7 @@ impl PopupMenu {
             .map(|(ix, _)| ix)
     }
 
-    /// GitTurtle patch: a press went down on the row drawn for the item at
+    /// diffbrew patch: a press went down on the row drawn for the item at
     /// `ix` as the menu stood after `builds` rebuilds. GPUI delivers a press
     /// to the rows of the last frame drawn, which can come before the menu
     /// is drawn again after a rebuild: such a press records nothing, so its
@@ -1495,7 +1495,7 @@ impl PopupMenu {
         self.pressed = (self.builds == builds).then_some(ix);
     }
 
-    /// GitTurtle patch: a click acts only where its press went down on the
+    /// diffbrew patch: a click acts only where its press went down on the
     /// item at `ix` as the menu was last built ([`Self::rebuild`],
     /// [`Self::pressed_on`]). Rows are wired, and GPUI keeps a pending press,
     /// by the item's index, so a press and release that straddled a rebuild
@@ -1522,7 +1522,7 @@ impl PopupMenu {
         self.activate(event, window, cx);
     }
 
-    /// GitTurtle patch: a key that confirms the menu ([`CONFIRM_KEYS`])
+    /// diffbrew patch: a key that confirms the menu ([`CONFIRM_KEYS`])
     /// confirms it only as a fresh press. Its key-down dispatches the
     /// [`Confirm`] its binding did, on the focused menu, so whatever an
     /// application captures of it still runs, while an auto-repeat, whose
@@ -1539,7 +1539,7 @@ impl PopupMenu {
     /// ([`gpui_base::enter_press_is_repeat`], false for Space and for a
     /// Command-Enter, which record none) confirms nothing either, so an
     /// X11 Enter held on an item that waited, or on a button that opened
-    /// the menu, runs nothing (`GITTURTLE-PATCH.md`).
+    /// the menu, runs nothing (`DIFFBREW-PATCH.md`).
     fn confirm_key(event: &KeyDownEvent, window: &mut Window, cx: &mut App) {
         let mut contexts = None;
         let keystrokes = if cx.platform_info().is_mac() {
@@ -1617,7 +1617,7 @@ impl PopupMenu {
         }
     }
 
-    /// GitTurtle patch: a dialog the chosen item opened gives focus back, as
+    /// diffbrew patch: a dialog the chosen item opened gives focus back, as
     /// it closes, to the control that opened this menu. The item runs on the
     /// menu's focus, its handler or dispatched action as upstream has it, so
     /// the dialog records the menu as its opener, and the menu goes as the
@@ -1681,7 +1681,7 @@ impl PopupMenu {
     /// Select `ix` for the keyboard, this method's only caller (Up, Down,
     /// Home, End, a submenu's first item and a keyboard-opened menu's).
     fn set_selected_index(&mut self, ix: usize, cx: &mut Context<Self>) {
-        // GitTurtle patch: a key that moves the cursor ends a rebuild's
+        // diffbrew patch: a key that moves the cursor ends a rebuild's
         // remembering of the item it was on, and the pointer's ownership of
         // the selection ([`Self::rebuild`]).
         self.kept_cursor = None;
@@ -1694,7 +1694,7 @@ impl PopupMenu {
         }
     }
 
-    // GitTurtle patch: Up, Down, Home and End move only between the items the
+    // diffbrew patch: Up, Down, Home and End move only between the items the
     // keyboard's cursor stops on: those that can act and those that state why
     // they are unavailable or wait ([`PopupMenuItem::reason_stated`]).
     // Upstream's first Down, and Down past the last item, selected the first
@@ -1711,7 +1711,7 @@ impl PopupMenu {
         self.clickable_menu_items().next().map(|(ix, _)| ix)
     }
 
-    /// GitTurtle patch: places the keyboard's cursor on the first item that
+    /// diffbrew patch: places the keyboard's cursor on the first item that
     /// can act, as a menu the keyboard opened shows it, so Enter acts on
     /// that item and Down moves on from it; a menu with none selects
     /// nothing. Upstream highlighted nothing until the first Down. The
@@ -1722,7 +1722,7 @@ impl PopupMenu {
         }
     }
 
-    /// GitTurtle patch: where Up and Down start from: the cursor's item, and
+    /// diffbrew patch: where Up and Down start from: the cursor's item, and
     /// `true`, or, while a rebuild rests the cursor, the place of the item it
     /// remembers ([`Self::rebuild`]), and `false`: Up moves to the last stop
     /// before that place, and Down to the first at or after it, since the
@@ -1801,7 +1801,7 @@ impl PopupMenu {
         }
     }
 
-    /// GitTurtle patch: Home moves the keyboard's cursor to the menu's first
+    /// diffbrew patch: Home moves the keyboard's cursor to the menu's first
     /// stop, as a native menu's does; upstream bound nothing to it.
     fn select_first(&mut self, _: &SelectFirst, _: &mut Window, cx: &mut Context<Self>) {
         cx.stop_propagation();
@@ -1811,7 +1811,7 @@ impl PopupMenu {
         }
     }
 
-    /// GitTurtle patch: End moves the keyboard's cursor to the menu's last
+    /// diffbrew patch: End moves the keyboard's cursor to the menu's last
     /// stop.
     fn select_last(&mut self, _: &SelectLast, _: &mut Window, cx: &mut Context<Self>) {
         cx.stop_propagation();
@@ -1935,7 +1935,7 @@ impl PopupMenu {
         self.kept_cursor = None;
         self.pointer_selection = false;
         cx.emit(DismissEvent);
-        // GitTurtle patch: a press right after the key that closed the menu
+        // diffbrew patch: a press right after the key that closed the menu
         // acts on what the window draws without it, never on the gone menu.
         crate::root::draw_after_popup_close(window, cx);
 
@@ -2056,7 +2056,7 @@ impl PopupMenu {
         Some(icon.xsmall())
     }
 
-    /// GitTurtle patch: the widest the menu draws, its own maximum (31.25rem /
+    /// diffbrew patch: the widest the menu draws, its own maximum (31.25rem /
     /// 500 px at default rem) but never wider than its window less the room
     /// every popup host keeps its fill from the window's sides
     /// ([`crate::popup_fill_margin`]), so that its drawn edge too stays 8 px
@@ -2091,7 +2091,7 @@ impl PopupMenu {
             .map(|(_, item)| item)
     }
 
-    /// GitTurtle patch: the [`Fold`] under `cap` before the menu has been
+    /// diffbrew patch: the [`Fold`] under `cap` before the menu has been
     /// laid out, from the heights its entries are drawn at: an item's fixed
     /// row, a separator's rule and margins, and a label or element counted
     /// as an item's row. The first layout corrects it where a row differs
@@ -2122,7 +2122,7 @@ impl PopupMenu {
         fold_rows(rows, padding, cap)
     }
 
-    /// GitTurtle patch: the [`Fold`] under `cap` as this frame laid the
+    /// diffbrew patch: the [`Fold`] under `cap` as this frame laid the
     /// items column out, read from its scroll handle, which records each
     /// row's bounds before scrolling them; its `rows` first children are the
     /// drawn entries.
@@ -2140,7 +2140,7 @@ impl PopupMenu {
         fold_rows(rows, padding, cap)
     }
 
-    /// GitTurtle patch: a wheel over the items column moved its rows under a
+    /// diffbrew patch: a wheel over the items column moved its rows under a
     /// pointer that stays where it was. The column's own scroll listener has
     /// already added the notch to its offset, which its next layout clamps;
     /// where that moves the rows, the row the pointer had selected gives the
@@ -2168,7 +2168,7 @@ impl PopupMenu {
         cx.notify();
     }
 
-    /// GitTurtle patch: the pointer moved over the menu. Once it leaves the
+    /// diffbrew patch: the pointer moved over the menu. Once it leaves the
     /// place a wheel left it, the row under it takes the selection, as one
     /// the pointer enters does; a frame's synthetic move at the same place
     /// does not count. The row GPUI last reported under the pointer takes it
@@ -2209,7 +2209,7 @@ impl PopupMenu {
         cx.notify();
     }
 
-    /// GitTurtle patch: the surface was laid out at `bounds`. Where the last
+    /// diffbrew patch: the surface was laid out at `bounds`. Where the last
     /// frame laid it out at another place or size, with the pointer over it
     /// then or now, its rows moved under a pointer that stayed where it was,
     /// as a row's menu follows its row when rows arrive above it, a menu
@@ -2256,7 +2256,7 @@ impl PopupMenu {
         cx.defer_in(window, |_, _, cx| cx.notify());
     }
 
-    /// GitTurtle patch: the items column laid its rows out, `laid_out` being
+    /// diffbrew patch: the items column laid its rows out, `laid_out` being
     /// their bounds as GPUI hands them to a column that does not scroll. A
     /// scrollable column's scroll handle records them instead, before its
     /// offset, which the column's layout has clamped by now, moves them; the
@@ -2290,7 +2290,7 @@ impl PopupMenu {
         let rem_size = window.rem_size();
         // A submenu opens on the end side: right in LTR, left in RTL, and
         // flips only when it would run past the window on that side AND the
-        // opposite side either fits it or has strictly more room (GitTurtle
+        // opposite side either fits it or has strictly more room (diffbrew
         // patch: avoids flipping onto a 8 px left margin over the parent menu).
         let viewport_width = window.viewport_size().width;
         let room_left = bounds.left();
@@ -2347,7 +2347,7 @@ impl PopupMenu {
 
         let this = MenuItemElement::new(ix)
             .relative()
-            // GitTurtle patch: a row keeps its height in a menu capped
+            // diffbrew patch: a row keeps its height in a menu capped
             // shorter than its rows, which scrolls them instead ([`Fold`]).
             .flex_shrink_0()
             .text_sm()
@@ -2360,7 +2360,7 @@ impl PopupMenu {
             .checked(item.check_state())
             .still(self.still_pointer.is_some())
             .on_hover(cx.listener(move |this, hovered, window, cx| {
-                // GitTurtle patch: a row a wheel or the menu's layout moved
+                // diffbrew patch: a row a wheel or the menu's layout moved
                 // under a still pointer, or out from under it, keeps the
                 // selection where it was until the pointer moves
                 // ([`PopupMenu::pointer_moved`]). Where rows moved under a
@@ -2435,7 +2435,7 @@ impl PopupMenu {
                 .border_b(px(2.))
                 .border_color(crate::menu_separator(cx)),
             PopupMenuItem::Label(label) => {
-                // GitTurtle patch: a label is a heading in secondary text, not
+                // diffbrew patch: a label is a heading in secondary text, not
                 // an unavailable item, and it differs from an item by weight as
                 // well as colour, at its own size. Its row sets the size and
                 // weight and its text the colour, and a test build names each,
@@ -2630,7 +2630,7 @@ impl PopupMenu {
                         let (anchor, left) = self.submenu_anchor;
                         let is_bottom_pos =
                             matches!(anchor, Anchor::BottomLeft | Anchor::BottomRight);
-                        // GitTurtle patch: the submenu's drawn edge, the
+                        // diffbrew patch: the submenu's drawn edge, the
                         // ring outside its fill, stays the popup margin
                         // inside the window, as every menu's does
                         // ([`InsideWindow`]). GPUI's anchor moved it only
@@ -2709,7 +2709,7 @@ impl Render for PopupMenu {
             let window_half_height = window.window_bounds().get_bounds().size.height * 0.5;
             window_half_height.min(rems(28.125).to_pixels(window.rem_size()))
         });
-        // GitTurtle patch: where a scrollable menu's rows meet its cap, as
+        // diffbrew patch: where a scrollable menu's rows meet its cap, as
         // its last layout measured it, or estimated before the first.
         let fold = self.scrollable.then(|| {
             self.fold
@@ -2757,7 +2757,7 @@ impl Render for PopupMenu {
             .occlude()
             .child(
                 v_flex()
-                    // GitTurtle patch: where each row was drawn, for the
+                    // diffbrew patch: where each row was drawn, for the
                     // pointer's move ([`PopupMenu::rows_laid_out`]).
                     .on_children_prepainted(move |laid_out, _, cx| {
                         rows_view.update(cx, |menu, _| menu.rows_laid_out(laid_out));
@@ -2778,7 +2778,7 @@ impl Render for PopupMenu {
                             .track_scroll(&self.scroll_handle)
                             .on_scroll(cx.listener(Self::rows_scrolled))
                     })
-                    // GitTurtle patch: while the rows overflow, they keep a
+                    // diffbrew patch: while the rows overflow, they keep a
                     // gutter at their right where the scrollbar's track
                     // runs, so its thumb covers no row.
                     .when(column.is_some(), |this| this.pr(Scrollbar::width()))
@@ -2791,7 +2791,7 @@ impl Render for PopupMenu {
                             .map(|(ix, item)| self.render_item(ix, item, options, window, cx)),
                     ),
             )
-            // GitTurtle patch: the menu's bounds are taken from the surface,
+            // diffbrew patch: the menu's bounds are taken from the surface,
             // the items column's own bounds before scrolling. Upstream took
             // them from a child of the scrolling column, which moved with
             // its offset and, being as tall as the column, made a menu whose
@@ -2827,7 +2827,7 @@ impl Render for PopupMenu {
                 });
             })
             .when(column.is_some(), |this| {
-                // GitTurtle patch: the scrollbar of a menu whose rows
+                // diffbrew patch: the scrollbar of a menu whose rows
                 // overflow stays visible, as a scrolling list's does, rather
                 // than showing only while it scrolls; a menu whose rows fit
                 // draws none.
@@ -2847,7 +2847,7 @@ impl Render for PopupMenu {
     }
 }
 
-/// GitTurtle patch: a submenu, moved by whole device pixels only as far as keeps
+/// diffbrew patch: a submenu, moved by whole device pixels only as far as keeps
 /// its fill [`crate::popup_fill_margin`] inside the window, so its drawn
 /// edge stands [`crate::POPUP_WINDOW_MARGIN`] in, as every menu's does;
 /// where it lies that far in already, it does not move. It adds no layout
@@ -2959,7 +2959,7 @@ mod tests {
     use crate::theme::Theme;
     use gpui::{Modifiers, TestAppContext, VisualTestContext, point};
 
-    /// GitTurtle patch: a submenu that runs past either side of a 460 px
+    /// diffbrew patch: a submenu that runs past either side of a 460 px
     /// window, or past its foot, from a device pixel that is not a whole
     /// pixel, moves in until the edge GPUI paints outside its fill, over
     /// every device pixel the band touches (`paint_drop_shadows`), stands

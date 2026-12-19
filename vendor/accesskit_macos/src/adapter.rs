@@ -289,7 +289,7 @@ impl Adapter {
         let state = tree.state();
         let root = state.root();
         let point = from_ns_point(&view, &root, point);
-        // GitTurtle patch (GITTURTLE-PATCH.md): exclude nodes clipped out at
+        // diffbrew patch (DIFFBREW-PATCH.md): exclude nodes clipped out at
         // the hit point by any clipping ancestor, matching AT-SPI parity.
         let container_point = root.transform() * point;
         let node = root

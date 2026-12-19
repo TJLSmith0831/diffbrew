@@ -405,7 +405,7 @@ mod tests {
 
     #[test]
     fn unicode_labels_do_not_create_a_renderer_disk_cache() {
-        if std::env::var_os("GITTURTLE_MERMAID_CHILD").is_some() {
+        if std::env::var_os("DIFFBREW_MERMAID_CHILD").is_some() {
             let document = preview(
                 "flowchart LR\nA[Révision Ελληνικά] --> B[完了]",
                 Path::new("unicode.mmd"),
@@ -427,7 +427,7 @@ mod tests {
                 "mermaid::tests::unicode_labels_do_not_create_a_renderer_disk_cache",
                 "--exact",
             ])
-            .env("GITTURTLE_MERMAID_CHILD", "1")
+            .env("DIFFBREW_MERMAID_CHILD", "1")
             .env("XDG_CACHE_HOME", cache.path())
             .status()
             .unwrap();

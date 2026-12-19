@@ -11,10 +11,10 @@ use crate::test_support::{
     scroll_list_to, selectors, set_interface_text_size, tagged_repository,
 };
 use ::core::prelude::v1::test;
-use gitturtle_core::GitRepository;
-use gitturtle_preview_ui::image_compare;
-use gitturtle_theme::custom::contrast;
-use gitturtle_ui::{
+use diffbrew_core::GitRepository;
+use diffbrew_preview_ui::image_compare;
+use diffbrew_theme::custom::contrast;
+use diffbrew_ui::{
     a11y::written,
     appearance::{self, PaletteExt as _, palette},
     controls::BUSY_REASON,
@@ -154,7 +154,7 @@ fn ring_on(cx: &mut VisualTestContext, selector: &'static str) -> bool {
 
 #[test]
 fn an_error_tooltip_is_cut_between_whole_grapheme_clusters() {
-    use gitturtle_theme::text_cut::test_support::{CLUSTERS, assert_whole_prefix};
+    use diffbrew_theme::text_cut::test_support::{CLUSTERS, assert_whole_prefix};
     for (case, cluster) in CLUSTERS {
         for inside in 1..cluster.len() {
             let report = format!("{}{cluster}tail", "a".repeat(ERROR_TOOLTIP_BYTES - inside));

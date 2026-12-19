@@ -129,7 +129,7 @@ pub fn palette_colors(palette: Palette) -> [u32; 6] {
 
 /// Returns a copy of `palette` with its accent tokens fitted from `raw_accent`
 /// (e.g., macOS system accent) so every surface, button state, and removed-diff
-/// tile keeps GitTurtle's readability guarantees.
+/// tile keeps diffbrew's readability guarantees.
 pub fn with_fitted_accent(palette: Palette, raw_accent: u32) -> Palette {
     omarchy::fit_system_accent(palette, raw_accent)
 }

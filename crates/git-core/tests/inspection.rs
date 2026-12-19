@@ -1,4 +1,4 @@
-use gitturtle_core::{ComparisonMode, GitRepository, HistoryCancellation, PathScope};
+use diffbrew_core::{ComparisonMode, GitRepository, HistoryCancellation, PathScope};
 use std::{fs, path::Path, process::Command};
 use tempfile::TempDir;
 
@@ -309,7 +309,7 @@ fn compare_revision_with_working_and_preview_never_follow_symlinks() {
         .expect("file.txt entry in comparison");
     let preview = repo.preview_revision_vs_working(text_file).unwrap();
     match preview.preview {
-        gitturtle_core::TextPreview::Patch(patch) => {
+        diffbrew_core::TextPreview::Patch(patch) => {
             assert!(patch.contains("+working edit"), "{patch}");
             assert!(
                 String::from_utf8_lossy(&preview.new).contains("working edit"),

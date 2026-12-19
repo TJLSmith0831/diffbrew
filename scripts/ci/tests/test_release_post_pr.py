@@ -17,6 +17,11 @@ import tempfile
 import unittest
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
+# The repository publishes no release of its own yet, so the previous release's
+# feeds, APT tree, redirects and release-doc manifest come from this fixture.
+PUBLISHED = Path(__file__).resolve().parent / "fixtures" / "published-release"
+FROM_PUBLISHED = {"docs/doc-manifest.json", "website/public/_redirects",
+                  "website/public/updates", "website/public/apt"}
 _SCRIPT = REPO_ROOT / "scripts/release/prepare-post-release.py"
 _SPEC = importlib.util.spec_from_file_location("prepare_post_release", _SCRIPT)
 assert _SPEC is not None and _SPEC.loader is not None
@@ -72,15 +77,15 @@ class PostReleasePreparationTests(unittest.TestCase):
             "scripts/release/update-homebrew-cask.py",
             "scripts/release/update-aur-package.py",
             "scripts/release/sync-release-docs.py",
-            "packaging/homebrew/gitturtle.rb",
-            "packaging/aur/gitturtle-bin/PKGBUILD",
-            "packaging/aur/gitturtle-bin/.SRCINFO",
+            "packaging/homebrew/diffbrew.rb",
+            "packaging/aur/diffbrew-bin/PKGBUILD",
+            "packaging/aur/diffbrew-bin/.SRCINFO",
             "website/build_guides.py",
             "website/public/index.html",
             "website/public/_redirects",
         ]
         for rel in files:
-            src = REPO_ROOT / rel
+            src = (PUBLISHED if rel in FROM_PUBLISHED else REPO_ROOT) / rel
             dst = repo / rel
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src, dst)
@@ -90,7 +95,8 @@ class PostReleasePreparationTests(unittest.TestCase):
             "website/public/updates",
             "website/public/apt",
         ):
-            shutil.copytree(REPO_ROOT / rel_dir, repo / rel_dir, dirs_exist_ok=True)
+            source = (PUBLISHED if rel_dir in FROM_PUBLISHED else REPO_ROOT) / rel_dir
+            shutil.copytree(source, repo / rel_dir, dirs_exist_ok=True)
         return repo
 
     def _make_artifacts(self, *, retain_v15: bool = True) -> tuple[Path, Path, str, str]:
@@ -100,13 +106,13 @@ class PostReleasePreparationTests(unittest.TestCase):
         (apt_dir / "apt/dists/stable/main/binary-amd64").mkdir(parents=True)
         (apt_dir / "apt/dists/stable/main/binary-arm64").mkdir(parents=True)
 
-        dmg_name = f"GitTurtle-{V16_VERSION}-aarch64-apple-darwin-{V16_COMMIT12}-notarized.dmg"
-        zip_name = f"GitTurtle-{V16_VERSION}-aarch64-apple-darwin-{V16_COMMIT12}-notarized.zip"
-        deb_amd64 = f"GitTurtle-{V16_VERSION}-{V16_COMMIT12}-linux-amd64.deb"
-        deb_arm64 = f"GitTurtle-{V16_VERSION}-{V16_COMMIT12}-linux-arm64.deb"
-        tar_x64 = f"GitTurtle-{V16_VERSION}-{V16_COMMIT12}-linux-x86_64-release.tar.gz"
-        tar_arm = f"GitTurtle-{V16_VERSION}-{V16_COMMIT12}-linux-aarch64-release.tar.gz"
-        notes_name = f"GitTurtle-{V16_VERSION}-macos-notes.html"
+        dmg_name = f"diffbrew-{V16_VERSION}-aarch64-apple-darwin-{V16_COMMIT12}-notarized.dmg"
+        zip_name = f"diffbrew-{V16_VERSION}-aarch64-apple-darwin-{V16_COMMIT12}-notarized.zip"
+        deb_amd64 = f"diffbrew-{V16_VERSION}-{V16_COMMIT12}-linux-amd64.deb"
+        deb_arm64 = f"diffbrew-{V16_VERSION}-{V16_COMMIT12}-linux-arm64.deb"
+        tar_x64 = f"diffbrew-{V16_VERSION}-{V16_COMMIT12}-linux-x86_64-release.tar.gz"
+        tar_arm = f"diffbrew-{V16_VERSION}-{V16_COMMIT12}-linux-aarch64-release.tar.gz"
+        notes_name = f"diffbrew-{V16_VERSION}-macos-notes.html"
 
         notes_bytes = (
             b'<!doctype html><meta http-equiv="Content-Security-Policy" '
@@ -114,7 +120,7 @@ class PostReleasePreparationTests(unittest.TestCase):
         )
         items_xml = (
             f"    <item>\n"
-            f"      <title>GitTurtle {V16_VERSION}</title>\n"
+            f"      <title>diffbrew {V16_VERSION}</title>\n"
             f"      <sparkle:version>{V16_BUILD}</sparkle:version>\n"
             f"      <sparkle:shortVersionString>{V16_VERSION}</sparkle:shortVersionString>\n"
             f"      <sparkle:minimumSystemVersion>12.0</sparkle:minimumSystemVersion>\n"
@@ -127,12 +133,12 @@ class PostReleasePreparationTests(unittest.TestCase):
         if retain_v15:
             items_xml += (
                 "    <item>\n"
-                "      <title>GitTurtle 0.1.5</title>\n"
+                "      <title>diffbrew 0.1.5</title>\n"
                 "      <sparkle:version>6</sparkle:version>\n"
                 "      <sparkle:shortVersionString>0.1.5</sparkle:shortVersionString>\n"
                 "      <sparkle:minimumSystemVersion>12.0</sparkle:minimumSystemVersion>\n"
                 "      <enclosure url=\"https://github.com/FernandoX7/GitTurtle/releases/download/v0.1.5/"
-                "GitTurtle-0.1.5-aarch64-apple-darwin-3e5c0be49198-notarized.zip\" "
+                "diffbrew-0.1.5-aarch64-apple-darwin-3e5c0be49198-notarized.zip\" "
                 "length=\"27205356\" type=\"application/octet-stream\" sparkle:edSignature=\"AA==\" />\n"
                 "    </item>\n"
             )
@@ -140,7 +146,7 @@ class PostReleasePreparationTests(unittest.TestCase):
             '<?xml version="1.0" encoding="utf-8"?>\n'
             '<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">\n'
             "  <channel>\n"
-            "    <title>GitTurtle Updates</title>\n"
+            "    <title>diffbrew Updates</title>\n"
             "    <link>https://gitturtle.com</link>\n"
             f"{items_xml}"
             "  </channel>\n"
@@ -151,7 +157,7 @@ class PostReleasePreparationTests(unittest.TestCase):
             json.dumps(
                 {
                     "schema_version": 1,
-                    "application": "com.gitturtle.GitTurtle",
+                    "application": "com.diffbrew.diffbrew",
                     "channel": "stable",
                     "published_at": "2026-12-12T18:00:00Z",
                     "version": V16_VERSION,
@@ -204,21 +210,21 @@ class PostReleasePreparationTests(unittest.TestCase):
 
         # Build APT artifact files.
         apt_files_data = {
-            "apt/gitturtle-archive-keyring.asc": b"-----BEGIN PGP PUBLIC KEY BLOCK-----\ntest\n-----END PGP PUBLIC KEY BLOCK-----\n",
+            "apt/diffbrew-archive-keyring.asc": b"-----BEGIN PGP PUBLIC KEY BLOCK-----\ntest\n-----END PGP PUBLIC KEY BLOCK-----\n",
             "apt/dists/stable/InRelease": b"-----BEGIN PGP SIGNED MESSAGE-----\nSuite: stable\n",
             "apt/dists/stable/main/binary-amd64/Packages": (
-                f"Package: gitturtle\nVersion: {V16_VERSION}\nArchitecture: amd64\n"
-                f"Filename: pool/main/g/gitturtle/{deb_amd64}\n"
+                f"Package: diffbrew\nVersion: {V16_VERSION}\nArchitecture: amd64\n"
+                f"Filename: pool/main/d/diffbrew/{deb_amd64}\n"
                 f"SHA256: {V16_DIGESTS['deb_amd64']}\n"
             ).encode("utf-8"),
             "apt/dists/stable/main/binary-arm64/Packages": (
-                f"Package: gitturtle\nVersion: {V16_VERSION}\nArchitecture: arm64\n"
-                f"Filename: pool/main/g/gitturtle/{deb_arm64}\n"
+                f"Package: diffbrew\nVersion: {V16_VERSION}\nArchitecture: arm64\n"
+                f"Filename: pool/main/d/diffbrew/{deb_arm64}\n"
                 f"SHA256: {V16_DIGESTS['deb_arm64']}\n"
             ).encode("utf-8"),
             "_redirects.apt": (
-                f"/apt/pool/main/g/gitturtle/{deb_amd64} https://github.com/FernandoX7/GitTurtle/releases/download/v{V16_VERSION}/{deb_amd64} 302\n"
-                f"/apt/pool/main/g/gitturtle/{deb_arm64} https://github.com/FernandoX7/GitTurtle/releases/download/v{V16_VERSION}/{deb_arm64} 302\n"
+                f"/apt/pool/main/d/diffbrew/{deb_amd64} https://github.com/FernandoX7/GitTurtle/releases/download/v{V16_VERSION}/{deb_amd64} 302\n"
+                f"/apt/pool/main/d/diffbrew/{deb_arm64} https://github.com/FernandoX7/GitTurtle/releases/download/v{V16_VERSION}/{deb_arm64} 302\n"
             ).encode("utf-8"),
             "apt-signing-result.json": b'{"self_verification": "passed"}\n',
         }
@@ -353,11 +359,11 @@ class PostReleasePreparationTests(unittest.TestCase):
         )
 
         # Homebrew cask, AUR PKGBUILD/.SRCINFO, README, docs, and rebuilt website synced cleanly.
-        cask = (repo / "packaging/homebrew/gitturtle.rb").read_text(encoding="utf-8")
+        cask = (repo / "packaging/homebrew/diffbrew.rb").read_text(encoding="utf-8")
         self.assertIn(f'version "{V16_VERSION},{V16_COMMIT12}"', cask)
         self.assertIn(f'sha256 "{V16_DIGESTS["dmg"]}"', cask)
 
-        pkgbuild = (repo / "packaging/aur/gitturtle-bin/PKGBUILD").read_text(encoding="utf-8")
+        pkgbuild = (repo / "packaging/aur/diffbrew-bin/PKGBUILD").read_text(encoding="utf-8")
         self.assertIn(f"pkgver={V16_VERSION}", pkgbuild)
         self.assertIn(f"_commit={V16_COMMIT}", pkgbuild)
 

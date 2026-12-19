@@ -4,7 +4,7 @@ ROOT="$(git rev-parse --show-toplevel)"
 cd "$ROOT"
 
 tmp_base="${TMPDIR:-/tmp}"
-TMP_DIR="$(mktemp -d "${tmp_base%/}/gitturtle-pre-push.XXXXXX")"
+TMP_DIR="$(mktemp -d "${tmp_base%/}/diffbrew-pre-push.XXXXXX")"
 pids=()
 names=()
 logs=()

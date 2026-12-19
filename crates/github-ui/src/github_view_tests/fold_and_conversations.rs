@@ -5,18 +5,18 @@ use crate::test_support::{
     TestHostView, draw as shared_draw, hold_quiet_reads_for_test, init_test_app, prepare_window,
 };
 use core::prelude::v1::test;
-use gitturtle_core::OperationControl;
-use gitturtle_diff_ui::text;
-use gitturtle_github::{
+use diffbrew_core::OperationControl;
+use diffbrew_diff_ui::text;
+use diffbrew_github::{
     self as github, Client, Repository,
     drafts::{self},
     review::UiTransport,
 };
-use gitturtle_ui::LABEL_INSET;
-use gitturtle_ui::a11y::written;
-use gitturtle_ui::appearance::{self, ThemeChoiceExt as _, palette};
-use gitturtle_ui::copy_feedback::{self};
-use gitturtle_ui::text_layout::{Measured, shaped_width};
+use diffbrew_ui::LABEL_INSET;
+use diffbrew_ui::a11y::written;
+use diffbrew_ui::appearance::{self, ThemeChoiceExt as _, palette};
+use diffbrew_ui::copy_feedback::{self};
+use diffbrew_ui::text_layout::{Measured, shaped_width};
 use gpui_kit::component::WindowExt;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
@@ -644,7 +644,7 @@ async fn pull_request_rows_rest_and_lift_as_list_rows(cx: &mut TestAppContext) {
             panel.review.fixture = true;
             panel.account = Some("offline-reviewer".into());
             panel.destination.update(cx, |input, cx| {
-                input.set_value("gitturtle-fixture/native-review", window, cx)
+                input.set_value("diffbrew-fixture/native-review", window, cx)
             });
             let short = github::review::fixture_pull(false);
             let mut other = short.clone();
@@ -836,7 +836,7 @@ async fn the_panel_starts_its_text_at_one_edge(cx: &mut TestAppContext) {
     // The first PR's Files section, before a file is chosen and then with its first file in
     // Changes.
     let pull = github::review::fixture_pull(false);
-    let captured = pull.capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+    let captured = pull.capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let files = Client(UiTransport::Fixture { moved: false })
         .files(&captured, 1, &OperationControl::default())
         .unwrap()
@@ -1542,7 +1542,7 @@ async fn an_editors_row_in_its_bottom_padding_is_a_line_of_the_body(cx: &mut Tes
 async fn an_editors_row_in_its_padding_is_a_whole_line_of_the_body(cx: &mut TestAppContext) {
     let (_fixture, app, panel, pull, cx) = fixture_panel(cx).await;
     hold_quiet_reads_for_test();
-    let captured = pull.capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+    let captured = pull.capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let files = Client(UiTransport::Fixture { moved: false })
         .files(&captured, 1, &OperationControl::default())
         .unwrap()
@@ -1710,7 +1710,7 @@ async fn an_editors_row_in_its_padding_is_a_whole_line_of_the_body(cx: &mut Test
 #[gpui::test]
 async fn a_long_worktree_path_keeps_to_one_line_and_leaves_the_help_whole(cx: &mut TestAppContext) {
     // A GPUI test's seeds share the thread and the tooltips noted on it.
-    gitturtle_ui::CONTROL_TOOLTIPS.with(|tooltips| tooltips.borrow_mut().clear());
+    diffbrew_ui::CONTROL_TOOLTIPS.with(|tooltips| tooltips.borrow_mut().clear());
     let mut checked = 0;
     let check = |cx: &mut VisualTestContext, at: &str, path: &std::path::Path| {
         let whole = path.display().to_string();
@@ -1735,8 +1735,8 @@ async fn a_long_worktree_path_keeps_to_one_line_and_leaves_the_help_whole(cx: &m
             .unwrap_or_else(|| panic!("{at}: {shown:?} starts with its label"));
         let measure = |cx: &mut VisualTestContext, text: &str| {
             cx.update(|window, _| {
-                gitturtle_ui::laid_out_text_width(
-                    gitturtle_ui::shaped_width(
+                diffbrew_ui::laid_out_text_width(
+                    diffbrew_ui::shaped_width(
                         text,
                         appearance::ui_text(12.),
                         FontWeight::NORMAL,
@@ -1771,7 +1771,7 @@ async fn a_long_worktree_path_keeps_to_one_line_and_leaves_the_help_whole(cx: &m
             Some(format!("Local worktree: {whole}")),
             "{at}: the line's accessible name holds the whole path"
         );
-        let tooltip = gitturtle_ui::CONTROL_TOOLTIPS
+        let tooltip = diffbrew_ui::CONTROL_TOOLTIPS
             .with(|tooltips| tooltips.borrow().get("github-worktree").cloned());
         assert_eq!(
             tooltip,
@@ -1796,7 +1796,7 @@ async fn a_long_worktree_path_keeps_to_one_line_and_leaves_the_help_whole(cx: &m
 /// does: the editor draws no edge, and Tab onto it showed no ring.
 #[gpui::test]
 async fn the_panel_keeps_its_edge_controls_rings_inside_its_clips(cx: &mut TestAppContext) {
-    use gitturtle_ui::test_support::sweep;
+    use diffbrew_ui::test_support::sweep;
     let (_fixture, app, cx) = repository_window(cx);
     prepare_window(cx);
     let repo = cx.read(|cx| app.read(cx).repo.clone());
@@ -1817,7 +1817,7 @@ async fn the_panel_keeps_its_edge_controls_rings_inside_its_clips(cx: &mut TestA
     });
     settle_panel(&app, cx).await;
     cx.simulate_resize(size(px(1480.), px(980.)));
-    let captured = pull.capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+    let captured = pull.capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let files = Client(UiTransport::Fixture { moved: false })
         .files(&captured, 1, &OperationControl::default())
         .unwrap()
@@ -1918,7 +1918,7 @@ async fn reopening_after_a_reply_moves_nothing_for_its_line(cx: &mut TestAppCont
     settle_panel(&app, cx).await;
     let pull = local_pull(&app, cx);
     let identity = github::review::fixture_pull(false)
-        .capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+        .capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let page = Client(UiTransport::Fixture { moved: false })
         .review_threads(&identity, None, &OperationControl::default())
         .unwrap();
@@ -1981,7 +1981,7 @@ async fn closing_a_reply_keeps_a_focused_control_where_it_was_scrolled(cx: &mut 
     settle_panel(&app, cx).await;
     let pull = local_pull(&app, cx);
     let identity = github::review::fixture_pull(false)
-        .capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+        .capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let page = Client(UiTransport::Fixture { moved: false })
         .review_threads(&identity, None, &OperationControl::default())
         .unwrap();
@@ -2062,7 +2062,7 @@ async fn closing_a_reply_keeps_a_focused_control_where_it_was_scrolled(cx: &mut 
 /// Conversations heading did past its pane at 18 pt.
 #[gpui::test]
 async fn a_prs_overview_wraps_its_rows_inside_a_narrow_panel(cx: &mut TestAppContext) {
-    use gitturtle_ui::test_support::draw as frame_draw;
+    use diffbrew_ui::test_support::draw as frame_draw;
     let (_fixture, _app, panel, pull, cx) = fixture_panel(cx).await;
     cx.update(|_, cx| {
         panel.update(cx, |panel, cx| {

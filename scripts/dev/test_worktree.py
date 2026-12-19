@@ -155,7 +155,7 @@ class WorktreeTests(unittest.TestCase):
             )
             self.assertNotEqual(check.returncode, 0, "branch should be deleted even when worktree dir was already gone")
 
-    def test_warm_release_builds_release_gitturtle_binary(self) -> None:
+    def test_warm_release_builds_release_diffbrew_binary(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = (Path(tmp) / "repo").resolve()
             root.mkdir()
@@ -169,7 +169,7 @@ class WorktreeTests(unittest.TestCase):
             self.assertEqual(rc, 0)
             self.assertEqual(
                 patched.call_args.args[0],
-                ["cargo", "build", "--locked", "--release", "-p", "gitturtle"],
+                ["cargo", "build", "--locked", "--release", "-p", "diffbrew"],
             )
 
     def test_gc_reports_and_prunes_only_unprotected_stale_entries(self) -> None:

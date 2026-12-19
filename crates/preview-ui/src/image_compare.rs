@@ -2,16 +2,16 @@
 
 //! GPU composition over bounded worker-decoded images. No pixels are copied on drag.
 use crate::gif_playback;
-use gitturtle_ui::a11y::{self as native_accessibility};
-pub use gitturtle_ui::text_layout::{on_device_pixel, on_device_pixel_at, wrapped_lines};
-use gitturtle_ui::{self, copy_feedback};
+use diffbrew_ui::a11y::{self as native_accessibility};
+pub use diffbrew_ui::text_layout::{on_device_pixel, on_device_pixel_at, wrapped_lines};
+use diffbrew_ui::{self, copy_feedback};
 use gpui_kit::component::button::Button;
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::{self, prelude::*, *};
 
 /// The image comparison's root element ID, which Quick source's reading
 /// placeholder takes while a re-read holds the focus the image held
-/// (`GitTurtle::quick_source_pane`), so one node holds it throughout.
+/// (`diffbrew::quick_source_pane`), so one node holds it throughout.
 pub const IMAGE_ROOT: &str = "image-comparison-root";
 
 /// The comparison modes, in their group's order.
@@ -167,7 +167,7 @@ pub fn source_image_name(side: &crate::types::ImageSide) -> SharedString {
         None => side
             .message
             .as_deref()
-            .and_then(gitturtle_ui::text_layout::first_line)
+            .and_then(diffbrew_ui::text_layout::first_line)
             .map_or(
                 SharedString::new_static("Image · no preview"),
                 native_accessibility::bounded_accessible_text,
@@ -250,17 +250,17 @@ pub fn side_details(index: usize, side: &crate::types::ImageSide) -> String {
 /// `N` labels' widths laid out in whole pixels, under the line key they
 /// were laid out for ([`group_width`]).
 pub type LabelWidths<const N: usize> =
-    std::cell::RefCell<Option<(gitturtle_ui::LineKey, [Pixels; N])>>;
+    std::cell::RefCell<Option<(diffbrew_ui::LineKey, [Pixels; N])>>;
 
 /// The lines a text takes, under the font and sizes, the text, its size and its room they
 /// were counted for ([`counted_lines`]).
 pub type LineCount =
-    std::cell::RefCell<Option<(gitturtle_ui::LineKey, String, Pixels, Pixels, usize)>>;
+    std::cell::RefCell<Option<(diffbrew_ui::LineKey, String, Pixels, Pixels, usize)>>;
 
 thread_local! {
     /// Each side caption's name, laid out.
-    pub static BEFORE_CAPTION: gitturtle_ui::TextWidth = const { std::cell::RefCell::new(None) };
-    pub static AFTER_CAPTION: gitturtle_ui::TextWidth = const { std::cell::RefCell::new(None) };
+    pub static BEFORE_CAPTION: diffbrew_ui::TextWidth = const { std::cell::RefCell::new(None) };
+    pub static AFTER_CAPTION: diffbrew_ui::TextWidth = const { std::cell::RefCell::new(None) };
     /// The labelled mode and zoom groups' labels, each laid out
     /// ([`group_width`]).
     pub static MODE_GROUP: LabelWidths<3> = const { std::cell::RefCell::new(None) };
@@ -269,16 +269,16 @@ thread_local! {
     pub static PAN_ARROWS: LabelWidths<4> = const { std::cell::RefCell::new(None) };
     /// Each menu's label, laid out: the modes', the widest zoom's and the Pan
     /// menu's.
-    pub static MODE_MENU: gitturtle_ui::TextWidth = const { std::cell::RefCell::new(None) };
-    pub static WIDEST_ZOOM: gitturtle_ui::TextWidth = const { std::cell::RefCell::new(None) };
-    pub static PAN_MENU: gitturtle_ui::TextWidth = const { std::cell::RefCell::new(None) };
+    pub static MODE_MENU: diffbrew_ui::TextWidth = const { std::cell::RefCell::new(None) };
+    pub static WIDEST_ZOOM: diffbrew_ui::TextWidth = const { std::cell::RefCell::new(None) };
+    pub static PAN_MENU: diffbrew_ui::TextWidth = const { std::cell::RefCell::new(None) };
     /// The overlay's or the wipe's adjustment: its line and its controls.
-    pub static ADJUST_LINE: gitturtle_ui::TextWidth = const { std::cell::RefCell::new(None) };
-    pub static ADJUST_VALUE: gitturtle_ui::TextWidth = const { std::cell::RefCell::new(None) };
+    pub static ADJUST_LINE: diffbrew_ui::TextWidth = const { std::cell::RefCell::new(None) };
+    pub static ADJUST_VALUE: diffbrew_ui::TextWidth = const { std::cell::RefCell::new(None) };
     pub static ADJUST_GROUP: LabelWidths<3> = const { std::cell::RefCell::new(None) };
     /// The scale notice and the guidance, each laid out as one line.
-    pub static SCALE_LINE: gitturtle_ui::TextWidth = const { std::cell::RefCell::new(None) };
-    pub static GUIDANCE_LINE: gitturtle_ui::TextWidth = const { std::cell::RefCell::new(None) };
+    pub static SCALE_LINE: diffbrew_ui::TextWidth = const { std::cell::RefCell::new(None) };
+    pub static GUIDANCE_LINE: diffbrew_ui::TextWidth = const { std::cell::RefCell::new(None) };
     /// The lines each takes by phrase and as one wrapping text.
     pub static SCALE_PHRASE_LINES: LineCount = const { std::cell::RefCell::new(None) };
     pub static SCALE_WRAPPED_LINES: LineCount = const { std::cell::RefCell::new(None) };
@@ -289,7 +289,7 @@ thread_local! {
 /// What a comparison note keeps between the frames that draw it ([`comparison_note`]).
 #[derive(Clone, Copy)]
 pub struct NoteCaches {
-    pub line: &'static std::thread::LocalKey<gitturtle_ui::TextWidth>,
+    pub line: &'static std::thread::LocalKey<diffbrew_ui::TextWidth>,
     pub phrase_lines: &'static std::thread::LocalKey<LineCount>,
     pub wrapped_lines: &'static std::thread::LocalKey<LineCount>,
 }
@@ -344,7 +344,7 @@ pub fn open_place(
 /// The open control's scaled 28 px icon as layout draws it, snapped to the
 /// device's pixels.
 pub fn open_icon(window: &Window) -> Pixels {
-    window.pixel_snap(gitturtle_ui::appearance::ui_size(28.))
+    window.pixel_snap(diffbrew_ui::appearance::ui_size(28.))
 }
 
 /// The room side `index`'s caption leaves its open control on its first line
@@ -356,9 +356,9 @@ pub fn caption_room(index: usize, caption: Pixels, name: &str, window: &Window) 
     } else {
         &AFTER_CAPTION
     };
-    let text = gitturtle_ui::cached_text_width(cache, name, window, || {
-        let size = gitturtle_ui::appearance::ui_text(11.);
-        gitturtle_ui::shaped_width(name, size, FontWeight::MEDIUM, window).ceil()
+    let text = diffbrew_ui::cached_text_width(cache, name, window, || {
+        let size = diffbrew_ui::appearance::ui_text(11.);
+        diffbrew_ui::shaped_width(name, size, FontWeight::MEDIUM, window).ceil()
     });
     caption - window.rem_size() * (0.75 * 2. + 0.5) - text
 }
@@ -367,7 +367,7 @@ pub fn caption_room(index: usize, caption: Pixels, name: &str, window: &Window) 
 /// device pixels: each the shared `button` helper's 10 px of padding either
 /// side on a whole device pixel, halves toward zero (`Window::pixel_snap`),
 /// around its 12 pt label rounded up to a whole pixel and then to a device
-/// pixel (`gitturtle_ui::laid_out_text_width`), at least its 28 px square on
+/// pixel (`diffbrew_ui::laid_out_text_width`), at least its 28 px square on
 /// one, and `gap_1` apart, each gap on one. The labels are laid out again
 /// only when the font or the sizes change, and cached in whole pixels, which
 /// the display's scale does not change, since the cache's key does not hold
@@ -380,18 +380,18 @@ pub fn group_width<const N: usize>(
     window: &Window,
 ) -> Pixels {
     let snap = |length: Pixels| window.pixel_snap(length);
-    let labels = gitturtle_ui::cached_width(cache, &gitturtle_ui::LineKey::current(window), || {
+    let labels = diffbrew_ui::cached_width(cache, &diffbrew_ui::LineKey::current(window), || {
         names.map(|name| {
-            gitturtle_ui::line_widths(&[(name, gitturtle_ui::appearance::ui_text(12.))], window)
+            diffbrew_ui::line_widths(&[(name, diffbrew_ui::appearance::ui_text(12.))], window)
         })
     });
     on_device_pixel(
         labels
             .into_iter()
             .map(|label| {
-                (gitturtle_ui::laid_out_text_width(label, window)
-                    + snap(gitturtle_ui::appearance::ui_size(10.)) * 2.)
-                    .max(snap(gitturtle_ui::appearance::ui_size(28.)))
+                (diffbrew_ui::laid_out_text_width(label, window)
+                    + snap(diffbrew_ui::appearance::ui_size(10.)) * 2.)
+                    .max(snap(diffbrew_ui::appearance::ui_size(28.)))
             })
             .sum::<Pixels>()
             + snap(window.rem_size() * 0.25) * N.saturating_sub(1) as f32,
@@ -403,7 +403,7 @@ pub fn group_width<const N: usize>(
 /// this display's device pixels ([`widest_menu`]).
 pub fn menu_width(
     label: &'static str,
-    cache: &'static std::thread::LocalKey<gitturtle_ui::TextWidth>,
+    cache: &'static std::thread::LocalKey<diffbrew_ui::TextWidth>,
     window: &Window,
 ) -> Pixels {
     widest_menu(&[label], cache, window)
@@ -431,30 +431,30 @@ pub fn drawn_room(width: Pixels, window: &Window) -> Pixels {
 /// icon's inset either side, the shared `button` helper's 6 px gap and the
 /// caret each on a whole device pixel, halves toward zero
 /// (`Window::pixel_snap`), and the label rounded up to a whole pixel and
-/// then to a device pixel (`gitturtle_ui::laid_out_text_width`). Summed
+/// then to a device pixel (`diffbrew_ui::laid_out_text_width`). Summed
 /// unrounded, it fell short of the menu drawn reading its widest choice: at
 /// 18 pt and scale 2 the mode menu took 160.5 px and drew "Side by side"
 /// 161 px wide, half a pixel wider than "Wipe", and ran half a pixel into
 /// the toolbar's padding where the toolbar measured its row to fit.
 pub fn widest_menu(
     names: &[&str],
-    cache: &'static std::thread::LocalKey<gitturtle_ui::TextWidth>,
+    cache: &'static std::thread::LocalKey<diffbrew_ui::TextWidth>,
     window: &Window,
 ) -> Pixels {
     let snap = |length: Pixels| window.pixel_snap(length);
     // Cached in whole pixels, which the display's scale does not change.
-    let label = gitturtle_ui::cached_text_width(cache, &names.join("\n"), window, || {
+    let label = diffbrew_ui::cached_text_width(cache, &names.join("\n"), window, || {
         names
             .iter()
             .map(|name| {
-                gitturtle_ui::line_widths(&[(name, gitturtle_ui::appearance::ui_text(12.))], window)
+                diffbrew_ui::line_widths(&[(name, diffbrew_ui::appearance::ui_text(12.))], window)
             })
             .fold(px(0.), Pixels::max)
     });
     on_device_pixel(
-        snap(gitturtle_ui::appearance::ui_size(gitturtle_ui::ICON_INSET)) * 2.
-            + snap(gitturtle_ui::appearance::ui_size(6.))
-            + gitturtle_ui::laid_out_text_width(label, window)
+        snap(diffbrew_ui::appearance::ui_size(diffbrew_ui::ICON_INSET)) * 2.
+            + snap(diffbrew_ui::appearance::ui_size(6.))
+            + diffbrew_ui::laid_out_text_width(label, window)
             + snap(window.rem_size() * 0.875),
         window,
     )
@@ -477,7 +477,7 @@ pub fn drawn_run(modes_labelled: bool, gap: Pixels, zoom: Pixels, window: &Windo
         group_width(&MODES.map(|(_, name)| name), &MODE_GROUP, window)
     } else {
         widest_menu(&MODES.map(|(_, name)| name), &MODE_MENU, window)
-            + window.pixel_snap(-gitturtle_ui::appearance::ui_size(gitturtle_ui::ICON_INSET))
+            + window.pixel_snap(-diffbrew_ui::appearance::ui_size(diffbrew_ui::ICON_INSET))
     };
     on_device_pixel(modes + window.pixel_snap(gap) + zoom, window)
 }
@@ -485,16 +485,16 @@ pub fn drawn_run(modes_labelled: bool, gap: Pixels, zoom: Pixels, window: &Windo
 /// The overlay's or the wipe's 11 pt line at its widest, whatever the mode
 /// and the amount: labelled ("After opacity · 100%"), and its value alone.
 pub fn adjust_line(window: &Window) -> [Pixels; 2] {
-    let size = gitturtle_ui::appearance::ui_text(11.);
+    let size = diffbrew_ui::appearance::ui_text(11.);
     [
-        gitturtle_ui::cached_text_width(&ADJUST_LINE, "labelled", window, || {
+        diffbrew_ui::cached_text_width(&ADJUST_LINE, "labelled", window, || {
             ["After opacity · 100%", "Before width · 100%"]
                 .iter()
-                .map(|line| gitturtle_ui::line_widths(&[(line, size)], window))
+                .map(|line| diffbrew_ui::line_widths(&[(line, size)], window))
                 .fold(px(0.), Pixels::max)
         }),
-        gitturtle_ui::cached_text_width(&ADJUST_VALUE, "100%", window, || {
-            gitturtle_ui::line_widths(&[("100%", size)], window)
+        diffbrew_ui::cached_text_width(&ADJUST_VALUE, "100%", window, || {
+            diffbrew_ui::line_widths(&[("100%", size)], window)
         }),
     ]
 }
@@ -502,10 +502,10 @@ pub fn adjust_line(window: &Window) -> [Pixels; 2] {
 /// The overlay's or the wipe's adjustment as the toolbar draws it labelled,
 /// at its widest `line`: the line, then − and + and 50:50, `gap_1` apart,
 /// as layout draws them on this display's device pixels, the line rounded
-/// up to one (`gitturtle_ui::laid_out_text_width`) and the gap on one.
+/// up to one (`diffbrew_ui::laid_out_text_width`) and the gap on one.
 pub fn adjust_width(line: [Pixels; 2], window: &Window) -> Pixels {
     on_device_pixel(
-        gitturtle_ui::laid_out_text_width(line[0], window)
+        diffbrew_ui::laid_out_text_width(line[0], window)
             + window.pixel_snap(window.rem_size() * 0.25)
             + group_width(&["−", "+", "50:50"], &ADJUST_GROUP, window),
         window,
@@ -720,7 +720,7 @@ impl Captions<'_> {
         &self,
         dimensions: bool,
         said: [bool; 2],
-        p: &gitturtle_ui::appearance::Palette,
+        p: &diffbrew_ui::appearance::Palette,
         cx: &App,
     ) -> Div {
         div()
@@ -763,7 +763,7 @@ impl Captions<'_> {
                             .flex_col()
                             .px_3()
                             .py_2()
-                            .text_size(gitturtle_ui::appearance::ui_text(11.))
+                            .text_size(diffbrew_ui::appearance::ui_text(11.))
                             .child(
                                 div()
                                     .flex()
@@ -778,7 +778,7 @@ impl Captions<'_> {
                                             ),
                                             read,
                                         )
-                                        .min_h(gitturtle_ui::appearance::ui_size(28.))
+                                        .min_h(diffbrew_ui::appearance::ui_size(28.))
                                         .flex()
                                         .items_center()
                                         .font_weight(FontWeight::MEDIUM)
@@ -836,7 +836,7 @@ impl Captions<'_> {
 /// height aside: the width, the text sizes and font, and what the captions
 /// and a click's band say and hold.
 pub struct CaptionKey {
-    pub line: gitturtle_ui::LineKey,
+    pub line: diffbrew_ui::LineKey,
     /// The window's scale factor, to which layout snaps lengths.
     pub scale: u32,
     pub width: Pixels,
@@ -854,7 +854,7 @@ pub struct CaptionKey {
 /// A [`CaptionKey`]'s fields as a frame has them, borrowed: compared with
 /// the cached key in every frame, and made into one only where they differ.
 pub struct CaptionInputs<'a> {
-    pub line: gitturtle_ui::LineKey,
+    pub line: diffbrew_ui::LineKey,
     pub scale: u32,
     pub width: Pixels,
     pub names: [&'static str; 2],
@@ -1110,7 +1110,7 @@ pub fn cut_word(word: &str, room: Pixels, width: &impl Fn(&str) -> Pixels) -> St
 /// stop it joins do, stays whole. Other punctuation is part of a word, as
 /// in "100%" and "C++".
 pub fn ended(words: &str) -> String {
-    let words = gitturtle_theme::text_cut::trim_end_clusters(words, |c| {
+    let words = diffbrew_theme::text_cut::trim_end_clusters(words, |c| {
         c.is_whitespace() || ".,;:".contains(c)
     });
     format!("{words}{ELLIPSIS}")
@@ -1206,7 +1206,7 @@ impl Beneath {
     /// accessible description keeps, goes next, before the notes leave the
     /// image; its room goes to the image or a click's band, or to the
     /// captions where they alone do not fit above it, and its words to the
-    /// drawn node among them ([`GitTurtle::render_image_comparison`]). The
+    /// drawn node among them ([`diffbrew::render_image_comparison`]). The
     /// band saying why a click opened nothing shows every line where the
     /// image keeps its minimum beneath it and otherwise two; the dimensions
     /// do not count it, so a click's answer never moves the captions.
@@ -1336,12 +1336,12 @@ pub fn notes_height(wraps: [bool; 2], lines: usize, line: Pixels, pad: Pixels) -
 /// sizes change.
 pub fn one_line_width(
     text: &str,
-    cache: &'static std::thread::LocalKey<gitturtle_ui::TextWidth>,
+    cache: &'static std::thread::LocalKey<diffbrew_ui::TextWidth>,
     size: Pixels,
     window: &Window,
 ) -> Pixels {
-    gitturtle_ui::cached_text_width(cache, text, window, || {
-        gitturtle_ui::line_widths(&[(text, size)], window)
+    diffbrew_ui::cached_text_width(cache, text, window, || {
+        diffbrew_ui::line_widths(&[(text, size)], window)
     })
 }
 
@@ -1357,7 +1357,7 @@ pub fn counted_lines(
     window: &Window,
     count: impl FnOnce() -> usize,
 ) -> usize {
-    let key = gitturtle_ui::LineKey::current(window);
+    let key = diffbrew_ui::LineKey::current(window);
     cache.with(|cache| {
         let mut cache = cache.borrow_mut();
         match &*cache {
@@ -1387,12 +1387,12 @@ pub fn comparison_note(
     caches: NoteCaches,
     width: Pixels,
     window: &Window,
-    p: &gitturtle_ui::appearance::Palette,
+    p: &diffbrew_ui::appearance::Palette,
 ) -> Option<native_accessibility::StaticText<Stateful<Div>>> {
     if lines == 0 {
         return None;
     }
-    let size = gitturtle_ui::appearance::ui_text(10.);
+    let size = diffbrew_ui::appearance::ui_text(10.);
     let room = width - window.rem_size() * 1.5;
     let one_line = one_line_width(&text, caches.line, size, window) <= room;
     // A note of " · "-separated phrases that wraps breaks between them, as every line of
@@ -1411,7 +1411,7 @@ pub fn comparison_note(
             size,
             phrase_room,
             window,
-            || gitturtle_ui::phrase_line_count(&text, size, phrase_room, window),
+            || diffbrew_ui::phrase_line_count(&text, size, phrase_room, window),
         ) <= lines;
     let whole = one_line
         || by_phrase
@@ -1437,7 +1437,7 @@ pub fn comparison_note(
         })
         .child(div().min_w_0().map(|line| {
             if by_phrase {
-                line.child(gitturtle_ui::PhraseLine::new(id, text))
+                line.child(diffbrew_ui::PhraseLine::new(id, text))
             } else if lines == 1 {
                 line.truncate().child(text)
             } else {
@@ -1818,7 +1818,7 @@ mod tests {
             clamped_lines(&word_lines(text, room, &width), 1, room, &width),
             (vec!["Number \u{600}.…".to_owned()], true)
         );
-        for (case, cluster) in gitturtle_theme::text_cut::test_support::CLUSTERS {
+        for (case, cluster) in diffbrew_theme::text_cut::test_support::CLUSTERS {
             assert_eq!(
                 super::ended(&format!("Not {cluster}. ")),
                 format!("Not {cluster}…"),

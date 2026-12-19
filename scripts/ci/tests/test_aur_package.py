@@ -6,7 +6,7 @@ assigns, which is compared with the .SRCINFO that makepkg wrote. Where makepkg
 is installed the .SRCINFO is also printed again and compared byte for byte.
 packaging/aur/test-local.sh builds and checks the package itself, on Arch.
 
-The release asset name is pinned here, GitTurtle-<version>-<commit, 12
+The release asset name is pinned here, diffbrew-<version>-<commit, 12
 hex>-<label>-release.tar.gz, because the release workflow builds it inside a
 function. The label is read from scripts/ci/packages.py where that names the
 target, and the workflow's source is checked for the same stem.
@@ -23,7 +23,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[3]
-PACKAGE = ROOT / "packaging/aur/gitturtle-bin"
+PACKAGE = ROOT / "packaging/aur/diffbrew-bin"
 PKGBUILD, SRCINFO = PACKAGE / "PKGBUILD", PACKAGE / ".SRCINFO"
 REPOSITORY = "https://github.com/FernandoX7/GitTurtle"
 # The asset label of each package architecture's release target.
@@ -96,12 +96,12 @@ class AurPackageTests(unittest.TestCase):
         expected = {name: value for name, value in self.values.items() if name not in ("pkgname", "_commit")}
         expected["pkgbase"] = self.values["pkgname"]
         self.assertEqual(values, expected)
-        self.assertEqual(packages, ["pkgname = gitturtle-bin"])
-        self.assertEqual(values["pkgbase"], ["gitturtle-bin"])
+        self.assertEqual(packages, ["pkgname = diffbrew-bin"])
+        self.assertEqual(values["pkgbase"], ["diffbrew-bin"])
         self.assertEqual(values["arch"], list(LABELS))
         self.assertEqual((values["provides"], values["conflicts"], values["license"], values["url"]),
-                         (["gitturtle"], ["gitturtle"], ["MIT"], [REPOSITORY]))
-        self.assertIn("curl: check for signed GitTurtle updates in-app", values["optdepends"])
+                         (["diffbrew"], ["diffbrew"], ["MIT"], [REPOSITORY]))
+        self.assertIn("curl: check for signed diffbrew updates in-app", values["optdepends"])
 
     def test_sources_are_the_release_assets_of_each_architecture(self):
         self.assertRegex(self.commit, r"\A[0-9a-f]{40}\Z")
@@ -113,12 +113,12 @@ class AurPackageTests(unittest.TestCase):
                 self.assertEqual(targets[f"{architecture}-unknown-linux-gnu"], label)
                 self.assertEqual(self.values[f"source_{architecture}"], [
                     f"{REPOSITORY}/releases/download/v{self.version}/"
-                    f"GitTurtle-{self.version}-{self.commit[:12]}-{label}-release.tar.gz"])
+                    f"diffbrew-{self.version}-{self.commit[:12]}-{label}-release.tar.gz"])
                 # package() enters the archive's one directory, named by makepkg's CARCH.
                 self.assertEqual(label, f"linux-{architecture}")
         self.assertIn('cd "$srcdir/$_asset-linux-$CARCH-release"', self.text)
         workflow = (ROOT / "scripts/release/workflow.py").read_text()
-        self.assertRegex(workflow, r"GitTurtle-\{[^{}]*version[^{}]*\}-\{[^{}]*commit[^{}]*\[:12\]\}-[^\n]*\n?"
+        self.assertRegex(workflow, r"diffbrew-\{[^{}]*version[^{}]*\}-\{[^{}]*commit[^{}]*\[:12\]\}-[^\n]*\n?"
                                    r"[^\n]*\{packages\.TARGETS\[[^{}]*\]\}-release",
                          "the release workflow no longer names its archives by this stem")
 

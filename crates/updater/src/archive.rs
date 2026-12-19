@@ -22,7 +22,7 @@ const COPY_BUF_BYTES: usize = 64 * 1024;
 pub const MAX_BUILD_INFO_BYTES: usize = 16 * 1024;
 
 const SKIPPED_HELPERS: &[&str] = &["install.py", "package_identity.py", "SHA256SUMS"];
-const REQUIRED_MEMBERS: &[&str] = &["bin/gitturtle", "build-info.json", "README.md"];
+const REQUIRED_MEMBERS: &[&str] = &["bin/diffbrew", "build-info.json", "README.md"];
 
 const ELF_HEADER_SIZE: usize = 64;
 const ELF_PHDR_SIZE: usize = 56;
@@ -540,11 +540,11 @@ fn process_tar_gz<R: Read>(
             continue;
         }
 
-        let is_binary = rel_path == "bin/gitturtle";
+        let is_binary = rel_path == "bin/diffbrew";
         if is_binary {
             if (mode & 0o100) == 0 {
                 return Err(UpdaterError::InvalidArchive(
-                    "bin/gitturtle must carry owner execute permission",
+                    "bin/diffbrew must carry owner execute permission",
                 ));
             }
         } else if is_allowed_runtime_file(&rel_path) {
@@ -1107,7 +1107,7 @@ fn read_i64_le(slice: &[u8]) -> i64 {
     ])
 }
 
-/// Validates JSON emitted by `<staged>/bin/gitturtle --build-info` using duplicate-key
+/// Validates JSON emitted by `<staged>/bin/diffbrew --build-info` using duplicate-key
 /// rejection and checks exact agreement with the signed [`LinuxManifest`] and target.
 pub fn verify_build_info_json(
     bytes: &[u8],
@@ -1135,7 +1135,7 @@ pub fn verify_build_info_json(
 
     expect_str(
         "application",
-        "GitTurtle",
+        "diffbrew",
         "--build-info application mismatch",
     )?;
     expect_str(

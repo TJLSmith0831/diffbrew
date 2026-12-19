@@ -3,7 +3,7 @@ use super::cache::PreviewKey;
 use super::session::{GitDirectories, confined_failure, ensure_found_at_path};
 use crate::{graph, text::PatchPresentation};
 use anyhow::Result;
-use gitturtle_core::{Branch, Commit, FileChange, GitRepository, Worktree};
+use diffbrew_core::{Branch, Commit, FileChange, GitRepository, Worktree};
 use gpui_kit::SharedString;
 use std::{collections::HashMap, path::PathBuf, sync::Arc, time::Duration};
 
@@ -11,12 +11,12 @@ pub struct Snapshot {
     pub repository: GitRepository,
     pub branches: Vec<Branch>,
     pub worktrees: Vec<Worktree>,
-    pub tags: Vec<gitturtle_core::Tag>,
+    pub tags: Vec<diffbrew_core::Tag>,
     pub tags_truncated: bool,
-    pub stashes: Vec<gitturtle_core::StashEntry>,
-    pub submodules: Vec<gitturtle_core::SubmoduleSummary>,
+    pub stashes: Vec<diffbrew_core::StashEntry>,
+    pub submodules: Vec<diffbrew_core::SubmoduleSummary>,
     pub commits: Vec<Commit>,
-    pub history_scope: gitturtle_core::HistoryScope,
+    pub history_scope: diffbrew_core::HistoryScope,
     pub history_offset: usize,
     pub history_next_offset: Option<usize>,
     pub graph: Vec<graph::GraphRow>,
@@ -50,7 +50,7 @@ impl HistoryReferences {
     /// Each commit's `branches`, HEAD's first and the others in Git's order,
     /// then its `tags` in Git's order, by name. A tag names the commit it
     /// peels to; one of a tree, a blob or another tag names no row.
-    pub(super) fn new(branches: &[Branch], tags: &[gitturtle_core::Tag]) -> Self {
+    pub(super) fn new(branches: &[Branch], tags: &[diffbrew_core::Tag]) -> Self {
         let mut names: HashMap<&str, (Vec<&str>, Vec<&str>)> = HashMap::new();
         for branch in branches {
             let (branches, _) = names.entry(&branch.oid).or_default();
@@ -162,41 +162,41 @@ impl CommitReferences {
     }
 }
 
-pub use gitturtle_preview_ui::types::{ImageMetadata, ImageSide};
+pub use diffbrew_preview_ui::types::{ImageMetadata, ImageSide};
 
 /// Runtime preview options captured when a preview job is submitted so dark/light
 /// Mermaid surfaces and diff algorithm choices stay cache-isolated per worker.
 #[derive(Clone, Copy, Debug, Default, Hash, PartialEq, Eq)]
 pub struct PreviewRuntimeSnapshot {
     pub dark_mermaid: bool,
-    pub diff_algorithm: gitturtle_core::DiffAlgorithm,
+    pub diff_algorithm: diffbrew_core::DiffAlgorithm,
 }
 
 impl PreviewRuntimeSnapshot {
-    pub fn mermaid_theme(self) -> gitturtle_preview::mermaid::MermaidTheme {
+    pub fn mermaid_theme(self) -> diffbrew_preview::mermaid::MermaidTheme {
         if self.dark_mermaid {
-            gitturtle_preview::mermaid::MermaidTheme::Dark
+            diffbrew_preview::mermaid::MermaidTheme::Dark
         } else {
-            gitturtle_preview::mermaid::MermaidTheme::Light
+            diffbrew_preview::mermaid::MermaidTheme::Light
         }
     }
 }
 
 pub enum Content {
-    Rich(gitturtle_preview_ui::rich_preview::Comparison),
-    Conflict(Arc<gitturtle_diff_ui::conflicts::Presentation>),
+    Rich(diffbrew_preview_ui::rich_preview::Comparison),
+    Conflict(Arc<diffbrew_diff_ui::conflicts::Presentation>),
     Text {
-        diagrams: Option<Arc<gitturtle_preview_ui::rich_preview::Comparison>>,
-        markdown: Option<Arc<gitturtle_preview_ui::markdown_view::Comparison>>,
+        diagrams: Option<Arc<diffbrew_preview_ui::rich_preview::Comparison>>,
+        markdown: Option<Arc<diffbrew_preview_ui::markdown_view::Comparison>>,
         table: Option<Arc<crate::structured_view::TabularComparison>>,
         structured: Option<Arc<crate::structured_view::StructuredComparison>>,
         patch: String,
         old: String,
         new: String,
         presentation: Arc<PatchPresentation>,
-        split: Option<Arc<gitturtle_diff_model::split_diff::SplitPresentation>>,
-        split_partial: Option<Arc<gitturtle_diff_model::split_diff::SplitPartialActions>>,
-        partial: Option<Arc<gitturtle_diff_model::partial_view::PartialActions>>,
+        split: Option<Arc<diffbrew_diff_model::split_diff::SplitPresentation>>,
+        split_partial: Option<Arc<diffbrew_diff_model::split_diff::SplitPartialActions>>,
+        partial: Option<Arc<diffbrew_diff_model::partial_view::PartialActions>>,
         partial_unavailable: Option<String>,
         /// Which sides, old then new, are Git LFS pointers whose object the
         /// local store does not hold, as the reading found them: a pointer's
@@ -206,7 +206,7 @@ pub enum Content {
         /// Which sides, old then new, are Git LFS pointers whose object could
         /// not be used, and why: each says so in its own words and offers no
         /// download, which could not help.
-        lfs_failed: [Option<gitturtle_core::LfsObjectFailure>; 2],
+        lfs_failed: [Option<diffbrew_core::LfsObjectFailure>; 2],
     },
     Images {
         old: Box<ImageSide>,
@@ -243,7 +243,7 @@ impl Content {
                     || lfs_failed
                         .iter()
                         .flatten()
-                        .any(|failure| *failure != gitturtle_core::LfsObjectFailure::TooLarge)
+                        .any(|failure| *failure != diffbrew_core::LfsObjectFailure::TooLarge)
             }
             _ => false,
         }
@@ -322,7 +322,7 @@ impl Content {
 pub fn preview_targets(
     content: &Content,
     file: &FileChange,
-) -> Vec<(usize, gitturtle_core::LfsDownloadTarget)> {
+) -> Vec<(usize, diffbrew_core::LfsDownloadTarget)> {
     let pointers = match content {
         Content::Images { old, new } => [old.lfs_pointer.clone(), new.lfs_pointer.clone()],
         // Only a side whose object is truly absent: a pointer whose object
@@ -341,7 +341,7 @@ pub fn preview_targets(
                 .then(|| side.captured.as_deref())
                 .flatten()
                 .and_then(|bytes| {
-                    gitturtle_preview::detect_lfs_pointer(bytes).map(|_| bytes.to_vec())
+                    diffbrew_preview::detect_lfs_pointer(bytes).map(|_| bytes.to_vec())
                 })
         }),
         _ => [None, None],
@@ -363,7 +363,7 @@ pub fn preview_targets(
             };
             Some((
                 index,
-                gitturtle_core::LfsDownloadTarget {
+                diffbrew_core::LfsDownloadTarget {
                     path,
                     blob_oid,
                     pointer,
@@ -427,7 +427,7 @@ pub enum Job {
     ReleaseHistory,
     HistoryPage {
         repo: GitRepository,
-        scope: gitturtle_core::HistoryScope,
+        scope: diffbrew_core::HistoryScope,
         offset: usize,
         limit: usize,
     },
@@ -444,25 +444,25 @@ pub enum Job {
         repo: GitRepository,
         before: String,
         after: String,
-        mode: gitturtle_core::ComparisonMode,
+        mode: diffbrew_core::ComparisonMode,
     },
     RevisionTargets {
         repo: GitRepository,
     },
     TrackedPaths {
         repo: GitRepository,
-        scope: gitturtle_core::PathScope,
+        scope: diffbrew_core::PathScope,
         query: String,
         cache: Option<Arc<std::sync::Mutex<super::cache::TrackedPathCache>>>,
     },
     TrackedPreview {
         repo: GitRepository,
-        entry: gitturtle_core::TrackedPath,
-        scope: gitturtle_core::PathScope,
+        entry: diffbrew_core::TrackedPath,
+        scope: diffbrew_core::PathScope,
     },
     Blame {
         repo: GitRepository,
-        target: gitturtle_core::BlameTarget,
+        target: diffbrew_core::BlameTarget,
     },
     LineHistory {
         repo: GitRepository,
@@ -473,9 +473,9 @@ pub enum Job {
     SearchHistory {
         repo: GitRepository,
         scope: Option<Scope>,
-        pinned: Option<gitturtle_core::HistoryScope>,
+        pinned: Option<diffbrew_core::HistoryScope>,
         query: String,
-        filter: gitturtle_core::HistorySearchFilter,
+        filter: diffbrew_core::HistorySearchFilter,
         offset: usize,
         limit: usize,
         previous: Vec<(String, Vec<String>)>,
@@ -497,8 +497,8 @@ pub enum Job {
     },
     WorkingPreview {
         repo: GitRepository,
-        entry: gitturtle_core::StatusEntry,
-        area: gitturtle_core::ChangeArea,
+        entry: diffbrew_core::StatusEntry,
+        area: diffbrew_core::ChangeArea,
         head: Option<String>,
         prepare_split: bool,
     },
@@ -527,7 +527,7 @@ pub enum Job {
     Preview {
         repo: GitRepository,
         file: FileChange,
-        origins: gitturtle_preview_ui::markdown_view::Origins,
+        origins: diffbrew_preview_ui::markdown_view::Origins,
         prepare_split: bool,
     },
 }
@@ -561,13 +561,13 @@ pub enum Output {
     HistoryPage(HistoryPageResult),
     ReviewText(Arc<Content>, Duration),
     SplitPrepared(Arc<Content>),
-    RevisionComparison(gitturtle_core::RevisionComparison),
+    RevisionComparison(diffbrew_core::RevisionComparison),
     RevisionTargets(Vec<String>),
-    TrackedPaths(gitturtle_core::TrackedPaths),
-    Blame(gitturtle_core::Blame),
-    LineHistory(gitturtle_core::LineHistory),
+    TrackedPaths(diffbrew_core::TrackedPaths),
+    Blame(diffbrew_core::Blame),
+    LineHistory(diffbrew_core::LineHistory),
     SearchHistory(SearchResult),
-    FileHistory(gitturtle_core::FileHistoryPage),
+    FileHistory(diffbrew_core::FileHistoryPage),
     QuietRefresh(Box<QuietRefresh>),
     WorkingPreview(FileChange, Arc<Content>, Duration),
     /// A Quick Open source's read (`Job::TrackedPreview`): its content and
@@ -584,29 +584,29 @@ pub enum Output {
 }
 
 pub struct HistoryPageResult {
-    pub page: gitturtle_core::HistoryTraversalPage,
+    pub page: diffbrew_core::HistoryTraversalPage,
     pub graph: Vec<graph::GraphRow>,
     pub graph_notice: Option<String>,
     pub elapsed: Duration,
 }
 
 pub struct SearchResult {
-    pub page: gitturtle_core::HistorySearchPage,
+    pub page: diffbrew_core::HistorySearchPage,
     pub graph: Vec<graph::GraphRow>,
     pub graph_notice: Option<String>,
     pub retained_bytes: usize,
 }
 
 pub struct WorkingState {
-    pub status: gitturtle_core::RepositoryStatus,
-    pub profile: Result<gitturtle_core::GitProfile>,
-    pub remotes: Result<Vec<gitturtle_core::Remote>>,
-    pub operation: Result<Option<gitturtle_core::OperationState>>,
-    pub bisect: Result<Option<gitturtle_core::BisectState>>,
+    pub status: diffbrew_core::RepositoryStatus,
+    pub profile: Result<diffbrew_core::GitProfile>,
+    pub remotes: Result<Vec<diffbrew_core::Remote>>,
+    pub operation: Result<Option<diffbrew_core::OperationState>>,
+    pub bisect: Result<Option<diffbrew_core::BisectState>>,
     /// The Git directories of the handle that read this state, the one the
     /// window held as it asked for the read (`refresh_worktree`,
     /// `try_automatic_refresh`): the shown status is labelled with them
-    /// (`GitTurtle::working_identity`), never with whichever handle the
+    /// (`diffbrew::working_identity`), never with whichever handle the
     /// window holds as the read lands.
     pub read_from: GitDirectories,
 }
@@ -672,7 +672,7 @@ impl WorkingState {
 
 pub struct WorkingSelection {
     pub path: PathBuf,
-    pub area: gitturtle_core::ChangeArea,
+    pub area: diffbrew_core::ChangeArea,
     pub file: Option<FileChange>,
     pub content: Option<Arc<Content>>,
     pub prepare_split: bool,
@@ -692,7 +692,7 @@ pub enum QuietHistory {
         metadata: Snapshot,
         error: String,
         /// The line of `error` that says what went wrong, where its failure
-        /// carries one (`gitturtle_core::failure_summary`).
+        /// carries one (`diffbrew_core::failure_summary`).
         summary: Option<String>,
         /// The scope that vanished, when that is why the read failed; the
         /// view reports one vanished scope once.

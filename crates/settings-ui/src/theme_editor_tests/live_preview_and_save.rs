@@ -956,7 +956,7 @@ fn exporting_and_importing_round_trips_a_theme_without_applying_it(cx: &mut Test
     let (app, cx) = open_app(cx);
     let theme = with_active_harbor(cx, &app);
     let fixture = tempfile::tempdir().unwrap();
-    let destination = fixture.path().join("harbor.gitturtle-theme.json");
+    let destination = fixture.path().join("harbor.diffbrew-theme.json");
 
     let hold = hold_preference_executor(cx, &app);
     let (notice, error) = export_to(cx, &app, 7, Some(destination.clone()), Some(hold));
@@ -968,7 +968,7 @@ fn exporting_and_importing_round_trips_a_theme_without_applying_it(cx: &mut Test
         "{notice}"
     );
     assert!(
-        notice.contains("harbor.gitturtle-theme.json"),
+        notice.contains("harbor.diffbrew-theme.json"),
         "the file name survives the clamp: {notice}"
     );
     assert_eq!(std::fs::read(&destination).unwrap(), theme.to_document());
@@ -1053,7 +1053,7 @@ fn refused_documents_name_their_problem_and_change_nothing(cx: &mut TestAppConte
         (
             "65 KiB file",
             write("large.json", vec![b' '; 65 * 1024]),
-            "This theme file is larger than 64 KiB, the most GitTurtle imports.".into(),
+            "This theme file is larger than 64 KiB, the most diffbrew imports.".into(),
         ),
         (
             "a folder",
@@ -1063,7 +1063,7 @@ fn refused_documents_name_their_problem_and_change_nothing(cx: &mut TestAppConte
         (
             "not JSON",
             write("prose.json", b"this is not a theme".to_vec()),
-            "This file is not a GitTurtle theme: expected ident at line 1 column 2.".into(),
+            "This file is not a diffbrew theme: expected ident at line 1 column 2.".into(),
         ),
         (
             "a newer format version",
@@ -1071,7 +1071,7 @@ fn refused_documents_name_their_problem_and_change_nothing(cx: &mut TestAppConte
                 "newer.json",
                 document(|text| text.replacen("\"version\": 1", "\"version\": 2", 1)),
             ),
-            "This theme was exported by a newer GitTurtle (format version 2). Update GitTurtle to import it.".into(),
+            "This theme was exported by a newer diffbrew (format version 2). Update diffbrew to import it.".into(),
         ),
         (
             "a missing token",
@@ -1290,7 +1290,9 @@ fn a_long_name_collision_keeps_the_notice_within_the_card(cx: &mut TestAppContex
                 "{notice}"
             );
             assert!(
-                notice.ends_with("…” is not available in this version of GitTurtle; Midnight is used as the base."),
+                notice.ends_with(
+                    "…” is not available in this version of diffbrew; Midnight is used as the base."
+                ),
                 "{notice}"
             );
         } else {

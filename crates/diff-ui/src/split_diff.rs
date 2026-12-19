@@ -1,8 +1,8 @@
 //! Aligned source views prepared on the reader, with one linked vertical viewport.
 use crate::diff_view;
-use gitturtle_core::{ChangeArea, PartialSelection};
-use gitturtle_diff_model::partial_view::PartialActions;
-use gitturtle_ui::{appearance::palette, focus_ring::FocusRing};
+use diffbrew_core::{ChangeArea, PartialSelection};
+use diffbrew_diff_model::partial_view::PartialActions;
+use diffbrew_ui::{appearance::palette, focus_ring::FocusRing};
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::{
     AnyElement, App, AppContext, ClipboardItem, Context, Entity, EventEmitter, FocusHandle,
@@ -42,20 +42,20 @@ pub enum Headings {
 /// How tall a heading's words stand: its 11 pt text on GPUI's line height,
 /// the golden ratio times the text's size.
 fn heading_words_height() -> Pixels {
-    gitturtle_ui::appearance::ui_text(11.) * std::f32::consts::GOLDEN_RATIO
+    diffbrew_ui::appearance::ui_text(11.) * std::f32::consts::GOLDEN_RATIO
 }
 
 #[cfg(test)]
 use crate::text::PatchPresentation;
 #[cfg(test)]
-use gitturtle_diff_model::split_diff::Row;
-pub use gitturtle_diff_model::split_diff::{SplitPartialActions, SplitPresentation, SplitSide};
+use diffbrew_diff_model::split_diff::Row;
+pub use diffbrew_diff_model::split_diff::{SplitPartialActions, SplitPresentation, SplitSide};
 
 /// Each side's changed-line tint, changed-word tint and, under More contrast, the rule a changed
 /// word draws along its box's bottom edge, old side first, from the applied palette and its
 /// fitted editor highlights.
 fn side_tints(cx: &App) -> [(u32, u32, Option<u32>); 2] {
-    let (colors, highlights) = (palette(cx), gitturtle_ui::appearance::editor_highlights(cx));
+    let (colors, highlights) = (palette(cx), diffbrew_ui::appearance::editor_highlights(cx));
     [
         (
             colors.removed_background,
@@ -581,12 +581,12 @@ impl SplitView {
             let line_count = ids.len();
             let stage_tip = format!(
                 "{action} all {} in this block",
-                gitturtle_ui::counted(line_count, "changed line", "changed lines")
+                diffbrew_ui::counted(line_count, "changed line", "changed lines")
             );
             let stage_snapshot = Arc::clone(partial);
             let discard_snapshot = Arc::clone(partial);
-            let compact = input.size.width < gitturtle_ui::appearance::ui_size(340.);
-            let stage_btn = gitturtle_ui::refusing(
+            let compact = input.size.width < diffbrew_ui::appearance::ui_size(340.);
+            let stage_btn = diffbrew_ui::refusing(
                 Button::new(("split-partial-hunk", row))
                     .debug_selector(move || format!("split-partial-hunk-{row}"))
                     .tab_stop(false)
@@ -594,7 +594,7 @@ impl SplitView {
                     .h(line_height - px(2.))
                     .px_2()
                     .rounded(px(3.))
-                    .text_size(gitturtle_ui::appearance::ui_text(10.))
+                    .text_size(diffbrew_ui::appearance::ui_text(10.))
                     .label(if compact {
                         action.to_owned()
                     } else {
@@ -622,9 +622,9 @@ impl SplitView {
             let discard_btn = can_discard.then(|| {
                 let discard_tip = format!(
                     "Discard all {} in this block",
-                    gitturtle_ui::counted(line_count, "changed line", "changed lines")
+                    diffbrew_ui::counted(line_count, "changed line", "changed lines")
                 );
-                gitturtle_ui::refusing(
+                diffbrew_ui::refusing(
                     Button::new(("split-partial-discard-hunk", row))
                         .debug_selector(move || format!("split-partial-discard-hunk-{row}"))
                         .tab_stop(false)
@@ -632,7 +632,7 @@ impl SplitView {
                         .h(line_height - px(2.))
                         .px_2()
                         .rounded(px(3.))
-                        .text_size(gitturtle_ui::appearance::ui_text(10.))
+                        .text_size(diffbrew_ui::appearance::ui_text(10.))
                         .label(if compact { "Discard" } else { "Discard hunk" })
                         .accessibility_label(format!("Discard hunk at row {}", row + 1)),
                     || format!("split-partial-discard-hunk-{row}"),
@@ -678,12 +678,12 @@ impl SplitView {
             return None;
         }
         let p = palette(cx);
-        let room = gitturtle_ui::appearance::button_ring_room(cx);
+        let room = diffbrew_ui::appearance::button_ring_room(cx);
         let action = self.action();
         let can_discard = self.can_discard();
         let (refused, dimmed) = (self.partial_busy, self.dimmed());
-        let apply_label = format!("{action} {}", gitturtle_ui::counted(count, "line", "lines"));
-        let apply_btn = gitturtle_ui::refusing(
+        let apply_label = format!("{action} {}", diffbrew_ui::counted(count, "line", "lines"));
+        let apply_btn = diffbrew_ui::refusing(
             Button::new("split-apply-partial-selection")
                 .debug_selector(|| "split-apply-partial-selection".into())
                 .small()
@@ -711,12 +711,12 @@ impl SplitView {
                 this.apply_partial(ids, cx);
             }),
         );
-        let clear_btn = gitturtle_ui::refusing(
-            gitturtle_ui::button("split-clear-partial-selection", "Clear", "", false)
+        let clear_btn = diffbrew_ui::refusing(
+            diffbrew_ui::button("split-clear-partial-selection", "Clear", "", false)
                 .debug_selector(|| "split-clear-partial-selection".into())
                 .accessibility_label(format!(
                     "Clear {}",
-                    gitturtle_ui::counted(count, "selected line", "selected lines")
+                    diffbrew_ui::counted(count, "selected line", "selected lines")
                 ))
                 .track_focus(&self.clear_focus),
             || "split-clear-partial-selection".into(),
@@ -736,12 +736,12 @@ impl SplitView {
             cx.notify();
         }));
         let discard_btn = can_discard.then(|| {
-            gitturtle_ui::refusing(
-                gitturtle_ui::button("split-discard-partial-selection", "Discard", "reset", false)
+            diffbrew_ui::refusing(
+                diffbrew_ui::button("split-discard-partial-selection", "Discard", "reset", false)
                     .debug_selector(|| "split-discard-partial-selection".into())
                     .accessibility_label(format!(
                         "Discard {}",
-                        gitturtle_ui::counted(count, "selected line", "selected lines")
+                        diffbrew_ui::counted(count, "selected line", "selected lines")
                     ))
                     .track_focus(&self.discard_focus),
                 || "split-discard-partial-selection".into(),
@@ -784,11 +784,11 @@ impl SplitView {
                 .child(
                     div()
                         .min_w_0()
-                        .text_size(gitturtle_ui::appearance::ui_text(11.))
+                        .text_size(diffbrew_ui::appearance::ui_text(11.))
                         .text_color(rgb(p.muted))
                         .child(format!(
                             "{} selected",
-                            gitturtle_ui::counted(count, "line", "lines")
+                            diffbrew_ui::counted(count, "line", "lines")
                         )),
                 )
                 .child(
@@ -876,7 +876,7 @@ impl Render for SplitView {
         let fit = self.headings.get();
         let (height, words) = match fit {
             Headings::Room(room) => (room, room >= heading_words_height()),
-            _ => (gitturtle_ui::appearance::ui_size(SIDE_HEADING_HEIGHT), true),
+            _ => (diffbrew_ui::appearance::ui_size(SIDE_HEADING_HEIGHT), true),
         };
         let headings = (shared_bar.is_none() && fit != Headings::GivenWay).then(|| {
             div().flex().flex_none().children((0..2).map(|side| {
@@ -892,7 +892,7 @@ impl Render for SplitView {
                     .border_r_1()
                     .border_color(rgb(p.border))
                     .bg(rgb(p.panel))
-                    .text_size(gitturtle_ui::appearance::ui_text(11.))
+                    .text_size(diffbrew_ui::appearance::ui_text(11.))
                     .text_color(rgb(p.muted))
                     .when(words, |heading| {
                         heading.child(
@@ -1033,7 +1033,7 @@ impl Render for SplitView {
 mod tests {
     use super::*;
     use ::core::prelude::v1::test;
-    use gitturtle_ui::appearance::ThemeChoiceExt as _;
+    use diffbrew_ui::appearance::ThemeChoiceExt as _;
     use gpui_kit as gpui;
 
     struct FontProbe {
@@ -1193,7 +1193,7 @@ mod tests {
     /// none. Off, no word draws one, and each side's decorations carry no rule.
     #[gpui::test]
     fn more_contrast_rules_each_emphasized_word_in_split(cx: &mut gpui::TestAppContext) {
-        use gitturtle_ui::appearance::{
+        use diffbrew_ui::appearance::{
             ThemeChoice, apply_text_sizes, editor_highlights, set_more_contrast,
         };
 
@@ -1282,7 +1282,7 @@ mod tests {
     /// colours (`text::tests::patch_headers_and_changes_draw_palette_colors_in_every_built_in`).
     #[gpui::test]
     fn more_contrast_draws_a_change_in_one_colour_in_diff_and_split(cx: &mut gpui::TestAppContext) {
-        use gitturtle_ui::appearance::{ThemeChoice, packed, palette, set_more_contrast};
+        use diffbrew_ui::appearance::{ThemeChoice, packed, palette, set_more_contrast};
         use gpui::{
             combine_highlights,
             component::{Rope, Theme, highlighter::SyntaxHighlighter},
@@ -1388,7 +1388,7 @@ mod tests {
     fn find_hides_an_emphasized_word_s_rule_only_under_its_current_match(
         cx: &mut gpui::TestAppContext,
     ) {
-        use gitturtle_ui::appearance::{
+        use diffbrew_ui::appearance::{
             ThemeChoice, apply_text_sizes, editor_highlights, set_more_contrast,
         };
 
@@ -1486,7 +1486,7 @@ mod tests {
     #[gpui::test]
     fn a_changed_line_s_tint_spans_its_row_on_each_split_side(cx: &mut gpui::TestAppContext) {
         use crate::text::RowTint;
-        use gitturtle_ui::appearance::{
+        use diffbrew_ui::appearance::{
             ThemeChoice, apply_text_sizes, editor_highlights, set_more_contrast,
         };
 
@@ -1720,9 +1720,9 @@ mod tests {
     /// separator, sixty steps between the top and 600 px down. It names no More contrast API beyond the setting, so it measures
     /// the same steps on a build without the changed-word rule.
     #[gpui::test]
-    #[ignore = "Opt-in release benchmark: set GITTURTLE_DIFF_SCROLL_BENCH_OUTPUT and run with --release --ignored"]
+    #[ignore = "Opt-in release benchmark: set DIFFBREW_DIFF_SCROLL_BENCH_OUTPUT and run with --release --ignored"]
     fn diff_scroll_release_benchmark(cx: &mut gpui::TestAppContext) {
-        use gitturtle_ui::appearance::{ThemeChoice, apply_text_sizes, set_more_contrast};
+        use diffbrew_ui::appearance::{ThemeChoice, apply_text_sizes, set_more_contrast};
         const LINES: usize = 2_400;
         const STEPS: usize = 60;
         const STEP: f32 = 800.;
@@ -1730,7 +1730,7 @@ mod tests {
             !std::hint::black_box(cfg!(debug_assertions)),
             "performance evidence requires --release"
         );
-        let output = std::env::var_os("GITTURTLE_DIFF_SCROLL_BENCH_OUTPUT")
+        let output = std::env::var_os("DIFFBREW_DIFF_SCROLL_BENCH_OUTPUT")
             .expect("the runner supplies the result destination");
 
         struct Root {

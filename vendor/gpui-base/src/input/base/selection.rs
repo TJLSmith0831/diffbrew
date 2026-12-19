@@ -39,7 +39,7 @@ impl<M: InputModeKind> InputBaseState<M> {
         self.selections.remove_all_but_active();
         self.set_selection(range.start, range.end);
         self.selected_word_range = Some(*self.active_selection());
-        // GitTurtle patch: a selection pauses the caret, as
+        // diffbrew patch: a selection pauses the caret, as
         // `select_to_with_affinity` does.
         self.pause_blink_cursor(cx);
         cx.notify()
@@ -54,7 +54,7 @@ impl<M: InputModeKind> InputBaseState<M> {
         self.selections.remove_all_but_active();
         self.set_selection(range.start, range.end);
         self.selected_word_range = None;
-        // GitTurtle patch: a selection pauses the caret, as
+        // diffbrew patch: a selection pauses the caret, as
         // `select_to_with_affinity` does.
         self.pause_blink_cursor(cx);
         cx.notify()

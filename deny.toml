@@ -1,4 +1,4 @@
-# cargo-deny policy for GitTurtle. `scripts/gate.py full` runs
+# cargo-deny policy for diffbrew. `scripts/gate.py full` runs
 # `cargo deny --format json check` as an advisory stage (blocking with
 # --strict). The license allow list mirrors the dependency graph recorded in
 # docs/licenses/dependencies.json and the full `cargo metadata` graph as of

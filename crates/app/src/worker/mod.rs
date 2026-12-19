@@ -1,7 +1,7 @@
 //! Background repository worker, session, and preview preparation,
-//! re-exported from `gitturtle_worker::worker`.
+//! re-exported from `diffbrew_worker::worker`.
 
-pub use gitturtle_worker::worker::*;
+pub use diffbrew_worker::worker::*;
 
 #[cfg(all(
     test,

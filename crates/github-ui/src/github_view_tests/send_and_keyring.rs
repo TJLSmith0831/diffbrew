@@ -3,15 +3,15 @@ use crate::panel::*;
 use crate::review::{self, Section};
 use crate::test_support::{TestHostView, enter, prepare_window};
 use core::prelude::v1::test;
-use gitturtle_core::OperationControl;
-use gitturtle_diff_ui::text;
-use gitturtle_github::{
+use diffbrew_core::OperationControl;
+use diffbrew_diff_ui::text;
+use diffbrew_github::{
     self as github, Action, Client, PullRequest, Repository, drafts::Draft, review::UiTransport,
 };
-use gitturtle_ui::a11y::written;
-use gitturtle_ui::appearance::{self, palette};
-use gitturtle_ui::copy_feedback::test_probes::alerted;
-use gitturtle_ui::focus_ring::{self};
+use diffbrew_ui::a11y::written;
+use diffbrew_ui::appearance::{self, palette};
+use diffbrew_ui::copy_feedback::test_probes::alerted;
+use diffbrew_ui::focus_ring::{self};
 use gpui_kit::component::WindowExt;
 use gpui_kit::*;
 
@@ -583,7 +583,7 @@ async fn assert_a_failed_send_says_why_in_view(
     let scripted = script.clone();
     cx.update(|_, cx| cx.set_reduce_motion(true));
     let pull = github::review::fixture_pull(false);
-    let repository = Repository::parse("gitturtle-fixture/native-review").unwrap();
+    let repository = Repository::parse("diffbrew-fixture/native-review").unwrap();
     let mut threads = Client(UiTransport::Fixture { moved: false })
         .review_threads(
             &pull.capture(repository),
@@ -611,7 +611,7 @@ async fn assert_a_failed_send_says_why_in_view(
             panel.account = Some(github::Scripted::LOGIN.into());
             panel.notice = None;
             panel.destination.update(cx, |input, cx| {
-                input.set_value("gitturtle-fixture/native-review", window, cx)
+                input.set_value("diffbrew-fixture/native-review", window, cx)
             });
             panel.pull = Some(pull);
             panel.review.show_list = false;
@@ -789,7 +789,7 @@ async fn a_failed_resolve_beside_an_open_reply_rests_focus_on_the_line_above_the
     let scripted = script.clone();
     cx.update(|_, cx| cx.set_reduce_motion(true));
     let pull = github::review::fixture_pull(false);
-    let repository = Repository::parse("gitturtle-fixture/native-review").unwrap();
+    let repository = Repository::parse("diffbrew-fixture/native-review").unwrap();
     let mut threads = Client(UiTransport::Fixture { moved: false })
         .review_threads(
             &pull.capture(repository),
@@ -809,7 +809,7 @@ async fn a_failed_resolve_beside_an_open_reply_rests_focus_on_the_line_above_the
             panel.account = Some(github::Scripted::LOGIN.into());
             panel.notice = None;
             panel.destination.update(cx, |input, cx| {
-                input.set_value("gitturtle-fixture/native-review", window, cx)
+                input.set_value("diffbrew-fixture/native-review", window, cx)
             });
             panel.pull = Some(pull);
             panel.review.show_list = false;
@@ -1308,12 +1308,12 @@ async fn assert_a_failure_lands_in_one_frame(
 
     // The window's frames, one for each layout of the repository page under the panel.
     let window_frames = || {
-        gitturtle_ui::in_frame::probe::take()
+        diffbrew_ui::in_frame::probe::take()
             .iter()
             .filter(|frame| frame.region == "repository-columns")
             .count()
     };
-    gitturtle_ui::in_frame::probe::watch();
+    diffbrew_ui::in_frame::probe::watch();
     review::BODY_FRAMES.set(Some(Vec::new()));
     drop(sending);
     app.read_with(cx, |app, _| app.operations.drain());
@@ -1323,7 +1323,7 @@ async fn assert_a_failure_lands_in_one_frame(
         crate::test_support::frame(cx);
     }
     let later = window_frames();
-    gitturtle_ui::in_frame::probe::stop();
+    diffbrew_ui::in_frame::probe::stop();
     let drawn = review::BODY_FRAMES.take().expect("watched");
     assert!(
         panel.read_with(cx, |panel, _| panel.error.is_some() && !panel.pending),
@@ -1472,14 +1472,14 @@ async fn assert_a_send_a_busy_window_refuses_says_why_in_view(
         "Send to GitHub, where it is pressed",
     );
     app.update(cx, |app, _| {
-        app.host.submit_refusal.set(Some(gitturtle_ui::BUSY_REASON))
+        app.host.submit_refusal.set(Some(diffbrew_ui::BUSY_REASON))
     });
     draw(cx);
     press_return(cx);
     settle_panel(&app, cx).await;
     draw(cx);
     draw(cx);
-    let said = format!("{}, then try again.", gitturtle_ui::BUSY_REASON);
+    let said = format!("{}, then try again.", diffbrew_ui::BUSY_REASON);
     let refused = |cx: &mut VisualTestContext, when: &str| {
         panel.read_with(cx, |panel, _| {
             assert_eq!(
@@ -1545,7 +1545,7 @@ fn escape_goes_down_during_the_send(
     panel: &Entity<Panel>,
     send: &FocusHandle,
     cx: &mut VisualTestContext,
-) -> gitturtle_ui::operations::Held {
+) -> diffbrew_ui::operations::Held {
     cx.update(|window, cx| {
         window.activate_window();
         send.focus(window, cx)
@@ -1574,7 +1574,7 @@ fn escape_goes_down_during_the_send(
 /// answer, those drawn without the busy row: the landing's own, then four of the display's.
 async fn frames_since_the_send_landed(
     app: &Entity<TestHostView>,
-    sending: gitturtle_ui::operations::Held,
+    sending: diffbrew_ui::operations::Held,
     cx: &mut VisualTestContext,
 ) -> Vec<review::BodyFrame> {
     review::BODY_FRAMES.set(Some(Vec::new()));
@@ -1623,7 +1623,7 @@ fn assert_the_sent_review_stands_alone(
     typed: &str,
     cx: &mut VisualTestContext,
 ) {
-    use gitturtle_ui::copy_feedback::test_probes::announced;
+    use diffbrew_ui::copy_feedback::test_probes::announced;
     let notice = panel.read_with(cx, |panel, _| {
         assert_eq!(panel.error, None, "the refusal went with the send");
         assert!(!panel.pending && !panel.closed);
@@ -1664,7 +1664,7 @@ fn assert_the_sent_review_stands_alone(
 /// worked.
 #[gpui::test]
 async fn an_escape_refusal_goes_as_the_creation_it_refused_during_lands(cx: &mut TestAppContext) {
-    use gitturtle_ui::copy_feedback::test_probes::announced;
+    use diffbrew_ui::copy_feedback::test_probes::announced;
     const NOTICE: &str = "Draft pull request #203 created.";
     let (_fixture, app, panel, script, cx) = creation_panel(cx, Vec::new(), "feature");
     let answer = made(true).to_string();
@@ -1953,12 +1953,12 @@ async fn assert_a_creation_lands_in_one_frame(cx: &mut TestAppContext, interface
 
     // The window's frames, one for each layout of the repository page under the panel.
     let window_frames = || {
-        gitturtle_ui::in_frame::probe::take()
+        diffbrew_ui::in_frame::probe::take()
             .iter()
             .filter(|frame| frame.region == "repository-columns")
             .count()
     };
-    gitturtle_ui::in_frame::probe::watch();
+    diffbrew_ui::in_frame::probe::watch();
     review::BODY_FRAMES.set(Some(Vec::new()));
     drop(sending);
     app.read_with(cx, |app, _| app.operations.drain());
@@ -1968,7 +1968,7 @@ async fn assert_a_creation_lands_in_one_frame(cx: &mut TestAppContext, interface
         crate::test_support::frame(cx);
     }
     let later = window_frames();
-    gitturtle_ui::in_frame::probe::stop();
+    diffbrew_ui::in_frame::probe::stop();
     let drawn = review::BODY_FRAMES.take().expect("watched");
     assert_eq!(
         panel

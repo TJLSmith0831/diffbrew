@@ -565,7 +565,7 @@ impl CurlTransport {
             .args(["--max-time", &hop_timeout_secs.to_string()])
             .args([
                 "--user-agent",
-                &format!("GitTurtle/{}", self.user_agent_version),
+                &format!("diffbrew/{}", self.user_agent_version),
             ])
             .arg("-D")
             .arg(header_guard.file_path());
@@ -896,7 +896,7 @@ impl PrivateHeaderFile {
             let mut rnd = [0u8; 8];
             getrandom::fill(&mut rnd)
                 .map_err(|_| UpdaterError::Io("failed generating random temp directory suffix"))?;
-            let dir_name = format!(".gitturtle-curl-{}", encode_hex_lower(&rnd));
+            let dir_name = format!(".diffbrew-curl-{}", encode_hex_lower(&rnd));
             match mkdirat(&parent_fd, &dir_name, mode_0700) {
                 Ok(()) => {}
                 Err(Errno::EXIST) => continue,

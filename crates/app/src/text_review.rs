@@ -1,7 +1,7 @@
 //! Bounded, presentation-only review of a captured text comparison. Every option
 //! is rebuilt from the original snapshot on the replaceable read worker.
 use crate::{
-    AppMenu, AppPage, GitTurtle, TextMode, WorkspaceMode,
+    AppMenu, AppPage, Diffbrew, TextMode, WorkspaceMode,
     appearance::{self, palette},
     views::compact_control_name,
     worker::{Content, Job},
@@ -20,10 +20,10 @@ use gpui_kit::{
 use std::sync::Arc;
 
 #[cfg(test)]
-use gitturtle_diff_model::text_review::MAX_REVIEW_ROWS;
-pub use gitturtle_diff_ui::text_review::*;
+use diffbrew_diff_model::text_review::MAX_REVIEW_ROWS;
+pub use diffbrew_diff_ui::text_review::*;
 #[cfg(test)]
-pub use gitturtle_worker::text_review::prepare;
+pub use diffbrew_worker::text_review::prepare;
 
 #[derive(Clone, Default)]
 pub struct State {
@@ -32,7 +32,7 @@ pub struct State {
     original: Option<Arc<Content>>,
     /// The error the review's own read failed with, which the bar names
     /// [`UNAVAILABLE_CAPTION`] while the window shows it
-    /// ([`GitTurtle::review_unavailable`]).
+    /// ([`diffbrew::review_unavailable`]).
     failed: Option<String>,
 }
 
@@ -47,7 +47,7 @@ impl State {
     }
 }
 
-impl GitTurtle {
+impl Diffbrew {
     pub(super) fn set_text_review(
         &mut self,
         options: Options,
@@ -270,11 +270,11 @@ impl GitTurtle {
                         return;
                     }
                     this.write(
-                        gitturtle_core::WriteCommand::ApplyPartial {
+                        diffbrew_core::WriteCommand::ApplyPartial {
                             diff: Arc::clone(diff),
                             selection: selection.clone(),
                         },
-                        if diff.area == gitturtle_core::ChangeArea::Unstaged {
+                        if diff.area == diffbrew_core::ChangeArea::Unstaged {
                             "Staging selected changes…"
                         } else {
                             "Unstaging selected changes…"
@@ -329,11 +329,11 @@ impl GitTurtle {
                         return;
                     }
                     this.write(
-                        gitturtle_core::WriteCommand::ApplyPartial {
+                        diffbrew_core::WriteCommand::ApplyPartial {
                             diff: Arc::clone(diff),
                             selection: selection.clone(),
                         },
-                        if diff.area == gitturtle_core::ChangeArea::Unstaged {
+                        if diff.area == diffbrew_core::ChangeArea::Unstaged {
                             "Staging selected changes…"
                         } else {
                             "Unstaging selected changes…"
@@ -351,7 +351,7 @@ impl GitTurtle {
     fn shows_partial(
         &self,
         view: &gpui_kit::Entity<crate::diff_view::DiffView>,
-        diff: &Arc<gitturtle_core::PartialDiff>,
+        diff: &Arc<diffbrew_core::PartialDiff>,
     ) -> bool {
         let shown = matches!(
             self.content.as_deref(),
@@ -375,7 +375,7 @@ impl GitTurtle {
     fn shows_split_partial(
         &self,
         view: &gpui_kit::Entity<crate::split_diff::SplitView>,
-        diff: &Arc<gitturtle_core::PartialDiff>,
+        diff: &Arc<diffbrew_core::PartialDiff>,
     ) -> bool {
         let shown = matches!(
             self.content.as_deref(),
@@ -620,7 +620,7 @@ mod tests {
         cx: &mut gpui::TestAppContext,
     ) -> (
         tempfile::TempDir,
-        gpui::Entity<GitTurtle>,
+        gpui::Entity<Diffbrew>,
         &mut gpui::VisualTestContext,
     ) {
         working_diff_from(cx, &crate::views::tests::history_script(40, 3)).await
@@ -632,7 +632,7 @@ mod tests {
         script: &str,
     ) -> (
         tempfile::TempDir,
-        gpui::Entity<GitTurtle>,
+        gpui::Entity<Diffbrew>,
         &'a mut gpui::VisualTestContext,
     ) {
         working_diff_edited(cx, script, &[("notes.txt", "edited\n")]).await
@@ -646,7 +646,7 @@ mod tests {
         edits: &[(&str, &str)],
     ) -> (
         tempfile::TempDir,
-        gpui::Entity<GitTurtle>,
+        gpui::Entity<Diffbrew>,
         &'a mut gpui::VisualTestContext,
     ) {
         use crate::views::tests::{init_app, land_recent_saves_for_test, settle};
@@ -665,11 +665,11 @@ mod tests {
             .collect();
         crate::test_support::git_fixture::populate_working_tree(&root, &[], &unstaged).unwrap();
 
-        let captured: Rc<RefCell<Option<gpui::Entity<GitTurtle>>>> = Default::default();
+        let captured: Rc<RefCell<Option<gpui::Entity<Diffbrew>>>> = Default::default();
         let observed = captured.clone();
         let (_, cx) = cx.add_window_view(move |window, cx| {
             let app = cx.new(|cx| {
-                GitTurtle::new(
+                Diffbrew::new(
                     Some(root),
                     crate::Preferences::default(),
                     crate::repository_tabs::Session::default(),
@@ -701,7 +701,7 @@ mod tests {
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
                 app.text_mode = TextMode::Unified;
-                app.select_working(0, gitturtle_core::ChangeArea::Unstaged, window, cx);
+                app.select_working(0, diffbrew_core::ChangeArea::Unstaged, window, cx);
             })
         });
         settle(&app, cx).await;
@@ -720,7 +720,7 @@ mod tests {
 
     /// Whether the shown unified diff's partial actions are suspended, and
     /// whether a text review is pending.
-    fn suspended(app: &gpui::Entity<GitTurtle>, cx: &mut gpui::VisualTestContext) -> (bool, bool) {
+    fn suspended(app: &gpui::Entity<Diffbrew>, cx: &mut gpui::VisualTestContext) -> (bool, bool) {
         app.read_with(cx, |app, cx| {
             let view = app.patch_view.as_ref().expect("the unified diff");
             (
@@ -739,7 +739,7 @@ mod tests {
         cx: &mut gpui::TestAppContext,
     ) -> (
         tempfile::TempDir,
-        gpui::Entity<GitTurtle>,
+        gpui::Entity<Diffbrew>,
         &mut gpui::VisualTestContext,
     ) {
         use gpui::{Modifiers, px, size};
@@ -950,7 +950,7 @@ mod tests {
     /// read `operation_busy`, and a press that staged read as one that
     /// started nothing.
     async fn press_drawn_stage(
-        app: &gpui::Entity<GitTurtle>,
+        app: &gpui::Entity<Diffbrew>,
         cx: &mut gpui::VisualTestContext,
     ) -> Option<&'static str> {
         use gpui::Modifiers;
@@ -992,9 +992,9 @@ mod tests {
     /// Starts a review of the shown diff, holding the reader so that its
     /// preparation is still under way as `then` runs, then releases it.
     async fn while_a_review_is_prepared(
-        app: &gpui::Entity<GitTurtle>,
+        app: &gpui::Entity<Diffbrew>,
         cx: &mut gpui::VisualTestContext,
-        then: impl FnOnce(&mut GitTurtle, &mut Window, &mut Context<GitTurtle>),
+        then: impl FnOnce(&mut Diffbrew, &mut Window, &mut Context<Diffbrew>),
     ) {
         let held = app.read_with(cx, |app, _| {
             app.worker.wait_idle();
@@ -1240,7 +1240,7 @@ mod tests {
     async fn quick_open_during_a_review_gives_the_partial_actions_back(
         cx: &mut gpui::TestAppContext,
     ) {
-        use gitturtle_core::{HistoryCancellation, PathScope};
+        use diffbrew_core::{HistoryCancellation, PathScope};
         let (_fixture, app, cx) = working_diff(cx).await;
         while_a_review_is_prepared(&app, cx, |app, window, cx| {
             let repo = app.repository.clone().expect("a repository");
@@ -1301,7 +1301,7 @@ mod tests {
         cx.simulate_resize(size(px(1480.), px(973.)));
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
-                app.select_working(0, gitturtle_core::ChangeArea::Unstaged, window, cx)
+                app.select_working(0, diffbrew_core::ChangeArea::Unstaged, window, cx)
             })
         });
         crate::views::tests::settle(&app, cx).await;
@@ -1467,7 +1467,7 @@ mod tests {
 
     /// The shown diff's text and its view.
     fn shown_diff(
-        app: &gpui::Entity<GitTurtle>,
+        app: &gpui::Entity<Diffbrew>,
         cx: &mut gpui::VisualTestContext,
     ) -> (
         gpui::Entity<gpui_kit::component::input::EditorState>,
@@ -1658,11 +1658,11 @@ mod tests {
         /// before Enter.
         async fn press<'a>(
             cx: &'a mut gpui::TestAppContext,
-            area: gitturtle_core::ChangeArea,
+            area: diffbrew_core::ChangeArea,
             notes: &str,
         ) -> (
             tempfile::TempDir,
-            gpui::Entity<GitTurtle>,
+            gpui::Entity<Diffbrew>,
             &'a mut gpui::VisualTestContext,
             Route,
             crate::operations::Held,
@@ -1676,7 +1676,7 @@ mod tests {
             )
             .await;
             crate::focus_ring::sweep::prepare(&app, cx);
-            if area == gitturtle_core::ChangeArea::Staged {
+            if area == diffbrew_core::ChangeArea::Staged {
                 fixture_git(&fixture.path().join("narrow"), &["add", "notes.txt"]);
                 cx.update(|window, cx| app.update(cx, |app, cx| app.refresh_worktree(window, cx)));
                 settle(&app, cx).await;
@@ -1747,7 +1747,7 @@ mod tests {
         /// drawn and disabled, and the text's description naming no Space.
         fn assert_kept(
             &self,
-            app: &gpui::Entity<GitTurtle>,
+            app: &gpui::Entity<Diffbrew>,
             cx: &mut gpui::VisualTestContext,
             label: &str,
             when: &str,
@@ -1808,7 +1808,7 @@ mod tests {
         /// one spoken result, the write's own `said`.
         fn assert_landed(
             &self,
-            app: &gpui::Entity<GitTurtle>,
+            app: &gpui::Entity<Diffbrew>,
             cx: &mut gpui::VisualTestContext,
             caret: &str,
             top: &str,
@@ -1871,7 +1871,7 @@ mod tests {
     #[gpui::test]
     async fn a_partial_stage_keeps_the_diff_view_through_its_write(cx: &mut gpui::TestAppContext) {
         let (fixture, app, cx, route, held) =
-            Route::press(cx, gitturtle_core::ChangeArea::Unstaged, &landing_notes()).await;
+            Route::press(cx, diffbrew_core::ChangeArea::Unstaged, &landing_notes()).await;
         route.assert_kept(
             &app,
             cx,
@@ -1924,7 +1924,7 @@ mod tests {
         cx: &mut gpui::TestAppContext,
     ) {
         let (fixture, app, cx, route, held) =
-            Route::press(cx, gitturtle_core::ChangeArea::Staged, &landing_notes()).await;
+            Route::press(cx, diffbrew_core::ChangeArea::Staged, &landing_notes()).await;
         route.assert_kept(
             &app,
             cx,
@@ -1971,7 +1971,7 @@ mod tests {
     #[gpui::test]
     async fn a_failed_partial_stage_leaves_the_diff_view_as_it_was(cx: &mut gpui::TestAppContext) {
         let (fixture, app, cx, route, held) =
-            Route::press(cx, gitturtle_core::ChangeArea::Unstaged, &landing_notes()).await;
+            Route::press(cx, diffbrew_core::ChangeArea::Unstaged, &landing_notes()).await;
         route.assert_kept(
             &app,
             cx,
@@ -2035,11 +2035,11 @@ mod tests {
     /// executor's hold.
     async fn press_a_hunk(
         cx: &mut gpui::TestAppContext,
-        area: gitturtle_core::ChangeArea,
+        area: diffbrew_core::ChangeArea,
         locked: bool,
     ) -> (
         tempfile::TempDir,
-        gpui::Entity<GitTurtle>,
+        gpui::Entity<Diffbrew>,
         &mut gpui::VisualTestContext,
         Route,
         usize,
@@ -2052,13 +2052,13 @@ mod tests {
     /// edited to `notes`.
     async fn press_the_hunk<'a>(
         cx: &'a mut gpui::TestAppContext,
-        area: gitturtle_core::ChangeArea,
+        area: diffbrew_core::ChangeArea,
         notes: &str,
         nth: usize,
         locked: bool,
     ) -> (
         tempfile::TempDir,
-        gpui::Entity<GitTurtle>,
+        gpui::Entity<Diffbrew>,
         &'a mut gpui::VisualTestContext,
         Route,
         usize,
@@ -2095,11 +2095,11 @@ mod tests {
     /// nothing pressed yet: the fixture, its window and the route.
     async fn hunks_shown<'a>(
         cx: &'a mut gpui::TestAppContext,
-        area: gitturtle_core::ChangeArea,
+        area: diffbrew_core::ChangeArea,
         notes: &str,
     ) -> (
         tempfile::TempDir,
-        gpui::Entity<GitTurtle>,
+        gpui::Entity<Diffbrew>,
         &'a mut gpui::VisualTestContext,
         Route,
     ) {
@@ -2111,7 +2111,7 @@ mod tests {
         )
         .await;
         crate::focus_ring::sweep::prepare(&app, cx);
-        if area == gitturtle_core::ChangeArea::Staged {
+        if area == diffbrew_core::ChangeArea::Staged {
             fixture_git(&fixture.path().join("narrow"), &["add", "notes.txt"]);
             cx.update(|window, cx| app.update(cx, |app, cx| app.refresh_worktree(window, cx)));
             settle(&app, cx).await;
@@ -2141,7 +2141,7 @@ mod tests {
 
     /// The rows of the shown diff's hunk headers, each drawing its Stage
     /// hunk.
-    fn hunk_rows(app: &gpui::Entity<GitTurtle>, cx: &mut gpui::VisualTestContext) -> Vec<usize> {
+    fn hunk_rows(app: &gpui::Entity<Diffbrew>, cx: &mut gpui::VisualTestContext) -> Vec<usize> {
         use crate::partial_view::PartialRow;
         app.read_with(cx, |app, _| {
             let Some(Content::Text {
@@ -2169,7 +2169,7 @@ mod tests {
         cx: &mut gpui::TestAppContext,
     ) {
         let (_fixture, app, cx, route, _, held) =
-            press_a_hunk(cx, gitturtle_core::ChangeArea::Unstaged, false).await;
+            press_a_hunk(cx, diffbrew_core::ChangeArea::Unstaged, false).await;
         let hunk = route.view.read_with(cx, |view, _| view.hunk_focus_handle());
         assert!(
             cx.update(|window, _| hunk.is_focused(window)),
@@ -2202,7 +2202,7 @@ mod tests {
     async fn a_dimmed_partial_control_says_why_in_its_tooltip(cx: &mut gpui::TestAppContext) {
         use crate::workspace::BUSY_REASON;
         let (_fixture, app, cx, route, held) =
-            Route::press(cx, gitturtle_core::ChangeArea::Unstaged, &landing_notes()).await;
+            Route::press(cx, diffbrew_core::ChangeArea::Unstaged, &landing_notes()).await;
         let (hunk, twelve) = route_controls(&app, &route, cx);
         let keys = [
             "apply-partial-selection".to_owned(),
@@ -2272,7 +2272,7 @@ mod tests {
     /// What the index stages once any write a key started has ended.
     async fn staged_once_settled(
         fixture: &tempfile::TempDir,
-        app: &gpui::Entity<GitTurtle>,
+        app: &gpui::Entity<Diffbrew>,
         cx: &mut gpui::VisualTestContext,
     ) -> String {
         app.read_with(cx, |app, _| app.operations.drain());
@@ -2285,7 +2285,7 @@ mod tests {
     /// selected lines, once.
     async fn the_next_press_stages(
         fixture: &tempfile::TempDir,
-        app: &gpui::Entity<GitTurtle>,
+        app: &gpui::Entity<Diffbrew>,
         cx: &mut gpui::VisualTestContext,
         key: &str,
         at: &str,
@@ -2312,7 +2312,7 @@ mod tests {
         cx: &mut gpui::TestAppContext,
     ) {
         let (fixture, app, cx, route, held) =
-            Route::press(cx, gitturtle_core::ChangeArea::Unstaged, &landing_notes()).await;
+            Route::press(cx, diffbrew_core::ChangeArea::Unstaged, &landing_notes()).await;
         cx.update(|window, _| window.activate_window());
         crate::tags::tests::draw(cx);
         let lock = fixture
@@ -2380,7 +2380,7 @@ mod tests {
             })
             .collect();
         let (_fixture, app, cx, route, held) =
-            Route::press(cx, gitturtle_core::ChangeArea::Unstaged, &notes).await;
+            Route::press(cx, diffbrew_core::ChangeArea::Unstaged, &notes).await;
         route.assert_kept(
             &app,
             cx,
@@ -2401,14 +2401,14 @@ mod tests {
         app.read_with(cx, |app, _| {
             assert_eq!(
                 app.working_selected,
-                Some((0, gitturtle_core::ChangeArea::Staged)),
+                Some((0, diffbrew_core::ChangeArea::Staged)),
                 "the selection follows the file to Staged"
             );
             assert!(
                 matches!(
                     app.content.as_deref(),
                     Some(Content::Text { partial: Some(partial), .. })
-                        if partial.diff.area == gitturtle_core::ChangeArea::Staged
+                        if partial.diff.area == diffbrew_core::ChangeArea::Staged
                 ),
                 "its staged diff is shown"
             );
@@ -2443,7 +2443,7 @@ mod tests {
     ) {
         let notes = landing_notes();
         let (fixture, app, cx, route, held) =
-            Route::press(cx, gitturtle_core::ChangeArea::Unstaged, &notes).await;
+            Route::press(cx, diffbrew_core::ChangeArea::Unstaged, &notes).await;
         std::fs::write(fixture.path().join("narrow").join("outside.txt"), "new\n").unwrap();
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
@@ -2523,7 +2523,7 @@ mod tests {
 
     /// Lets the held write run and its reads land.
     async fn land_write(
-        app: &gpui::Entity<GitTurtle>,
+        app: &gpui::Entity<Diffbrew>,
         cx: &mut gpui::VisualTestContext,
         held: crate::operations::Held,
     ) {
@@ -2575,7 +2575,7 @@ mod tests {
     ) {
         use crate::partial_view::PartialRow;
         let (fixture, app, cx, route, held) =
-            Route::press(cx, gitturtle_core::ChangeArea::Unstaged, &landing_notes()).await;
+            Route::press(cx, diffbrew_core::ChangeArea::Unstaged, &landing_notes()).await;
         let hunk = app.read_with(cx, |app, _| {
             let Some(Content::Text {
                 partial: Some(partial),
@@ -2719,7 +2719,7 @@ mod tests {
     ) {
         use gpui_kit::component::ActiveTheme as _;
         let (_fixture, app, cx, route, held) =
-            Route::press(cx, gitturtle_core::ChangeArea::Unstaged, &landing_notes()).await;
+            Route::press(cx, diffbrew_core::ChangeArea::Unstaged, &landing_notes()).await;
         let (_, twelve) = route_controls(&app, &route, cx);
         let refusal = |row: usize| {
             crate::workspace::refusals::get(&format!("partial-line-{row}"))
@@ -2797,7 +2797,7 @@ mod tests {
     /// The Stage hunk on the tail's hunk and the checkbox on "+twelve" of
     /// the Route's diff, as [`partial_refusals`] reads them.
     fn route_controls(
-        app: &gpui::Entity<GitTurtle>,
+        app: &gpui::Entity<Diffbrew>,
         route: &Route,
         cx: &mut gpui::VisualTestContext,
     ) -> (usize, usize) {
@@ -2820,7 +2820,7 @@ mod tests {
     /// Lets the held write and its status read land, the reader held so
     /// the diff's read after them waits: returns the reader's hold.
     fn land_the_status_alone(
-        app: &gpui::Entity<GitTurtle>,
+        app: &gpui::Entity<Diffbrew>,
         cx: &mut gpui::VisualTestContext,
         held: crate::operations::Held,
     ) -> crate::worker::ReaderHeld {
@@ -2853,7 +2853,7 @@ mod tests {
         cx: &mut gpui::TestAppContext,
     ) {
         let (_fixture, app, cx, route, held) =
-            Route::press(cx, gitturtle_core::ChangeArea::Unstaged, &landing_notes()).await;
+            Route::press(cx, diffbrew_core::ChangeArea::Unstaged, &landing_notes()).await;
         let (hunk, twelve) = route_controls(&app, &route, cx);
         native_frames(cx);
         cx.executor()
@@ -2902,7 +2902,7 @@ mod tests {
         cx: &mut gpui::TestAppContext,
     ) {
         let (_fixture, app, cx, route, held) =
-            Route::press(cx, gitturtle_core::ChangeArea::Unstaged, &landing_notes()).await;
+            Route::press(cx, diffbrew_core::ChangeArea::Unstaged, &landing_notes()).await;
         press(cx, "tab tab");
         let clear = route
             .view
@@ -2949,7 +2949,7 @@ mod tests {
     #[gpui::test]
     async fn a_landing_gives_focus_on_the_bar_to_the_text(cx: &mut gpui::TestAppContext) {
         let (_fixture, app, cx, route, held) =
-            Route::press(cx, gitturtle_core::ChangeArea::Unstaged, &landing_notes()).await;
+            Route::press(cx, diffbrew_core::ChangeArea::Unstaged, &landing_notes()).await;
         press(cx, "tab");
         let apply = route
             .view
@@ -3003,7 +3003,7 @@ mod tests {
     async fn fail_the_landing(cx: &mut gpui::TestAppContext, tabs: Option<&str>) {
         use std::os::unix::fs::PermissionsExt;
         let (fixture, app, cx, route, held) =
-            Route::press(cx, gitturtle_core::ChangeArea::Unstaged, &landing_notes()).await;
+            Route::press(cx, diffbrew_core::ChangeArea::Unstaged, &landing_notes()).await;
         if let Some(tabs) = tabs {
             press(cx, tabs);
             let apply = route

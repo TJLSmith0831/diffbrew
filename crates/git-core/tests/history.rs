@@ -1,4 +1,4 @@
-use gitturtle_core::{
+use diffbrew_core::{
     ChangeStatus, GitRepository, HistoryCancellation, HistoryScope, HistorySearchStop,
     HistoryTraversalStop, MAX_HISTORY_PAGE_BYTES,
 };
@@ -680,7 +680,7 @@ fn a_scan_budget_returns_continuation_before_claiming_an_empty_search() {
 
 #[test]
 fn structured_history_search_supports_pickaxe_author_path_regex_and_merge_flags() {
-    use gitturtle_core::{HistorySearchFilter, PickaxeMode};
+    use diffbrew_core::{HistorySearchFilter, PickaxeMode};
     let f = Fixture::new();
     let repo_dir = f.path.as_path();
     fs::write(repo_dir.join("alpha.txt"), "magic_token_42\n").unwrap();

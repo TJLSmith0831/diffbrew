@@ -253,7 +253,7 @@ impl Render for Root {
         let mut content = div()
             .id("root")
             .key_context(CONTEXT)
-            // GitTurtle patch: note every Enter key-up at the window root so a
+            // diffbrew patch: note every Enter key-up at the window root so a
             // held Enter press ends cleanly even when no dialog is currently open.
             .capture_key_up(|event, window, cx| crate::dialog::note_key_up(event, window, cx))
             .on_action(cx.listener(Self::on_action_tab))

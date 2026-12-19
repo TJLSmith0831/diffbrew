@@ -100,7 +100,7 @@ pub struct Slider {
     style: StyleRefinement,
     disabled: bool,
     accessibility_label: Option<SharedString>,
-    /// GitTurtle patch: the value in shown units the base slider writes
+    /// diffbrew patch: the value in shown units the base slider writes
     /// ([`Slider::accessible_value`]).
     accessible_value: Option<SliderAccessibleValue>,
     reverse: bool,
@@ -124,7 +124,7 @@ impl Slider {
         }
     }
 
-    /// GitTurtle patch: the value, range and step assistive technology reads,
+    /// diffbrew patch: the value, range and step assistive technology reads,
     /// in the units shown beside the slider (gpui-base's
     /// `Slider::accessible_value`).
     pub fn accessible_value(mut self, value: SliderAccessibleValue) -> Self {

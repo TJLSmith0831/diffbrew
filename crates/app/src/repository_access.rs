@@ -1,3 +1,3 @@
-//! Open-failure classification and recovery messages, re-exported from `gitturtle_worker::repository_access`.
+//! Open-failure classification and recovery messages, re-exported from `diffbrew_worker::repository_access`.
 
-pub use gitturtle_worker::repository_access::*;
+pub use diffbrew_worker::repository_access::*;

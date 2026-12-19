@@ -6,21 +6,21 @@ use crate::host::{
     tab_leaves,
 };
 use crate::tags::alert_error_line;
-use gitturtle_core::{
+use diffbrew_core::{
     Commit, CommitRecoveryPlan, FileChange, GitRepository, MAX_RECOVERY_MESSAGE_BYTES,
     OperationKind, RecoveryCommand, ResetMode, ResetPlan, StashEntry, StashPage, StashSnapshot,
     WriteCommand,
 };
-use gitturtle_diff_ui::{
+use diffbrew_diff_ui::{
     diff_view,
     editor_find::{self, PatchDecorations},
     text,
 };
-use gitturtle_prefs::CommitDraft;
-use gitturtle_preview_ui::{
+use diffbrew_prefs::CommitDraft;
+use diffbrew_preview_ui::{
     gif_playback, image_compare, lfs_download, rich_preview, system_preview, types::ImageSide,
 };
-use gitturtle_ui::{
+use diffbrew_ui::{
     a11y::{self as native_accessibility, LiveRegion as _, static_text},
     appearance::{self, palette},
     button_frame, compact_control_name, control_icon,
@@ -60,7 +60,7 @@ pub const PREPARING: &str = "Preparing recovery action…";
 
 #[cfg(any(test, feature = "test-support"))]
 pub const PAUSED_REFUSAL: &str =
-    gitturtle_core::paused_recovery_refusal(Some(gitturtle_core::OperationKind::Merge));
+    diffbrew_core::paused_recovery_refusal(Some(diffbrew_core::OperationKind::Merge));
 
 #[cfg(any(test, feature = "test-support"))]
 pub const PAUSE_ENDED: &str = "The merge has ended. Choose Review restore… to continue.";
@@ -85,7 +85,7 @@ pub(crate) const RESTORE_PREPARING: &str = "Preparing…";
 pub(crate) const RESTORE_PREPARING_NAME: &str = "Review restore…, preparing the restoration";
 pub(crate) const RESTORE_UNEXPLAINED: &str = "Git could not prepare this restoration.";
 
-pub use gitturtle_ui::text_layout::first_line;
+pub use diffbrew_ui::text_layout::first_line;
 
 pub fn restore_said(answer: &str) -> SharedString {
     first_line(answer).map_or(
@@ -487,13 +487,13 @@ impl Render for ResetForm {
                     .gap_1()
                     .child(format!(
                         "Branch {} · current HEAD {}",
-                        gitturtle_core::strip_bidi_controls(&self.plan.current.branch),
+                        diffbrew_core::strip_bidi_controls(&self.plan.current.branch),
                         short_oid(&self.plan.current.head)
                     ))
                     .child(format!(
                         "Target {} · {}",
                         short_oid(&self.plan.target.oid),
-                        gitturtle_core::strip_bidi_controls(&self.plan.target.subject)
+                        diffbrew_core::strip_bidi_controls(&self.plan.target.subject)
                     ))
                     .child(
                         div()
@@ -517,7 +517,7 @@ impl Render for ResetForm {
                                 .known_published_refs
                                 .iter()
                                 .map(|reference| {
-                                    gitturtle_core::strip_bidi_controls(&reference.name)
+                                    diffbrew_core::strip_bidi_controls(&reference.name)
                                         .into_owned()
                                 })
                                 .collect::<Vec<_>>()
@@ -880,7 +880,7 @@ pub fn refusal_ended(
 ) -> Option<RefusedFor> {
     let cause = error
         .as_deref()
-        .and_then(gitturtle_core::paused_recovery_operation)
+        .and_then(diffbrew_core::paused_recovery_operation)
         .filter(|cause| cause.is_none() == conflicts)?;
     *error = None;
     *ended = Some(cause);
@@ -1294,7 +1294,7 @@ impl StashBrowser {
     pub fn lands(browser: &Entity<Self>, cx: &mut VisualTestContext) {
         for _ in 0..2 {
             browser.read_with(cx, |browser, _| browser.metadata.drain());
-            gitturtle_ui::test_support::draw(cx);
+            diffbrew_ui::test_support::draw(cx);
         }
         assert!(
             browser.read_with(cx, |browser, _| browser.reading().is_none()
@@ -2149,7 +2149,7 @@ impl StashBrowser {
         let p = palette(cx);
         if let Some(reason) = &self.restore_line {
             let report =
-                !gitturtle_core::is_paused_recovery_refusal(reason) && first_line(reason).is_some();
+                !diffbrew_core::is_paused_recovery_refusal(reason) && first_line(reason).is_some();
             let shown = restore_said(reason);
             let tooltip = shown.clone();
             let note = static_text(

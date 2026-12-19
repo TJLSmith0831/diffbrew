@@ -25,7 +25,7 @@ async fn window<'a>(
     input: &str,
 ) -> (
     tempfile::TempDir,
-    Entity<GitTurtle>,
+    Entity<Diffbrew>,
     &'a mut VisualTestContext,
     PathBuf,
 ) {
@@ -35,7 +35,7 @@ async fn window<'a>(
 }
 
 /// Reads the working tree, its branch and remotes again, as Refresh does.
-async fn refresh(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+async fn refresh(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     cx.update(|window, cx| app.update(cx, |app, cx| app.refresh_worktree(window, cx)));
     settle(app, cx).await;
 }
@@ -44,7 +44,7 @@ async fn refresh(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
 /// the app's operation executor, a thread of its own, and the dialog opens
 /// with the reply, so the test waits for that read
 /// (`tags::tests::read_lands`) rather than for wall-clock time.
-async fn open_tags(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+async fn open_tags(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     cx.update(|window, cx| app.update(cx, |app, cx| app.open_tags(window, cx)));
     crate::tags::tests::read_lands(app, cx).await;
     draw(cx);
@@ -52,7 +52,7 @@ async fn open_tags(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
 
 /// Opens Stashes and returns its browser once its saved stashes have landed
 /// (`StashBrowser::lands`): they are read on the browser's own thread.
-fn open_stashes(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) -> Entity<StashBrowser> {
+fn open_stashes(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) -> Entity<StashBrowser> {
     let browser = cx
         .update(|window, cx| app.update(cx, |app, cx| app.open_stash_browser(window, cx)))
         .expect("Stashes opens");
@@ -335,7 +335,7 @@ async fn empty_lists_and_panels_are_read_by_their_lines(cx: &mut TestAppContext)
     cx.update(|window, cx| app.update(cx, |app, cx| app.open_github(window, cx)));
     // Name repository is drawn once the local read finds no GitHub remote;
     // the line is there before it lands, saying no pull requests are shown.
-    GitTurtle::github_local_read_lands(&app, cx);
+    Diffbrew::github_local_read_lands(&app, cx);
     assert!(
         cx.debug_bounds("github-choose-destination").is_some(),
         "the panel's local read found no GitHub remote"

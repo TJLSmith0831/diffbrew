@@ -3,7 +3,7 @@
 
 Works across Google Antigravity (`agy` CLI & App `PreToolUse`), Claude Code
 (`PreToolUse`), and OpenAI Codex CLI (`PreToolUse`, including `apply_patch`).
-Active when `GITTURTLE_PROTECT_PATHS=1` (or legacy `GITTURTLE_LOOP=1`) is set
+Active when `DIFFBREW_PROTECT_PATHS=1` (or legacy `DIFFBREW_LOOP=1`) is set
 for unattended or bounded subagent sessions. Interactive sessions leave it off
 so authorized policy updates work directly.
 """
@@ -121,7 +121,7 @@ def main() -> int:
     if not isinstance(data, dict):
         return 0
     is_antigravity = _is_antigravity_payload(data)
-    if os.environ.get("GITTURTLE_PROTECT_PATHS") != "1" and os.environ.get("GITTURTLE_LOOP") != "1":
+    if os.environ.get("DIFFBREW_PROTECT_PATHS") != "1" and os.environ.get("DIFFBREW_LOOP") != "1":
         return _allow(is_antigravity)
 
     tool_call = data.get("toolCall")

@@ -534,7 +534,7 @@ impl<T: Transport> Client<T> {
     ) -> Result<CursorPage<Thread>> {
         validate_cursor(after)?;
         let query = format!(
-            "query GitTurtleReviewThreads($owner: String!, $name: String!, $number: Int!, $after: String) {{ viewer {{ id login }} repository(owner: $owner, name: $name) {{ id nameWithOwner pullRequest(number: $number) {{ {PULL_FIELDS} reviewThreads(first: {THREAD_PAGE_SIZE}, after: $after) {{ totalCount pageInfo {{ hasNextPage endCursor }} nodes {{ {} }} }} }} }} }}",
+            "query diffbrewReviewThreads($owner: String!, $name: String!, $number: Int!, $after: String) {{ viewer {{ id login }} repository(owner: $owner, name: $name) {{ id nameWithOwner pullRequest(number: $number) {{ {PULL_FIELDS} reviewThreads(first: {THREAD_PAGE_SIZE}, after: $after) {{ totalCount pageInfo {{ hasNextPage endCursor }} nodes {{ {} }} }} }} }} }}",
             thread_fields(INITIAL_COMMENT_PAGE_SIZE, false)
         );
         let data = self.graphql(query, json!({"owner":pull.repository.owner,"name":pull.repository.name,"number":pull.number,"after":after}), false, control)?;
@@ -585,7 +585,7 @@ impl<T: Transport> Client<T> {
         validate_id(&target.thread_id)?;
         validate_cursor(after)?;
         let query = format!(
-            "query GitTurtleThreadComments($thread: ID!, $after: String) {{ viewer {{ id login }} node(id: $thread) {{ ... on PullRequestReviewThread {{ {} }} }} }}",
+            "query diffbrewThreadComments($thread: ID!, $after: String) {{ viewer {{ id login }} node(id: $thread) {{ ... on PullRequestReviewThread {{ {} }} }} }}",
             thread_fields(COMMENT_PAGE_SIZE, true)
         );
         let data = self.graphql(
@@ -614,12 +614,12 @@ impl<T: Transport> Client<T> {
         validate_id(node_id)?;
         let (mutation, field) = if draft {
             (
-                "mutation GitTurtleConvertToDraft($id: ID!) { convertPullRequestToDraft(input: { pullRequestId: $id }) { pullRequest { id isDraft } } }",
+                "mutation diffbrewConvertToDraft($id: ID!) { convertPullRequestToDraft(input: { pullRequestId: $id }) { pullRequest { id isDraft } } }",
                 "convertPullRequestToDraft",
             )
         } else {
             (
-                "mutation GitTurtleMarkReady($id: ID!) { markPullRequestReadyForReview(input: { pullRequestId: $id }) { pullRequest { id isDraft } } }",
+                "mutation diffbrewMarkReady($id: ID!) { markPullRequestReadyForReview(input: { pullRequestId: $id }) { pullRequest { id isDraft } } }",
                 "markPullRequestReadyForReview",
             )
         };
@@ -650,7 +650,7 @@ impl<T: Transport> Client<T> {
             thread.reply_available(),
             "GitHub does not permit replying to this conversation, or its opening context is unavailable. Your draft is retained"
         );
-        let query = "mutation GitTurtleReply($thread: ID!, $body: String!) { addPullRequestReviewThreadReply(input: {pullRequestReviewThreadId: $thread, body: $body}) { comment { id url body replyTo { id } pullRequest { id number repository { id nameWithOwner } } } } }";
+        let query = "mutation diffbrewReply($thread: ID!, $body: String!) { addPullRequestReviewThreadReply(input: {pullRequestReviewThreadId: $thread, body: $body}) { comment { id url body replyTo { id } pullRequest { id number repository { id nameWithOwner } } } } }";
         let data = self.graphql(
             query.into(),
             json!({"thread":target.thread_id,"body":body}),
@@ -704,7 +704,7 @@ impl<T: Transport> Client<T> {
             "unresolveReviewThread"
         };
         let query = format!(
-            "mutation GitTurtleThreadResolution($thread: ID!) {{ {mutation}(input: {{threadId: $thread}}) {{ thread {{ id isResolved repository {{ id nameWithOwner }} pullRequest {{ id number }} }} }} }}"
+            "mutation diffbrewThreadResolution($thread: ID!) {{ {mutation}(input: {{threadId: $thread}}) {{ thread {{ id isResolved repository {{ id nameWithOwner }} pullRequest {{ id number }} }} }} }}"
         );
         let data = self.graphql(query, json!({"thread":target.thread_id}), true, control)?;
         let returned = &data[mutation]["thread"];

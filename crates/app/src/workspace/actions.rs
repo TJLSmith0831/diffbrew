@@ -1,14 +1,14 @@
 use super::working_view::PressedThrough as _;
 use super::*;
-use gitturtle_core::{ChangeArea, ChangeStatus, WriteCommand};
+use diffbrew_core::{ChangeArea, ChangeStatus, WriteCommand};
 use gpui_kit::component::menu::PopupMenu;
 use gpui_kit::prelude::FluentBuilder;
 use std::rc::Rc;
 
-/// [`GitTurtle::dialog_refusal`] for a dialog that holds its window's
+/// [`diffbrew::dialog_refusal`] for a dialog that holds its window's
 /// `owner`, refused and dimmed once that window is gone.
 pub(crate) fn dialog_refusal(
-    owner: &WeakEntity<GitTurtle>,
+    owner: &WeakEntity<Diffbrew>,
     path: Option<&std::path::Path>,
     cx: &App,
 ) -> (bool, bool) {
@@ -21,7 +21,7 @@ pub(crate) fn dialog_refusal(
 /// alert dialogs are, given `owner`'s [`dialog_refusal`] for `path` once it
 /// lays out: the window cannot be read while it renders.
 pub(crate) fn dialog_refusing(
-    owner: WeakEntity<GitTurtle>,
+    owner: WeakEntity<Diffbrew>,
     path: Option<std::path::PathBuf>,
     build: impl FnOnce(bool, bool) -> AnyElement + 'static,
 ) -> DialogRefusing {
@@ -35,7 +35,7 @@ pub(crate) fn dialog_refusing(
 /// See [`dialog_refusing`].
 #[derive(IntoElement)]
 pub(crate) struct DialogRefusing {
-    owner: WeakEntity<GitTurtle>,
+    owner: WeakEntity<Diffbrew>,
     path: Option<std::path::PathBuf>,
     build: Box<dyn FnOnce(bool, bool) -> AnyElement>,
 }
@@ -47,7 +47,7 @@ impl RenderOnce for DialogRefusing {
     }
 }
 
-impl GitTurtle {
+impl Diffbrew {
     /// Submits `command`, asked for from `origin`. Once Git reports success,
     /// while its repository is still the one shown, the control `origin`
     /// marks, if any, confirms it where it was touched
@@ -85,18 +85,18 @@ impl GitTurtle {
         let ending_integration = matches!(
             &command,
             WriteCommand::Integration(
-                gitturtle_core::IntegrationCommand::Abort { .. }
-                    | gitturtle_core::IntegrationCommand::Quit { .. }
+                diffbrew_core::IntegrationCommand::Abort { .. }
+                    | diffbrew_core::IntegrationCommand::Quit { .. }
             )
         );
         let resolved_path = match &command {
-            WriteCommand::Integration(gitturtle_core::IntegrationCommand::Resolve {
+            WriteCommand::Integration(diffbrew_core::IntegrationCommand::Resolve {
                 expected,
                 ..
             }) if !matches!(
                 &command,
-                WriteCommand::Integration(gitturtle_core::IntegrationCommand::Resolve {
-                    resolution: gitturtle_core::ConflictResolution::Save { .. },
+                WriteCommand::Integration(diffbrew_core::IntegrationCommand::Resolve {
+                    resolution: diffbrew_core::ConflictResolution::Save { .. },
                     ..
                 })
             ) =>
@@ -107,8 +107,8 @@ impl GitTurtle {
         };
         let was_squash_merge = matches!(
             &command,
-            WriteCommand::Integration(gitturtle_core::IntegrationCommand::MergeWithOptions {
-                mode: gitturtle_core::MergeMode::Squash,
+            WriteCommand::Integration(diffbrew_core::IntegrationCommand::MergeWithOptions {
+                mode: diffbrew_core::MergeMode::Squash,
                 ..
             })
         );
@@ -124,32 +124,32 @@ impl GitTurtle {
             _ => None,
         };
         let success_notice = match &command {
-            WriteCommand::Integration(gitturtle_core::IntegrationCommand::Resolve {
+            WriteCommand::Integration(diffbrew_core::IntegrationCommand::Resolve {
                 expected,
-                resolution: gitturtle_core::ConflictResolution::Save { .. },
+                resolution: diffbrew_core::ConflictResolution::Save { .. },
             }) => Some(format!(
                 "Saved {} · remains unresolved until explicitly staged",
                 expected.path.display()
             )),
-            WriteCommand::Integration(gitturtle_core::IntegrationCommand::Resolve {
+            WriteCommand::Integration(diffbrew_core::IntegrationCommand::Resolve {
                 expected,
                 ..
             }) => Some(format!("Resolved and staged {}", expected.path.display())),
-            WriteCommand::Integration(gitturtle_core::IntegrationCommand::Continue {
-                expected,
-            }) => Some(format!(
-                "Continued {} on {}",
-                expected.kind.label().to_lowercase(),
-                expected.branch
-            )),
-            WriteCommand::Integration(gitturtle_core::IntegrationCommand::Abort { expected }) => {
+            WriteCommand::Integration(diffbrew_core::IntegrationCommand::Continue { expected }) => {
+                Some(format!(
+                    "Continued {} on {}",
+                    expected.kind.label().to_lowercase(),
+                    expected.branch
+                ))
+            }
+            WriteCommand::Integration(diffbrew_core::IntegrationCommand::Abort { expected }) => {
                 Some(format!(
                     "Aborted {} on {}",
                     expected.kind.label().to_lowercase(),
                     expected.branch
                 ))
             }
-            WriteCommand::Integration(gitturtle_core::IntegrationCommand::Quit { expected }) => {
+            WriteCommand::Integration(diffbrew_core::IntegrationCommand::Quit { expected }) => {
                 Some(format!(
                     "Stopped {} and kept the current files",
                     expected.kind.label().to_lowercase()
@@ -189,18 +189,18 @@ impl GitTurtle {
             }
             WriteCommand::ApplyPatch { .. } => Some("Applied patch to working tree".into()),
             WriteCommand::Bisect(bisect) => Some(match bisect.as_ref() {
-                gitturtle_core::BisectCommand::Start { .. } => "Started git bisect".into(),
-                gitturtle_core::BisectCommand::Good { .. } => "Marked bisect commit good".into(),
-                gitturtle_core::BisectCommand::Bad { .. } => "Marked bisect commit bad".into(),
-                gitturtle_core::BisectCommand::Skip { .. } => "Skipped bisect commit".into(),
-                gitturtle_core::BisectCommand::Reset { .. } => "Ended git bisect".into(),
+                diffbrew_core::BisectCommand::Start { .. } => "Started git bisect".into(),
+                diffbrew_core::BisectCommand::Good { .. } => "Marked bisect commit good".into(),
+                diffbrew_core::BisectCommand::Bad { .. } => "Marked bisect commit bad".into(),
+                diffbrew_core::BisectCommand::Skip { .. } => "Skipped bisect commit".into(),
+                diffbrew_core::BisectCommand::Reset { .. } => "Ended git bisect".into(),
             }),
             WriteCommand::Submodule(submodule) => Some(match submodule.as_ref() {
-                gitturtle_core::SubmoduleCommand::Init { path } => match path {
+                diffbrew_core::SubmoduleCommand::Init { path } => match path {
                     Some(path) => format!("Initialized submodule {}", path.display()),
                     None => "Initialized submodules".into(),
                 },
-                gitturtle_core::SubmoduleCommand::Update { path, .. } => match path {
+                diffbrew_core::SubmoduleCommand::Update { path, .. } => match path {
                     Some(path) => format!("Updated submodule {}", path.display()),
                     None => "Updated submodules".into(),
                 },
@@ -216,7 +216,7 @@ impl GitTurtle {
                 remote_branch,
             } => Some(format!("Pushed {local_branch} to {remote}/{remote_branch}")),
             WriteCommand::Branch(branch) => match branch.as_ref() {
-                gitturtle_core::BranchCommand::CreateTracking { plan } => {
+                diffbrew_core::BranchCommand::CreateTracking { plan } => {
                     let upstream = plan.remote_ref.trim_start_matches("refs/remotes/");
                     Some(if plan.checkout {
                         format!("Created and switched to {} · tracks {upstream}", plan.name)
@@ -286,21 +286,21 @@ impl GitTurtle {
                 | WriteCommand::Bisect(_)
                 | WriteCommand::Submodule(_)
                 | WriteCommand::CheckoutPullRequest { .. }
-        ) || matches!(&command, WriteCommand::Integration(operation) if !matches!(operation, gitturtle_core::IntegrationCommand::Resolve { .. }))
+        ) || matches!(&command, WriteCommand::Integration(operation) if !matches!(operation, diffbrew_core::IntegrationCommand::Resolve { .. }))
             || matches!(
                 &command,
                 WriteCommand::Recovery(command)
                     if matches!(
                         command.as_ref(),
-                        gitturtle_core::RecoveryCommand::Amend { .. }
-                            | gitturtle_core::RecoveryCommand::Undo { .. }
-                            | gitturtle_core::RecoveryCommand::Revert { .. }
-                            | gitturtle_core::RecoveryCommand::CherryPick { .. }
-                            | gitturtle_core::RecoveryCommand::Reset { .. }
-                            | gitturtle_core::RecoveryCommand::CreateStash { .. }
-                            | gitturtle_core::RecoveryCommand::PopStash { .. }
-                            | gitturtle_core::RecoveryCommand::BranchFromStash { .. }
-                            | gitturtle_core::RecoveryCommand::DropStash { .. }
+                        diffbrew_core::RecoveryCommand::Amend { .. }
+                            | diffbrew_core::RecoveryCommand::Undo { .. }
+                            | diffbrew_core::RecoveryCommand::Revert { .. }
+                            | diffbrew_core::RecoveryCommand::CherryPick { .. }
+                            | diffbrew_core::RecoveryCommand::Reset { .. }
+                            | diffbrew_core::RecoveryCommand::CreateStash { .. }
+                            | diffbrew_core::RecoveryCommand::PopStash { .. }
+                            | diffbrew_core::RecoveryCommand::BranchFromStash { .. }
+                            | diffbrew_core::RecoveryCommand::DropStash { .. }
                     )
             );
         self.operation_repository = Some(path.clone());
@@ -366,11 +366,11 @@ impl GitTurtle {
                 this.finish_operation_control(window, cx);
                 let succeeded=result.is_ok();
                 // Refused by the identity check before Git started
-                // (`gitturtle_core::write_refused`): the tab's handle is on a
+                // (`diffbrew_core::write_refused`): the tab's handle is on a
                 // repository no longer at its path, so its reads recapture
                 // the one found there, as a quiet read that finds a re-clone
                 // does, whatever the write would have read after it.
-                let refused = result.as_ref().err().is_some_and(gitturtle_core::write_refused);
+                let refused = result.as_ref().err().is_some_and(diffbrew_core::write_refused);
                 let lfs_failure = result.as_ref().err().filter(|_| downloading_lfs).map(|error| views::OperationFailure::of(error).banner());
                 match result {
                     Ok(outcome) => {
@@ -1068,7 +1068,7 @@ impl GitTurtle {
             .role(Role::ListBox)
             .aria_label("Working tree files")
             .tab_stop(true)
-            .key_context("GitTurtleList")
+            .key_context("diffbrewList")
             .track_focus(&self.file_focus)
             .on_mouse_move(cx.listener(|this, event: &MouseMoveEvent, _, cx| {
                 this.pointer_moved(event.position, cx)
@@ -2797,7 +2797,7 @@ impl GitTurtle {
                 // reason its refused items state changing.
                 .built_from((menu_entry, built_selected))
                 .follows_writes(cx.entity().downgrade())
-                .waits_while(GitTurtle::working_rows_wait)
+                .waits_while(Diffbrew::working_rows_wait)
                 .into_any_element()
             }
         }
@@ -2993,7 +2993,7 @@ impl GitTurtle {
     /// that lead with those names. Their actions, states and order are the
     /// full form's.
     /// `edge_form` is how the repository edge is drawn
-    /// (`views::GitTurtle::edge_form`); the compact form draws its barest
+    /// (`views::diffbrew::edge_form`); the compact form draws its barest
     /// form, its shortest line or, where even that would be cut, its glyph,
     /// and a detached HEAD's picker names the commit, or, where its line
     /// would be cut, says "Detached" in the line's place. An action drawn as its
@@ -3115,7 +3115,7 @@ impl GitTurtle {
                 );
             }
             // The counts are always whole, in the form that fits
-            // (`GitTurtle::sync_fit`), and always the state's accessible
+            // (`diffbrew::sync_fit`), and always the state's accessible
             // name; the compact bar's tooltip leads with them too.
             let sync = text.sync.as_ref()?;
             let tooltip = if compact {

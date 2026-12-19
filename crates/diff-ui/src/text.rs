@@ -1,4 +1,4 @@
-use gitturtle_ui::appearance::palette;
+use diffbrew_ui::appearance::palette;
 use gpui_kit::{
     App, AppContext, Entity, FontWeight, HighlightStyle, Window,
     component::input::{EditorState, RopeExt, TabSize, TextDecoration},
@@ -13,7 +13,7 @@ static CURRENT_TAB_WIDTH: AtomicU8 = AtomicU8::new(4);
 
 pub fn set_tab_width(width: u8) {
     CURRENT_TAB_WIDTH.store(
-        gitturtle_prefs::normalize_tab_width(width),
+        diffbrew_prefs::normalize_tab_width(width),
         Ordering::Release,
     );
 }
@@ -23,7 +23,7 @@ pub fn current_tab_width() -> usize {
 }
 
 pub fn apply_tab_width(editor: &Entity<EditorState>, width: u8, cx: &mut App) {
-    let tab_size = usize::from(gitturtle_prefs::normalize_tab_width(width));
+    let tab_size = usize::from(diffbrew_prefs::normalize_tab_width(width));
     editor.update(cx, |state, cx| {
         state.set_tab_size(
             TabSize {
@@ -35,9 +35,9 @@ pub fn apply_tab_width(editor: &Entity<EditorState>, width: u8, cx: &mut App) {
     });
 }
 
-pub use gitturtle_diff_model::patch::{Kind, PatchPresentation};
+pub use diffbrew_diff_model::patch::{Kind, PatchPresentation};
 #[cfg(test)]
-use gitturtle_diff_model::patch::{WordBudget, diff_ranges, word_changes};
+use diffbrew_diff_model::patch::{WordBudget, diff_ranges, word_changes};
 
 /// The toolkit's name for its plain-text language, which has no grammar.
 const PLAIN_TEXT: &str = "text";
@@ -197,7 +197,7 @@ pub fn refresh_theme(
 /// them, as Split draws a patch's lines.
 fn theme_decorations(presentation: &PatchPresentation, cx: &App) -> Vec<TextDecoration> {
     let palette = palette(cx);
-    let highlights = gitturtle_ui::appearance::editor_highlights(cx);
+    let highlights = diffbrew_ui::appearance::editor_highlights(cx);
     // A range's line tint, which a block of adjacent ranges in one tint shares.
     let line_tint = |kind: Kind| match kind {
         Kind::Added | Kind::AddedWord => Some(palette.added_background),
@@ -569,7 +569,7 @@ pub fn assert_row_tints(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use gitturtle_ui::appearance::{PaletteExt as _, ThemeChoiceExt as _};
+    use diffbrew_ui::appearance::{PaletteExt as _, ThemeChoiceExt as _};
 
     #[test]
     fn word_highlights_isolate_multiple_unicode_tokens_and_keep_find_ranges_disjoint() {
@@ -752,7 +752,7 @@ mod tests {
     fn patch_headers_and_changes_draw_palette_colors_in_every_built_in(
         cx: &mut gpui_kit::TestAppContext,
     ) {
-        use gitturtle_ui::appearance::ThemeChoice;
+        use diffbrew_ui::appearance::ThemeChoice;
         use gpui_kit::{
             Context, IntoElement, ParentElement, Render, Styled,
             base::input::InputHighlighterFactory,
@@ -908,7 +908,7 @@ mod tests {
     /// none with a rule, as before the rule existed.
     #[gpui_kit::test]
     fn more_contrast_rules_each_changed_word_in_the_diff_view(cx: &mut gpui_kit::TestAppContext) {
-        use gitturtle_ui::appearance::{
+        use diffbrew_ui::appearance::{
             ThemeChoice, apply_text_sizes, editor_highlights, set_more_contrast,
         };
         use gpui_kit::{Context, IntoElement, ParentElement, Render, Styled, div, px};
@@ -998,7 +998,7 @@ mod tests {
     fn find_hides_a_changed_word_s_rule_only_under_its_current_match(
         cx: &mut gpui_kit::TestAppContext,
     ) {
-        use gitturtle_ui::appearance::{
+        use diffbrew_ui::appearance::{
             ThemeChoice, apply_text_sizes, editor_highlights, set_more_contrast,
         };
         use gpui_kit::{Context, Focusable, IntoElement, ParentElement, Render, Styled, div, px};
@@ -1095,7 +1095,7 @@ mod tests {
     /// box, with its rule under More contrast.
     #[gpui_kit::test]
     fn a_changed_line_s_tint_spans_its_row_in_the_diff_view(cx: &mut gpui_kit::TestAppContext) {
-        use gitturtle_ui::appearance::{
+        use diffbrew_ui::appearance::{
             ThemeChoice, apply_text_sizes, editor_highlights, set_more_contrast,
         };
         use gpui_kit::{Context, IntoElement, ParentElement, Render, Styled, div, point, px};
@@ -1214,7 +1214,7 @@ mod tests {
     fn find_without_a_reserved_layer_hides_every_matched_word_s_rule(
         cx: &mut gpui_kit::TestAppContext,
     ) {
-        use gitturtle_ui::appearance::{
+        use diffbrew_ui::appearance::{
             ThemeChoice, apply_text_sizes, editor_highlights, set_more_contrast,
         };
         use gpui_kit::{Context, Focusable, IntoElement, ParentElement, Render, Styled, div, px};

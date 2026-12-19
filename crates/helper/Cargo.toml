@@ -1,5 +1,5 @@
 [package]
-name = "gitturtle-helper"
+name = "diffbrew-helper"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -13,7 +13,7 @@ workspace = true
 test-support = []
 
 [dependencies]
-gitturtle-preview = { path = "../preview" }
+diffbrew-preview = { path = "../preview" }
 anyhow = "1"
 
 [target.'cfg(all(target_os = "linux", any(target_arch = "x86_64", target_arch = "aarch64")))'.dependencies]

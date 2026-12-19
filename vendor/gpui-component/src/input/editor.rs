@@ -27,7 +27,7 @@ pub struct Editor {
     tab_index: isize,
     role: RoleOverride,
     aria_label: Option<SharedString>,
-    /// GitTurtle patch: the accessible description ([`Self::aria_description`]).
+    /// diffbrew patch: the accessible description ([`Self::aria_description`]).
     aria_description: Option<SharedString>,
 
     /// An optional context menu builder to allow a custom context menu.
@@ -103,7 +103,7 @@ impl Editor {
         self
     }
 
-    /// GitTurtle patch: set the editor's accessible description, as
+    /// diffbrew patch: set the editor's accessible description, as
     /// [`Input::aria_description`] does.
     pub fn aria_description(mut self, description: impl Into<SharedString>) -> Self {
         self.aria_description = Some(description.into());

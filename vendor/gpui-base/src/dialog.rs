@@ -18,7 +18,7 @@ use crate::actions::{Cancel, Confirm};
 use crate::{FocusTrapElement as _, StyledExt as _};
 
 const CONTEXT: &str = "Dialog";
-/// GitTurtle patch: the key context of a [`crate::Button`], in which a
+/// diffbrew patch: the key context of a [`crate::Button`], in which a
 /// dialog leaves Enter to the Button ([`enter_presses_button`]).
 pub(crate) const BUTTON_CONTEXT: &str = "Button";
 type Decision = Rc<dyn Fn(&ClickEvent, &mut Window, &mut App) -> bool>;
@@ -36,7 +36,7 @@ pub enum DialogChangeReason {
     Imperative,
 }
 
-// GitTurtle patch: a modal states which kind it is, so assistive technology
+// diffbrew patch: a modal states which kind it is, so assistive technology
 // announces a form, browser or picker as a dialog and only a confirmation
 // that interrupts with a warning, or an error, as an alert.
 /// The kind of modal a dialog is: its accessible role.
@@ -117,7 +117,7 @@ fn request_open_change(
 actions!(
     dialog,
     [
-        /// GitTurtle patch: Enter reached a dialog with nothing inside it
+        /// diffbrew patch: Enter reached a dialog with nothing inside it
         /// binding the key; the dialog confirms only on a fresh press
         /// ([`Dialog`]'s key-down listener).
         #[doc(hidden)]
@@ -128,7 +128,7 @@ actions!(
 pub fn init(cx: &mut App) {
     cx.bind_keys([
         KeyBinding::new("escape", Cancel, Some(CONTEXT)),
-        // GitTurtle patch: Enter is no longer bound to `Confirm`, which a
+        // diffbrew patch: Enter is no longer bound to `Confirm`, which a
         // held key's repeats dispatched as well as its first press. Bound
         // to nothing in the dialog, it reaches no binding outside it; bound
         // to `EnterKey` after that, at the same depth, it marks the press
@@ -136,14 +136,14 @@ pub fn init(cx: &mut App) {
         // confirms only on a fresh press.
         KeyBinding::new("enter", NoAction, Some(CONTEXT)),
         KeyBinding::new("enter", EnterKey, Some(CONTEXT)),
-        // GitTurtle patch: on a focused Button, Enter is the Button's own.
+        // diffbrew patch: on a focused Button, Enter is the Button's own.
         KeyBinding::new(
             "enter",
             NoAction,
             Some(&format!("{CONTEXT} > {BUTTON_CONTEXT}")),
         ),
     ]);
-    // GitTurtle patch: every Enter that goes down, whatever then takes it,
+    // diffbrew patch: every Enter that goes down, whatever then takes it,
     // and what had focus as its press began; any other key ends that press.
     // On macOS a Command-Enter (a list's, menu's or combobox's secondary
     // Enter) is such another key and records nothing: Cocoa sends no key-up
@@ -203,7 +203,7 @@ pub fn init(cx: &mut App) {
 
 const ENTER: &str = "enter";
 
-/// GitTurtle patch: whether a key pressed with `modifiers` held sends no
+/// diffbrew patch: whether a key pressed with `modifiers` held sends no
 /// key-up, as Cocoa sends none for a key pressed with Command held on macOS.
 /// A key pressed with any other modifier sends one, and off macOS so does a
 /// key pressed with Super, the platform modifier there.
@@ -211,7 +211,7 @@ fn key_up_withheld(modifiers: &gpui::Modifiers) -> bool {
     cfg!(target_os = "macos") && modifiers.platform
 }
 
-/// GitTurtle patch: Enter's state in each window, so a dialog opened by an
+/// diffbrew patch: Enter's state in each window, so a dialog opened by an
 /// Enter press takes no Enter until that press comes up: under X11 a held
 /// key's repeats arrive as fresh presses, which no repeat flag marks.
 #[derive(Default)]
@@ -245,13 +245,13 @@ struct EnterPress {
 
 impl Global for EnterPress {}
 
-/// GitTurtle patch: marks the application whose Enter key-downs [`init`]'s
+/// diffbrew patch: marks the application whose Enter key-downs [`init`]'s
 /// interceptor records, so a later `init` registers no second one.
 struct EnterInterceptor;
 
 impl Global for EnterInterceptor {}
 
-/// GitTurtle patch: a dialog opened in `window` while Enter is down takes
+/// diffbrew patch: a dialog opened in `window` while Enter is down takes
 /// no Enter, neither its default action nor a press of its Buttons, until
 /// that Enter comes up ([`note_key_up`]). An opener calls this as it opens
 /// the dialog, as the component `Root` does.
@@ -263,7 +263,7 @@ pub fn dialog_opened(window: &Window, cx: &mut App) {
     }
 }
 
-/// GitTurtle patch: an Enter still down as a dialog in `window` closes waits
+/// diffbrew patch: an Enter still down as a dialog in `window` closes waits
 /// for its key-up, as one that opened a dialog does ([`dialog_opened`]): the
 /// close gives focus back to a control, and that press's repeats would press
 /// it. A closer calls this as it closes the dialog, as the component `Root`
@@ -272,7 +272,7 @@ pub fn dialog_closing(window: &Window, cx: &mut App) {
     dialog_opened(window, cx);
 }
 
-/// GitTurtle patch: Enter coming up in `window` ends the press a dialog
+/// diffbrew patch: Enter coming up in `window` ends the press a dialog
 /// waited out, once the application next runs a task, unless an Enter goes
 /// down before that, as an input method's repeat follows its release
 /// ([`EnterPress::released`]). A dialog's host notes it, and so does
@@ -304,7 +304,7 @@ pub fn note_key_up(event: &KeyUpEvent, window: &Window, cx: &mut App) {
     release(window, None, cx);
 }
 
-/// GitTurtle patch: Enter came up for the press recorded in `window`, in
+/// diffbrew patch: Enter came up for the press recorded in `window`, in
 /// that window, or in another with `key_downs` the Enter key-downs counted
 /// as it came up ([`end_released`]).
 fn release(window: WindowId, key_downs: Option<u64>, cx: &mut App) {
@@ -323,7 +323,7 @@ fn release(window: WindowId, key_downs: Option<u64>, cx: &mut App) {
         .detach();
 }
 
-/// GitTurtle patch: ends the press in `window` whose Enter came up as key-up
+/// diffbrew patch: ends the press in `window` whose Enter came up as key-up
 /// `key_up`, unless an Enter went down since in that window, or, for a
 /// key-up in another window, with `key_downs` the count as it came up, in
 /// any window.
@@ -344,7 +344,7 @@ fn end_released(window: WindowId, key_up: u64, key_downs: Option<u64>, cx: &mut 
     }
 }
 
-/// GitTurtle patch: whether the Enter press going down in `window` began
+/// diffbrew patch: whether the Enter press going down in `window` began
 /// with `focus` focused, or no press is recorded. A control that acts on
 /// Enter as the key goes down asks this, so a held Enter acts once, on the
 /// control it began on.
@@ -354,14 +354,14 @@ pub fn enter_press_began_on(focus: &FocusHandle, window: &Window, cx: &App) -> b
         .is_none_or(|began| began.as_ref().is_some_and(|began| began == focus))
 }
 
-/// GitTurtle patch: whether the Enter key-down `window` is dispatching
+/// diffbrew patch: whether the Enter key-down `window` is dispatching
 /// repeats the press recorded there.
 pub fn enter_press_is_repeat(window: &Window, cx: &App) -> bool {
     cx.try_global::<EnterPress>()
         .is_some_and(|press| press.repeats.contains(&window.window_handle().window_id()))
 }
 
-/// GitTurtle patch: whether `window`'s dialogs wait for an Enter press that
+/// diffbrew patch: whether `window`'s dialogs wait for an Enter press that
 /// opened one to come up.
 fn enter_blocked(window: &Window, cx: &App) -> bool {
     cx.try_global::<EnterPress>().is_some_and(|press| {
@@ -371,7 +371,7 @@ fn enter_blocked(window: &Window, cx: &App) -> bool {
     })
 }
 
-/// GitTurtle patch: whether `event` is Enter going down on a focused Button
+/// diffbrew patch: whether `event` is Enter going down on a focused Button
 /// in a dialog, which activates that Button rather than the dialog's default
 /// action.
 pub(crate) fn enter_presses_button(event: &KeyDownEvent, window: &Window) -> bool {
@@ -847,7 +847,7 @@ impl RenderOnce for Dialog {
         let backdrop_change = self.on_open_change.clone();
         let viewport = window.viewport_size();
         let keyboard = self.keyboard;
-        // GitTurtle patch: set as `EnterKey` reaches the dialog and taken by
+        // diffbrew patch: set as `EnterKey` reaches the dialog and taken by
         // its key-down listener in the same press.
         let enter = Rc::new(Cell::new(false));
 
@@ -883,7 +883,7 @@ impl RenderOnce for Dialog {
                                 marked.set(true);
                                 cx.propagate();
                             })
-                            // GitTurtle patch: Enter confirms the dialog as
+                            // diffbrew patch: Enter confirms the dialog as
                             // it goes down, never on a held key's repeats,
                             // under X11 too ([`enter_press_is_repeat`]),
                             // and not at all until an Enter that opened the
@@ -1292,7 +1292,7 @@ mod tests {
         );
     }
 
-    /// GitTurtle patch: Enter on a focused Button in a dialog presses that
+    /// diffbrew patch: Enter on a focused Button in a dialog presses that
     /// Button, once, as the key goes down: a held key's repeats and its
     /// release press nothing more, and the dialog's default action does not
     /// run.

@@ -9,7 +9,7 @@ use gpui_kit::{
 
 use crate::appearance;
 
-pub use gitturtle_worker::structured_view::TabularComparison;
+pub use diffbrew_worker::structured_view::TabularComparison;
 
 /// Maximum rows drawn per side inside the inline table grid; remaining rows
 /// remain accessible in Source/Diff tabs without UI-thread work.
@@ -19,7 +19,7 @@ const MAX_RENDERED_TABLE_COLS: usize = 24;
 pub fn render_tabular(
     comparison: &TabularComparison,
     quick_source: bool,
-    colors: gitturtle_theme::Palette,
+    colors: diffbrew_theme::Palette,
     focus: &FocusHandle,
     scroll: &ScrollHandle,
     ring: Option<Div>,

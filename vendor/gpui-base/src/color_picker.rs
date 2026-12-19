@@ -65,7 +65,7 @@ fn parse_hex(value: &str) -> Option<Hsla> {
     )
 }
 
-/// GitTurtle patch: a color's red, green, blue and alpha, each rounded to its
+/// diffbrew patch: a color's red, green, blue and alpha, each rounded to its
 /// nearest step, as a value saved as RGB keeps them.
 pub fn color_channels(color: Hsla) -> [u32; 4] {
     let rgba = Rgba::from(color);
@@ -74,7 +74,7 @@ pub fn color_channels(color: Hsla) -> [u32; 4] {
 
 /// Formats a color as `#RRGGBB`, or `#RRGGBBAA` when it is translucent.
 ///
-/// GitTurtle patch: exported helper shared with `gpui-component` using
+/// diffbrew patch: exported helper shared with `gpui-component` using
 /// [`color_channels`] so field text, swatch labels, and saved values agree.
 pub fn color_hex(color: Hsla) -> String {
     let [r, g, b, a] = color_channels(color);
@@ -649,7 +649,7 @@ impl ColorSwatch {
         }
     }
 
-    /// GitTurtle patch: uses a caller-owned focus handle instead of creating
+    /// diffbrew patch: uses a caller-owned focus handle instead of creating
     /// keyed state, as [`crate::Switch::track_focus`] does, so a picker can
     /// move focus among its swatches with the arrow keys.
     pub fn track_focus(mut self, focus_handle: &FocusHandle) -> Self {
@@ -765,7 +765,7 @@ impl RenderOnce for ColorSwatch {
                 Toggled::False
             })
             .aria_selected(selected)
-            // GitTurtle patch: keep the current focus in the dispatch tree when
+            // diffbrew patch: keep the current focus in the dispatch tree when
             // activation disables this control, so Tab can still leave in either direction.
             .when(!disabled || focus_handle.is_focused(window), |this| {
                 this.track_focus(
@@ -821,7 +821,7 @@ mod tests {
         assert_eq!(hex_string(hsla(0., 1., 0.5, 0.5)), "#FF000080");
     }
 
-    /// GitTurtle patch: a value formatted after parsing is the value parsed,
+    /// diffbrew patch: a value formatted after parsing is the value parsed,
     /// so committing a field's unedited text changes nothing.
     #[test]
     fn formatting_a_parsed_value_gives_it_back() {

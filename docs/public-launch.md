@@ -10,7 +10,7 @@ requirements.
 
 ## Source publication and repository settings
 
-- [x] Apply the owner-approved [MIT license](../LICENSE) to GitTurtle-owned code
+- [x] Apply the owner-approved [MIT license](../LICENSE) to diffbrew-owned code
   and all workspace manifests. Preserve [third-party terms](../THIRD_PARTY_NOTICES.md).
 - [x] Prepare the README, contributor/support guidance, issue forms, PR template,
   and code of conduct. Issues are enabled. Existing `bug`, `enhancement`, and
@@ -89,7 +89,7 @@ use at the time; they do not imply that CodeQL is currently enabled.
 
 ## Current release status (unified macOS + Linux `v0.1.5` live)
 
-On **December 10, 2026**, GitTurtle published its first unified public **Apple Silicon macOS + Linux** binary release — **`v0.1.5`** (`3e5c0be4919864a9fa2f954968258ae2be8a0ec0`, build `6`, `release.yml` run `48607241832`) on [GitHub Releases (`Latest`)](https://github.com/FernandoX7/GitTurtle/releases/tag/v0.1.5) and via [`FernandoX7/homebrew-tap`](https://github.com/FernandoX7/homebrew-tap) (`ac26e482`) — attaching CloakShell Developer ID–signed, dual-notarized macOS `.dmg` + `.zip` (`appcast.xml` + `notes/0.1.5.html`), minisign-signed Linux `x86_64` & `aarch64` `.tar.gz` bundles (`linux.json{,.minisig}`), direct Linux `amd64` & `arm64` `.deb` packages, CycloneDX 1.5 SBOM, and `29/29` Sigstore SLSA v1 provenance attestations, alongside live `gitturtle.com` feed deployment (`71a62d8b`) and live Pop!_OS 26.04 COSMIC Wayland `.tar.gz` + `.deb` post-publish smoke ([December 2026 validation log](validation/2026-12.md)). GitTurtle's initial public Apple Silicon macOS release (`v0.1.4`, build `5`, `cb04839e3fba`) shipped December 9, 2026. Separate AUR (`gitturtle-bin`) and Flathub submissions follow next.
+On **December 10, 2026**, diffbrew published its first unified public **Apple Silicon macOS + Linux** binary release — **`v0.1.5`** (`3e5c0be4919864a9fa2f954968258ae2be8a0ec0`, build `6`, `release.yml` run `48607241832`) on [GitHub Releases (`Latest`)](https://github.com/FernandoX7/GitTurtle/releases/tag/v0.1.5) and via [`FernandoX7/homebrew-tap`](https://github.com/FernandoX7/homebrew-tap) (`ac26e482`) — attaching CloakShell Developer ID–signed, dual-notarized macOS `.dmg` + `.zip` (`appcast.xml` + `notes/0.1.5.html`), minisign-signed Linux `x86_64` & `aarch64` `.tar.gz` bundles (`linux.json{,.minisig}`), direct Linux `amd64` & `arm64` `.deb` packages, CycloneDX 1.5 SBOM, and `29/29` Sigstore SLSA v1 provenance attestations, alongside live `gitturtle.com` feed deployment (`71a62d8b`) and live Pop!_OS 26.04 COSMIC Wayland `.tar.gz` + `.deb` post-publish smoke ([December 2026 validation log](validation/2026-12.md)). diffbrew's initial public Apple Silicon macOS release (`v0.1.4`, build `5`, `cb04839e3fba`) shipped December 9, 2026. Separate AUR (`diffbrew-bin`) and Flathub submissions follow next.
 
 Historical November 2026 readiness note: release-readiness work landed on `main` across PRs `#241`–`#249`, followed by Phase 5 auto-updater slices (`#266`–`#270`) and hosted release hardening (`#272`–`#276`).
 
@@ -105,12 +105,12 @@ checks, remaining checks, and the Cloudflare Pages deployment.
 
 Website publication was separately approved and completed:
 
-- [x] Publish the reviewed static assets to project `gitturtle` at
-  [gitturtle.pages.dev](https://gitturtle.pages.dev) (initial September 14
+- [x] Publish the reviewed static assets to project `diffbrew` at
+  [diffbrew.pages.dev](https://diffbrew.pages.dev) (initial September 14
   deployment `b39cf661`; latest recorded production deployments live in
   [website/README.md](../website/README.md#cloudflare-pages-deployment)).
 - [x] Create the approved `gitturtle.com` custom-domain binding and its apex
-  CNAME to `gitturtle.pages.dev`. This was the only DNS record added.
+  CNAME to `diffbrew.pages.dev`. This was the only DNS record added.
 - [x] Confirm Cloudflare reports `gitturtle.com` active with verification and
   certificate validation active. Authoritative DNS, Cloudflare and Google DNS
   return its addresses. HTTPS at those addresses validates the domain certificate
@@ -177,7 +177,7 @@ Three benchmark JSONs contained four personal home prefixes. Current copies of
 `/Users/REDACTED`; metrics and all other bytes remain unchanged. Original blobs
 remain in the named baseline/history. The vendored renderer's
 `tests/quality_baseline.json` contains its upstream author's machine paths;
-that published upstream baseline was retained unchanged. A fourth GitTurtle
+that published upstream baseline was retained unchanged. A fourth diffbrew
 JSON match was explanatory sanitization prose, not a personal path.
 
 All **79 tracked historical images** in `docs/evidence` and `docs/screenshots`

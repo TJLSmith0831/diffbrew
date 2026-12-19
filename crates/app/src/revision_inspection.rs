@@ -1,19 +1,19 @@
 //! Revision and path inspections reuse the workspace preview and retained views.
 
 use crate::*;
-use futures::FutureExt as _;
-use gitturtle_core::{ComparisonMode, PathScope, RevisionComparison, TrackedPath};
+use diffbrew_core::{ComparisonMode, PathScope, RevisionComparison, TrackedPath};
 #[cfg(all(test, target_os = "linux"))]
-use gitturtle_history_ui::revision_inspection::QUICK_SOURCE_FOCUS_PATH;
+use diffbrew_history_ui::revision_inspection::QUICK_SOURCE_FOCUS_PATH;
 #[cfg(test)]
-pub(crate) use gitturtle_history_ui::revision_inspection::settle_quick_open;
-pub(crate) use gitturtle_history_ui::revision_inspection::{
+pub(crate) use diffbrew_history_ui::revision_inspection::settle_quick_open;
+pub(crate) use diffbrew_history_ui::revision_inspection::{
     CompareForm, ModeMenuNote, QuickForm, Target, open_apply_patch_dialog, open_compare_dialog,
     open_export_range_patch_dialog, open_quick_dialog, render_quick_source_pane,
     render_revision_inspector,
 };
 #[cfg(test)]
-use gitturtle_history_ui::revision_inspection::{WORKING_SCOPE, WORKING_SCOPE_ID};
+use diffbrew_history_ui::revision_inspection::{WORKING_SCOPE, WORKING_SCOPE_ID};
+use futures::FutureExt as _;
 use std::rc::Rc;
 
 struct AppInspectionWorker {
@@ -21,7 +21,7 @@ struct AppInspectionWorker {
     cache: Option<Arc<std::sync::Mutex<worker::TrackedPathCache>>>,
 }
 
-impl gitturtle_history_ui::host::InspectionWorker for AppInspectionWorker {
+impl diffbrew_history_ui::host::InspectionWorker for AppInspectionWorker {
     fn cancel(&self) {
         self.worker.cancel();
     }
@@ -71,7 +71,7 @@ impl gitturtle_history_ui::host::InspectionWorker for AppInspectionWorker {
         repo: GitRepository,
         scope: PathScope,
         query: String,
-    ) -> futures::future::BoxFuture<'static, anyhow::Result<gitturtle_core::TrackedPaths>> {
+    ) -> futures::future::BoxFuture<'static, anyhow::Result<diffbrew_core::TrackedPaths>> {
         let cache = self.cache.as_ref().map(Arc::clone);
         let rx = self.worker.submit(Job::TrackedPaths {
             repo,
@@ -97,20 +97,20 @@ impl gitturtle_history_ui::host::InspectionWorker for AppInspectionWorker {
 }
 
 struct AppRevisionInspectionHost {
-    owner: WeakEntity<GitTurtle>,
+    owner: WeakEntity<Diffbrew>,
     quick_open_cache: Arc<std::sync::Mutex<worker::TrackedPathCache>>,
     preferences_writer: operations::SerialExecutor,
 }
 
-impl gitturtle_history_ui::host::RevisionInspectionHost for AppRevisionInspectionHost {
-    fn create_worker(&self) -> Arc<dyn gitturtle_history_ui::host::InspectionWorker> {
+impl diffbrew_history_ui::host::RevisionInspectionHost for AppRevisionInspectionHost {
+    fn create_worker(&self) -> Arc<dyn diffbrew_history_ui::host::InspectionWorker> {
         Arc::new(AppInspectionWorker {
             worker: Arc::new(Worker::new()),
             cache: None,
         })
     }
 
-    fn create_quick_worker(&self) -> Arc<dyn gitturtle_history_ui::host::InspectionWorker> {
+    fn create_quick_worker(&self) -> Arc<dyn diffbrew_history_ui::host::InspectionWorker> {
         Arc::new(AppInspectionWorker {
             worker: Arc::new(Worker::new()),
             cache: Some(Arc::clone(&self.quick_open_cache)),
@@ -178,7 +178,7 @@ impl gitturtle_history_ui::host::RevisionInspectionHost for AppRevisionInspectio
         repo: GitRepository,
         base_oid: String,
         head_oid: String,
-        cancel: gitturtle_core::HistoryCancellation,
+        cancel: diffbrew_core::HistoryCancellation,
     ) -> Option<futures::future::BoxFuture<'static, anyhow::Result<String>>> {
         let rx = self
             .preferences_writer
@@ -215,14 +215,14 @@ impl gitturtle_history_ui::host::RevisionInspectionHost for AppRevisionInspectio
 
     fn apply_patch_write(
         &self,
-        plan: Arc<gitturtle_core::PatchApplyPlan>,
+        plan: Arc<diffbrew_core::PatchApplyPlan>,
         patch_bytes: Vec<u8>,
         window: &mut Window,
         cx: &mut App,
     ) {
         let _ = self.owner.update(cx, |this, cx| {
             this.write_from(
-                gitturtle_core::WriteCommand::ApplyPatch { plan, patch_bytes },
+                diffbrew_core::WriteCommand::ApplyPatch { plan, patch_bytes },
                 "Applying patch…",
                 None,
                 window,
@@ -244,11 +244,11 @@ struct Inspection {
     target: Target,
     /// Whether focus waiting on Quick source's information goes to the text
     /// as the next read lands: set by the open and by a re-read that dropped
-    /// the text focus was in ([`GitTurtle::focus_quick_source_text`]). Any
+    /// the text focus was in ([`diffbrew::focus_quick_source_text`]). Any
     /// other landing leaves focus where the person put it.
     text_focus_owed: bool,
     /// Whether Quick source's text pane holds the focus waiting on its file
-    /// while it shows no text ([`GitTurtle::quick_source_holds_pane`]): set
+    /// while it shows no text ([`diffbrew::quick_source_holds_pane`]): set
     /// with `text_focus_owed`, by the open and by a re-read that dropped the
     /// text focus was in, and kept through a landing with no text, so focus
     /// stays on what the pane draws where the reading frame rang it. A
@@ -257,10 +257,10 @@ struct Inspection {
     /// holds the focus a click gives it there.
     pane_holds_focus: bool,
     /// The name Quick source's pane had as a re-read began that it holds
-    /// focus through ([`GitTurtle::hold_quick_source_focus`]): the pane keeps
+    /// focus through ([`diffbrew::hold_quick_source_focus`]): the pane keeps
     /// it while the file is read, so the focused group is renamed only where
     /// the reason that lands differs, and the landing spends it
-    /// ([`GitTurtle::land_quick_source`]). Renamed "Refreshing tracked
+    /// ([`diffbrew::land_quick_source`]). Renamed "Refreshing tracked
     /// file…" and back, it was spoken twice for one Refresh; kept past its
     /// landing, it named a later read with nothing shown, as of a file
     /// left with no content, by a reason that read was not.
@@ -274,7 +274,7 @@ struct Inspection {
     /// to it and back to the image as it landed, each move spoken.
     held_on_image: bool,
     /// Quick source's file's mode as its last read found it
-    /// ([`GitTurtle::land_quick_source`]), the working file's own for a
+    /// ([`diffbrew::land_quick_source`]), the working file's own for a
     /// working-tree source, kept while the file is read again; `None` until
     /// the first read lands, when the information shows the listing's.
     /// Read from Quick Open's listing alone, it never showed a `chmod +x`.
@@ -286,9 +286,9 @@ struct Inspection {
     /// Back landed on the information.
     targets_focus: FocusHandle,
     /// Whether focus was in Quick source's text pane as a press opened the
-    /// collapsed modes' menu ([`GitTurtle::note_mode_menu_press`]), which
+    /// collapsed modes' menu ([`diffbrew::note_mode_menu_press`]), which
     /// the menu's choice acts on as the menu is built from it
-    /// ([`GitTurtle::take_mode_menu_note`]): the menu holds focus while its
+    /// ([`diffbrew::take_mode_menu_note`]): the menu holds focus while its
     /// choice acts, so asked then, focus was never in the pane, and the
     /// menu's close gave the pane's focus to the information. A key opens
     /// the menu only from its Button, which holds focus, outside the pane,
@@ -296,7 +296,7 @@ struct Inspection {
     mode_menu_held: std::cell::Cell<bool>,
 }
 
-// Target moved to gitturtle-history-ui.
+// Target moved to diffbrew-history-ui.
 impl State {
     pub(super) fn rescale_lists(&self, scales: settings::ListScales) {
         if let Some(active) = &self.active {
@@ -367,17 +367,17 @@ impl State {
     }
 }
 
-// WORKING_SCOPE moved to gitturtle-history-ui.
+// WORKING_SCOPE moved to diffbrew-history-ui.
 
-impl GitTurtle {
+impl Diffbrew {
     pub(super) fn inspection_preview_origins(&self) -> Option<markdown_view::Origins> {
         match &self.revision_inspection.active.as_ref()?.target {
             Target::Comparison(comparison) if comparison.after_working => {
                 Some(markdown_view::Origins {
-                    old: Some(gitturtle_core::PreviewAssetScope::Revision(
+                    old: Some(diffbrew_core::PreviewAssetScope::Revision(
                         comparison.base_oid.clone(),
                     )),
-                    new: Some(gitturtle_core::PreviewAssetScope::Worktree),
+                    new: Some(diffbrew_core::PreviewAssetScope::Worktree),
                 })
             }
             Target::Comparison(comparison) => Some(markdown_view::Origins::revisions(
@@ -393,7 +393,7 @@ impl GitTurtle {
                 ..
             } => Some(markdown_view::Origins {
                 old: None,
-                new: Some(gitturtle_core::PreviewAssetScope::Worktree),
+                new: Some(diffbrew_core::PreviewAssetScope::Worktree),
             }),
         }
     }
@@ -426,7 +426,7 @@ impl GitTurtle {
                 &before,
                 &after,
                 mode,
-                &gitturtle_core::HistoryCancellation::default(),
+                &diffbrew_core::HistoryCancellation::default(),
             )
         });
         cx.spawn_in(window, async move |this, cx| {
@@ -473,7 +473,7 @@ impl GitTurtle {
         let response = self.operations.submit_read(move || {
             repo.compare_revision_with_working(
                 &before,
-                &gitturtle_core::HistoryCancellation::default(),
+                &diffbrew_core::HistoryCancellation::default(),
             )
         });
         cx.spawn_in(window, async move |this, cx| {
@@ -982,7 +982,7 @@ impl GitTurtle {
                     "File".into()
                 } else if side.pdf.is_some() || side.model.is_some() || !side.pages.is_empty() {
                     format!("{format} preview").into()
-                } else if format == gitturtle_preview::metadata::UNKNOWN_ENCODING {
+                } else if format == diffbrew_preview::metadata::UNKNOWN_ENCODING {
                     "Binary file · no preview".into()
                 } else {
                     format!("{format} · no preview").into()
@@ -1272,8 +1272,8 @@ impl GitTurtle {
     pub(super) fn inspection_blame_target(
         &self,
         index: usize,
-    ) -> Option<gitturtle_core::BlameTarget> {
-        use gitturtle_core::BlameTarget;
+    ) -> Option<diffbrew_core::BlameTarget> {
+        use diffbrew_core::BlameTarget;
         let file = self.files.get(index)?;
         match &self.revision_inspection.active.as_ref()?.target {
             Target::Comparison(c) => {
@@ -1315,8 +1315,8 @@ impl GitTurtle {
 
     pub(super) fn inspection_history_target(&self, index: usize) -> Option<(String, PathBuf)> {
         match self.inspection_blame_target(index)? {
-            gitturtle_core::BlameTarget::Committed { oid, path } => Some((oid, path)),
-            gitturtle_core::BlameTarget::Working { path } => {
+            diffbrew_core::BlameTarget::Committed { oid, path } => Some((oid, path)),
+            diffbrew_core::BlameTarget::Working { path } => {
                 Some((self.work_status.as_ref()?.head.clone()?, path))
             }
         }
@@ -1354,7 +1354,7 @@ impl GitTurtle {
         };
         let quick_source = self.is_quick_source();
         let files_element = (!quick_source).then(|| self.render_files(cx));
-        let view = gitturtle_history_ui::revision_inspection::RevisionInspectorView {
+        let view = diffbrew_history_ui::revision_inspection::RevisionInspectorView {
             target: &active.target,
             landed_mode: active.landed_mode.as_deref(),
             targets_focus: &active.targets_focus,
@@ -1371,7 +1371,7 @@ impl GitTurtle {
     fn inspection_host(
         &self,
         cx: &Context<Self>,
-    ) -> Rc<dyn gitturtle_history_ui::host::RevisionInspectionHost> {
+    ) -> Rc<dyn diffbrew_history_ui::host::RevisionInspectionHost> {
         Rc::new(AppRevisionInspectionHost {
             owner: cx.entity().downgrade(),
             quick_open_cache: Arc::clone(&self.quick_open_cache),
@@ -1766,7 +1766,7 @@ mod tests {
         cx: &mut gpui::TestAppContext,
     ) -> (
         tempfile::TempDir,
-        Entity<GitTurtle>,
+        Entity<Diffbrew>,
         &mut gpui::VisualTestContext,
     ) {
         use crate::views::tests::{history_window, settle};
@@ -1795,7 +1795,7 @@ mod tests {
 
     /// Quick Open over the window with its paths for `query` landed.
     fn quick_open(
-        app: &Entity<GitTurtle>,
+        app: &Entity<Diffbrew>,
         cx: &mut gpui::VisualTestContext,
         query: &str,
     ) -> Entity<super::QuickForm> {
@@ -2505,7 +2505,7 @@ mod tests {
 
     /// The text's focus handle Quick source shows now, if it shows its text.
     fn quick_source_text(
-        app: &Entity<GitTurtle>,
+        app: &Entity<Diffbrew>,
         cx: &mut gpui::VisualTestContext,
     ) -> Option<FocusHandle> {
         app.read_with(cx, |app, cx| {
@@ -2614,7 +2614,7 @@ mod tests {
     /// information keeps focus and its ring, through the read and as the
     /// text lands.
     async fn source_then_refresh_keeps_the_information(
-        app: &Entity<GitTurtle>,
+        app: &Entity<Diffbrew>,
         cx: &mut gpui::VisualTestContext,
     ) {
         use crate::views::tests::{draw, settle};
@@ -2765,7 +2765,7 @@ mod tests {
         diagrams: usize,
     ) -> (
         tempfile::TempDir,
-        Entity<GitTurtle>,
+        Entity<Diffbrew>,
         &mut gpui::VisualTestContext,
     ) {
         use crate::views::tests::{draw, settle};
@@ -3094,7 +3094,7 @@ mod tests {
         Option<Bounds<Pixels>>,
     );
 
-    fn menu_choice(app: &Entity<GitTurtle>, cx: &mut gpui::VisualTestContext) -> MenuChoice {
+    fn menu_choice(app: &Entity<Diffbrew>, cx: &mut gpui::VisualTestContext) -> MenuChoice {
         let source = app.read_with(cx, |app, _| app.source_focus.clone());
         let text = quick_source_text(app, cx);
         (
@@ -3414,7 +3414,7 @@ mod tests {
         cx: &mut gpui::TestAppContext,
     ) -> (
         tempfile::TempDir,
-        Entity<GitTurtle>,
+        Entity<Diffbrew>,
         &mut gpui::VisualTestContext,
     ) {
         use crate::views::tests::{draw, settle};
@@ -3481,7 +3481,7 @@ mod tests {
     /// Draws the frames after the tab change, choosing Diagrams from the
     /// menu wherever its items are still drawn, as a person would, and reads
     /// what the window then shows ([`AfterMenu`]).
-    async fn after_menu(app: &Entity<GitTurtle>, cx: &mut gpui::VisualTestContext) -> AfterMenu {
+    async fn after_menu(app: &Entity<Diffbrew>, cx: &mut gpui::VisualTestContext) -> AfterMenu {
         use crate::views::tests::{draw, settle};
         draw(cx);
         let drawn = mode_menu_drawn(cx);

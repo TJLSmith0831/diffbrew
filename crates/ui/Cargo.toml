@@ -1,5 +1,5 @@
 [package]
-name = "gitturtle-ui"
+name = "diffbrew-ui"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -10,15 +10,15 @@ workspace = true
 
 [features]
 # Enables test-readback probes and counters for crates/app and crates/diff-ui test suites; off in production builds.
-test-support = ["gpui-kit/test-support", "gitturtle-theme/test-support", "gitturtle-prefs/test-support"]
+test-support = ["gpui-kit/test-support", "diffbrew-theme/test-support", "diffbrew-prefs/test-support"]
 
 [dependencies]
 anyhow = "1"
 futures = "0.3"
 gpui-kit = "=0.10.0"
-gitturtle-core = { path = "../git-core" }
-gitturtle-prefs = { path = "../prefs" }
-gitturtle-theme = { path = "../theme" }
+diffbrew-core = { path = "../git-core" }
+diffbrew-prefs = { path = "../prefs" }
+diffbrew-theme = { path = "../theme" }
 serde_json = "1"
 # Match the locked toolkit dependency for grapheme-safe text truncation.
 unicode-segmentation = "=1.14.0"
@@ -36,8 +36,8 @@ rustix = { version = "1.1", features = ["fs", "process"] }
 
 [dev-dependencies]
 gpui-kit = { version = "=0.10.0", features = ["test-support"] }
-gitturtle-prefs = { path = "../prefs", features = ["test-support"] }
-gitturtle-theme = { path = "../theme", features = ["test-support"] }
+diffbrew-prefs = { path = "../prefs", features = ["test-support"] }
+diffbrew-theme = { path = "../theme", features = ["test-support"] }
 image = { version = "0.25", default-features = false }
 tempfile = "3"
 

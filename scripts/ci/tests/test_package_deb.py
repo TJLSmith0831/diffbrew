@@ -13,7 +13,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[3]
 SCRIPT = ROOT / "scripts/package-deb.sh"
 ICON_SIZES = (16, 24, 32, 48, 64, 128, 256, 512)
-APP_ID = "com.gitturtle.GitTurtle"
+APP_ID = "com.diffbrew.diffbrew"
 
 
 def create_fixture_bundle(
@@ -28,25 +28,25 @@ def create_fixture_bundle(
     bundle = base / "bundle"
     (bundle / "bin").mkdir(parents=True)
     (bundle / "licenses/assets").mkdir(parents=True)
-    binary = bundle / "bin/gitturtle"
+    binary = bundle / "bin/diffbrew"
     binary.write_bytes(b"\x7fELFfake-binary")
     binary.chmod(0o755)
-    (bundle / "README.md").write_text("# GitTurtle Linux\n", encoding="utf-8")
+    (bundle / "README.md").write_text("# diffbrew Linux\n", encoding="utf-8")
     (bundle / "licenses/LICENSE").write_text("MIT License\n", encoding="utf-8")
     (bundle / "licenses/THIRD_PARTY_NOTICES.md").write_text("# Notices\n", encoding="utf-8")
     (bundle / "licenses/assets/example-LICENSE").write_text("MIT\n", encoding="utf-8")
     if manifest_override is not None:
         manifest = manifest_override
     elif legacy_flat_manifest:
-        manifest = {"application": "GitTurtle", "version": version, "target": target}
+        manifest = {"application": "diffbrew", "version": version, "target": target}
     else:
         manifest = {
             "format": 2,
-            "application": "GitTurtle",
+            "application": "diffbrew",
             "bundle_id": APP_ID,
             "target": target,
             "compiled_identity": {
-                "application": "GitTurtle",
+                "application": "diffbrew",
                 "version": version,
                 "build": 5,
                 "target": compiled_target if compiled_target is not None else target,
@@ -102,7 +102,7 @@ print({lines!r})
 
 class PackageDebTests(unittest.TestCase):
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory(prefix="gitturtle-deb-test-")
+        self.temp = tempfile.TemporaryDirectory(prefix="diffbrew-deb-test-")
         self.root = Path(self.temp.name)
         self.fake_bin = self.root / "fake-bin"
         self.fake_bin.mkdir()
@@ -141,7 +141,7 @@ class PackageDebTests(unittest.TestCase):
                 sub = self.root / deb_arch
                 sub.mkdir()
                 bundle = create_fixture_bundle(sub, target=target, version="0.1.0")
-                out = sub / f"gitturtle_0.1.0_{deb_arch}.deb"
+                out = sub / f"diffbrew_0.1.0_{deb_arch}.deb"
                 result = self.run_deb("--bundle", str(bundle), "--output", str(out))
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertTrue(out.is_file())
@@ -189,9 +189,9 @@ class PackageDebTests(unittest.TestCase):
                 for dirpath, _, _ in os.walk(staged):
                     rel = Path(dirpath).relative_to(staged)
                     self.assertEqual(stat.S_IMODE(Path(dirpath).stat().st_mode), 0o755, str(rel))
-                self.assertTrue((staged / "usr/share/doc/gitturtle/copyright").is_file())
-                self.assertTrue((staged / "usr/share/doc/gitturtle/licenses/THIRD_PARTY_NOTICES.md").is_file())
-                self.assertTrue((staged / "usr/share/doc/gitturtle/licenses/assets/example-LICENSE").is_file())
+                self.assertTrue((staged / "usr/share/doc/diffbrew/copyright").is_file())
+                self.assertTrue((staged / "usr/share/doc/diffbrew/licenses/THIRD_PARTY_NOTICES.md").is_file())
+                self.assertTrue((staged / "usr/share/doc/diffbrew/licenses/assets/example-LICENSE").is_file())
                 for size in ICON_SIZES:
                     self.assertTrue(
                         (staged / f"usr/share/icons/hicolor/{size}x{size}/apps/{APP_ID}.png").is_file()
@@ -293,7 +293,7 @@ class PackageDebTests(unittest.TestCase):
             version="0.1.0",
             legacy_flat_manifest=True,
         )
-        out = self.root / "legacy/gitturtle_0.1.0_amd64.deb"
+        out = self.root / "legacy/diffbrew_0.1.0_amd64.deb"
         result = self.run_deb("--bundle", str(bundle), "--output", str(out))
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue(out.is_file())

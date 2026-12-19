@@ -5,19 +5,19 @@ use crate::panel::*;
 use crate::review::Section;
 use crate::test_support::{TestHostView, draw as shared_draw};
 use core::prelude::v1::test;
-use gitturtle_core::OperationControl;
-use gitturtle_github::{
+use diffbrew_core::OperationControl;
+use diffbrew_github::{
     self as github, Action, Client, Repository, ReviewEvent, drafts::Draft, review::UiTransport,
     transport::SecureStore,
 };
-use gitturtle_ui::a11y::written;
-use gitturtle_ui::appearance::{self};
-use gitturtle_ui::copy_feedback::{
+use diffbrew_ui::a11y::written;
+use diffbrew_ui::appearance::{self};
+use diffbrew_ui::copy_feedback::{
     self, RESTORE_AFTER,
     test_probes::{Shows, alerted, announced, click, clipboard, shows, wait},
 };
-use gitturtle_ui::focus_ring::{self};
-use gitturtle_ui::operations;
+use diffbrew_ui::focus_ring::{self};
+use diffbrew_ui::operations;
 use gpui_kit::component::WindowExt;
 use gpui_kit::*;
 
@@ -380,7 +380,7 @@ async fn a_failure_stands_in_the_reply_composer(cx: &mut TestAppContext) {
     const FAILURE: &str = "The captured reply context is unavailable or changed.";
     let (_fixture, app, panel, cx) = notice_panel(cx);
     let pull = github::review::fixture_pull(false);
-    let identity = pull.capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+    let identity = pull.capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let page = Client(UiTransport::Fixture { moved: false })
         .review_threads(&identity, None, &OperationControl::default())
         .unwrap();
@@ -487,7 +487,7 @@ async fn a_failure_stands_in_the_reply_composer(cx: &mut TestAppContext) {
 async fn a_refused_reply_stays_with_its_conversation(cx: &mut TestAppContext) {
     let (_fixture, app, panel, cx) = notice_panel(cx);
     let pull = github::review::fixture_pull(false);
-    let identity = pull.capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+    let identity = pull.capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let page = Client(UiTransport::Fixture { moved: false })
         .review_threads(&identity, None, &OperationControl::default())
         .unwrap();
@@ -567,7 +567,7 @@ async fn a_refused_reply_stays_with_its_conversation(cx: &mut TestAppContext) {
 async fn a_file_preparation_failure_answers_on_the_top_line(cx: &mut TestAppContext) {
     let (_fixture, app, panel, cx) = notice_panel(cx);
     let pull = github::review::fixture_pull(false);
-    let identity = pull.capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+    let identity = pull.capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let page = Client(UiTransport::Fixture { moved: false })
         .review_threads(&identity, None, &OperationControl::default())
         .unwrap();
@@ -640,7 +640,7 @@ async fn a_file_preparation_failure_answers_on_the_top_line(cx: &mut TestAppCont
 async fn reply_clears_a_stale_notice_and_shows_its_refusal(cx: &mut TestAppContext) {
     let (_fixture, app, panel, cx) = notice_panel(cx);
     let pull = github::review::fixture_pull(false);
-    let identity = pull.capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+    let identity = pull.capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let page = Client(UiTransport::Fixture { moved: false })
         .review_threads(&identity, None, &OperationControl::default())
         .unwrap();
@@ -736,7 +736,7 @@ async fn reply_clears_a_stale_notice_and_shows_its_refusal(cx: &mut TestAppConte
 async fn a_refused_reply_scrolls_into_view_below_the_draft(cx: &mut TestAppContext) {
     let (_fixture, app, panel, cx) = notice_panel(cx);
     let pull = github::review::fixture_pull(false);
-    let identity = pull.capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+    let identity = pull.capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let page = Client(UiTransport::Fixture { moved: false })
         .review_threads(&identity, None, &OperationControl::default())
         .unwrap();
@@ -819,7 +819,7 @@ async fn a_refused_reply_scrolls_into_view_below_the_draft(cx: &mut TestAppConte
 async fn a_pinned_notice_wraps_as_it_did_among_the_content(cx: &mut TestAppContext) {
     let (_fixture, app, panel, cx) = notice_panel(cx);
     let pull = github::review::fixture_pull(false);
-    let identity = pull.capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+    let identity = pull.capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let page = Client(UiTransport::Fixture { moved: false })
         .review_threads(&identity, None, &OperationControl::default())
         .unwrap();
@@ -890,7 +890,7 @@ async fn a_new_top_line_shows_from_its_first_sentence(cx: &mut TestAppContext) {
                            the local repository, nor the captured head revision.";
     let (_fixture, app, panel, cx) = notice_panel(cx);
     let pull = github::review::fixture_pull(false);
-    let identity = pull.capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+    let identity = pull.capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let page = Client(UiTransport::Fixture { moved: false })
         .review_threads(&identity, None, &OperationControl::default())
         .unwrap();
@@ -966,7 +966,7 @@ async fn a_request_landing_while_its_cancel_holds_focus_leaves_focus_in_the_pane
         panel.update(cx, |panel, cx| {
             panel.review.fixture = true;
             panel.destination.update(cx, |input, cx| {
-                input.set_value("gitturtle-fixture/native-review", window, cx)
+                input.set_value("diffbrew-fixture/native-review", window, cx)
             });
             panel.close(window, cx);
         });
@@ -1068,7 +1068,7 @@ fn destination_typing_persists_only_settled_draft_and_preserves_prior_destinatio
         )
         .unwrap()
     };
-    let previous = capture("gitturtle-fixture/previous");
+    let previous = capture("diffbrew-fixture/previous");
     let previous_key = previous.key();
     persist(previous);
 
@@ -1077,7 +1077,7 @@ fn destination_typing_persists_only_settled_draft_and_preserves_prior_destinatio
     let destination = "milestone-qa";
     for end in 1..=destination.len() {
         let ticket = deferred.replace(capture(&format!(
-            "gitturtle-fixture/{}",
+            "diffbrew-fixture/{}",
             &destination[..end],
         )));
         if let Some(old) = old_ticket {
@@ -1091,7 +1091,7 @@ fn destination_typing_persists_only_settled_draft_and_preserves_prior_destinatio
     }
     assert_eq!(
         finished_save_status(
-            Ok(capture("gitturtle-fixture/milestone-qa")),
+            Ok(capture("diffbrew-fixture/milestone-qa")),
             deferred.is_pending(),
             true,
         ),
@@ -1114,7 +1114,7 @@ fn destination_typing_persists_only_settled_draft_and_preserves_prior_destinatio
     };
     assert_eq!(
         final_draft.repository.label(),
-        "gitturtle-fixture/milestone-qa"
+        "diffbrew-fixture/milestone-qa"
     );
     assert_eq!(final_draft.title, entered_fields().title);
     assert_eq!(final_draft.body, entered_fields().body);
@@ -1221,7 +1221,7 @@ async fn the_panel_says_what_its_cancel_and_connect_did(cx: &mut TestAppContext)
                     );
                 } else {
                     assert!(
-                        line.ends_with("GitTurtle stores no authorization on this platform.")
+                        line.ends_with("diffbrew stores no authorization on this platform.")
                             && !line.contains("may already be stored"),
                         "nothing can be stored here: {line}"
                     );
@@ -1375,7 +1375,7 @@ async fn the_account_pane_names_only_the_desktop_keyring(cx: &mut TestAppContext
             "disconnect" => assert!(
                 notice
                     .as_deref()
-                    .is_some_and(|notice| notice.starts_with("GitTurtle authorization removed.")),
+                    .is_some_and(|notice| notice.starts_with("diffbrew authorization removed.")),
                 "{notice:?}"
             ),
             _ => assert!(
@@ -1462,7 +1462,7 @@ async fn outcomes_answer_where_they_were_asked_for_while_a_reply_is_open(cx: &mu
     settle_panel(&app, cx).await;
     let pull = local_pull(&app, cx);
     let identity = github::review::fixture_pull(false)
-        .capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+        .capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let page = Client(UiTransport::Fixture { moved: false })
         .review_threads(&identity, None, &OperationControl::default())
         .unwrap();
@@ -1555,11 +1555,11 @@ async fn outcomes_answer_where_they_were_asked_for_while_a_reply_is_open(cx: &mu
 }
 
 /// The connection pane's help says what Connect does on this platform, from whether its
-/// store holds GitTurtle's authorization (`SecureStore::HOLDS`): on a Mac it saves it in
+/// store holds diffbrew's authorization (`SecureStore::HOLDS`): on a Mac it saves it in
 /// macOS Keychain, and on Linux in your desktop keyring, which it never calls Keychain,
 /// encrypted or secure storage; elsewhere, where the store saves none, it names no storage
 /// and says Connect cannot finish there. Linux once said Connect saved it in secure
-/// storage, then that GitTurtle stored no authorization there.
+/// storage, then that diffbrew stored no authorization there.
 #[gpui::test]
 async fn the_connection_help_says_what_connect_keeps(cx: &mut TestAppContext) {
     let (_fixture, app, panel, cx) = notice_panel(cx);
@@ -1577,13 +1577,13 @@ async fn the_connection_help_says_what_connect_keeps(cx: &mut TestAppContext) {
     );
     #[cfg(target_os = "macos")]
     assert!(
-        help.contains("saves GitTurtle authorization in macOS Keychain."),
+        help.contains("saves diffbrew authorization in macOS Keychain."),
         "Connect saves the authorization where it says: {help}"
     );
     #[cfg(target_os = "linux")]
     {
         assert!(
-            help.contains("saves GitTurtle authorization in your desktop keyring."),
+            help.contains("saves diffbrew authorization in your desktop keyring."),
             "Connect saves the authorization where it says: {help}"
         );
         assert!(!misnames_the_linux_store(&help), "{help}");
@@ -1597,7 +1597,7 @@ async fn the_connection_help_says_what_connect_keeps(cx: &mut TestAppContext) {
             );
         }
         assert!(
-            help.contains("GitTurtle stores no authorization on this platform"),
+            help.contains("diffbrew stores no authorization on this platform"),
             "it says nothing is stored: {help}"
         );
     }
@@ -1633,7 +1633,7 @@ async fn the_top_line_moves_nothing_in_an_open_conversation(cx: &mut TestAppCont
     settle_panel(&app, cx).await;
     let pull = local_pull(&app, cx);
     let identity = github::review::fixture_pull(false)
-        .capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+        .capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let page = Client(UiTransport::Fixture { moved: false })
         .review_threads(&identity, None, &OperationControl::default())
         .unwrap();
@@ -1849,7 +1849,7 @@ async fn closing_a_reply_keeps_the_conversation_where_it_was(cx: &mut TestAppCon
     settle_panel(&app, cx).await;
     let pull = local_pull(&app, cx);
     let identity = github::review::fixture_pull(false)
-        .capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+        .capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let page = Client(UiTransport::Fixture { moved: false })
         .review_threads(&identity, None, &OperationControl::default())
         .unwrap();
@@ -1965,7 +1965,7 @@ async fn opening_a_reply_keeps_the_conversation_where_it_was(cx: &mut TestAppCon
     settle_panel(&app, cx).await;
     let pull = local_pull(&app, cx);
     let identity = github::review::fixture_pull(false)
-        .capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+        .capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let page = Client(UiTransport::Fixture { moved: false })
         .review_threads(&identity, None, &OperationControl::default())
         .unwrap();
@@ -2067,7 +2067,7 @@ async fn send_from_a_reply_scrolls_nothing_as_it_starts(cx: &mut TestAppContext)
     cx.update(|window, cx| panel.update(cx, |panel, cx| panel.close(window, cx)));
     settle_panel(&app, cx).await;
     let pull = github::review::fixture_pull(false);
-    let identity = pull.capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+    let identity = pull.capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let page = Client(UiTransport::Fixture { moved: false })
         .review_threads(&identity, None, &OperationControl::default())
         .unwrap();
@@ -2083,7 +2083,7 @@ async fn send_from_a_reply_scrolls_nothing_as_it_starts(cx: &mut TestAppContext)
             panel.review.recovery_open = true;
             panel.attempts = (0..10)
                 .map(|index| github::drafts::Attempt {
-                    destination: format!("github.com/gitturtle-fixture/native-review #{index}"),
+                    destination: format!("github.com/diffbrew-fixture/native-review #{index}"),
                     outcome: "Sent".into(),
                     completed_reply_sha256: None,
                 })
@@ -2161,8 +2161,8 @@ async fn send_from_a_reply_scrolls_nothing_as_it_starts(cx: &mut TestAppContext)
 /// once scrolled with no sign of more, a long remedy cut at the line's edge.
 #[gpui::test]
 async fn the_top_lines_long_text_cues_its_scrollbar(cx: &mut TestAppContext) {
-    use gitturtle_ui::scroll_cue::ScrollCue;
-    use gitturtle_ui::test_support::draw as cue_draw;
+    use diffbrew_ui::scroll_cue::ScrollCue;
+    use diffbrew_ui::test_support::draw as cue_draw;
     use gpui_kit::component::scroll::Scrollbar;
     const FAILURE: &str = "PR changes need their captured head, base, and common ancestor \
                            locally. Use an explicit Fetch if needed, then reopen the PR. \
@@ -2171,7 +2171,7 @@ async fn the_top_lines_long_text_cues_its_scrollbar(cx: &mut TestAppContext) {
                            common ancestor of the two.";
     let (_fixture, app, panel, cx) = notice_panel(cx);
     let pull = github::review::fixture_pull(false);
-    let identity = pull.capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+    let identity = pull.capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let page = Client(UiTransport::Fixture { moved: false })
         .review_threads(&identity, None, &OperationControl::default())
         .unwrap();

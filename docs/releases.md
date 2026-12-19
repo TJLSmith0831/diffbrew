@@ -3,8 +3,8 @@
 ## Tagged release workflow
 
 **Status: live for Apple Silicon macOS and Linux (`v0.1.5`, run `48607241832`).**
-Protected GitHub environments (`gitturtle-macos-signing`, `gitturtle-sparkle-signing`,
-`gitturtle-linux-signing`, `gitturtle-apt-signing`, and `gitturtle-release`) and active `v*` tag protection
+Protected GitHub environments (`diffbrew-macos-signing`, `diffbrew-sparkle-signing`,
+`diffbrew-linux-signing`, `diffbrew-apt-signing`, and `diffbrew-release`) and active `v*` tag protection
 are configured; the coordinator's [C4 checkpoint](development/commit-inspector-and-ci.md#c4--release-rehearsal-and-macos-distribution)
 is completed for both Apple Silicon macOS and Linux (`x86_64` & `aarch64`) ([December 2026 validation log](validation/2026-12.md)).
 Complete C0 license notices are mandatory for every public binary,
@@ -79,11 +79,11 @@ trusted-ref policy. It never creates or moves a tag.
    `arm64`), `prepare()` then invokes
    [`scripts/package-deb.sh`](../scripts/package-deb.sh) against the
    already-verified bundle to emit
-   `GitTurtle-VERSION-COMMIT12-linux-{amd64,arm64}.deb`, verifies `dpkg-deb -I`
-   control fields (`Package: gitturtle`, matching `Version`/`Architecture`,
+   `diffbrew-VERSION-COMMIT12-linux-{amd64,arm64}.deb`, verifies `dpkg-deb -I`
+   control fields (`Package: diffbrew`, matching `Version`/`Architecture`,
    `Homepage: https://gitturtle.com`, `libc6 (>= ...)`, and no hard `libdav1d`
    dependency), `dpkg-deb -c` bounded entry/ownership/mode rules (`root/root`,
-   zero symlinks/hardlinks, `0755` only on `./usr/bin/gitturtle`, `0644`
+   zero symlinks/hardlinks, `0755` only on `./usr/bin/diffbrew`, `0644`
    elsewhere, required desktop/metainfo/doc/license/icon paths),
    `desktop-file-validate`, and exact binary SHA-256 parity with the `.tar.gz`,
    and records detached `.deb.sha256` + `.deb.manifest.json` sidecars in
@@ -94,27 +94,27 @@ trusted-ref policy. It never creates or moves a tag.
    `LC_RPATH`, exact thinned `arm64` `Sparkle.framework` (`2.10.1`, stripped of
    `XPCServices/`, `Headers/`, `Modules/`, and `PrivateHeaders/`), full notices
    and the ad-hoc signature are checked before the credential-bearing step. The
-   constant `gitturtle-macos-signing` environment must authorize the precise
-   context (`GITTURTLE_SIGNING_CONTEXT`). The signing helper executes the
+   constant `diffbrew-macos-signing` environment must authorize the precise
+   context (`DIFFBREW_SIGNING_CONTEXT`). The signing helper executes the
    explicit 5-step inside-out `codesign` plan without `--deep`, handles
    credentials and cleanup; no signing step builds Rust or runs PR code.
    - **Optional signed update feeds & APT metadata (`sign_updates: true`, with required
      `release_summary` hashed into `approval_sha256`):** run in **three separate**
-     protected GitHub environments — `gitturtle-sparkle-signing`
-     (`GITTURTLE_SPARKLE_SIGNING_CONTEXT`, `SPARKLE_EDDSA_PRIVATE_KEY`, on
+     protected GitHub environments — `diffbrew-sparkle-signing`
+     (`DIFFBREW_SPARKLE_SIGNING_CONTEXT`, `SPARKLE_EDDSA_PRIVATE_KEY`, on
      `macos-26`, strictly after `sign` appends `build-info.json` so EdDSA
      signatures cover the exact final post-staple `release_archive` bytes and
      never pre-append `final_archive`, preceded by a secret-free
      [`scripts/release/macos_deltas.py`](../scripts/release/macos_deltas.py) step
      generating and `BinaryDelta apply` round-trip verifying up to 3 `.delta`
      patches in parallel (up to 3 workers, deterministic output order, with
-     fail-closed fallback to full `.zip`), `gitturtle-linux-signing`
-     (`GITTURTLE_LINUX_SIGNING_CONTEXT`, `LINUX_MINISIGN_PRIVATE_KEY`,
+     fail-closed fallback to full `.zip`), `diffbrew-linux-signing`
+     (`DIFFBREW_LINUX_SIGNING_CONTEXT`, `LINUX_MINISIGN_PRIVATE_KEY`,
      `LINUX_MINISIGN_KEY_PASSWORD`, on `ubuntu-24.04`, using pinned
      `minisign 2.0.1` `-S -H` prehashed `ED` signatures; `sign-linux-updates`
      validates each full Linux receipt including `.deb*`, but signs strictly
      the two `.tar.gz` archives and `linux.json` — never `.deb` packages), and
-     `gitturtle-apt-signing` (`GITTURTLE_APT_SIGNING_CONTEXT`,
+     `diffbrew-apt-signing` (`DIFFBREW_APT_SIGNING_CONTEXT`,
      `APT_GPG_PRIVATE_KEY` exported via `--export-secret-subkeys` so the offline
      Certify primary key never touches CI, and `APT_GPG_KEY_PASSPHRASE`, on
      `ubuntu-24.04`, invoking [`scripts/release/apt_repo.py`](../scripts/release/apt_repo.py)
@@ -128,7 +128,7 @@ trusted-ref policy. It never creates or moves a tag.
      in a secret-free step before uploading its artifact. Keep
      `HOSTED_UPLOAD_PLATFORMS` at `frozenset({"linux"})` in
      [`scripts/ci/packages.py`](../scripts/ci/packages.py) and keep all
-     `GITTURTLE_*_CONTEXT` variables unset outside an active owner-authorized
+     `DIFFBREW_*_CONTEXT` variables unset outside an active owner-authorized
      gate.
 4. **Assembly** downloads same-run packages with artifact digest mismatch set to
    `error`, then independently checks package bytes and every inventory notice
@@ -146,7 +146,7 @@ trusted-ref policy. It never creates or moves a tag.
    `build_number` and all 5 verified inside-out component signatures), selected
    certificate/Team ID, final executable digest and final archive digest. When
    `sign_updates` is `true`, assembly also cryptographically re-verifies
-   `appcast.xml`, `GitTurtle-<VERSION>-macos-notes.html`, any emitted macOS
+   `appcast.xml`, `diffbrew-<VERSION>-macos-notes.html`, any emitted macOS
    `*.delta` patches, `linux.json`, `linux.json.minisig`, and both
    `.tar.gz.minisig` files against the exact copied final archives and includes
    them (plus receipts) in `SHA256SUMS` and `release-manifest.json` so SLSA
@@ -157,7 +157,7 @@ trusted-ref policy. It never creates or moves a tag.
    without cluttering the GitHub Releases asset list.
 5. **Publication** is a separate Ubuntu job with `contents: write`,
    `id-token: write`, and `attestations: write`, selected only by an explicit
-   `publish: true`. The constant `gitturtle-release` environment must authorize
+   `publish: true`. The constant `diffbrew-release` environment must authorize
    the context after the exact assembled assets are reviewable. It verifies the
    assembly digest from the producer job, all local asset bytes, remote tag and
    unchanged successful Quality evidence before any release write, publishes the
@@ -213,7 +213,7 @@ or authorizes publication.
    The input file is the owner's concrete record, not a repository default. The
    preflight prints a context SHA-256 binding source, tag object, version,
    platforms, signing identity and exact Quality evidence. For a notarized
-   rehearsal, set environment variable `GITTURTLE_SIGNING_CONTEXT` to that exact
+   rehearsal, set environment variable `DIFFBREW_SIGNING_CONTEXT` to that exact
    digest only after reviewing the context, then approve the waiting signing job.
    An absent or different activation value fails instead of falling back.
 5. Download the `release-assembly-RUN-ATTEMPT` artifact. Keep its run URL, exact
@@ -228,7 +228,7 @@ or authorizes publication.
    publication is selected, dispatch with `publish: true` and review that run's
    exact assembly before approving its queued publication job. The fresh build
    may have different bytes from an earlier rehearsal; verify the current hashes.
-   Set environment variable `GITTURTLE_RELEASE_CONTEXT` to the reviewed context
+   Set environment variable `DIFFBREW_RELEASE_CONTEXT` to the reviewed context
    digest only for that explicitly authorized release.
 7. After publication, download the actual release assets into fresh locations,
    verify hashes and package identity again, and retain the applicable install
@@ -237,7 +237,7 @@ or authorizes publication.
 8. **Homebrew Cask bump (macOS releases):** After `appcast.xml` is deployed on
    `gitturtle.com`, run [`scripts/release/update-homebrew-cask.py`](../scripts/release/update-homebrew-cask.py)
    against the verified `release-manifest.json`, `SHA256SUMS`, and `appcast.xml`
-   to update [`packaging/homebrew/gitturtle.rb`](../packaging/homebrew/gitturtle.rb)
+   to update [`packaging/homebrew/diffbrew.rb`](../packaging/homebrew/diffbrew.rb)
    and `Casks/gitturtle.rb` in [`FernandoX7/homebrew-tap`](https://github.com/FernandoX7/homebrew-tap)
    (never from an unverified download). Verify `brew style`,
    `brew livecheck --cask --verbose fernandox7/tap/gitturtle`, and
@@ -254,7 +254,7 @@ or authorizes publication.
    - publish `website/public/updates/` (`appcast.xml`, `macos/notes/<ver>.html`
      with orphaned note pruning, `linux.json{,.minisig}`),
    - publish `website/public/apt/` and `website/public/_redirects`,
-   - sync `packaging/homebrew/gitturtle.rb` and `packaging/aur/gitturtle-bin/{PKGBUILD,.SRCINFO}`,
+   - sync `packaging/homebrew/diffbrew.rb` and `packaging/aur/diffbrew-bin/{PKGBUILD,.SRCINFO}`,
    - sync `README.md`, `docs/linux.md`, `docs/user-guide.md`,
      `website/public/index.html`, and `website/guides/reference/**` via
      [`scripts/release/sync-release-docs.py`](../scripts/release/sync-release-docs.py)
@@ -281,20 +281,20 @@ version number.
 
 ### Public release records (`v0.1.5` unified macOS + Linux; `v0.1.4` initial macOS)
 
-**Unified macOS + Linux release completed (2026-12-10):** GitTurtle **`v0.1.5`** (`3e5c0be4919864a9fa2f954968258ae2be8a0ec0`, `tag_object: 2ab4b0eed53beb2a35b971234e82733a5fb08896`, `build_number: 6`, `Quality` run `48600081447` `21/21` green, `Dependency advisories` `48600081196` green) was built natively across `macos-26`, `ubuntu-24.04`, and `ubuntu-24.04-arm`, Developer ID signed and dual-notarized (`7c36639d` / `1c4c7b88` `Accepted`), Sparkle EdDSA signed (`appcast.xml` + `0.1.5.html`), minisign Ed25519 signed (`linux.json{,.minisig}` + both `.tar.gz.minisig`, `keynum da17183000419891`), assembled (`release-manifest.json` `7576077c...`), published to [GitHub Releases (`Latest`, `id: 477101250`, `31` assets)](https://github.com/FernandoX7/GitTurtle/releases/tag/v0.1.5), and attested with `29/29` Sigstore SLSA v1 provenance attestations via `release.yml` run [`48607241832`](https://github.com/FernandoX7/GitTurtle/actions/runs/48607241832) (`approval_sha256: 6cc6388421bc18b6b6cb526758eaa015920ffee089ec38f8c69cb4797ea91fb0`). [`FernandoX7/homebrew-tap`](https://github.com/FernandoX7/homebrew-tap) updated to `0.1.5` (`ac26e482`), `https://gitturtle.com` deployed live signed macOS + Linux update feeds and Linux `.deb`/`.tar.gz` download guides (`71a62d8b-d900-47e5-baf5-347d709fd44d`, source `a06110b0`), and live post-publish Pop!_OS 26.04 COSMIC Wayland smoke verified both the `.tar.gz` live updater check and `.deb` Tier-5 `dpkg` deference ([docs/validation/2026-12.md](validation/2026-12.md)). All activation variables (`GITTURTLE_*_CONTEXT`) were cleared immediately after each gate (`[]`).
+**Unified macOS + Linux release completed (2026-12-10):** diffbrew **`v0.1.5`** (`3e5c0be4919864a9fa2f954968258ae2be8a0ec0`, `tag_object: 2ab4b0eed53beb2a35b971234e82733a5fb08896`, `build_number: 6`, `Quality` run `48600081447` `21/21` green, `Dependency advisories` `48600081196` green) was built natively across `macos-26`, `ubuntu-24.04`, and `ubuntu-24.04-arm`, Developer ID signed and dual-notarized (`7c36639d` / `1c4c7b88` `Accepted`), Sparkle EdDSA signed (`appcast.xml` + `0.1.5.html`), minisign Ed25519 signed (`linux.json{,.minisig}` + both `.tar.gz.minisig`, `keynum da17183000419891`), assembled (`release-manifest.json` `7576077c...`), published to [GitHub Releases (`Latest`, `id: 477101250`, `31` assets)](https://github.com/FernandoX7/GitTurtle/releases/tag/v0.1.5), and attested with `29/29` Sigstore SLSA v1 provenance attestations via `release.yml` run [`48607241832`](https://github.com/FernandoX7/GitTurtle/actions/runs/48607241832) (`approval_sha256: 6cc6388421bc18b6b6cb526758eaa015920ffee089ec38f8c69cb4797ea91fb0`). [`FernandoX7/homebrew-tap`](https://github.com/FernandoX7/homebrew-tap) updated to `0.1.5` (`ac26e482`), `https://gitturtle.com` deployed live signed macOS + Linux update feeds and Linux `.deb`/`.tar.gz` download guides (`71a62d8b-d900-47e5-baf5-347d709fd44d`, source `a06110b0`), and live post-publish Pop!_OS 26.04 COSMIC Wayland smoke verified both the `.tar.gz` live updater check and `.deb` Tier-5 `dpkg` deference ([docs/validation/2026-12.md](validation/2026-12.md)). All activation variables (`DIFFBREW_*_CONTEXT`) were cleared immediately after each gate (`[]`).
 
-**Initial macOS release (2026-12-09):** Protected GitHub environment `gitturtle-release` (`id: 29965987291`, `main`-only, reviewer `FernandoX7`) and active tag protection ruleset `Release tag protection (v*)` (`id: 29002577`, deletion and non-fast-forward disabled) went live alongside `gitturtle-macos-signing` (`id: 29639935458`), `gitturtle-sparkle-signing` (`id: 29782073804`), and `gitturtle-linux-signing` (`id: 29782135088`), shipping Apple Silicon macOS **`v0.1.4`** (`cb04839e3fbaa546908393b24fbdde118a3662f2`, `tag_object: 4ee03ee1bc7f77f933698976fc798e465163f439`, `build_number: 5`, `Quality` `48335013795`, `release.yml` `48351547209`, `approval_sha256: 776a5d2d...`). Pre-launch annotated tags `v0.1.0`–`v0.1.3` remain immutable and unpublished (zero GitHub Releases) from hosted CI hardening passes (PRs `#272`–`#276`).
+**Initial macOS release (2026-12-09):** Protected GitHub environment `diffbrew-release` (`id: 29965987291`, `main`-only, reviewer `FernandoX7`) and active tag protection ruleset `Release tag protection (v*)` (`id: 29002577`, deletion and non-fast-forward disabled) went live alongside `diffbrew-macos-signing` (`id: 29639935458`), `diffbrew-sparkle-signing` (`id: 29782073804`), and `diffbrew-linux-signing` (`id: 29782135088`), shipping Apple Silicon macOS **`v0.1.4`** (`cb04839e3fbaa546908393b24fbdde118a3662f2`, `tag_object: 4ee03ee1bc7f77f933698976fc798e465163f439`, `build_number: 5`, `Quality` `48335013795`, `release.yml` `48351547209`, `approval_sha256: 776a5d2d...`). Pre-launch annotated tags `v0.1.0`–`v0.1.3` remain immutable and unpublished (zero GitHub Releases) from hosted CI hardening passes (PRs `#272`–`#276`).
 
 **Remaining Linux distribution store submissions (owner-driven):**
 
-1. **AUR (`gitturtle-bin`):** Populate `packaging/aur/gitturtle-bin/{PKGBUILD,.SRCINFO}` deterministically from `v0.1.5`'s verified `SHA256SUMS` via [`scripts/release/update-aur-package.py`](../scripts/release/update-aur-package.py), validate with `packaging/aur/test-local.sh` on Arch/Omarchy, publish to AUR, and update the Arch/Omarchy website guide.
-2. **Flathub (`com.gitturtle.GitTurtle`):** Once upstream Flathub `org.freedesktop.Sdk.Extension.rust-stable//26.08` provides Rust `>= 1.100.0`, pin `tag: v0.1.5` and `commit: '3e5c0be4919864a9fa2f954968258ae2be8a0ec0'` in `packaging/flatpak/com.gitturtle.GitTurtle.yml`, test `x86_64`/`aarch64`, and submit to Flathub.
+1. **AUR (`diffbrew-bin`):** Populate `packaging/aur/diffbrew-bin/{PKGBUILD,.SRCINFO}` deterministically from `v0.1.5`'s verified `SHA256SUMS` via [`scripts/release/update-aur-package.py`](../scripts/release/update-aur-package.py), validate with `packaging/aur/test-local.sh` on Arch/Omarchy, publish to AUR, and update the Arch/Omarchy website guide.
+2. **Flathub (`com.diffbrew.diffbrew`):** Once upstream Flathub `org.freedesktop.Sdk.Extension.rust-stable//26.08` provides Rust `>= 1.100.0`, pin `tag: v0.1.5` and `commit: '3e5c0be4919864a9fa2f954968258ae2be8a0ec0'` in `packaging/flatpak/com.diffbrew.diffbrew.yml`, test `x86_64`/`aarch64`, and submit to Flathub.
 
 ### Release contents and signing provenance
 
 Assembly contains the selected `.tar.gz`, `.deb`, `.zip`, and (for notarized
 macOS) `.dmg` files, each detached `.sha256` and `.manifest.json`, a
-deterministic CycloneDX 1.5 SBOM (`GitTurtle-VERSION-COMMIT12-sbom.cdx.json`,
+deterministic CycloneDX 1.5 SBOM (`diffbrew-VERSION-COMMIT12-sbom.cdx.json`,
 generated from `Cargo.lock` and `Cargo.toml` by
 [`scripts/generate-sbom.py`](../scripts/generate-sbom.py) with zero external
 dependencies — chosen over embedding `cargo-auditable` tables so release
@@ -303,10 +303,10 @@ binaries stay lean and CI requires no extra Rust wrapper tool), `SHA256SUMS`,
 tarballs and two Debian/Ubuntu packages that differ by their target only, where
 `COMMIT12` is the first twelve characters of the source commit:
 
-- `GitTurtle-VERSION-COMMIT12-linux-x86_64-release.tar.gz` and
-  `GitTurtle-VERSION-COMMIT12-linux-amd64.deb` for `x86_64-unknown-linux-gnu`
-- `GitTurtle-VERSION-COMMIT12-linux-aarch64-release.tar.gz` and
-  `GitTurtle-VERSION-COMMIT12-linux-arm64.deb` for `aarch64-unknown-linux-gnu`
+- `diffbrew-VERSION-COMMIT12-linux-x86_64-release.tar.gz` and
+  `diffbrew-VERSION-COMMIT12-linux-amd64.deb` for `x86_64-unknown-linux-gnu`
+- `diffbrew-VERSION-COMMIT12-linux-aarch64-release.tar.gz` and
+  `diffbrew-VERSION-COMMIT12-linux-arm64.deb` for `aarch64-unknown-linux-gnu`
 
 Debian/Ubuntu `.deb` packages are built by
 [`scripts/package-deb.sh`](../scripts/package-deb.sh) and published directly by
@@ -314,7 +314,7 @@ Debian/Ubuntu `.deb` packages are built by
 `SHA256SUMS` and `actions/attest-build-provenance`, while `sign-linux-updates`
 signs strictly `.tar.gz` + `linux.json`). Additional Linux distribution recipes
 prepared in-repo for separate publication: Arch AUR
-(`packaging/aur/gitturtle-bin/`, updated deterministically via
+(`packaging/aur/diffbrew-bin/`, updated deterministically via
 [`scripts/release/update-aur-package.py`](../scripts/release/update-aur-package.py))
 and the Flathub offline source-build Flatpak recipe (`packaging/flatpak/` on
 `org.freedesktop.Platform//26.08`, with offline `cargo-sources.json` generated
@@ -322,7 +322,7 @@ deterministically via
 [`scripts/release/generate-flatpak-cargo-sources.py`](../scripts/release/generate-flatpak-cargo-sources.py)).
 
 Each extracts to one directory named after the archive without `.tar.gz`. The
-ad-hoc macOS archive is `GitTurtle-VERSION-COMMIT12-macos-arm64-release.zip`; the
+ad-hoc macOS archive is `diffbrew-VERSION-COMMIT12-macos-arm64-release.zip`; the
 notarized name is given under the signing component below. `SHA256SUMS`,
 `RELEASE_NOTES.md` and the release manifest list every selected archive. The
 target labels come from `TARGETS` in [`packages.py`](../scripts/ci/packages.py),
@@ -352,7 +352,7 @@ adds `release_archive` for the exact distributed ZIP, and records `final_dmg` /
 stapling; its `.dmg.sha256` and `.dmg.manifest.json` remain strictly detached
 alongside it). It separately records pre-sign, signed and post-staple
 executable hashes, both distinct `notarytool` submission IDs/logs (`notarization`
-for `GitTurtle.app` and `dmg_notarization` for the `ULFO` `.dmg`), the outer
+for `diffbrew.app` and `dmg_notarization` for the `ULFO` `.dmg`), the outer
 `.dmg` Developer ID signature, `dmg_background_sha256`, `dmg_detach_cleanup`,
 and `dmg_app_matches_zip: true`. The final package manifest uses
 `developer-id-notarized` and the actual final executable digest; source,
@@ -425,7 +425,7 @@ native launch; hosted Apple Silicon macOS and Linux C4 evidence is recorded sepa
 credential lifetime and the transformation of one trusted app into **both**
 signed, notarized, and independently stapled Apple Silicon artifacts:
 
-- `GitTurtle-VERSION-aarch64-apple-darwin-SOURCE12-notarized.dmg` — primary
+- `diffbrew-VERSION-aarch64-apple-darwin-SOURCE12-notarized.dmg` — primary
   human drag-to-Applications installer (`ULFO` LZFSE read-only HFS+ disk image,
   compatible with macOS 10.11+ / every Apple Silicon Mac on macOS 11+). Built
   100% headlessly by [`scripts/release/build-dmg.py`](../scripts/release/build-dmg.py)
@@ -437,7 +437,7 @@ signed, notarized, and independently stapled Apple Silicon artifacts:
   `/usr/bin/ditto --norsrc --noextattr --noqtn --noacl`, `/usr/bin/SetFile`,
   and the deterministic 1× + 2× Retina TIFF background in
   [`assets/dmg/background.tiff`](../assets/dmg/README.md).
-- `GitTurtle-VERSION-aarch64-apple-darwin-SOURCE12-notarized.zip` — retained
+- `diffbrew-VERSION-aarch64-apple-darwin-SOURCE12-notarized.zip` — retained
   application archive for scripted verification and future updater flows.
 
 The existing local [`package-macos.sh`](../scripts/package-macos.sh) remains the
@@ -482,12 +482,12 @@ and [CFBundleVersion reference](https://developer.apple.com/documentation/Bundle
 Supply these environment variables only to the protected signing step; do not
 write them to a job summary, shell trace, cache, output manifest or artifact:
 
-- `GITTURTLE_SIGNING_P12_BASE64`: base64-encoded PKCS#12 import bundle containing
+- `DIFFBREW_SIGNING_P12_BASE64`: base64-encoded PKCS#12 import bundle containing
   exactly the chosen Developer ID Application identity and private key.
-- `GITTURTLE_SIGNING_P12_PASSWORD`: its nonempty import password.
-- `GITTURTLE_NOTARY_KEY_BASE64`: base64-encoded App Store Connect **team** API
+- `DIFFBREW_SIGNING_P12_PASSWORD`: its nonempty import password.
+- `DIFFBREW_NOTARY_KEY_BASE64`: base64-encoded App Store Connect **team** API
   private key in PKCS#8 `.p8` form.
-- `GITTURTLE_NOTARY_KEY_ID` and `GITTURTLE_NOTARY_ISSUER_ID`: the corresponding key
+- `DIFFBREW_NOTARY_KEY_ID` and `DIFFBREW_NOTARY_ISSUER_ID`: the corresponding key
   ID and issuer UUID. Individual API keys are not this authentication route.
 
 Apple documents the `--key`, `--key-id` and `--issuer` authentication route in
@@ -562,11 +562,11 @@ entitlement dictionary (`{}`):
 2. `Contents/Frameworks/Sparkle.framework/Versions/B/Updater.app/Contents/MacOS/Updater`
 3. `Contents/Frameworks/Sparkle.framework/Versions/B/Updater.app`
 4. `Contents/Frameworks/Sparkle.framework`
-5. `GitTurtle.app`
+5. `diffbrew.app`
 
 There is no `--deep` signing, inherited debugging entitlement, speculative JIT
 allowance or disabled library validation. Post-sign verification runs
-`codesign --verify --deep --strict --verbose=2` on `GitTurtle.app` **plus**
+`codesign --verify --deep --strict --verbose=2` on `diffbrew.app` **plus**
 individual `--verify --strict`, `--display --verbose=4` (`Identifier`,
 `TeamIdentifier`, `Authority`, `Timestamp`, `runtime`), and
 `--entitlements - --xml` (`{}`) across all 5 components. Apple's
@@ -586,9 +586,9 @@ When generating a new Linux minisign keypair with `minisign 2.0.1`, always pass
 
 The signing helper performs these sequential state transitions (two distinct
 `notarytool` submissions with zero blind retries so **both** the outer `.dmg`
-and the inner mounted `GitTurtle.app` carry stapled tickets and remain
+and the inner mounted `diffbrew.app` carry stapled tickets and remain
 byte-for-byte identical between `.dmg` and `.zip`; single-submission `.dmg`
-notarization leaves `GitTurtle.app/Contents/CodeResources` absent inside the
+notarization leaves `diffbrew.app/Contents/CodeResources` absent inside the
 read-only `.dmg`, causing `xcrun stapler validate` on the mounted or dragged
 `.app` to fail offline):
 
@@ -609,7 +609,7 @@ read-only `.dmg`, causing `xcrun stapler validate` on the mounted or dragged
    result and an accepted log bound to the submission ID and archive SHA-256.
    Retrieve a rejection log when the tool supplies a parsable terminal response,
    including on a nonzero wait exit. Never retry submission automatically.
-4. Staple the ticket onto `GitTurtle.app`, normalize `Contents/CodeResources` to
+4. Staple the ticket onto `diffbrew.app`, normalize `Contents/CodeResources` to
    `0644`, validate the staple and strict signature, recheck compiled identity,
    recreate the final `.zip` with `ditto --norsrc --noextattr --noqtn --noacl`,
    and verify ZIP entry hygiene.
@@ -617,12 +617,12 @@ read-only `.dmg`, causing `xcrun stapler validate` on the mounted or dragged
    `scripts/release/build-dmg.py` (`python3 -E -s`) to build the custom-window
    `ULFO` `.dmg` (`660 × 400` canvas, `660 × 428` window rect, 128 px icons,
    hidden toolbar/sidebar/statusbar/pathbar/tabview, visible root strictly
-   `{GitTurtle.app, Applications}`, `Applications -> /Applications` sole
+   `{diffbrew.app, Applications}`, `Applications -> /Applications` sole
    symlink, hidden `.background/background.tiff`, `.DS_Store` with canonical
-   `/Volumes/GitTurtle` alias, `.VolumeIcon.icns`, normalized `0755`/`0644`
+   `/Volumes/diffbrew` alias, `.VolumeIcon.icns`, normalized `0755`/`0644`
    modes). Verify layout before signing, confirm the staged stapled app is
    unchanged, then sign the `.dmg` with `--timestamp` and
-   `--identifier com.gitturtle.GitTurtle.dmg` (no `--deep`) and verify
+   `--identifier com.diffbrew.diffbrew.dmg` (no `--deep`) and verify
    `Format=disk image`, Team ID, authority, identifier, and secure timestamp.
 6. **Submission 2 (DMG):** submit `notarization-input.dmg` once with a fresh
    scoped `AuthKey.p8`, persist `dmg_notarization.id` before waiting, verify the
@@ -638,8 +638,8 @@ read-only `.dmg`, causing `xcrun stapler validate` on the mounted or dragged
    the final `.dmg` and `.zip` filenames into place.
 
 A successful helper directory contains only the final
-`GitTurtle-VERSION-aarch64-apple-darwin-SOURCE12-notarized.dmg`,
-`GitTurtle-VERSION-aarch64-apple-darwin-SOURCE12-notarized.zip`, `SHA256SUMS`
+`diffbrew-VERSION-aarch64-apple-darwin-SOURCE12-notarized.dmg`,
+`diffbrew-VERSION-aarch64-apple-darwin-SOURCE12-notarized.zip`, `SHA256SUMS`
 (covering both sorted alphabetically), and `signing-result.json`. The result is
 a detached signing record, **not** a second package manifest or release
 authorization. On failure, `notarization-input.zip` and/or
@@ -690,7 +690,7 @@ and package/signing identities before extraction and launch.
 On the extracted app, require strict signature verification and staple
 validation. Test the actual quarantined download/install/launch flow on a clean
 macOS machine or snapshot, including offline launch of the stapled app. Record
-native resources and applicable GitTurtle smoke interactions, and preserve the
+native resources and applicable diffbrew smoke interactions, and preserve the
 user's installed app/state. On macOS 14 and later, `syspolicy_check distribution`
 is useful additional preflight; command-line assessment alone does not establish
 the user flow. Follow [Apple DTS's distribution test procedure](https://developer.apple.com/forums/thread/130560)

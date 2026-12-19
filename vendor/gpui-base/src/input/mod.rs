@@ -10,7 +10,7 @@ use gpui::App;
 /// Character used by masked editor modes.
 pub(crate) const MASK_CHAR: char = '•';
 
-// GitTurtle patch: a field's text as assistive technology reads it.
+// diffbrew patch: a field's text as assistive technology reads it.
 #[path = "base/accessible_text.rs"]
 mod accessible_text;
 #[path = "editor/auto_close.rs"]

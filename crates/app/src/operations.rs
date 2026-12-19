@@ -3,7 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-pub(crate) use gitturtle_ui::operations::*;
+pub(crate) use diffbrew_ui::operations::*;
 
 /// Keep outcome ownership tied to the last successfully resolved worktree,
 /// rather than the requested path (which may be an alias or fail to open).

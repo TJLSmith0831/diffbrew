@@ -188,7 +188,7 @@ impl DeferredMenu {
                         cx.stop_propagation();
                     })
                     .child(
-                        // GitTurtle patch: placed as the popup host places a
+                        // diffbrew patch: placed as the popup host places a
                         // dropdown, its drawn edge inside the window less its
                         // margin and above the room the application keeps at
                         // its foot. GPUI's anchor moved the menu only once it

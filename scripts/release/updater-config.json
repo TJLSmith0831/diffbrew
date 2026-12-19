@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "application": "com.gitturtle.GitTurtle",
+  "application": "com.diffbrew.diffbrew",
   "channel": "stable",
   "build_number": 6,
   "macos": {
@@ -37,7 +37,7 @@
       "arm64"
     ],
     "retain_versions": 3,
-    "keyring_url": "https://gitturtle.com/apt/gitturtle-archive-keyring.asc",
+    "keyring_url": "https://gitturtle.com/apt/diffbrew-archive-keyring.asc",
     "primary_fingerprint": "8F5DB561E91B75E63D6A1A092433FBEB2C72681E",
     "signing_subkey_fingerprints": [
       "6485105630EFEE72625C463AACD60ECD4358AA77"

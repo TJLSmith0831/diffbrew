@@ -118,7 +118,7 @@ fn exposes_accessibility_value(content_type: Option<InputContentType>) -> bool {
 
 /// Returns `(background, foreground)` colors for input-like components.
 ///
-/// GitTurtle patch: the disabled fill is `Theme::disabled_input_background`, which derives from
+/// diffbrew patch: the disabled fill is `Theme::disabled_input_background`, which derives from
 /// the theme's field-fill base where an application sets one, as the enabled fill does.
 pub(crate) fn input_style(disabled: bool, cx: &App) -> (Hsla, Hsla) {
     if disabled {
@@ -131,7 +131,7 @@ pub(crate) fn input_style(disabled: bool, cx: &App) -> (Hsla, Hsla) {
     }
 }
 
-/// GitTurtle patch: the outline of an [`Input`]: `Theme::input`, as upstream draws it, except a
+/// diffbrew patch: the outline of an [`Input`]: `Theme::input`, as upstream draws it, except a
 /// disabled one's where the application derives the field's fills from a base apart from that
 /// outline (`Theme::input_fill_base`, set for a stronger outline, as a higher-contrast appearance
 /// asks) and sets the disabled edge (`Theme::disabled_edge`): then that edge, so a field that
@@ -171,7 +171,7 @@ pub struct Input {
     role: RoleOverride,
     accessibility_id: Option<SharedString>,
     aria_label: Option<SharedString>,
-    /// GitTurtle patch: the accessible description ([`Self::aria_description`]).
+    /// diffbrew patch: the accessible description ([`Self::aria_description`]).
     aria_description: Option<SharedString>,
 
     /// An optional context menu builder to allow a custom context menu on the input.
@@ -315,7 +315,7 @@ impl Input {
         self
     }
 
-    /// GitTurtle patch: set the field's accessible description, which
+    /// diffbrew patch: set the field's accessible description, which
     /// assistive technology reads after its name, role and value (AT-SPI's
     /// description), as a field's visible helper text is read beside it.
     pub fn aria_description(mut self, description: impl Into<SharedString>) -> Self {
@@ -416,7 +416,7 @@ impl Input {
 
     /// Sets a custom context menu builder for the input, shown as a
     /// [`NativeMenu`]: the OS's own menu on macOS and Windows, and on Linux a
-    /// menu the kit draws in the window (GitTurtle patch: upstream said a
+    /// menu the kit draws in the window (diffbrew patch: upstream said a
     /// native OS menu on every platform).
     ///
     /// If set, this overrides the built-in right-click context menu. It shows
@@ -776,7 +776,7 @@ impl RenderOnce for Input {
         let has_suffix =
             suffix.is_some() || presentation.is_loading() || self.mask_toggle || show_clear_button;
 
-        // GitTurtle patch: the accessible placeholder, which a field that
+        // diffbrew patch: the accessible placeholder, which a field that
         // fits its placeholder to its width reports whole at every width.
         let placeholder =
             Some(presentation.accessible_placeholder().clone()).filter(|p| !p.is_empty());
@@ -854,7 +854,7 @@ impl RenderOnce for Input {
             .items_center()
             .gap(gap_x)
             .refine_style(&self.style)
-            // GitTurtle patch: the Button's ring, which the application sets
+            // diffbrew patch: the Button's ring, which the application sets
             // (`Theme::button_focus_ring`), in place of `focus_ring_style`'s.
             .when(
                 focused && self.appearance && self.bordered && self.focus_bordered,
@@ -1465,7 +1465,7 @@ mod tests {
         assert!(overlay(cx) > 0);
     }
 
-    /// GitTurtle patch: an Input's outline is the theme's `input`, enabled
+    /// diffbrew patch: an Input's outline is the theme's `input`, enabled
     /// and disabled, as upstream draws it, while the theme leaves either the
     /// field-fill base or the disabled edge unset; with both set, a disabled
     /// Input draws the disabled edge and an enabled one keeps `input`. The
@@ -1559,7 +1559,7 @@ mod tests {
         }
     }
 
-    /// GitTurtle patch: a disabled Select, Combobox, OtpInput and DatePicker
+    /// diffbrew patch: a disabled Select, Combobox, OtpInput and DatePicker
     /// draw the disabled field tokens at full strength: each box they edge,
     /// the Select's, Combobox's and DatePicker's frame and each OTP digit,
     /// fills with `disabled_input_background` and draws `input_outline`'s

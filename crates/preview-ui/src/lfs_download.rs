@@ -1,10 +1,10 @@
 #![forbid(unsafe_code)]
 
 //! Explicit LFS preview downloads with captured pointer/source review.
-use gitturtle_core::FileChange;
-use gitturtle_ui::a11y::{DrawnButton as _, LiveRegion as _};
-use gitturtle_ui::appearance::{self, palette};
-use gitturtle_ui::{self, controls::*};
+use diffbrew_core::FileChange;
+use diffbrew_ui::a11y::{DrawnButton as _, LiveRegion as _};
+use diffbrew_ui::appearance::{self, palette};
+use diffbrew_ui::{self, controls::*};
 use gpui_kit::component::{Disableable, button::Button, tooltip::Tooltip};
 use gpui_kit::{self, gpui, prelude::*, *};
 
@@ -17,51 +17,51 @@ impl InteractiveElement for Described {
 }
 
 impl StatefulInteractiveElement for Described {}
-use gitturtle_core::LfsDownloadTarget;
+use diffbrew_core::LfsDownloadTarget;
 use gpui_kit::prelude::FluentBuilder;
 
-use gitturtle_ui::a11y::text as label;
+use diffbrew_ui::a11y::text as label;
 
 /// What is wrong with a side's Git LFS object, in the words that side says
 /// wherever it stays its pointer: a whole clause, to follow the side's name.
-pub fn failure_words(failure: gitturtle_core::LfsObjectFailure) -> &'static str {
+pub fn failure_words(failure: diffbrew_core::LfsObjectFailure) -> &'static str {
     match failure {
-        gitturtle_core::LfsObjectFailure::TooLarge => {
+        diffbrew_core::LfsObjectFailure::TooLarge => {
             "this Git LFS object is over the 32 MiB preview limit"
         }
-        gitturtle_core::LfsObjectFailure::Corrupt => {
+        diffbrew_core::LfsObjectFailure::Corrupt => {
             "the local copy of this Git LFS object is damaged"
         }
-        gitturtle_core::LfsObjectFailure::StoreUnreadable => {
+        diffbrew_core::LfsObjectFailure::StoreUnreadable => {
             "the local Git LFS store could not be read"
         }
     }
 }
 
 /// [`failure_words`] for two sides that failed alike.
-fn both_failure_words(failure: gitturtle_core::LfsObjectFailure) -> &'static str {
+fn both_failure_words(failure: diffbrew_core::LfsObjectFailure) -> &'static str {
     match failure {
-        gitturtle_core::LfsObjectFailure::TooLarge => {
+        diffbrew_core::LfsObjectFailure::TooLarge => {
             "both Git LFS objects are over the 32 MiB preview limit"
         }
-        gitturtle_core::LfsObjectFailure::Corrupt => {
+        diffbrew_core::LfsObjectFailure::Corrupt => {
             "the local copies of both Git LFS objects are damaged"
         }
-        gitturtle_core::LfsObjectFailure::StoreUnreadable => {
+        diffbrew_core::LfsObjectFailure::StoreUnreadable => {
             "the local Git LFS store could not be read"
         }
     }
 }
 
 /// [`failure_words`] opening a sentence, where no side's name comes first.
-pub fn failure_opening(failure: gitturtle_core::LfsObjectFailure) -> String {
+pub fn failure_opening(failure: diffbrew_core::LfsObjectFailure) -> String {
     let words = failure_words(failure);
     format!("{}{}", words[..1].to_ascii_uppercase(), &words[1..])
 }
 
 /// What a side says in its own place, an image's or a model's: the whole
 /// statement, with nothing about a download, which could not help.
-pub fn failure_sentence(failure: gitturtle_core::LfsObjectFailure) -> String {
+pub fn failure_sentence(failure: diffbrew_core::LfsObjectFailure) -> String {
     format!("{}.", failure_opening(failure))
 }
 
@@ -69,7 +69,7 @@ pub fn failure_sentence(failure: gitturtle_core::LfsObjectFailure) -> String {
 /// `names`, old then new, as one line however many failed; `None` where
 /// neither did.
 pub fn side_failures_line(
-    failed: [Option<gitturtle_core::LfsObjectFailure>; 2],
+    failed: [Option<diffbrew_core::LfsObjectFailure>; 2],
     names: [&str; 2],
 ) -> Option<String> {
     let side = |name: &str, failure| {
@@ -141,7 +141,7 @@ impl FailureLine {
         &self,
         key: ComparisonKey,
         sentence: String,
-        ring: Option<&gitturtle_ui::focus_ring::FocusRing>,
+        ring: Option<&diffbrew_ui::focus_ring::FocusRing>,
         window: &Window,
         cx: &mut Context<V>,
     ) -> Div {
@@ -151,7 +151,7 @@ impl FailureLine {
         }
         let id = self.id;
         let scroll = &self.scroll;
-        let cue = gitturtle_ui::scroll_cue::ScrollCue::new(scroll, Pixels::ZERO);
+        let cue = diffbrew_ui::scroll_cue::ScrollCue::new(scroll, Pixels::ZERO);
         let overflows = cue.kept();
         let focus = &self.focus;
         let tracked = overflows || focus.is_focused(window);
@@ -179,7 +179,7 @@ impl FailureLine {
                                 "down" => true,
                                 _ => return,
                             };
-                            let line = gitturtle_ui::empty_state::block_height(1, false, window);
+                            let line = diffbrew_ui::empty_state::block_height(1, false, window);
                             let at = -keys.offset().y;
                             let end = keys.max_offset().y.max(Pixels::ZERO);
                             let to =
@@ -202,24 +202,24 @@ impl FailureLine {
         )
         .relative()
         // Gives up its height before anything beside it does.
-        .flex_shrink(gitturtle_ui::text_layout::GIVES_FIRST)
+        .flex_shrink(diffbrew_ui::text_layout::GIVES_FIRST)
         // Outside the scrolled text, so a line that overflows keeps its
         // distance from a Download row beneath it.
         .pb_2()
-        .min_h(gitturtle_ui::empty_state::block_height(1, false, window) + appearance::ui_size(16.))
+        .min_h(diffbrew_ui::empty_state::block_height(1, false, window) + appearance::ui_size(16.))
         .children(edge)
     }
 }
 
 /// `body` beneath the line [`side_failures_line`] made, if it made one: the
-/// body keeps its rows ([`gitturtle_ui::text_layout::comparison_rows_floor`]) and the line
+/// body keeps its rows ([`diffbrew_ui::text_layout::comparison_rows_floor`]) and the line
 /// gives way first.
 pub fn above_comparison<V: 'static>(
     line: &FailureLine,
     key: ComparisonKey,
     sentence: Option<String>,
     body: AnyElement,
-    ring: Option<&gitturtle_ui::focus_ring::FocusRing>,
+    ring: Option<&diffbrew_ui::focus_ring::FocusRing>,
     window: &Window,
     cx: &mut Context<V>,
 ) -> AnyElement {
@@ -237,7 +237,7 @@ pub fn above_comparison_with_row<V: 'static>(
     sentence: Option<String>,
     row: Option<AnyElement>,
     body: AnyElement,
-    ring: Option<&gitturtle_ui::focus_ring::FocusRing>,
+    ring: Option<&diffbrew_ui::focus_ring::FocusRing>,
     window: &Window,
     cx: &mut Context<V>,
 ) -> AnyElement {
@@ -245,9 +245,9 @@ pub fn above_comparison_with_row<V: 'static>(
         return body;
     }
     let floor = if row.is_some() {
-        gitturtle_ui::text_layout::comparison_floor(1., window)
+        diffbrew_ui::text_layout::comparison_floor(1., window)
     } else {
-        gitturtle_ui::text_layout::comparison_rows_floor(window)
+        diffbrew_ui::text_layout::comparison_rows_floor(window)
     };
     div()
         .size_full()
@@ -281,7 +281,7 @@ const CANCEL_DOWNLOAD: &str = "Cancel download";
 const CANCEL: &str = "Cancel";
 /// What Cancel download reads once pressed, no longer pressable, as the
 /// header's Cancel does (`authentication::CANCEL_LABELS`).
-const CANCELLING: &str = gitturtle_ui::controls::CANCEL_LABELS[1];
+const CANCELLING: &str = diffbrew_ui::controls::CANCEL_LABELS[1];
 /// The least a failure's words keep beside the buttons: as wide as
 /// "Failed…", a width rather than drawn text, since the words drawn are
 /// Git's own and the failed side's Download's warning glyph says it failed
@@ -325,35 +325,35 @@ thread_local! {
 }
 
 thread_local! {
-    static DOWNLOAD_BEFORE_WIDTH: gitturtle_ui::TextWidth = const { std::cell::RefCell::new(None) };
-    static DOWNLOAD_AFTER_WIDTH: gitturtle_ui::TextWidth = const { std::cell::RefCell::new(None) };
-    static DOWNLOAD_SOURCE_WIDTH: gitturtle_ui::TextWidth = const { std::cell::RefCell::new(None) };
-    static EXPLANATION_WIDTH: gitturtle_ui::TextWidth = const { std::cell::RefCell::new(None) };
-    static BEFORE_WIDTH: gitturtle_ui::TextWidth = const { std::cell::RefCell::new(None) };
-    static AFTER_WIDTH: gitturtle_ui::TextWidth = const { std::cell::RefCell::new(None) };
-    static SOURCE_WIDTH: gitturtle_ui::TextWidth = const { std::cell::RefCell::new(None) };
-    static PROGRESS_WIDTH: gitturtle_ui::TextWidth = const { std::cell::RefCell::new(None) };
-    static CANCEL_WIDTH: gitturtle_ui::TextWidth = const { std::cell::RefCell::new(None) };
-    static SHORT_CANCEL_WIDTH: gitturtle_ui::TextWidth = const { std::cell::RefCell::new(None) };
-    static CANCELLING_WIDTH: gitturtle_ui::TextWidth = const { std::cell::RefCell::new(None) };
-    static FAILED_WIDTH: gitturtle_ui::TextWidth = const { std::cell::RefCell::new(None) };
-    static BEFORE_FAILED_WIDTH: gitturtle_ui::TextWidth = const { std::cell::RefCell::new(None) };
-    static AFTER_FAILED_WIDTH: gitturtle_ui::TextWidth = const { std::cell::RefCell::new(None) };
-    static ELLIPSIS_WIDTH: gitturtle_ui::TextWidth = const { std::cell::RefCell::new(None) };
-    static LINE_LEAST_WIDTH: gitturtle_ui::TextWidth = const { std::cell::RefCell::new(None) };
+    static DOWNLOAD_BEFORE_WIDTH: diffbrew_ui::TextWidth = const { std::cell::RefCell::new(None) };
+    static DOWNLOAD_AFTER_WIDTH: diffbrew_ui::TextWidth = const { std::cell::RefCell::new(None) };
+    static DOWNLOAD_SOURCE_WIDTH: diffbrew_ui::TextWidth = const { std::cell::RefCell::new(None) };
+    static EXPLANATION_WIDTH: diffbrew_ui::TextWidth = const { std::cell::RefCell::new(None) };
+    static BEFORE_WIDTH: diffbrew_ui::TextWidth = const { std::cell::RefCell::new(None) };
+    static AFTER_WIDTH: diffbrew_ui::TextWidth = const { std::cell::RefCell::new(None) };
+    static SOURCE_WIDTH: diffbrew_ui::TextWidth = const { std::cell::RefCell::new(None) };
+    static PROGRESS_WIDTH: diffbrew_ui::TextWidth = const { std::cell::RefCell::new(None) };
+    static CANCEL_WIDTH: diffbrew_ui::TextWidth = const { std::cell::RefCell::new(None) };
+    static SHORT_CANCEL_WIDTH: diffbrew_ui::TextWidth = const { std::cell::RefCell::new(None) };
+    static CANCELLING_WIDTH: diffbrew_ui::TextWidth = const { std::cell::RefCell::new(None) };
+    static FAILED_WIDTH: diffbrew_ui::TextWidth = const { std::cell::RefCell::new(None) };
+    static BEFORE_FAILED_WIDTH: diffbrew_ui::TextWidth = const { std::cell::RefCell::new(None) };
+    static AFTER_FAILED_WIDTH: diffbrew_ui::TextWidth = const { std::cell::RefCell::new(None) };
+    static ELLIPSIS_WIDTH: diffbrew_ui::TextWidth = const { std::cell::RefCell::new(None) };
+    static LINE_LEAST_WIDTH: diffbrew_ui::TextWidth = const { std::cell::RefCell::new(None) };
 }
 
 /// Cancel download's width, its word given way where `short`: as wide as
 /// the wider of its labels, "Cancelling…", which it reads once pressed,
 /// among them, so a press moves nothing, as the header's Cancel is
-/// (`GitTurtle::render_operation_cancel`).
+/// (`diffbrew::render_operation_cancel`).
 fn cancel_width(short: bool, window: &Window) -> Pixels {
     let label = if short {
-        gitturtle_ui::labelled_button_width(CANCEL, &SHORT_CANCEL_WIDTH, window)
+        diffbrew_ui::labelled_button_width(CANCEL, &SHORT_CANCEL_WIDTH, window)
     } else {
-        gitturtle_ui::labelled_button_width(CANCEL_DOWNLOAD, &CANCEL_WIDTH, window)
+        diffbrew_ui::labelled_button_width(CANCEL_DOWNLOAD, &CANCEL_WIDTH, window)
     };
-    label.max(gitturtle_ui::labelled_button_width(
+    label.max(diffbrew_ui::labelled_button_width(
         CANCELLING,
         &CANCELLING_WIDTH,
         window,
@@ -364,13 +364,13 @@ fn cancel_width(short: bool, window: &Window) -> Pixels {
 /// and size in `cache`.
 fn row_text_width(
     text: &'static str,
-    cache: &'static std::thread::LocalKey<gitturtle_ui::TextWidth>,
+    cache: &'static std::thread::LocalKey<diffbrew_ui::TextWidth>,
     window: &Window,
 ) -> Pixels {
-    let width = gitturtle_ui::cached_text_width(cache, text, window, || {
-        gitturtle_ui::line_widths(&[(text, appearance::ui_text(12.))], window)
+    let width = diffbrew_ui::cached_text_width(cache, text, window, || {
+        diffbrew_ui::line_widths(&[(text, appearance::ui_text(12.))], window)
     });
-    gitturtle_ui::laid_out_text_width(width, window)
+    diffbrew_ui::laid_out_text_width(width, window)
 }
 
 /// The label a Download button reads, with the cache of its width.
@@ -379,7 +379,7 @@ fn download_label(
     side: usize,
 ) -> (
     &'static str,
-    &'static std::thread::LocalKey<gitturtle_ui::TextWidth>,
+    &'static std::thread::LocalKey<diffbrew_ui::TextWidth>,
 ) {
     if quick_source {
         (DOWNLOAD_SOURCE, &DOWNLOAD_SOURCE_WIDTH)
@@ -459,7 +459,7 @@ fn side_widths(
         .map(|&side| {
             let (label, cache) = download_label(quick_source, side);
             if !short {
-                return gitturtle_ui::labelled_button_width(label, cache, window);
+                return diffbrew_ui::labelled_button_width(label, cache, window);
             }
             let cache = if quick_source {
                 &SOURCE_WIDTH
@@ -468,7 +468,7 @@ fn side_widths(
             } else {
                 &AFTER_WIDTH
             };
-            gitturtle_ui::labelled_button_width(short_label(label), cache, window)
+            diffbrew_ui::labelled_button_width(short_label(label), cache, window)
         })
         .collect::<Vec<_>>();
     let running = asks.then(|| progress_least(short, window) + gap + cancel_width(short, window));
@@ -614,7 +614,7 @@ pub fn noted_glyph(
     #[cfg(any(test, feature = "test-support"))]
     let noted = path.clone();
     let glyph =
-        gitturtle_ui::control_icon_at(path).when_some(own, |glyph, own| glyph.text_color(own));
+        diffbrew_ui::control_icon_at(path).when_some(own, |glyph, own| glyph.text_color(own));
     #[cfg(any(test, feature = "test-support"))]
     let painted = glyph.own_color();
     let button = button.icon(glyph);
@@ -696,7 +696,7 @@ pub fn noted_short(row: Div, short: bool) -> Div {
     if short {
         use gpui_kit::base::ElementExt as _;
         return row.on_prepaint(|_, _, _| {
-            gitturtle_ui::note_compact_label("download-lfs-row", &DOWNLOAD_BEFORE.into())
+            diffbrew_ui::note_compact_label("download-lfs-row", &DOWNLOAD_BEFORE.into())
         });
     }
     let _ = short;
@@ -772,7 +772,7 @@ pub enum AskedState {
 }
 
 /// What Compare's Download row is built from besides its column and its
-/// form, as [`GitTurtle::render_lfs_download_actions`] passes it to
+/// form, as [`diffbrew::render_lfs_download_actions`] passes it to
 /// [`download_row`]; with the font, sizes, scale and column, what the heights
 /// of its forms follow from, which Compare keeps while none of them changes
 /// (`views::DownloadRegion`). Compare passes no [`Asked`], its operation bar
@@ -974,7 +974,7 @@ pub fn download_row(
         // Download read half enabled (decision, 2026-11-10; DESIGN.md,
         // disabled controls dim whole).
         let failed = failure.as_ref().is_some_and(|(failed, _)| *failed == side);
-        let glyph = gitturtle_ui::icon_path(if failed { "warning" } else { "pull" });
+        let glyph = diffbrew_ui::icon_path(if failed { "warning" } else { "pull" });
         let own = (failed && !dimmed).then(|| gpui::Hsla::from(rgb(warning)));
         div()
             .debug_selector(move || format!("download-lfs-side-{side}"))
@@ -1024,7 +1024,7 @@ pub fn download_row(
                 })
                 // `open_lfs_download` refuses while a write runs.
                 .map(|button| {
-                    gitturtle_ui::refusing(
+                    diffbrew_ui::refusing(
                         button,
                         || format!("download-lfs-side-{side}"),
                         refused,
@@ -1135,7 +1135,7 @@ pub fn line_cancel_form(least: &'static str, room: Pixels, window: &Window) -> C
 /// asks for, whose object, and so whose words, never changes, so they are
 /// measured once for the object, and again only where the font or sizes
 /// change.
-pub type FooterWidest = std::cell::RefCell<Option<(gitturtle_ui::LineKey, Pixels, Pixels)>>;
+pub type FooterWidest = std::cell::RefCell<Option<(diffbrew_ui::LineKey, Pixels, Pixels)>>;
 
 #[cfg(any(test, feature = "test-support"))]
 thread_local! {
@@ -1149,7 +1149,7 @@ thread_local! {
 /// "Cancelling…", up to the ellipsis that ends them
 /// (`authentication::CANCELLING_PROGRESS`).
 fn cancelling_lead() -> &'static str {
-    let said = gitturtle_ui::controls::CANCELLING_PROGRESS;
+    let said = diffbrew_ui::controls::CANCELLING_PROGRESS;
     said.split_inclusive('…').next().unwrap_or(said)
 }
 
@@ -1188,7 +1188,7 @@ pub fn footer_progress_room(
     form: CancelForm,
     window: &Window,
 ) -> Pixels {
-    let key = gitturtle_ui::LineKey::current(window);
+    let key = diffbrew_ui::LineKey::current(window);
     let (shaped, advances) = {
         let mut measured = measured.borrow_mut();
         match &*measured {
@@ -1198,7 +1198,7 @@ pub fn footer_progress_room(
                 FOOTER_MEASURES.set(FOOTER_MEASURES.get() + 1);
                 let words = format!("{name} · {}", cancelling_lead());
                 let size = appearance::ui_text(12.);
-                let shaped = gitturtle_ui::line_widths(&[(&words, size)], window);
+                let shaped = diffbrew_ui::line_widths(&[(&words, size)], window);
                 let system = window.text_system();
                 let font = system.resolve_font(&window.text_style().font());
                 let advances = words.chars().fold(Pixels::ZERO, |width, character| {
@@ -1218,7 +1218,7 @@ pub fn footer_progress_room(
     // Rounded as layout places the words at the display's scale, which may
     // change while they stay measured as they were.
     kept_room(
-        gitturtle_ui::laid_out_text_width(shaped, window),
+        diffbrew_ui::laid_out_text_width(shaped, window),
         advances,
         window.scale_factor(),
     )
@@ -1334,7 +1334,7 @@ pub fn running_form(
         .child(progress);
     // Tests assemble the window's tree from what they record.
     #[cfg(any(test, feature = "test-support"))]
-    gitturtle_ui::a11y::written::built(&text);
+    diffbrew_ui::a11y::written::built(&text);
     // The room is kept around the text, which takes its words and no more,
     // so its tooltip covers only them: as wide as the room, it showed over
     // the blank room past shorter words, between them and Cancel.
@@ -1397,8 +1397,8 @@ pub fn noted_cancel(form: Div, label: &'static str, tooltip: SharedString) -> Di
     {
         use gpui_kit::base::ElementExt as _;
         form.on_prepaint(move |_, _, _| {
-            gitturtle_ui::note_compact_label("cancel-lfs-download", &label.into());
-            gitturtle_ui::note_control_tooltip(&"cancel-lfs-download".into(), &tooltip);
+            diffbrew_ui::note_compact_label("cancel-lfs-download", &label.into());
+            diffbrew_ui::note_control_tooltip(&"cancel-lfs-download".into(), &tooltip);
         })
     }
     #[cfg(not(any(test, feature = "test-support")))]
@@ -1430,7 +1430,7 @@ mod tests {
         let kept = "Downloading flow.mmd's Before object · Cancelling…";
         let pressed = format!(
             "Downloading flow.mmd's Before object · {}",
-            gitturtle_ui::controls::CANCELLING_PROGRESS
+            diffbrew_ui::controls::CANCELLING_PROGRESS
         );
         let size = px(10.);
         for scale in [1., 1.5, 2.] {
@@ -1735,7 +1735,7 @@ mod tests {
     /// What side `side`'s Download's accessible description says.
     fn described(side: usize) -> Option<String> {
         let id = ["download-lfs-side-0", "download-lfs-side-1"][side];
-        gitturtle_ui::a11y::written::get(id)
+        diffbrew_ui::a11y::written::get(id)
             .and_then(|node| node.node.description().map(str::to_owned))
     }
 
@@ -1923,8 +1923,8 @@ mod tests {
                         .fold(-gap, |line, &width| line + gap + width);
                     let text = format!("{name}: Failed…");
                     let [least, failed] = [text.as_str(), "Failed…"].map(|text| {
-                        gitturtle_ui::laid_out_text_width(
-                            gitturtle_ui::line_widths(&[(text, appearance::ui_text(12.))], window),
+                        diffbrew_ui::laid_out_text_width(
+                            diffbrew_ui::line_widths(&[(text, appearance::ui_text(12.))], window),
                             window,
                         )
                     });
@@ -1960,7 +1960,7 @@ mod tests {
                         let said = cx
                             .debug_bounds("lfs-download-failure")
                             .unwrap_or_else(|| panic!("{at}: the words beside their Download"));
-                        let value = gitturtle_ui::a11y::written::get("lfs-download-failure")
+                        let value = diffbrew_ui::a11y::written::get("lfs-download-failure")
                             .and_then(|node| node.node.value().map(str::to_owned));
                         assert!(
                             value.as_deref() == Some(WORDS)
@@ -1992,7 +1992,7 @@ mod tests {
                     );
                     match cx.debug_bounds("lfs-download-failure") {
                         Some(said) => {
-                            let value = gitturtle_ui::a11y::written::get("lfs-download-failure")
+                            let value = diffbrew_ui::a11y::written::get("lfs-download-failure")
                                 .and_then(|node| node.node.value().map(str::to_owned));
                             assert!(
                                 words
@@ -2045,7 +2045,7 @@ mod tests {
                     .iter()
                     .fold(-gap, |line, &width| line + gap + width);
                 let cancel =
-                    gitturtle_ui::labelled_button_width(CANCEL, &SHORT_CANCEL_WIDTH, window);
+                    diffbrew_ui::labelled_button_width(CANCEL, &SHORT_CANCEL_WIDTH, window);
                 assert!(
                     cancel < cancel_width(true, window),
                     "\"Cancel\" is narrower than \"Cancelling…\""
@@ -2083,7 +2083,7 @@ mod tests {
                     cancelling: true,
                 };
                 show(&row, cx, shared, true, pressed);
-                let label = gitturtle_ui::COMPACT_LABELS
+                let label = diffbrew_ui::COMPACT_LABELS
                     .with(|labels| labels.borrow().get("cancel-lfs-download").cloned());
                 assert_eq!(label.as_deref(), Some(CANCELLING), "side {side}: pressed");
                 assert_eq!(

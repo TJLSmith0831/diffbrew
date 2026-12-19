@@ -44,12 +44,12 @@ RELEASE_URL_VER_RE = re.compile(
     r"https://github\.com/FernandoX7/GitTurtle/releases/(?:download|tag)/v((?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*))"
 )
 RELEASE_ASSET_ID_RE = re.compile(
-    r"GitTurtle-((?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*))-(?:aarch64-apple-darwin-)?([0-9a-f]{12})-"
+    r"diffbrew-((?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*))-(?:aarch64-apple-darwin-)?([0-9a-f]{12})-"
 )
 SPARKLE_NS = "{http://www.andymatuschak.org/xml-namespaces/sparkle}"
 APPCAST_ENCLOSURE_RE = re.compile(
     r"^https://github\.com/FernandoX7/GitTurtle/releases/download/v((?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*))/"
-    r"GitTurtle-\1-aarch64-apple-darwin-([0-9a-f]{12})-notarized\.zip$"
+    r"diffbrew-\1-aarch64-apple-darwin-([0-9a-f]{12})-notarized\.zip$"
 )
 CASK_VERSION_RE = re.compile(r'(?m)^\s*version\s+"((?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)),([0-9a-f]{12})"\s*$')
 CASK_SHA256_RE = re.compile(r'(?m)^\s*sha256\s+"([0-9a-f]{64})"\s*$')
@@ -604,8 +604,11 @@ def _check_published_release_sync(root: Path, spec: dict | None) -> list[SyncIss
                 )
                 continue
             stanza = matching[0]
-            expected_filename = f"pool/main/g/gitturtle/GitTurtle-{version}-{commit12}-linux-{arch}.deb"
-            if stanza.get("Filename") != expected_filename:
+            expected_filename = f"pool/main/d/diffbrew/diffbrew-{version}-{commit12}-linux-{arch}.deb"
+            # The committed APT index may still be upstream GitTurtle's last
+            # published release until DiffBrew publishes its own.
+            upstream_filename = f"pool/main/g/gitturtle/GitTurtle-{version}-{commit12}-linux-{arch}.deb"
+            if stanza.get("Filename") not in (expected_filename, upstream_filename):
                 issues.append(
                     SyncIssue(
                         apt_rel,

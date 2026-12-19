@@ -136,7 +136,7 @@ class FakeGitHub:
 
 class Fixture(unittest.TestCase):
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory(prefix="gitturtle-release-fixture-")
+        self.temp = tempfile.TemporaryDirectory(prefix="diffbrew-release-fixture-")
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
         self.ctx = context()
@@ -164,7 +164,7 @@ class Fixture(unittest.TestCase):
         target,
         version,
         *,
-        package="gitturtle",
+        package="diffbrew",
         homepage="https://gitturtle.com",
         depends="libc6 (>= 2.39), libgcc-s1, libxcb1, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libwayland-egl1, libvulkan1, libegl1, git, hicolor-icon-theme",
         recommends="libdav1d7, curl, mesa-vulkan-drivers, libwayland-cursor0, gnome-keyring | kwallet6 | keepassxc, xdg-desktop-portal, xdg-utils, libglib2.0-0t64 | libglib2.0-0, fontconfig, openssh-client",
@@ -185,7 +185,7 @@ class Fixture(unittest.TestCase):
             " Priority: optional",
             f" Architecture: {arch}",
             " Installed-Size: 64",
-            " Maintainer: GitTurtle Contributors <gitturtle@users.noreply.github.com>",
+            " Maintainer: diffbrew Contributors <diffbrew@users.noreply.github.com>",
         ])
         if homepage is not None:
             lines.append(f" Homepage: {homepage}")
@@ -196,7 +196,7 @@ class Fixture(unittest.TestCase):
         lines.extend(extra_lines)
         lines.extend([
             " Description: Fast native Git client for history inspection and everyday Git work",
-            "  GitTurtle is a fast native Rust/GPUI Git client built for clear history",
+            "  diffbrew is a fast native Rust/GPUI Git client built for clear history",
             "  inspection, diff review, and everyday repository work.",
         ])
         return "\n".join(lines) + "\n"
@@ -220,8 +220,8 @@ class Fixture(unittest.TestCase):
             "./usr/share/",
             "./usr/share/applications/",
             "./usr/share/doc/",
-            "./usr/share/doc/gitturtle/",
-            "./usr/share/doc/gitturtle/licenses/",
+            "./usr/share/doc/diffbrew/",
+            "./usr/share/doc/diffbrew/licenses/",
             "./usr/share/icons/",
             "./usr/share/icons/hicolor/",
             *(f"./usr/share/icons/hicolor/{size}x{size}/" for size in (16, 24, 32, 48, 64, 128, 256, 512)),
@@ -229,18 +229,18 @@ class Fixture(unittest.TestCase):
             "./usr/share/metainfo/",
         ]
         files = [
-            ("./usr/bin/gitturtle", binary_mode, binary_size),
-            ("./usr/share/applications/com.gitturtle.GitTurtle.desktop", doc_mode, 320),
-            ("./usr/share/doc/gitturtle/README.md", doc_mode, 128),
-            ("./usr/share/doc/gitturtle/copyright", doc_mode, 64),
-            ("./usr/share/doc/gitturtle/licenses/LICENSE", doc_mode, 64),
-            ("./usr/share/doc/gitturtle/licenses/THIRD_PARTY_NOTICES.md", doc_mode, 128),
-            ("./usr/share/doc/gitturtle/licenses/dependencies.json", doc_mode, 256),
+            ("./usr/bin/diffbrew", binary_mode, binary_size),
+            ("./usr/share/applications/com.diffbrew.diffbrew.desktop", doc_mode, 320),
+            ("./usr/share/doc/diffbrew/README.md", doc_mode, 128),
+            ("./usr/share/doc/diffbrew/copyright", doc_mode, 64),
+            ("./usr/share/doc/diffbrew/licenses/LICENSE", doc_mode, 64),
+            ("./usr/share/doc/diffbrew/licenses/THIRD_PARTY_NOTICES.md", doc_mode, 128),
+            ("./usr/share/doc/diffbrew/licenses/dependencies.json", doc_mode, 256),
             *(
-                (f"./usr/share/icons/hicolor/{size}x{size}/apps/com.gitturtle.GitTurtle.png", doc_mode, 64)
+                (f"./usr/share/icons/hicolor/{size}x{size}/apps/com.diffbrew.diffbrew.png", doc_mode, 64)
                 for size in (16, 24, 32, 48, 64, 128, 256, 512)
             ),
-            ("./usr/share/metainfo/com.gitturtle.GitTurtle.metainfo.xml", doc_mode, 512),
+            ("./usr/share/metainfo/com.diffbrew.diffbrew.metainfo.xml", doc_mode, 512),
         ]
         omitted = set(omit_paths)
         entries = [f"{dir_mode} {owner}         0 {ts} {path}" for path in dirs if path not in omitted]
@@ -255,15 +255,15 @@ class Fixture(unittest.TestCase):
         return (
             "[Desktop Entry]\n"
             "Type=Application\n"
-            "Name=GitTurtle\n"
+            "Name=diffbrew\n"
             "Comment=Browse Git history and manage local repositories\n"
-            "Exec=gitturtle %f\n"
-            "Icon=com.gitturtle.GitTurtle\n"
+            "Exec=diffbrew %f\n"
+            "Icon=com.diffbrew.diffbrew\n"
             "Terminal=false\n"
             "Categories=Development;RevisionControl;\n"
             "Keywords=Git;VersionControl;VCS;Repository;Commit;Diff;Branch;PR;Merge;\n"
             "SingleMainWindow=true\n"
-            "StartupWMClass=com.gitturtle.GitTurtle\n"
+            "StartupWMClass=com.diffbrew.diffbrew\n"
         )
 
     def _run_fake_deb_tool(self, argv):
@@ -277,11 +277,11 @@ class Fixture(unittest.TestCase):
                 return 0, self.fake_deb_contents(len(meta["binary"]))
             if flag == "-x":
                 dest = Path(argv[3])
-                bin_path = dest / "usr/bin/gitturtle"
+                bin_path = dest / "usr/bin/diffbrew"
                 bin_path.parent.mkdir(parents=True, exist_ok=True)
                 bin_path.write_bytes(meta["binary"])
                 bin_path.chmod(0o755)
-                desktop_path = dest / "usr/share/applications/com.gitturtle.GitTurtle.desktop"
+                desktop_path = dest / "usr/share/applications/com.diffbrew.diffbrew.desktop"
                 desktop_path.parent.mkdir(parents=True, exist_ok=True)
                 desktop_path.write_text(self.valid_desktop_entry(), encoding="utf-8")
                 desktop_path.chmod(0o644)
@@ -303,10 +303,10 @@ class Fixture(unittest.TestCase):
         tree = self.root / ("tree" + str(self.build_index))
         tree.mkdir()
         suffix = ".tar.gz" if linux else ".zip"
-        name = name or f"GitTurtle-0.1.0-{SHA[:12]}-{release.packages.TARGETS[target]}-release{suffix}"
-        root = tree / (name.removesuffix(suffix) if linux else "GitTurtle.app")
+        name = name or f"diffbrew-0.1.0-{SHA[:12]}-{release.packages.TARGETS[target]}-release{suffix}"
+        root = tree / (name.removesuffix(suffix) if linux else "diffbrew.app")
         root.mkdir()
-        binary = root / ("bin/gitturtle" if linux else "Contents/MacOS/gitturtle")
+        binary = root / ("bin/diffbrew" if linux else "Contents/MacOS/diffbrew")
         binary.parent.mkdir(parents=True)
         binary.write_bytes(executable or self.executable(target))
         binary.chmod(0o755)
@@ -321,10 +321,10 @@ class Fixture(unittest.TestCase):
         release.write_json(licenses / "dependencies.json", inventory)
         if gaps:
             (licenses / "REVIEW_REQUIRED.md").write_text("Fixture gap\n")
-        package = {"format": 2, "application": "GitTurtle", "bundle_id": "com.gitturtle.GitTurtle", "target": target,
+        package = {"format": 2, "application": "diffbrew", "bundle_id": "com.diffbrew.diffbrew", "target": target,
             "packaged_from_revision": SHA, "packaging_tree_status": "clean", "release_built_by_packager": False,
             "binary_sha256": release.package_id.digest(binary), "input_binary_sha256": release.package_id.digest(binary),
-            "compiled_identity": {"application": "GitTurtle", "source_revision": SHA, "version": "0.1.0",
+            "compiled_identity": {"application": "diffbrew", "source_revision": SHA, "version": "0.1.0",
                 "build": build_number, "target": target, "profile": "release", "source_tree": "clean", "rustc": "rustc fixture",
                 "build_unix_seconds": "1"}, "cargo_lock_sha256": LOCK,
             "license_inventory_sha256": release.package_id.digest(licenses / "dependencies.json"),
@@ -496,8 +496,8 @@ class Packages(Fixture):
         website_check = importlib.util.module_from_spec(spec_check)
         spec_check.loader.exec_module(website_check)
         ctx = context(release.PLATFORMS["linux"])
-        self.assertEqual(release.deb_name(ctx, LINUX_X86), f"GitTurtle-0.1.0-{SHA[:12]}-linux-amd64.deb")
-        self.assertEqual(release.deb_name(ctx, LINUX_ARM), f"GitTurtle-0.1.0-{SHA[:12]}-linux-arm64.deb")
+        self.assertEqual(release.deb_name(ctx, LINUX_X86), f"diffbrew-0.1.0-{SHA[:12]}-linux-amd64.deb")
+        self.assertEqual(release.deb_name(ctx, LINUX_ARM), f"diffbrew-0.1.0-{SHA[:12]}-linux-arm64.deb")
         for target in LINUX_TARGETS:
             name = release.deb_name(ctx, target)
             url_path = f"/FernandoX7/GitTurtle/releases/download/{ctx['identity']['tag']}/{name}"
@@ -534,8 +534,8 @@ class Packages(Fixture):
     def test_linux_package_under_another_or_no_targets_name_is_refused(self):
         # One archive must never stand in for the other: its name is all that
         # tells the two Linux downloads apart.
-        arm, x86 = (f"GitTurtle-0.1.0-{SHA[:12]}-linux-{machine}-release.tar.gz" for machine in ("aarch64", "x86_64"))
-        undeclared = f"GitTurtle-0.1.0-{SHA[:12]}-linux-riscv64-release.tar.gz"
+        arm, x86 = (f"diffbrew-0.1.0-{SHA[:12]}-linux-{machine}-release.tar.gz" for machine in ("aarch64", "x86_64"))
+        undeclared = f"diffbrew-0.1.0-{SHA[:12]}-linux-riscv64-release.tar.gz"
         for case, names in (("x86-64 under the AArch64 name", {LINUX_ARM: arm, LINUX_X86: arm}),
                             ("both names swapped", {LINUX_ARM: x86, LINUX_X86: arm}),
                             ("an undeclared label", {LINUX_ARM: arm, LINUX_X86: undeclared})):
@@ -558,10 +558,10 @@ class Packages(Fixture):
 
     def test_notarized_archive_keeps_the_signing_name_but_never_another_targets(self):
         self.ctx = context((MAC,), signed=True)
-        self.package(MAC, signing="developer-id-notarized", name=f"GitTurtle-0.1.0-{MAC}-{SHA[:12]}-notarized.zip")
-        self.assertTrue((self.assemble() / f"GitTurtle-0.1.0-{MAC}-{SHA[:12]}-notarized.zip").is_file())
+        self.package(MAC, signing="developer-id-notarized", name=f"diffbrew-0.1.0-{MAC}-{SHA[:12]}-notarized.zip")
+        self.assertTrue((self.assemble() / f"diffbrew-0.1.0-{MAC}-{SHA[:12]}-notarized.zip").is_file())
         self.fresh_inputs("linux-name")
-        self.package(MAC, signing="developer-id-notarized", name=f"GitTurtle-0.1.0-{SHA[:12]}-linux-aarch64-release.tar.gz")
+        self.package(MAC, signing="developer-id-notarized", name=f"diffbrew-0.1.0-{SHA[:12]}-linux-aarch64-release.tar.gz")
         with self.assertRaisesRegex(github.Error, "not named for its target"):
             self.assemble(name="assembled-linux-name")
 
@@ -697,9 +697,9 @@ class Packages(Fixture):
                     if argv[1] == "-x":
                         dest = Path(argv[3])
                         (dest / "usr/bin").mkdir(parents=True, exist_ok=True)
-                        (dest / "usr/bin/gitturtle").write_bytes(extracted_binary)
+                        (dest / "usr/bin/diffbrew").write_bytes(extracted_binary)
                         (dest / "usr/share/applications").mkdir(parents=True, exist_ok=True)
-                        (dest / "usr/share/applications/com.gitturtle.GitTurtle.desktop").write_text(
+                        (dest / "usr/share/applications/com.diffbrew.diffbrew.desktop").write_text(
                             self.valid_desktop_entry(), encoding="utf-8",
                         )
                         return 0, ""
@@ -748,13 +748,13 @@ class Packages(Fixture):
             ("symlink-entry", self.fake_deb_contents(len(binary_bytes), extra_entries=(
                 "lrwxrwxrwx root/root         0 2026-12-10 07:51 ./usr/bin/link -> /etc/passwd",)), "links"),
             ("hardlink-entry", self.fake_deb_contents(len(binary_bytes), extra_entries=(
-                "hrwxr-xr-x root/root         0 2026-12-10 07:51 ./usr/bin/hard link to ./usr/bin/gitturtle",)), "links"),
+                "hrwxr-xr-x root/root         0 2026-12-10 07:51 ./usr/bin/hard link to ./usr/bin/diffbrew",)), "links"),
             ("exec-doc", self.fake_deb_contents(len(binary_bytes), doc_mode="-rwxr-xr-x"), "mode 0644"),
             ("non-exec-binary", self.fake_deb_contents(len(binary_bytes), binary_mode="-rw-r--r--"), "mode 0755"),
             ("dotdot-path", self.fake_deb_contents(len(binary_bytes), extra_entries=(
                 "-rw-r--r-- root/root         4 2026-12-10 07:51 ./usr/../evil",)), "Unsafe"),
-            ("missing-license", self.fake_deb_contents(len(binary_bytes), omit_paths=("./usr/share/doc/gitturtle/licenses/LICENSE",)), "missing required payload files"),
-            ("missing-icon", self.fake_deb_contents(len(binary_bytes), omit_paths=("./usr/share/icons/hicolor/128x128/apps/com.gitturtle.GitTurtle.png",)), "missing required payload files"),
+            ("missing-license", self.fake_deb_contents(len(binary_bytes), omit_paths=("./usr/share/doc/diffbrew/licenses/LICENSE",)), "missing required payload files"),
+            ("missing-icon", self.fake_deb_contents(len(binary_bytes), omit_paths=("./usr/share/icons/hicolor/128x128/apps/com.diffbrew.diffbrew.png",)), "missing required payload files"),
         ]
         for label, contents_text, pattern in contents_cases:
             with self.subTest(contents_case=label), self.assertRaisesRegex(github.Error, pattern):
@@ -918,7 +918,7 @@ class Packages(Fixture):
             path.chmod(0o755 if (path.is_dir() or path == binary) else 0o644)
         with zipfile.ZipFile(archive, "w") as stream:
             for path in (app, *sorted(app.rglob("*"))):
-                rel = "GitTurtle.app" if path == app else (Path("GitTurtle.app") / path.relative_to(app)).as_posix()
+                rel = "diffbrew.app" if path == app else (Path("diffbrew.app") / path.relative_to(app)).as_posix()
                 entry = zipfile.ZipInfo.from_file(path, rel)
                 entry.create_system = 3
                 if entry.filename in overrides:
@@ -956,8 +956,8 @@ class Packages(Fixture):
                 mnt = Path(argv[argv.index("-mountpoint") + 1])
                 source_app = dmg_app
                 if source_app is not None:
-                    shutil.copytree(source_app, mnt / "GitTurtle.app")
-                    release.dmg_builder.normalize_app_modes(mnt / "GitTurtle.app")
+                    shutil.copytree(source_app, mnt / "diffbrew.app")
+                    release.dmg_builder.normalize_app_modes(mnt / "diffbrew.app")
                     os.symlink("/Applications", mnt / "Applications")
                     bg = mnt / ".background"
                     bg.mkdir(mode=0o755)
@@ -999,7 +999,7 @@ class Packages(Fixture):
         dmg_rec = github.file_record(helper_dmg)
         report = self.signing_report(self.ctx, signed_package, dmg_record=dmg_rec)
         report["pre_sign_executable_sha256"] = original["binary_sha256"]
-        archive = helper / "GitTurtle-0.1.0-aarch64-apple-darwin-aaaaaaaaaaaa-notarized.zip"
+        archive = helper / "diffbrew-0.1.0-aarch64-apple-darwin-aaaaaaaaaaaa-notarized.zip"
         self._write_helper_zip(app, archive, binary=binary)
         report["final_archive"] = github.file_record(archive)
         release.write_json(helper / "signing-result.json", report)
@@ -1024,8 +1024,8 @@ class Packages(Fixture):
         self.assertEqual(dmg_manifest["archive_sha256"], dmg_rec["sha256"])
         self.assertEqual(dmg_manifest["package"]["signing"], "developer-id-notarized")
         with zipfile.ZipFile(final) as stream:
-            self.assertEqual(stream.read("GitTurtle.app/Contents/MacOS/gitturtle"), signed_binary)
-            self.assertEqual(stream.read("GitTurtle.app/Contents/CodeResources"), b"simulated stapled ticket")
+            self.assertEqual(stream.read("diffbrew.app/Contents/MacOS/diffbrew"), signed_binary)
+            self.assertEqual(stream.read("diffbrew.app/Contents/CodeResources"), b"simulated stapled ticket")
             self.assertEqual(json.loads(stream.read("build-info.json"))["signing"], "developer-id-notarized")
             self.assertEqual(stat.S_IMODE(stream.getinfo("build-info.json").external_attr >> 16), 0o644)
         self.assertIn(["/usr/bin/hdiutil", "detach", "/dev/disk55", "-quiet"], calls)
@@ -1044,7 +1044,7 @@ class Packages(Fixture):
         def setup_helper(tag):
             helper = self.root / f"signing-dmg-{tag}"
             helper.mkdir()
-            archive = helper / "GitTurtle-0.1.0-aarch64-apple-darwin-aaaaaaaaaaaa-notarized.zip"
+            archive = helper / "diffbrew-0.1.0-aarch64-apple-darwin-aaaaaaaaaaaa-notarized.zip"
             self._write_helper_zip(app, archive, binary=binary)
             helper_dmg = helper / dmg_name
             helper_dmg.write_bytes(b"SIMULATED-STAPLED-ULFO-DMG")
@@ -1074,8 +1074,8 @@ class Packages(Fixture):
         # Mounted DMG mismatch, bad symlink, and mounted codesign failure all detach cleanly.
         for tag, kwargs in (
             ("inner-app-mismatch", {"dmg_mutator": lambda m: (
-                (m / "GitTurtle.app/Contents/MacOS/gitturtle").write_bytes(b"DIFFERENT"),
-                (m / "GitTurtle.app/Contents/MacOS/gitturtle").chmod(0o755),
+                (m / "diffbrew.app/Contents/MacOS/diffbrew").write_bytes(b"DIFFERENT"),
+                (m / "diffbrew.app/Contents/MacOS/diffbrew").chmod(0o755),
             )}),
             ("disallowed-symlink", {"dmg_mutator": lambda m: (
                 (m / "Applications").unlink(),
@@ -1112,7 +1112,7 @@ class Packages(Fixture):
         # Clean path keeps private staging/outputs 0700/0600 and ZIP entries 0755/0644.
         helper = self.root / "signing-clean"
         helper.mkdir(mode=0o700)
-        archive = helper / "GitTurtle-0.1.0-aarch64-apple-darwin-aaaaaaaaaaaa-notarized.zip"
+        archive = helper / "diffbrew-0.1.0-aarch64-apple-darwin-aaaaaaaaaaaa-notarized.zip"
         self._write_helper_zip(app, archive, binary=binary)
         helper_dmg = helper / dmg_name
         helper_dmg.write_bytes(b"SIMULATED-STAPLED-ULFO-DMG")
@@ -1150,7 +1150,7 @@ class Packages(Fixture):
                 self.assertNotEqual(parts[0], "__MACOSX")
                 self.assertFalse(any(part.startswith("._") for part in parts), item.filename)
                 mode = stat.S_IMODE(item.external_attr >> 16)
-                if item.is_dir() or item.filename == "GitTurtle.app/Contents/MacOS/gitturtle":
+                if item.is_dir() or item.filename == "diffbrew.app/Contents/MacOS/diffbrew":
                     self.assertEqual(mode, 0o755, item.filename)
                 else:
                     self.assertEqual(mode, 0o644, item.filename)
@@ -1158,11 +1158,11 @@ class Packages(Fixture):
 
         # Reject AppleDouble sidecars, __MACOSX roots, and bad modes in helper archives.
         bad_cases = (
-            ("macosx", {"extra_entries": [("__MACOSX/._GitTurtle.app", stat.S_IFREG | 0o644, b"ad")]}),
-            ("inline-appledouble", {"extra_entries": [("GitTurtle.app/Contents/._CodeResources", stat.S_IFREG | 0o644, b"ad")]}),
-            ("private-dir", {"mode_overrides": {"GitTurtle.app/Contents/": stat.S_IFDIR | 0o700}}),
-            ("private-file", {"mode_overrides": {"GitTurtle.app/Contents/CodeResources": stat.S_IFREG | 0o600}}),
-            ("exec-resource", {"mode_overrides": {"GitTurtle.app/Contents/Resources/licenses/LICENSE": stat.S_IFREG | 0o755}}),
+            ("macosx", {"extra_entries": [("__MACOSX/._diffbrew.app", stat.S_IFREG | 0o644, b"ad")]}),
+            ("inline-appledouble", {"extra_entries": [("diffbrew.app/Contents/._CodeResources", stat.S_IFREG | 0o644, b"ad")]}),
+            ("private-dir", {"mode_overrides": {"diffbrew.app/Contents/": stat.S_IFDIR | 0o700}}),
+            ("private-file", {"mode_overrides": {"diffbrew.app/Contents/CodeResources": stat.S_IFREG | 0o600}}),
+            ("exec-resource", {"mode_overrides": {"diffbrew.app/Contents/Resources/licenses/LICENSE": stat.S_IFREG | 0o755}}),
         )
         for label, kwargs in bad_cases:
             with self.subTest(case=label):
@@ -1189,7 +1189,7 @@ class Preparation(Fixture):
     def prepare(self, target):
         """The real prepare step around a fabricated compiled executable and packager."""
         source = self.root / ("source-" + target)
-        compiled = source / "target" / target / "release/gitturtle"
+        compiled = source / "target" / target / "release/diffbrew"
         compiled.parent.mkdir(parents=True)
         compiled.write_bytes(self.executable(target))
         directory = self.root / ("job-" + target)
@@ -1214,7 +1214,7 @@ class Preparation(Fixture):
             if tool == "package-deb.sh":
                 bundle = Path(command[command.index("--bundle") + 1])
                 deb_out = Path(command[command.index("--output") + 1])
-                binary_bytes = (bundle / "bin/gitturtle").read_bytes()
+                binary_bytes = (bundle / "bin/diffbrew").read_bytes()
                 deb_out.write_bytes(
                     f"!<arch>\ndebian-binary   \n# fabricated deb {target} {self.ctx['identity']['version']}\n".encode()
                     + binary_bytes
@@ -1236,8 +1236,8 @@ class Preparation(Fixture):
 
     def test_linux_release_is_two_archives_that_differ_only_by_target(self):
         self.ctx = context(release.PLATFORMS["linux"])
-        archives = {LINUX_ARM: f"GitTurtle-0.1.0-{SHA[:12]}-linux-aarch64-release.tar.gz",
-                    LINUX_X86: f"GitTurtle-0.1.0-{SHA[:12]}-linux-x86_64-release.tar.gz"}
+        archives = {LINUX_ARM: f"diffbrew-0.1.0-{SHA[:12]}-linux-aarch64-release.tar.gz",
+                    LINUX_X86: f"diffbrew-0.1.0-{SHA[:12]}-linux-x86_64-release.tar.gz"}
         debs = {target: release.deb_name(self.ctx, target) for target in archives}
         for target, archive in archives.items():
             deb = debs[target]
@@ -1261,7 +1261,7 @@ class Preparation(Fixture):
             )
             shutil.copytree(upload, self.inputs / f"release-package-{target}-123-1")
         output = self.assemble()
-        sbom_name = f"GitTurtle-0.1.0-{SHA[:12]}-sbom.cdx.json"
+        sbom_name = f"diffbrew-0.1.0-{SHA[:12]}-sbom.cdx.json"
         self.assertEqual(sorted(p.name for p in output.iterdir()), sorted(
             [name + suffix for name in (*archives.values(), *debs.values()) for suffix in ("", ".manifest.json", ".sha256")]
             + [sbom_name, "RELEASE_NOTES.md", "SHA256SUMS", "release-manifest.json"]))
@@ -1290,19 +1290,19 @@ class Preparation(Fixture):
                 (bundle / "bin").mkdir(parents=True)
                 (bundle / "licenses").mkdir(parents=True)
                 binary_bytes = self.executable(target)
-                (bundle / "bin/gitturtle").write_bytes(binary_bytes)
-                (bundle / "bin/gitturtle").chmod(0o755)
-                (bundle / "README.md").write_text("# GitTurtle Linux\n", encoding="utf-8")
+                (bundle / "bin/diffbrew").write_bytes(binary_bytes)
+                (bundle / "bin/diffbrew").chmod(0o755)
+                (bundle / "README.md").write_text("# diffbrew Linux\n", encoding="utf-8")
                 (bundle / "licenses/LICENSE").write_text("MIT\n", encoding="utf-8")
                 (bundle / "licenses/THIRD_PARTY_NOTICES.md").write_text("# Notices\n", encoding="utf-8")
                 (bundle / "licenses/dependencies.json").write_text('{"dependencies":[]}\n', encoding="utf-8")
                 release.write_json(bundle / "build-info.json", {
                     "format": 2,
-                    "application": "GitTurtle",
-                    "bundle_id": "com.gitturtle.GitTurtle",
+                    "application": "diffbrew",
+                    "bundle_id": "com.diffbrew.diffbrew",
                     "target": target,
                     "compiled_identity": {
-                        "application": "GitTurtle",
+                        "application": "diffbrew",
                         "version": "0.1.5",
                         "build": 1,
                         "target": target,
@@ -1312,8 +1312,8 @@ class Preparation(Fixture):
                 for size in (16, 24, 32, 48, 64, 128, 256, 512):
                     icon_dir = bundle / f"icons/hicolor/{size}x{size}/apps"
                     icon_dir.mkdir(parents=True)
-                    (icon_dir / "com.gitturtle.GitTurtle.png").write_bytes(b"\x89PNG\r\n\x1a\n")
-                deb_path = self.root / f"GitTurtle-0.1.5-{SHA[:12]}-linux-{release.DEB_ARCHS[target]}.deb"
+                    (icon_dir / "com.diffbrew.diffbrew.png").write_bytes(b"\x89PNG\r\n\x1a\n")
+                deb_path = self.root / f"diffbrew-0.1.5-{SHA[:12]}-linux-{release.DEB_ARCHS[target]}.deb"
                 release.packages.run(
                     [ROOT / "scripts/package-deb.sh", "--bundle", bundle, "--output", deb_path],
                     timeout=60,
@@ -1594,10 +1594,10 @@ class Trust(unittest.TestCase):
 
     def test_protected_environment_requires_the_specific_approval_digest(self):
         ctx = context()
-        for env in ({}, {"GITTURTLE_RELEASE_CONTEXT": "enabled"}, {"GITTURTLE_RELEASE_CONTEXT": "0" * 64}):
+        for env in ({}, {"DIFFBREW_RELEASE_CONTEXT": "enabled"}, {"DIFFBREW_RELEASE_CONTEXT": "0" * 64}):
             with self.assertRaises(github.Error):
-                github.require_activation(ctx, env, "GITTURTLE_RELEASE_CONTEXT")
-        github.require_activation(ctx, {"GITTURTLE_RELEASE_CONTEXT": ctx["approval_sha256"]}, "GITTURTLE_RELEASE_CONTEXT")
+                github.require_activation(ctx, env, "DIFFBREW_RELEASE_CONTEXT")
+        github.require_activation(ctx, {"DIFFBREW_RELEASE_CONTEXT": ctx["approval_sha256"]}, "DIFFBREW_RELEASE_CONTEXT")
 
     def test_remote_tag_object_and_peeled_source_must_both_match(self):
         api = FakeGitHub()
@@ -1831,9 +1831,9 @@ class Publication(Fixture):
         output = self.assembled()
         api = FakeGitHub()
         self.publish(api, output)
-        archives = [f"GitTurtle-0.1.0-{SHA[:12]}-linux-{machine}-release.tar.gz" for machine in ("aarch64", "x86_64")]
+        archives = [f"diffbrew-0.1.0-{SHA[:12]}-linux-{machine}-release.tar.gz" for machine in ("aarch64", "x86_64")]
         debs = [release.deb_name(self.ctx, target) for target in LINUX_TARGETS]
-        sbom_name = f"GitTurtle-0.1.0-{SHA[:12]}-sbom.cdx.json"
+        sbom_name = f"diffbrew-0.1.0-{SHA[:12]}-sbom.cdx.json"
         self.assertEqual(sorted(item["name"] for item in api.assets), sorted(
             [name + suffix for name in (*archives, *debs) for suffix in ("", ".manifest.json", ".sha256")]
             + [sbom_name, "RELEASE_NOTES.md", "SHA256SUMS", "release-manifest.json"]))
@@ -1999,7 +1999,7 @@ class UpdateFeedWorkflowTests(Fixture):
         with self.assertRaises(github.Error):
             release.context_from_env(environment(tampered_ctx))
         # Dual-control activation requires exact per-environment approval digest.
-        for var in ("GITTURTLE_SPARKLE_SIGNING_CONTEXT", "GITTURTLE_LINUX_SIGNING_CONTEXT", "GITTURTLE_APT_SIGNING_CONTEXT"):
+        for var in ("DIFFBREW_SPARKLE_SIGNING_CONTEXT", "DIFFBREW_LINUX_SIGNING_CONTEXT", "DIFFBREW_APT_SIGNING_CONTEXT"):
             with self.assertRaises(github.Error):
                 github.require_activation(self.ctx, {}, var)
             github.require_activation(self.ctx, {var: self.ctx["approval_sha256"]}, var)
@@ -2008,11 +2008,11 @@ class UpdateFeedWorkflowTests(Fixture):
         # (with distinct pre-append final_archive vs post-append release_archive) and both Linux archives.
         import plistlib
         mac_dir, _, _ = self.package(MAC, ctx=self.ctx, signing="developer-id-notarized",
-                                     name=f"GitTurtle-0.1.0-{MAC}-{SHA[:12]}-notarized.zip")
-        mac_zip = mac_dir / f"GitTurtle-0.1.0-{MAC}-{SHA[:12]}-notarized.zip"
+                                     name=f"diffbrew-0.1.0-{MAC}-{SHA[:12]}-notarized.zip")
+        mac_zip = mac_dir / f"diffbrew-0.1.0-{MAC}-{SHA[:12]}-notarized.zip"
         plist_bytes = plistlib.dumps({
-            "CFBundleIdentifier": "com.gitturtle.GitTurtle",
-            "CFBundleExecutable": "gitturtle",
+            "CFBundleIdentifier": "com.diffbrew.diffbrew",
+            "CFBundleExecutable": "diffbrew",
             "CFBundlePackageType": "APPL",
             "CFBundleShortVersionString": "0.1.0",
             "CFBundleVersion": "1",
@@ -2020,11 +2020,11 @@ class UpdateFeedWorkflowTests(Fixture):
             **release.macos_bundle.REQUIRED_UPDATER_PLIST_VALUES,
         })
         arm64 = release.macos_bundle.ARM64_MACHO_PREFIX + b"\x00" * 24
-        fw = "GitTurtle.app/Contents/Frameworks/Sparkle.framework"
+        fw = "diffbrew.app/Contents/Frameworks/Sparkle.framework"
         vb = f"{fw}/Versions/B"
         with zipfile.ZipFile(mac_zip, "a") as zf:
             for d in (
-                "GitTurtle.app/Contents/Frameworks/",
+                "diffbrew.app/Contents/Frameworks/",
                 f"{fw}/", f"{fw}/Versions/", f"{vb}/", f"{vb}/Resources/",
                 f"{vb}/Updater.app/", f"{vb}/Updater.app/Contents/", f"{vb}/Updater.app/Contents/MacOS/",
             ):
@@ -2033,8 +2033,8 @@ class UpdateFeedWorkflowTests(Fixture):
                 di.external_attr = (stat.S_IFDIR | 0o755) << 16
                 zf.writestr(di, b"")
             for name, mode, data in (
-                ("GitTurtle.app/Contents/Info.plist", 0o644, plist_bytes),
-                ("GitTurtle.app/Contents/CodeResources", 0o644, b"stapled-ticket"),
+                ("diffbrew.app/Contents/Info.plist", 0o644, plist_bytes),
+                ("diffbrew.app/Contents/CodeResources", 0o644, b"stapled-ticket"),
                 (f"{vb}/Sparkle", 0o755, arm64),
                 (f"{vb}/Autoupdate", 0o755, arm64),
                 (f"{vb}/Updater.app/Contents/MacOS/Updater", 0o755, arm64),
@@ -2056,7 +2056,7 @@ class UpdateFeedWorkflowTests(Fixture):
                 fi.external_attr = (stat.S_IFREG | mode) << 16
                 zf.writestr(fi, data)
             for rel, tgt in sorted(release.macos_bundle.ALLOWED_SYMLINKS.items()):
-                li = zipfile.ZipInfo(f"GitTurtle.app/{rel}")
+                li = zipfile.ZipInfo(f"diffbrew.app/{rel}")
                 li.create_system = 3
                 li.external_attr = (stat.S_IFLNK | 0o755) << 16
                 zf.writestr(li, tgt.encode("ascii"))
@@ -2102,7 +2102,7 @@ class UpdateFeedWorkflowTests(Fixture):
         # Also exercise Sparkle .delta propagation through sign-macos -> finish-sparkle-signing -> assemble -> publish.
         deltas_dir = self.root / "macos-deltas"
         deltas_dir.mkdir()
-        delta_name = "GitTurtle-0.1.0-from-0.0.9-aarch64-apple-darwin.delta"
+        delta_name = "diffbrew-0.1.0-from-0.0.9-aarch64-apple-darwin.delta"
         delta_file = deltas_dir / delta_name
         delta_file.write_bytes(b"synthetic-sparkle-delta-v4-payload")
         # Use build=2 for this test? Keep build=1 in this test and verify deltas in a dedicated build=2 test below.
@@ -2172,7 +2172,7 @@ class UpdateFeedWorkflowTests(Fixture):
                 release.sign_apt_input(types.SimpleNamespace(directory=self.inputs), self.ctx)
             apt_parsed = dict(line.split("=", 1) for line in apt_gh_out.read_text().splitlines())
             gpg_keys = apt_helpers.generate_ephemeral_gpg_keypair(self.root)
-            keyring_asc = self.root / "gitturtle-archive-keyring.asc"
+            keyring_asc = self.root / "diffbrew-archive-keyring.asc"
             keyring_asc.write_bytes(gpg_keys["pub_asc"])
             apt_sign_out = self.root / "apt-sign-out"
             release.apt_repo.sign_apt_repo(
@@ -2197,7 +2197,7 @@ class UpdateFeedWorkflowTests(Fixture):
                 "component": "main",
                 "architectures": ["amd64", "arm64"],
                 "retain_versions": 3,
-                "keyring_url": "https://gitturtle.com/apt/gitturtle-archive-keyring.asc",
+                "keyring_url": "https://gitturtle.com/apt/diffbrew-archive-keyring.asc",
                 "primary_fingerprint": gpg_keys["primary_fingerprint"],
                 "signing_subkey_fingerprints": [gpg_keys["subkey_fingerprint"]],
                 "public_key_sha256": gpg_keys["pub_sha256"],
@@ -2209,7 +2209,7 @@ class UpdateFeedWorkflowTests(Fixture):
                 "component": "main",
                 "architectures": ["amd64", "arm64"],
                 "retain_versions": 3,
-                "keyring_url": "https://gitturtle.com/apt/gitturtle-archive-keyring.asc",
+                "keyring_url": "https://gitturtle.com/apt/diffbrew-archive-keyring.asc",
                 "primary_fingerprint": "A" * 40,
                 "signing_subkey_fingerprints": ["B" * 40],
                 "public_key_sha256": "0" * 64,
@@ -2272,12 +2272,12 @@ class UpdateFeedWorkflowTests(Fixture):
         }
         expected_update_assets = {
             "appcast.xml",
-            "GitTurtle-0.1.0-macos-notes.html",
+            "diffbrew-0.1.0-macos-notes.html",
             "macos-update-signing-result.json",
             "linux.json",
             "linux.json.minisig",
-            f"GitTurtle-0.1.0-{SHA[:12]}-linux-x86_64-release.tar.gz.minisig",
-            f"GitTurtle-0.1.0-{SHA[:12]}-linux-aarch64-release.tar.gz.minisig",
+            f"diffbrew-0.1.0-{SHA[:12]}-linux-x86_64-release.tar.gz.minisig",
+            f"diffbrew-0.1.0-{SHA[:12]}-linux-aarch64-release.tar.gz.minisig",
             "linux-update-signing-result.json",
         }
         asset_names = {item["name"] for item in manifest["assets"]}
@@ -2322,7 +2322,7 @@ class UpdateFeedWorkflowTests(Fixture):
             inrel_file = apt_upd_dir / "apt/dists/stable/InRelease"
             orig_inrel = inrel_file.read_bytes()
             tampered_inrel = bytearray(orig_inrel)
-            pos = orig_inrel.index(b"Origin: GitTurtle") + 8
+            pos = orig_inrel.index(b"Origin: diffbrew") + 8
             tampered_inrel[pos] ^= 0x01
             inrel_file.write_bytes(bytes(tampered_inrel))
             apt_rec_path = apt_upd_dir / "receipt.json"
@@ -2371,11 +2371,11 @@ class UpdateFeedWorkflowTests(Fixture):
                            release_summary="Signed macOS release with verified delta.")
         import plistlib
         mac_dir, _, _ = self.package(MAC, ctx=self.ctx, signing="developer-id-notarized",
-                                     name=f"GitTurtle-0.1.0-{MAC}-{SHA[:12]}-notarized.zip")
-        mac_zip = mac_dir / f"GitTurtle-0.1.0-{MAC}-{SHA[:12]}-notarized.zip"
+                                     name=f"diffbrew-0.1.0-{MAC}-{SHA[:12]}-notarized.zip")
+        mac_zip = mac_dir / f"diffbrew-0.1.0-{MAC}-{SHA[:12]}-notarized.zip"
         plist_bytes = plistlib.dumps({
-            "CFBundleIdentifier": "com.gitturtle.GitTurtle",
-            "CFBundleExecutable": "gitturtle",
+            "CFBundleIdentifier": "com.diffbrew.diffbrew",
+            "CFBundleExecutable": "diffbrew",
             "CFBundlePackageType": "APPL",
             "CFBundleShortVersionString": "0.1.0",
             "CFBundleVersion": "2",
@@ -2383,11 +2383,11 @@ class UpdateFeedWorkflowTests(Fixture):
             **release.macos_bundle.REQUIRED_UPDATER_PLIST_VALUES,
         })
         arm64 = release.macos_bundle.ARM64_MACHO_PREFIX + b"\x00" * 24
-        fw = "GitTurtle.app/Contents/Frameworks/Sparkle.framework"
+        fw = "diffbrew.app/Contents/Frameworks/Sparkle.framework"
         vb = f"{fw}/Versions/B"
         with zipfile.ZipFile(mac_zip, "a") as zf:
             for d in (
-                "GitTurtle.app/Contents/Frameworks/",
+                "diffbrew.app/Contents/Frameworks/",
                 f"{fw}/", f"{fw}/Versions/", f"{vb}/", f"{vb}/Resources/",
                 f"{vb}/Updater.app/", f"{vb}/Updater.app/Contents/", f"{vb}/Updater.app/Contents/MacOS/",
             ):
@@ -2396,8 +2396,8 @@ class UpdateFeedWorkflowTests(Fixture):
                 di.external_attr = (stat.S_IFDIR | 0o755) << 16
                 zf.writestr(di, b"")
             for name, mode, data in (
-                ("GitTurtle.app/Contents/Info.plist", 0o644, plist_bytes),
-                ("GitTurtle.app/Contents/CodeResources", 0o644, b"stapled-ticket"),
+                ("diffbrew.app/Contents/Info.plist", 0o644, plist_bytes),
+                ("diffbrew.app/Contents/CodeResources", 0o644, b"stapled-ticket"),
                 (f"{vb}/Sparkle", 0o755, arm64),
                 (f"{vb}/Autoupdate", 0o755, arm64),
                 (f"{vb}/Updater.app/Contents/MacOS/Updater", 0o755, arm64),
@@ -2419,7 +2419,7 @@ class UpdateFeedWorkflowTests(Fixture):
                 fi.external_attr = (stat.S_IFREG | mode) << 16
                 zf.writestr(fi, data)
             for rel, tgt in sorted(release.macos_bundle.ALLOWED_SYMLINKS.items()):
-                li = zipfile.ZipInfo(f"GitTurtle.app/{rel}")
+                li = zipfile.ZipInfo(f"diffbrew.app/{rel}")
                 li.create_system = 3
                 li.external_attr = (stat.S_IFLNK | 0o755) << 16
                 zf.writestr(li, tgt.encode("ascii"))
@@ -2442,7 +2442,7 @@ class UpdateFeedWorkflowTests(Fixture):
 
         deltas_dir = self.root / "deltas-in"
         deltas_dir.mkdir()
-        delta_name = "GitTurtle-0.1.0-from-0.0.9-aarch64-apple-darwin.delta"
+        delta_name = "diffbrew-0.1.0-from-0.0.9-aarch64-apple-darwin.delta"
         delta_path = deltas_dir / delta_name
         delta_path.write_bytes(b"verified-binary-delta-payload-bytes")
         notes_src = self.root / "delta-notes.html"
@@ -2534,8 +2534,8 @@ class UpdateFeedWorkflowTests(Fixture):
         self.assertNotIn(".deb", linux_sign_job)
 
         apt_sign_job = text.split("\n  sign-apt:\n", 1)[1].split("\n  assemble:\n", 1)[0]
-        self.assertIn("environment: gitturtle-apt-signing", apt_sign_job)
-        self.assertIn("vars.GITTURTLE_APT_SIGNING_CONTEXT", apt_sign_job)
+        self.assertIn("environment: diffbrew-apt-signing", apt_sign_job)
+        self.assertIn("vars.DIFFBREW_APT_SIGNING_CONTEXT", apt_sign_job)
         self.assertIn("secrets.APT_GPG_PRIVATE_KEY", apt_sign_job)
 
         post_pr_job = text.split("\n  post-release-pr:\n", 1)[1]
@@ -2553,18 +2553,18 @@ class UpdateFeedWorkflowTests(Fixture):
         self.assertIn("secrets.APT_GPG_KEY_PASSPHRASE", apt_sign_job)
         self.assertNotIn("LINUX_MINISIGN_PRIVATE_KEY", apt_sign_job)
         self.assertNotIn("SPARKLE_EDDSA_PRIVATE_KEY", apt_sign_job)
-        self.assertNotIn("GITTURTLE_SIGNING_P12_BASE64", apt_sign_job)
+        self.assertNotIn("DIFFBREW_SIGNING_P12_BASE64", apt_sign_job)
 
         sparkle_job = text.split("\n  sign-sparkle:\n", 1)[1].split("\n  sign-linux-updates:\n", 1)[0]
         delta_pos = sparkle_job.index("scripts/release/macos_deltas.py")
         secret_pos = sparkle_job.index("secrets.SPARKLE_EDDSA_PRIVATE_KEY")
         self.assertLess(delta_pos, secret_pos, "BinaryDelta pre-step must run strictly before Sparkle EdDSA key exposure")
 
-        # GITTURTLE_*_CONTEXT must only be read from protected environment vars, never hardcoded/assigned in workflow env.
-        context_assignments = re.findall(r"GITTURTLE_[A-Z_]*CONTEXT\s*:\s*(.+)", text)
+        # DIFFBREW_*_CONTEXT must only be read from protected environment vars, never hardcoded/assigned in workflow env.
+        context_assignments = re.findall(r"DIFFBREW_[A-Z_]*CONTEXT\s*:\s*(.+)", text)
         self.assertTrue(context_assignments)
         for expr in context_assignments:
-            self.assertRegex(expr.strip(), r"^\$\{\{\s*vars\.GITTURTLE_[A-Z_]*CONTEXT\s*\}\}$")
+            self.assertRegex(expr.strip(), r"^\$\{\{\s*vars\.DIFFBREW_[A-Z_]*CONTEXT\s*\}\}$")
 
     def test_release_workflow_decouples_linux_and_macos_builds_and_avoids_devnull_gitconfig(self):
         text = (release.ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
@@ -2577,7 +2577,7 @@ class UpdateFeedWorkflowTests(Fixture):
         assemble_job = text.split("\n  assemble:\n", 1)[1].split("\n  publish:\n", 1)[0]
 
         for name, block in (("build-linux", build_linux), ("build-macos", build_macos)):
-            self.assertIn('GIT_CONFIG_GLOBAL=%s/gitturtle-ci-gitconfig', block, name)
+            self.assertIn('GIT_CONFIG_GLOBAL=%s/diffbrew-ci-gitconfig', block, name)
             self.assertNotIn("vendor-reuse", block, name)
         self.assertIn("if: needs.context.outputs.linux == 'true'", build_linux)
         self.assertIn("if: needs.context.outputs.macos == 'true'", build_macos)

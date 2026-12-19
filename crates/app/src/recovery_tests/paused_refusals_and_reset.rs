@@ -1,7 +1,7 @@
 use super::*;
 use ::core::prelude::v1::test;
-use gitturtle_core::OperationKind;
-use gitturtle_recovery_ui::recovery::{REVIEW_AMEND, REVIEW_STASH};
+use diffbrew_core::OperationKind;
+use diffbrew_recovery_ui::recovery::{REVIEW_AMEND, REVIEW_STASH};
 
 /// A recovery action refuses while an integration is paused from the
 /// pause the window read last, which a change outside the app can end
@@ -174,14 +174,14 @@ async fn a_paused_refusal_names_the_paused_operation(cx: &mut gpui::TestAppConte
         (
             ["cherry-pick", "side"],
             "cherry-pick",
-            gitturtle_core::OperationKind::CherryPick,
+            diffbrew_core::OperationKind::CherryPick,
             "A cherry-pick is paused. Continue or abort it before another recovery action.",
             "The cherry-pick has ended. Choose Review stash to continue.",
         ),
         (
             ["revert", "HEAD~1"],
             "revert",
-            gitturtle_core::OperationKind::Revert,
+            diffbrew_core::OperationKind::Revert,
             "A revert is paused. Continue or abort it before another recovery action.",
             "The revert has ended. Choose Review stash to continue.",
         ),
@@ -268,7 +268,7 @@ async fn an_ended_pause_keeps_a_refusal_for_conflicts_alone(cx: &mut gpui::TestA
         crate::views::tests::history_window_from(cx, crate::views::tests::history_script(2, 1))
             .await;
     for (operation, kept) in [(None, true), (Some(OperationKind::Merge), false)] {
-        let refusal = gitturtle_core::paused_recovery_refusal(operation);
+        let refusal = diffbrew_core::paused_recovery_refusal(operation);
         cx.update(|window, cx| {
             app.update(cx, |app, cx| {
                 app.operation_error = Some(refusal.into());
@@ -296,7 +296,7 @@ enum PausedForm {
 /// What `form` holds: why its review was refused, if it was, and the
 /// field it was given.
 fn paused_form(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut gpui::VisualTestContext,
     form: PausedForm,
 ) -> (Option<String>, String) {
@@ -481,8 +481,8 @@ async fn reopened_refused_while_paused(cx: &mut gpui::TestAppContext, form: Paus
 }
 
 /// Why a recovery action refuses while conflicts remain with no
-/// operation paused (`gitturtle_core::paused_recovery_refusal`).
-const CONFLICTS_REFUSAL: &str = gitturtle_core::paused_recovery_refusal(None);
+/// operation paused (`diffbrew_core::paused_recovery_refusal`).
+const CONFLICTS_REFUSAL: &str = diffbrew_core::paused_recovery_refusal(None);
 
 /// Saves an edit of notes.txt in a stash and commits another over it,
 /// so that applying the stash outside the app ([`conflict_alone`])
@@ -521,7 +521,7 @@ fn conflict_alone(repository: &std::path::Path, stash: &str) {
 /// Resolves notes.txt outside the app and has the window read it
 /// quietly, as the local watcher would.
 fn conflict_resolved(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut gpui::VisualTestContext,
     repository: &std::path::Path,
 ) {
@@ -552,7 +552,7 @@ fn conflict_resolved(
 /// read finds the conflict left and gives way in the frame a read finds
 /// none, as the window's error does, to the line that says none remain,
 /// naming the form's button, a status heard once speech pauses
-/// (`GitTurtle::conflicts_ended`). A refusal that names a paused merge
+/// (`diffbrew::conflicts_ended`). A refusal that names a paused merge
 /// stays through such a read. The form's refusal once stayed after the
 /// conflicts were resolved, though the window's error had gone.
 async fn refused_for_conflicts_alone(cx: &mut gpui::TestAppContext, form: PausedForm) {
@@ -720,7 +720,7 @@ async fn the_stash_forms_refusal_for_conflicts_goes_as_they_are_resolved(
 /// standing. The read the refusals ask for finds the conflict left, and
 /// both go once a later read finds it resolved. A read from before the
 /// refusal once replaced them with "No conflicts remain" while the
-/// conflict stood (`GitTurtle::conflicts_ended`).
+/// conflict stood (`diffbrew::conflicts_ended`).
 #[gpui::test]
 async fn a_read_from_before_a_refusal_for_conflicts_keeps_it(cx: &mut gpui::TestAppContext) {
     let (fixture, app, cx) =

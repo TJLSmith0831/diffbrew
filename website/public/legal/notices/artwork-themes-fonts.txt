@@ -1,4 +1,4 @@
-GitTurtle artwork, theme, font and native-library notices
+diffbrew artwork, theme, font and native-library notices
 
 Each section reproduces a notice from the source checkout.
 

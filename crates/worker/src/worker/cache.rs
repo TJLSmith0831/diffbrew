@@ -1,7 +1,7 @@
 //! Bounded LRU preview cache shared across worker requests.
 use super::types::{Content, Job, PreviewRuntimeSnapshot};
 use super::{CACHE_BYTE_LIMIT, CACHE_ENTRY_LIMIT, PREVIEW_EDGE};
-use gitturtle_core::{DiffAlgorithm, FileChange};
+use diffbrew_core::{DiffAlgorithm, FileChange};
 use std::{
     collections::{HashMap, VecDeque},
     path::{Path, PathBuf},
@@ -20,7 +20,7 @@ pub struct PreviewKey {
     pub(super) old_mode: String,
     pub(super) new_mode: String,
     pub(super) preview_edge: u32,
-    pub(super) origins: gitturtle_preview_ui::markdown_view::Origins,
+    pub(super) origins: diffbrew_preview_ui::markdown_view::Origins,
     pub(super) dark_mermaid: bool,
     pub(super) diff_algorithm: DiffAlgorithm,
 }
@@ -45,7 +45,7 @@ impl PreviewKey {
     pub fn with_origins(
         repository: &Path,
         file: &FileChange,
-        origins: gitturtle_preview_ui::markdown_view::Origins,
+        origins: diffbrew_preview_ui::markdown_view::Origins,
     ) -> Self {
         Self {
             origins,
@@ -56,7 +56,7 @@ impl PreviewKey {
     pub fn with_options(
         repository: &Path,
         file: &FileChange,
-        origins: gitturtle_preview_ui::markdown_view::Origins,
+        origins: diffbrew_preview_ui::markdown_view::Origins,
         options: PreviewRuntimeSnapshot,
     ) -> Self {
         Self {
@@ -150,16 +150,16 @@ const TRACKED_PATH_CACHE_BYTE_LIMIT: usize = 24 * 1024 * 1024;
 #[derive(Clone, Debug, Hash, PartialEq, Eq)]
 struct TrackedPathKey {
     repository: PathBuf,
-    scope: gitturtle_core::PathScope,
+    scope: diffbrew_core::PathScope,
 }
 
 struct CachedTrackedPaths {
-    fingerprint: Option<gitturtle_core::IndexFingerprint>,
-    index: Arc<gitturtle_core::TrackedPathIndex>,
+    fingerprint: Option<diffbrew_core::IndexFingerprint>,
+    index: Arc<diffbrew_core::TrackedPathIndex>,
     bytes: usize,
 }
 
-/// Bounded LRU cache of compact [`gitturtle_core::TrackedPathIndex`] tables for
+/// Bounded LRU cache of compact [`diffbrew_core::TrackedPathIndex`] tables for
 /// Quick Open (`Cmd/Ctrl+P`). Keyed by `(repository, pinned scope)` and
 /// validated for `PathScope::Worktree` via zero-spawn `.git/index` fingerprints.
 pub struct TrackedPathCache {
@@ -193,11 +193,11 @@ impl TrackedPathCache {
     pub(crate) fn get_worktree(
         &mut self,
         repository: &Path,
-        fingerprint: &gitturtle_core::IndexFingerprint,
-    ) -> Option<Arc<gitturtle_core::TrackedPathIndex>> {
+        fingerprint: &diffbrew_core::IndexFingerprint,
+    ) -> Option<Arc<diffbrew_core::TrackedPathIndex>> {
         let key = TrackedPathKey {
             repository: repository.to_path_buf(),
-            scope: gitturtle_core::PathScope::Worktree,
+            scope: diffbrew_core::PathScope::Worktree,
         };
         let matches = self
             .entries
@@ -216,10 +216,10 @@ impl TrackedPathCache {
         &mut self,
         repository: &Path,
         oid: &str,
-    ) -> Option<Arc<gitturtle_core::TrackedPathIndex>> {
+    ) -> Option<Arc<diffbrew_core::TrackedPathIndex>> {
         let key = TrackedPathKey {
             repository: repository.to_path_buf(),
-            scope: gitturtle_core::PathScope::Revision(oid.to_owned()),
+            scope: diffbrew_core::PathScope::Revision(oid.to_owned()),
         };
         let index = Arc::clone(&self.entries.get(&key)?.index);
         self.lru.retain(|existing| existing != &key);
@@ -230,8 +230,8 @@ impl TrackedPathCache {
     pub(crate) fn insert(
         &mut self,
         repository: &Path,
-        fingerprint: Option<gitturtle_core::IndexFingerprint>,
-        index: Arc<gitturtle_core::TrackedPathIndex>,
+        fingerprint: Option<diffbrew_core::IndexFingerprint>,
+        index: Arc<diffbrew_core::TrackedPathIndex>,
     ) {
         let key = TrackedPathKey {
             repository: repository.to_path_buf(),

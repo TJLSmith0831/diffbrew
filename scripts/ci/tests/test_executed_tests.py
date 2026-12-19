@@ -18,22 +18,22 @@ SPEC.loader.exec_module(executed_tests)
 # Shapes copied from Quality run 36164627195's raw job log (`[ci]` wrapper,
 # timestamps, a nested re-executed test binary) and `gh run view --log` output.
 CARGO_TEST = """\
-2026-09-25T17:07:36.5032394Z [ci]      Running unittests src/main.rs (target/debug/deps/gitturtle-226004413cd0dbc4)
+2026-09-25T17:07:36.5032394Z [ci]      Running unittests src/main.rs (target/debug/deps/diffbrew-226004413cd0dbc4)
 2026-09-25T17:07:36.5105898Z [ci] running 3 tests
 2026-09-25T17:07:36.5161571Z [ci] test activity::tests::retains_nothing ... ok
 2026-09-25T17:07:37.9288611Z [ci] test github::transport::tests::installed_cli ... ignored, requires installed gh
 2026-09-25T17:07:38.0000000Z [ci] test panics::tests::rejects - should panic ... \x1b[32mok\x1b[0m
 2026-09-25T17:07:38.1000000Z Running kernel seems to be up-to-date.
-2026-09-25T17:08:08.8108908Z [ci]      Running unittests src/lib.rs (target/debug/deps/gitturtle_core-ec9e15583c81313a)
+2026-09-25T17:08:08.8108908Z [ci]      Running unittests src/lib.rs (target/debug/deps/diffbrew_core-ec9e15583c81313a)
 2026-09-25T17:08:08.9000000Z [ci] test history::tests::pages ... ok
 2026-09-25T17:08:09.4355678Z [ci]      Running tests/worktrees_reflog.rs (target/debug/deps/worktrees_reflog-163d73fe93f63508)
 2026-09-25T17:08:09.5000000Z [ci] test worktree_removal_refuses_stale_identity ... ok
-2026-09-25T17:08:33.9621300Z [ci]      Running unittests src/lib.rs (target/debug/deps/gitturtle_preview-b8639df1640ae514)
+2026-09-25T17:08:33.9621300Z [ci]      Running unittests src/lib.rs (target/debug/deps/diffbrew_preview-b8639df1640ae514)
 2026-09-25T17:08:34.0000000Z [ci] test mermaid::tests::no_disk_cache ... ok
 2026-09-25T17:08:34.0100000Z [ci] running 1 test
 2026-09-25T17:08:34.0200000Z [ci] test mermaid::tests::no_disk_cache ... ok
 2026-09-25T17:08:34.0441189Z [ci] test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 121 filtered out; finished in 0.04s
-2026-09-25T17:08:36.0107916Z [ci]    Doc-tests gitturtle_core
+2026-09-25T17:08:36.0107916Z [ci]    Doc-tests diffbrew_core
 2026-09-25T17:08:36.0200000Z [ci] test crates/git-core/src/lib.rs - paths::Path (line 12) ... ok
 """
 
@@ -41,25 +41,25 @@ CARGO_TEST = """\
 # failure repeated after the Summary line are Quality job 133383935071's shapes.
 NEXTEST = """\
 Rust tests and Clippy · ubuntu-24.04\tLocked workspace tests with nextest\t2026-09-28T10:00:00.0000000Z [ci]     Starting 5 tests across 4 binaries (1 test skipped)
-Rust tests and Clippy · ubuntu-24.04\tLocked workspace tests with nextest\t2026-09-28T10:00:01.0000000Z [ci]         PASS [   0.012s] (1/5) gitturtle::bin/gitturtle activity::tests::retains_nothing
-Rust tests and Clippy · ubuntu-24.04\tLocked workspace tests with nextest\t2026-09-28T10:00:01.0000000Z [ci]         PASS [   0.013s] (2/5) gitturtle::bin/gitturtle panics::tests::rejects
-Rust tests and Clippy · ubuntu-24.04\tLocked workspace tests with nextest\t2026-09-28T10:00:01.0000000Z [ci]         SKIP [         ] (───) gitturtle::bin/gitturtle github::transport::tests::installed_cli
-Rust tests and Clippy · ubuntu-24.04\tLocked workspace tests with nextest\t2026-09-28T10:00:02.0000000Z [ci]         SLOW [> 60.000s] (───) gitturtle-core history::tests::pages
-Rust tests and Clippy · ubuntu-24.04\tLocked workspace tests with nextest\t2026-09-28T10:00:03.0000000Z [ci]         PASS [  61.000s] (3/5) gitturtle-core history::tests::pages
-Rust tests and Clippy · ubuntu-24.04\tLocked workspace tests with nextest\t2026-09-28T10:00:03.0000000Z [ci]         FAIL [   0.500s] (4/5) gitturtle-core::worktrees_reflog worktree_removal_refuses_stale_identity
-Rust tests and Clippy · ubuntu-24.04\tLocked workspace tests with nextest\t2026-09-28T10:00:03.0000000Z [ci]         PASS [   0.100s] (5/5) gitturtle-preview mermaid::tests::no_disk_cache
+Rust tests and Clippy · ubuntu-24.04\tLocked workspace tests with nextest\t2026-09-28T10:00:01.0000000Z [ci]         PASS [   0.012s] (1/5) diffbrew::bin/diffbrew activity::tests::retains_nothing
+Rust tests and Clippy · ubuntu-24.04\tLocked workspace tests with nextest\t2026-09-28T10:00:01.0000000Z [ci]         PASS [   0.013s] (2/5) diffbrew::bin/diffbrew panics::tests::rejects
+Rust tests and Clippy · ubuntu-24.04\tLocked workspace tests with nextest\t2026-09-28T10:00:01.0000000Z [ci]         SKIP [         ] (───) diffbrew::bin/diffbrew github::transport::tests::installed_cli
+Rust tests and Clippy · ubuntu-24.04\tLocked workspace tests with nextest\t2026-09-28T10:00:02.0000000Z [ci]         SLOW [> 60.000s] (───) diffbrew-core history::tests::pages
+Rust tests and Clippy · ubuntu-24.04\tLocked workspace tests with nextest\t2026-09-28T10:00:03.0000000Z [ci]         PASS [  61.000s] (3/5) diffbrew-core history::tests::pages
+Rust tests and Clippy · ubuntu-24.04\tLocked workspace tests with nextest\t2026-09-28T10:00:03.0000000Z [ci]         FAIL [   0.500s] (4/5) diffbrew-core::worktrees_reflog worktree_removal_refuses_stale_identity
+Rust tests and Clippy · ubuntu-24.04\tLocked workspace tests with nextest\t2026-09-28T10:00:03.0000000Z [ci]         PASS [   0.100s] (5/5) diffbrew-preview mermaid::tests::no_disk_cache
 Rust tests and Clippy · ubuntu-24.04\tLocked workspace tests with nextest\t2026-09-28T10:00:04.0000000Z [ci] ────────────
 Rust tests and Clippy · ubuntu-24.04\tLocked workspace tests with nextest\t2026-09-28T10:00:04.0000000Z [ci]      Summary [  61.600s] 5 tests run: 4 passed (1 slow), 1 failed, 1 skipped
-Rust tests and Clippy · ubuntu-24.04\tLocked workspace tests with nextest\t2026-09-28T10:00:04.0000000Z [ci]         FAIL [   0.500s] (4/5) gitturtle-core::worktrees_reflog worktree_removal_refuses_stale_identity
+Rust tests and Clippy · ubuntu-24.04\tLocked workspace tests with nextest\t2026-09-28T10:00:04.0000000Z [ci]         FAIL [   0.500s] (4/5) diffbrew-core::worktrees_reflog worktree_removal_refuses_stale_identity
 Rust tests and Clippy · ubuntu-24.04\tLocked workspace tests with nextest\t2026-09-28T10:00:04.0000000Z [ci] error: test run failed
 """
 
 DOCTESTS = """\
-   Doc-tests gitturtle_core
+   Doc-tests diffbrew_core
 test crates/git-core/src/lib.rs - paths::Path (line 12) ... ok
 """
 
-# Lines kept from three runs of `gitturtle-preview` under cargo-nextest 0.9.146
+# Lines kept from three runs of `diffbrew-preview` under cargo-nextest 0.9.146
 # on 2026-11-18, each through `metrics.py measure` as the hosted job runs it:
 # the whole crate, `--partition slice:1/2` and `--partition slice:2/2`. A test
 # outside the slice prints the same SKIP line as `svg_bounded_mutation_probe`,
@@ -71,9 +71,9 @@ REAL_UNSHARDED = """\
 [ci] ────────────
 [ci]  Nextest run ID f4311741-15a8-4a63-bb4f-ceee8cc066ca with nextest profile: ci
 [ci]     Starting 192 tests across 1 binary (1 test skipped)
-[ci]         PASS [   0.008s] (  1/192) gitturtle-preview animation::tests::caps_frames_and_duration_and_cancels_before_more_decode
-[ci]         PASS [   0.010s] (  2/192) gitturtle-preview animation::tests::applies_transparent_overlay_and_background_disposal_before_next_frame
-[ci]         PASS [   0.112s] ( 35/192) gitturtle-preview avif::tests::libdav1d_layouts_match_the_binding
+[ci]         PASS [   0.008s] (  1/192) diffbrew-preview animation::tests::caps_frames_and_duration_and_cancels_before_more_decode
+[ci]         PASS [   0.010s] (  2/192) diffbrew-preview animation::tests::applies_transparent_overlay_and_background_disposal_before_next_frame
+[ci]         PASS [   0.112s] ( 35/192) diffbrew-preview avif::tests::libdav1d_layouts_match_the_binding
 [ci]   stdout ───
 [ci]
 [ci]     running 1 test
@@ -82,9 +82,9 @@ REAL_UNSHARDED = """\
 [ci]
 [ci]     test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 192 filtered out; finished in 0.10s
 [ci]
-[ci]         SKIP [         ] (───────) gitturtle-preview tests::svg_bounded_mutation_probe
-[ci]         PASS [   0.006s] (183/192) gitturtle-preview tests::thumbnail_preserves_aspect_and_has_no_transparent_color_bleed
-[ci]         PASS [   3.079s] (191/192) gitturtle-preview animation::tests::rejects_corrupt_oversized_headers_and_bounds_aggregate_output
+[ci]         SKIP [         ] (───────) diffbrew-preview tests::svg_bounded_mutation_probe
+[ci]         PASS [   0.006s] (183/192) diffbrew-preview tests::thumbnail_preserves_aspect_and_has_no_transparent_color_bleed
+[ci]         PASS [   3.079s] (191/192) diffbrew-preview animation::tests::rejects_corrupt_oversized_headers_and_bounds_aggregate_output
 [ci] ────────────
 [ci]      Summary [   3.910s] 192 tests run: 192 passed, 1 skipped
 """
@@ -93,12 +93,12 @@ REAL_SLICE_1 = """\
 [ci] ────────────
 [ci]  Nextest run ID f477c8d9-400c-47de-be5f-4763d1e2fadb with nextest profile: ci
 [ci]     Starting 96 tests across 1 binary (97 tests skipped)
-[ci]         SKIP [         ] (─────) gitturtle-preview animation::tests::caps_frames_and_duration_and_cancels_before_more_decode
-[ci]         SKIP [         ] (─────) gitturtle-preview avif::tests::libdav1d_layouts_match_the_binding
-[ci]         PASS [   0.010s] ( 1/96) gitturtle-preview animation::tests::applies_transparent_overlay_and_background_disposal_before_next_frame
-[ci]         SKIP [         ] (─────) gitturtle-preview tests::svg_bounded_mutation_probe
-[ci]         SKIP [         ] (─────) gitturtle-preview tests::thumbnail_preserves_aspect_and_has_no_transparent_color_bleed
-[ci]         PASS [   1.303s] (95/96) gitturtle-preview animation::tests::rejects_corrupt_oversized_headers_and_bounds_aggregate_output
+[ci]         SKIP [         ] (─────) diffbrew-preview animation::tests::caps_frames_and_duration_and_cancels_before_more_decode
+[ci]         SKIP [         ] (─────) diffbrew-preview avif::tests::libdav1d_layouts_match_the_binding
+[ci]         PASS [   0.010s] ( 1/96) diffbrew-preview animation::tests::applies_transparent_overlay_and_background_disposal_before_next_frame
+[ci]         SKIP [         ] (─────) diffbrew-preview tests::svg_bounded_mutation_probe
+[ci]         SKIP [         ] (─────) diffbrew-preview tests::thumbnail_preserves_aspect_and_has_no_transparent_color_bleed
+[ci]         PASS [   1.303s] (95/96) diffbrew-preview animation::tests::rejects_corrupt_oversized_headers_and_bounds_aggregate_output
 [ci] ────────────
 [ci]      Summary [   3.263s] 96 tests run: 96 passed, 97 skipped
 """
@@ -107,10 +107,10 @@ REAL_SLICE_2 = """\
 [ci] ────────────
 [ci]  Nextest run ID 8b6e3b69-08bb-432d-899c-ae62251b35df with nextest profile: ci
 [ci]     Starting 96 tests across 1 binary (97 tests skipped)
-[ci]         SKIP [         ] (─────) gitturtle-preview animation::tests::applies_transparent_overlay_and_background_disposal_before_next_frame
-[ci]         SKIP [         ] (─────) gitturtle-preview animation::tests::rejects_corrupt_oversized_headers_and_bounds_aggregate_output
-[ci]         PASS [   0.012s] ( 1/96) gitturtle-preview animation::tests::caps_frames_and_duration_and_cancels_before_more_decode
-[ci]         PASS [   0.132s] (32/96) gitturtle-preview avif::tests::libdav1d_layouts_match_the_binding
+[ci]         SKIP [         ] (─────) diffbrew-preview animation::tests::applies_transparent_overlay_and_background_disposal_before_next_frame
+[ci]         SKIP [         ] (─────) diffbrew-preview animation::tests::rejects_corrupt_oversized_headers_and_bounds_aggregate_output
+[ci]         PASS [   0.012s] ( 1/96) diffbrew-preview animation::tests::caps_frames_and_duration_and_cancels_before_more_decode
+[ci]         PASS [   0.132s] (32/96) diffbrew-preview avif::tests::libdav1d_layouts_match_the_binding
 [ci]   stdout ───
 [ci]
 [ci]     running 1 test
@@ -119,8 +119,8 @@ REAL_SLICE_2 = """\
 [ci]
 [ci]     test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 192 filtered out; finished in 0.13s
 [ci]
-[ci]         SKIP [         ] (─────) gitturtle-preview tests::svg_bounded_mutation_probe
-[ci]         PASS [   0.011s] (85/96) gitturtle-preview tests::thumbnail_preserves_aspect_and_has_no_transparent_color_bleed
+[ci]         SKIP [         ] (─────) diffbrew-preview tests::svg_bounded_mutation_probe
+[ci]         PASS [   0.011s] (85/96) diffbrew-preview tests::thumbnail_preserves_aspect_and_has_no_transparent_color_bleed
 [ci] ────────────
 [ci]      Summary [   2.504s] 96 tests run: 96 passed, 97 skipped
 """
@@ -128,24 +128,24 @@ REAL_SLICE_2 = """\
 # The NEXTEST run's tests with the shard of `--partition slice:m/2` that runs
 # each; 0 is the test marked `#[ignore]`, which no shard runs.
 SHARDED = [
-    ("gitturtle::bin/gitturtle activity::tests::retains_nothing", 1),
-    ("gitturtle::bin/gitturtle panics::tests::rejects", 2),
-    ("gitturtle::bin/gitturtle github::transport::tests::installed_cli", 0),
-    ("gitturtle-core history::tests::pages", 1),
-    ("gitturtle-core::worktrees_reflog worktree_removal_refuses_stale_identity", 2),
-    ("gitturtle-preview mermaid::tests::no_disk_cache", 1),
+    ("diffbrew::bin/diffbrew activity::tests::retains_nothing", 1),
+    ("diffbrew::bin/diffbrew panics::tests::rejects", 2),
+    ("diffbrew::bin/diffbrew github::transport::tests::installed_cli", 0),
+    ("diffbrew-core history::tests::pages", 1),
+    ("diffbrew-core::worktrees_reflog worktree_removal_refuses_stale_identity", 2),
+    ("diffbrew-preview mermaid::tests::no_disk_cache", 1),
 ]
-REJECTS = "bin:gitturtle panics::tests::rejects"
-PAGES = "lib:gitturtle_core history::tests::pages"
-INSTALLED_CLI = "bin:gitturtle github::transport::tests::installed_cli"
+REJECTS = "bin:diffbrew panics::tests::rejects"
+PAGES = "lib:diffbrew_core history::tests::pages"
+INSTALLED_CLI = "bin:diffbrew github::transport::tests::installed_cli"
 REFLOG = "test:worktrees_reflog worktree_removal_refuses_stale_identity"
 
 # What the hosted wrapper leaves of a module whose name reads like a
 # credential's: three tests that run and one that is ignored, under one name
 # (Quality job 133069788008 prints 28 such lines).
-REDACTED_NAME = "gitturtle::bin/gitturtle github::transport::secret_service=[redacted]"
-REDACTED = "bin:gitturtle github::transport::secret_service=[redacted]"
-RETAINS = "gitturtle::bin/gitturtle activity::tests::retains_nothing"
+REDACTED_NAME = "diffbrew::bin/diffbrew github::transport::secret_service=[redacted]"
+REDACTED = "bin:diffbrew github::transport::secret_service=[redacted]"
+RETAINS = "diffbrew::bin/diffbrew activity::tests::retains_nothing"
 
 
 def plural(count):
@@ -225,12 +225,12 @@ class ExtractionTests(Comparison):
     def test_libtest_log_keys_each_binary_and_separates_ignored_tests(self):
         log = extract(CARGO_TEST)
         self.assertEqual(log["libtest_ran"], {
-            "bin:gitturtle activity::tests::retains_nothing",
-            "bin:gitturtle panics::tests::rejects",
+            "bin:diffbrew activity::tests::retains_nothing",
+            "bin:diffbrew panics::tests::rejects",
             PAGES,
             REFLOG,
-            "lib:gitturtle_preview mermaid::tests::no_disk_cache",
-            "doc:gitturtle_core crates/git-core/src/lib.rs - paths::Path (line 12)",
+            "lib:diffbrew_preview mermaid::tests::no_disk_cache",
+            "doc:diffbrew_core crates/git-core/src/lib.rs - paths::Path (line 12)",
         })
         self.assertEqual(log["libtest_ignored"], {INSTALLED_CLI})
         self.assertEqual((log["nextest"], log["problems"], sum(log["ran"].values())), (None, [], 0))
@@ -245,18 +245,18 @@ class ExtractionTests(Comparison):
         self.assertEqual((result["before"]["tests_run"], result["after"]["tests_run"]), (None, 5))
 
     def test_nextest_binary_ids_use_cargo_crate_spelling(self):
-        self.assertEqual(executed_tests.nextest_key("gitturtle-core"), "lib:gitturtle_core")
-        self.assertEqual(executed_tests.nextest_key("gitturtle::bin/gitturtle"), "bin:gitturtle")
-        self.assertEqual(executed_tests.nextest_key("gitturtle-core::partial-staging"), "test:partial_staging")
+        self.assertEqual(executed_tests.nextest_key("diffbrew-core"), "lib:diffbrew_core")
+        self.assertEqual(executed_tests.nextest_key("diffbrew::bin/diffbrew"), "bin:diffbrew")
+        self.assertEqual(executed_tests.nextest_key("diffbrew-core::partial-staging"), "test:partial_staging")
         self.assertEqual(executed_tests.nextest_key("demo::example/tour"), "example:tour")
         self.assertEqual(executed_tests.libtest_key(None, "benches/scan.rs", "target/debug/deps/scan-0123456789abcdef"), "bench:scan")
 
     def test_cli_reports_the_difference_by_count_and_fails(self):
-        missing = NEXTEST.replace("PASS [   0.100s] (5/5) gitturtle-preview", "SKIP [         ] (───) gitturtle-preview")
+        missing = NEXTEST.replace("PASS [   0.100s] (5/5) diffbrew-preview", "SKIP [         ] (───) diffbrew-preview")
         missing = missing.replace("Starting 5 tests across 4 binaries (1 test skipped)", "Starting 4 tests across 4 binaries (2 tests skipped)")
         missing = missing.replace("5 tests run: 4 passed (1 slow), 1 failed, 1 skipped", "4 tests run: 3 passed (1 slow), 1 failed, 2 skipped")
         missing = missing.replace("/5)", "/4)")
-        key = "lib:gitturtle_preview mermaid::tests::no_disk_cache"
+        key = "lib:diffbrew_preview mermaid::tests::no_disk_cache"
         status, result = self.compare({"after": missing, "doc": DOCTESTS}, before=CARGO_TEST)
         self.assertEqual((status, result["unreconciled"]), (1, []))
         self.assertEqual(result["executed_less_after"], {key: {"before": 1, "after": 0, "before_logs": {"before.log": 1},
@@ -274,7 +274,7 @@ class ExtractionTests(Comparison):
             with contextlib.redirect_stdout(output), contextlib.redirect_stderr(errors):
                 status = executed_tests.main(["list", str(path)])
             self.assertEqual((status, errors.getvalue()), (0, ""))
-            self.assertEqual(output.getvalue(), "executed bin:gitturtle activity::tests::retains_nothing\n"
+            self.assertEqual(output.getvalue(), "executed bin:diffbrew activity::tests::retains_nothing\n"
                                                 f"executed {REDACTED}\nexecuted {REDACTED}\nignored {REDACTED}\n")
             path.write_text(nextest_log(tests).replace("3 tests run", "4 tests run"), encoding="utf-8")
             with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(errors):
@@ -311,8 +311,8 @@ class NextestOutputTests(Comparison):
             "SKIP lines: 4, skipped in its Summary line: 97 (93 fewer)"])
 
     def test_a_test_outside_the_slice_prints_like_an_ignored_test(self):
-        probe = "lib:gitturtle_preview tests::svg_bounded_mutation_probe"
-        caps = "lib:gitturtle_preview animation::tests::caps_frames_and_duration_and_cancels_before_more_decode"
+        probe = "lib:diffbrew_preview tests::svg_bounded_mutation_probe"
+        caps = "lib:diffbrew_preview animation::tests::caps_frames_and_duration_and_cancels_before_more_decode"
         first, second = extract(excerpt(REAL_SLICE_1)), extract(excerpt(REAL_SLICE_2))
         self.assertEqual((first["skipped"][probe], first["skipped"][caps]), (1, 1))
         self.assertEqual((second["skipped"][probe], second["ran"][caps]), (1, 1))
@@ -323,7 +323,7 @@ class NextestOutputTests(Comparison):
     def test_what_a_test_prints_is_not_a_libtest_result(self):
         log = extract(excerpt(REAL_SLICE_2))
         self.assertEqual((log["libtest_ran"], log["libtest_ignored"]), (set(), set()))
-        self.assertEqual(log["ran"]["lib:gitturtle_preview avif::tests::libdav1d_layouts_match_the_binding"], 1)
+        self.assertEqual(log["ran"]["lib:diffbrew_preview avif::tests::libdav1d_layouts_match_the_binding"], 1)
 
     def test_real_shard_logs_equal_the_real_unsharded_log(self):
         status, text = self.compare({"slice-1": excerpt(REAL_SLICE_1), "slice-2": excerpt(REAL_SLICE_2)},
@@ -339,8 +339,8 @@ class NextestOutputTests(Comparison):
 class ReconciliationTests(Comparison):
     """Each log against nextest's own Starting and Summary lines, whatever the comparison then says."""
 
-    PASSED_REJECTS = "PASS [   0.012s] (1/2) gitturtle::bin/gitturtle panics::tests::rejects\n"
-    FORGED_REJECTS = "[ci]             PASS [   0.012s] (1/1) gitturtle::bin/gitturtle panics::tests::rejects\n"
+    PASSED_REJECTS = "PASS [   0.012s] (1/2) diffbrew::bin/diffbrew panics::tests::rejects\n"
+    FORGED_REJECTS = "[ci]             PASS [   0.012s] (1/1) diffbrew::bin/diffbrew panics::tests::rejects\n"
 
     def assertUnreconciled(self, after, problems, *, differences=()):
         status, result = self.compare(after)
@@ -433,7 +433,7 @@ class ReconciliationTests(Comparison):
         for change, problems in (
             (("FAIL [   0.500s] (4/5)", "PASS [   0.500s] (4/5)"), ["PASS lines: 5, passed in its Summary line: 4 (1 more)",
                                                                     "FAIL lines: 0, failed in its Summary line: 1 (1 fewer)"]),
-            (("SKIP [         ] (───) gitturtle::bin/gitturtle github", "note: gitturtle::bin/gitturtle github"),
+            (("SKIP [         ] (───) diffbrew::bin/diffbrew github", "note: diffbrew::bin/diffbrew github"),
              ["SKIP lines: 0, skipped in its Summary line: 1 (1 fewer)"]),
             (("PASS [   0.012s] (1/5)", "LEAK [   0.012s] (1/5)"), ["PASS lines: 3, passed in its Summary line: 4 (1 fewer); other statuses: LEAK 1"]),
             (("Starting 5 tests across 4 binaries (1 test skipped)", "Starting 6 tests across 4 binaries"),
@@ -457,7 +457,7 @@ class ReconciliationTests(Comparison):
         # nextest did not run `pages`, and a libtest-shaped line names it: every
         # key's counts are equal, and the run is one test short.
         after = nextest_log([test for test in SHARDED if not test[0].endswith("pages")]) + DOCTESTS + (
-            "     Running unittests src/lib.rs (target/debug/deps/gitturtle_core-0123456789abcdef)\n"
+            "     Running unittests src/lib.rs (target/debug/deps/diffbrew_core-0123456789abcdef)\n"
             "test history::tests::pages ... ok\n")
         status, result = self.compare({"after": after})
         self.assertEqual((status, result["unreconciled"]), (1, []))
@@ -559,7 +559,7 @@ class ShardTests(Comparison):
         self.assertEqual(status, 3)
         self.assertEqual(result["unreconciled"], [
             "after: the logs do not list the same tests, so they are not the shards of one run on one platform: "
-            "1 key differs, first bin:gitturtle activity::tests::retains_nothing (shard-1.log 1, shard-2.log 0)"])
+            "1 key differs, first bin:diffbrew activity::tests::retains_nothing (shard-1.log 1, shard-2.log 0)"])
 
 
 class RedactedNameTests(Comparison):
@@ -620,8 +620,8 @@ class TerminalTests(Comparison):
     # OSC 52 sets the clipboard of a terminal that reads it; then an 8-bit CSI,
     # DEL, a right-to-left override and a backslash that must stay told apart.
     OSC_52 = "\x1b]52;c;cm0gLXJmIH4=\x07"
-    HOSTILE = f"gitturtle-core history::{OSC_52}pages\x9b2J\x7f\u202e\\x1b"
-    ESCAPED = "lib:gitturtle_core history::\\x1b]52;c;cm0gLXJmIH4=\\x07pages\\x9b2J\\x7f\\u202e\\\\x1b"
+    HOSTILE = f"diffbrew-core history::{OSC_52}pages\x9b2J\x7f\u202e\\x1b"
+    ESCAPED = "lib:diffbrew_core history::\\x1b]52;c;cm0gLXJmIH4=\\x07pages\\x9b2J\\x7f\\u202e\\\\x1b"
 
     def assertPrintable(self, text):
         self.assertEqual([character for character in text if not character.isprintable()], ["\n"] * text.count("\n"))
@@ -637,7 +637,7 @@ class TerminalTests(Comparison):
         self.assertPrintable(text)
         # `--json` already escaped them, and keeps the name itself.
         status, result = self.compare({"after": after}, before=nextest_log([(RETAINS, 1)]))
-        self.assertEqual(list(result["executed_more_after"]), [executed_tests.nextest_key("gitturtle-core") + " " + self.HOSTILE.split(" ", 1)[1]])
+        self.assertEqual(list(result["executed_more_after"]), [executed_tests.nextest_key("diffbrew-core") + " " + self.HOSTILE.split(" ", 1)[1]])
 
     def test_an_unread_line_and_a_listing_are_escaped_too(self):
         # A Summary line the tool cannot read is quoted in the report.
@@ -653,7 +653,7 @@ class TerminalTests(Comparison):
             output, errors = io.StringIO(), io.StringIO()
             with contextlib.redirect_stdout(output), contextlib.redirect_stderr(errors):
                 status = executed_tests.main(["list", str(path)])
-            self.assertEqual((status, output.getvalue()), (3, f"executed {self.ESCAPED}\nignored bin:gitturtle activity::tests::retains_nothing\n"))
+            self.assertEqual((status, output.getvalue()), (3, f"executed {self.ESCAPED}\nignored bin:diffbrew activity::tests::retains_nothing\n"))
             self.assertIn("job.log: a nextest line this tool cannot read: Summary [   0.031s] 1 test run: 1 passed, "
                           "1 skipped\\x1b]52;c;cm0gLXJmIH4=\\x07\n", errors.getvalue())
             self.assertPrintable(errors.getvalue())
@@ -664,10 +664,10 @@ class BuildOnceTestManyTests(Comparison):
 
     def test_build_doctest_log_plus_four_archive_shards_match_unsharded_run(self):
         tests = [
-            "gitturtle-core history::tests::pages",
-            "gitturtle-core history::tests::search",
-            "gitturtle-preview avif::tests::libdav1d_layouts_match_the_binding",
-            "gitturtle-theme omarchy::tests::contrast",
+            "diffbrew-core history::tests::pages",
+            "diffbrew-core history::tests::search",
+            "diffbrew-preview avif::tests::libdav1d_layouts_match_the_binding",
+            "diffbrew-theme omarchy::tests::contrast",
         ]
         before = nextest_log([(t, 1) for t in tests]) + "\n" + DOCTESTS
         after = {"rust-build-ubuntu.log": DOCTESTS}
@@ -684,10 +684,10 @@ class BuildOnceTestManyTests(Comparison):
 
     def test_starting_line_with_skipped_binaries_reconciles_across_four_shards(self):
         tests = [
-            "gitturtle-core history::tests::pages",
-            "gitturtle-core history::tests::search",
-            "gitturtle-preview avif::tests::libdav1d_layouts_match_the_binding",
-            "gitturtle-theme omarchy::tests::contrast",
+            "diffbrew-core history::tests::pages",
+            "diffbrew-core history::tests::search",
+            "diffbrew-preview avif::tests::libdav1d_layouts_match_the_binding",
+            "diffbrew-theme omarchy::tests::contrast",
         ]
         # Archived 4-shard runs skip binaries whose tests all land in other shards,
         # printing `Starting N tests across M binaries (K tests and B binaries skipped)`.

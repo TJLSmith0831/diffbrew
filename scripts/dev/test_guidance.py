@@ -85,7 +85,7 @@ The word model and reasoning_effort in prose is harmless.
         self.write("scripts/dev/hooks/stop_gate.py", "import sys\nsys.exit(0)\n")
         self.write(
             ".agents/hooks.json",
-            '{"gitturtle-stop": {"Stop": [{"type": "command", "command": "python3 ../scripts/dev/hooks/stop_gate.py"}]}}',
+            '{"diffbrew-stop": {"Stop": [{"type": "command", "command": "python3 ../scripts/dev/hooks/stop_gate.py"}]}}',
         )
         self.write(
             ".claude/settings.json",
@@ -241,13 +241,13 @@ Read [rules](../../absent.md).
 
     def test_home_paths_under_docs_are_rejected(self):
         self.write("docs/benchmarks/run.json", '{\n "HOME": "/home/alice/src/run/home",\n'
-                   ' "cwd": "/Users/bob.smith/GitTurtle"\n}\n')
+                   ' "cwd": "/Users/bob.smith/diffbrew"\n}\n')
         message = self.messages()
         self.assertIn("run.json:2: absolute home path /home/alice", message)
         self.assertIn("run.json:3: absolute home path /Users/bob.smith", message)
 
     def test_redacted_relative_and_placeholder_home_paths_pass(self):
-        self.write("docs/benchmarks/record.json", '{"log": "Compiling (/Users/REDACTED/GitTurtle)",'
+        self.write("docs/benchmarks/record.json", '{"log": "Compiling (/Users/REDACTED/diffbrew)",'
                    ' "note": "referenced /Users/REDACTED.",'
                    ' "sanitized": "Checkout/home/icon-temporary paths replaced",'
                    ' "run": "<worktree>/.local/themes-evidence/run/home"}\n')

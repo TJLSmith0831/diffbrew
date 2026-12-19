@@ -23,8 +23,8 @@ class QuietRegistry(http.server.SimpleHTTPRequestHandler):
         pass
 
 
-@unittest.skipUnless(os.environ.get("GITTURTLE_CACHE_CARGO_QA") == "1" and shutil.which("cargo"),
-                     "Set GITTURTLE_CACHE_CARGO_QA=1 for the pinned Cargo consumer fixture")
+@unittest.skipUnless(os.environ.get("DIFFBREW_CACHE_CARGO_QA") == "1" and shutil.which("cargo"),
+                     "Set DIFFBREW_CACHE_CARGO_QA=1 for the pinned Cargo consumer fixture")
 class CargoConsumerFixture(unittest.TestCase):
     def test_debug_registry_native_and_git_dependencies_stay_fresh_and_eviction_recovers(self):
         self.check_profile("debug")

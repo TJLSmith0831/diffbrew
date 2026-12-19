@@ -52,7 +52,7 @@
 //! A text selection copied with the edit command (the editors, Split's
 //! sides, the commit message's selectable text) stays silent, as native text
 //! fields are: it is the standard Copy, not a copy action.
-pub(crate) use gitturtle_ui::copy_feedback::*;
+pub(crate) use diffbrew_ui::copy_feedback::*;
 
 #[cfg(test)]
 pub(crate) mod tests {
@@ -63,25 +63,25 @@ pub(crate) mod tests {
     };
     use crate::*;
     use ::core::prelude::v1::test;
-    pub(crate) use gitturtle_ui::copy_feedback::test_probes::*;
+    pub(crate) use diffbrew_ui::copy_feedback::test_probes::*;
     use gpui_kit::component::Root;
     use std::{cell::RefCell, rc::Rc, time::Duration};
 
-    /// A 1000 × 680 GitTurtle window, drawn by its own render with its dialog
+    /// A 1000 × 680 diffbrew window, drawn by its own render with its dialog
     /// layer, in History on `commits` with the first selected.
     pub(crate) fn history(
         cx: &mut TestAppContext,
         commits: Vec<Commit>,
-    ) -> (Entity<GitTurtle>, &mut VisualTestContext) {
+    ) -> (Entity<Diffbrew>, &mut VisualTestContext) {
         crate::views::tests::init_app(cx);
         cx.update(|cx| {
             shortcuts::bind_keys(cx);
         });
-        let captured: Rc<RefCell<Option<Entity<GitTurtle>>>> = Default::default();
+        let captured: Rc<RefCell<Option<Entity<Diffbrew>>>> = Default::default();
         let observed = captured.clone();
         let (_, cx) = cx.add_window_view(move |window, cx| {
             let app = cx.new(|cx| {
-                let mut app = GitTurtle::new(
+                let mut app = Diffbrew::new(
                     None,
                     Preferences::default(),
                     repository_tabs::Session::default(),

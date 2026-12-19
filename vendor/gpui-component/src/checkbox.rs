@@ -27,7 +27,7 @@ pub struct Checkbox {
     checked: bool,
     indeterminate: bool,
     disabled: bool,
-    /// GitTurtle patch: reported disabled to assistive technology alone
+    /// diffbrew patch: reported disabled to assistive technology alone
     /// ([`Checkbox::accessibility_disabled`]).
     accessibility_disabled: bool,
     size: Size,
@@ -37,7 +37,7 @@ pub struct Checkbox {
     tooltip: ComponentTooltip,
     role: RoleOverride,
     focus_ring_enabled: bool,
-    /// GitTurtle patch: a caller-owned focus handle, used instead of keyed
+    /// diffbrew patch: a caller-owned focus handle, used instead of keyed
     /// state.
     focus_handle: Option<FocusHandle>,
 }
@@ -144,7 +144,7 @@ impl Checkbox {
         self
     }
 
-    /// GitTurtle patch: reports the checkbox disabled to assistive
+    /// diffbrew patch: reports the checkbox disabled to assistive
     /// technology while it keeps its enabled look and still takes input,
     /// for a control its application refuses in its own handler before it
     /// dims it, as a write that has only just started does, as
@@ -357,7 +357,7 @@ impl RenderOnce for Checkbox {
                 size => this.input_text_size(size),
             })
             .rounded(cx.theme().radius * 0.5)
-            // GitTurtle patch: the Button's ring, which the application sets
+            // diffbrew patch: the Button's ring, which the application sets
             // (`Theme::button_focus_ring`), in place of `focus_ring_style`'s.
             .when(is_focused && self.focus_ring_enabled, |this| {
                 apply_focus_ring(this, cx.theme().button_focus_ring, window, cx)
@@ -552,7 +552,7 @@ mod tests {
         assert_eq!(clicks.get(), 2);
     }
 
-    /// GitTurtle patch: a checkbox reported disabled to assistive
+    /// diffbrew patch: a checkbox reported disabled to assistive
     /// technology alone still takes a click, for its handler to refuse.
     #[gpui::test]
     fn facade_accessibility_disabled_keeps_its_input(cx: &mut TestAppContext) {

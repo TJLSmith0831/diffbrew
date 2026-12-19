@@ -1,4 +1,4 @@
-use gitturtle_core::{
+use diffbrew_core::{
     ConflictBlockChoice, ConflictResolution, GitRepository, IntegrationCommand,
     choose_conflict_block, text_conflict_blocks,
 };

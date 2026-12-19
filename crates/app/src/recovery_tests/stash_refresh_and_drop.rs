@@ -227,11 +227,7 @@ async fn refresh_that_renumbers_the_selected_stash(cx: &mut gpui_kit::TestAppCon
 }
 
 #[track_caller]
-fn refresh_key_stays_out(
-    app: &Entity<GitTurtle>,
-    repo: &GitRepository,
-    cx: &mut VisualTestContext,
-) {
+fn refresh_key_stays_out(app: &Entity<Diffbrew>, repo: &GitRepository, cx: &mut VisualTestContext) {
     use crate::tags::tests::draw;
     draw(cx);
     assert!(

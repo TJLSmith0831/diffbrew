@@ -10,7 +10,7 @@ pub(super) async fn busy_fixture_panel(
     cx: &mut TestAppContext,
 ) -> (
     tempfile::TempDir,
-    Entity<GitTurtle>,
+    Entity<Diffbrew>,
     Entity<Panel>,
     &mut VisualTestContext,
 ) {
@@ -23,7 +23,7 @@ pub(super) async fn busy_fixture_panel_from(
     script: String,
 ) -> (
     tempfile::TempDir,
-    Entity<GitTurtle>,
+    Entity<Diffbrew>,
     Entity<Panel>,
     &mut VisualTestContext,
 ) {
@@ -43,7 +43,7 @@ pub(super) async fn busy_fixture_panel_from(
             panel.review.fixture = true;
             panel.account = Some("offline-reviewer".into());
             panel.destination.update(cx, |input, cx| {
-                input.set_value("gitturtle-fixture/native-review", window, cx)
+                input.set_value("diffbrew-fixture/native-review", window, cx)
             });
             panel.close(window, cx);
         });
@@ -56,7 +56,7 @@ pub(super) async fn busy_fixture_panel_from(
 
 /// A review comment confirmed for sending.
 pub(super) fn confirmed_comment() -> Confirmation {
-    let repository = Repository::parse("gitturtle-fixture/native-review").unwrap();
+    let repository = Repository::parse("diffbrew-fixture/native-review").unwrap();
     Confirmation {
         action: Action::Comment {
             pull: github::review::fixture_pull(false).capture(repository),
@@ -68,7 +68,7 @@ pub(super) fn confirmed_comment() -> Confirmation {
 
 /// A PR from the window's first commit to its latest, both local, for
 /// its Changes.
-pub(super) fn local_pull(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) -> PullRequest {
+pub(super) fn local_pull(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) -> PullRequest {
     let (base, head) = app.read_with(cx, |app, _| {
         (
             app.commits.last().unwrap().oid.clone(),
@@ -80,7 +80,7 @@ pub(super) fn local_pull(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) ->
         "number": 7, "title": "Local", "body": null, "state": "open", "draft": false,
         "user": {"login": "river-chen"},
         "head": {"sha": head, "ref": "feature", "label": "river-chen:feature"},
-        "base": {"sha": base, "ref": "main", "label": "gitturtle-fixture:main"}
+        "base": {"sha": base, "ref": "main", "label": "diffbrew-fixture:main"}
     }))
     .unwrap()
 }
@@ -97,7 +97,7 @@ pub(super) fn notice_panel(
     cx: &mut TestAppContext,
 ) -> (
     tempfile::TempDir,
-    Entity<GitTurtle>,
+    Entity<Diffbrew>,
     Entity<Panel>,
     &mut VisualTestContext,
 ) {
@@ -119,7 +119,7 @@ pub(super) fn notice_panel(
             panel.account = Some("offline-reviewer".into());
             panel.notice = Some(OFFLINE.into());
             panel.destination.update(cx, |input, cx| {
-                input.set_value("gitturtle-fixture/native-review", window, cx)
+                input.set_value("diffbrew-fixture/native-review", window, cx)
             });
             panel.close(window, cx);
         });
@@ -131,7 +131,7 @@ pub(super) fn notice_panel(
 /// Opens the warm panel at `interface` pt in a `width` × `height` window, its body at its
 /// top.
 pub(super) async fn open_notice_panel(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     panel: &Entity<Panel>,
     (interface, width, height): (u8, f32, f32),
     cx: &mut VisualTestContext,
@@ -177,7 +177,7 @@ pub(super) async fn fixture_panel(
     cx: &mut TestAppContext,
 ) -> (
     tempfile::TempDir,
-    Entity<GitTurtle>,
+    Entity<Diffbrew>,
     Entity<Panel>,
     PullRequest,
     &mut VisualTestContext,
@@ -207,14 +207,14 @@ pub(super) async fn fixture_panel(
         .unwrap();
     cx.executor().run_until_parked();
     let pull = github::review::fixture_pull(false);
-    let captured = pull.capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+    let captured = pull.capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let threads = Client(UiTransport::Fixture { moved: false })
         .review_threads(&captured, None, &OperationControl::default())
         .unwrap();
     cx.update(|window, cx| {
         panel.update(cx, |panel, cx| {
             panel.destination.update(cx, |input, cx| {
-                input.set_value("gitturtle-fixture/native-review", window, cx)
+                input.set_value("diffbrew-fixture/native-review", window, cx)
             });
             panel.rows = vec![pull.clone()];
             panel.review.fixture = true;
@@ -331,7 +331,7 @@ pub(super) fn outlined(cx: &mut VisualTestContext, selector: &'static str) -> bo
 
 /// The panel opened from the active repository's update, as command
 /// palette activation opens it, with its local reads drained.
-pub(super) async fn open_panel(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+pub(super) async fn open_panel(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     cx.update(|window, cx| {
         // This is the same parent-entity update boundary as command-palette
         // activation. The previous constructor synchronously reborrowed it.
@@ -342,7 +342,7 @@ pub(super) async fn open_panel(app: &Entity<GitTurtle>, cx: &mut VisualTestConte
 }
 
 /// A closed panel whose local read has yet to run, for tests that reopen it.
-pub(super) fn closed_panel(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) -> Entity<Panel> {
+pub(super) fn closed_panel(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) -> Entity<Panel> {
     cx.update(|window, cx| {
         let repo = app.read(cx).repository.clone().unwrap();
         let panel = cx.new(|cx| {
@@ -360,7 +360,7 @@ pub(super) fn closed_panel(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) 
 }
 
 /// The open panel with its local reads drained.
-pub(super) async fn settle_panel(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+pub(super) async fn settle_panel(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     let (operations_done, preferences_done) = app.read_with(cx, |app, _| {
         (
             app.operations.submit_read(|| Ok(())),
@@ -383,7 +383,7 @@ pub(super) async fn settle_panel(app: &Entity<GitTurtle>, cx: &mut VisualTestCon
 /// it in its middle ([`long_path_window`]).
 pub(super) fn repository_window(
     cx: &mut TestAppContext,
-) -> (tempfile::TempDir, Entity<GitTurtle>, &mut VisualTestContext) {
+) -> (tempfile::TempDir, Entity<Diffbrew>, &mut VisualTestContext) {
     let fixture = tempfile::tempdir_in("/tmp").unwrap();
     let path = fixture.path().to_path_buf();
     repository_window_at(cx, fixture, &path)
@@ -396,7 +396,7 @@ pub(super) fn repository_window_at<'a>(
     path: &std::path::Path,
 ) -> (
     tempfile::TempDir,
-    Entity<GitTurtle>,
+    Entity<Diffbrew>,
     &'a mut VisualTestContext,
 ) {
     // This full app integration test intentionally performs local reads on
@@ -406,12 +406,12 @@ pub(super) fn repository_window_at<'a>(
     cx.executor().allow_parking();
     crate::test_support::git_fixture::init_fixture_repo(path).unwrap();
     let repo = GitRepository::open(path).unwrap();
-    let view: Rc<RefCell<Option<Entity<GitTurtle>>>> = Default::default();
+    let view: Rc<RefCell<Option<Entity<Diffbrew>>>> = Default::default();
     let captured = view.clone();
     crate::views::tests::init_app(cx);
     let (_, cx) = cx.add_window_view(move |window, cx| {
         let app = cx.new(|cx| {
-            let mut app = GitTurtle::new(
+            let mut app = Diffbrew::new(
                 None,
                 Preferences::default(),
                 repository_tabs::Session::default(),

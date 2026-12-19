@@ -55,7 +55,7 @@ def isolated_env(home: Path, date: str | None = None) -> dict[str, str]:
 
 def read(repo: Path, *args: str) -> bytes:
     """A passive read: fixed arguments, no optional locks, no configuration but the repository's own."""
-    with tempfile.TemporaryDirectory(prefix="gitturtle-recipe-read-") as home:
+    with tempfile.TemporaryDirectory(prefix="diffbrew-recipe-read-") as home:
         Path(home, ".gitconfig").write_text("")
         result = subprocess.run(["git", "-C", str(repo), "--no-optional-locks", *args], capture_output=True,
                                 env=isolated_env(Path(home)), stdin=subprocess.DEVNULL)
@@ -240,7 +240,7 @@ def build(recipe: dict, fixtures: Path = DEFAULT_FIXTURES) -> dict:
     if shutil.which("git") is None:
         raise SystemExit("refusing: building a fixture needs git")
     root.mkdir(parents=True)
-    with tempfile.TemporaryDirectory(prefix="gitturtle-recipe-home-") as home:
+    with tempfile.TemporaryDirectory(prefix="diffbrew-recipe-home-") as home:
         builder = Builder(recipe, root, Path(home))
         builder.build()
         manifest = builder.manifest(digest)

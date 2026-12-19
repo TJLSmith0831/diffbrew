@@ -1,7 +1,7 @@
-//! Keyboard focus-ring wrapper re-exported from `gitturtle_ui`, plus the app
+//! Keyboard focus-ring wrapper re-exported from `diffbrew_ui`, plus the app
 //! focus-ring sweep tests.
 
-pub use gitturtle_ui::focus_ring::*;
+pub use diffbrew_ui::focus_ring::*;
 
 #[cfg(test)]
 pub(crate) mod sweep;

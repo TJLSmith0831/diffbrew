@@ -271,7 +271,7 @@ fn normalize_family_key(font_family: &str) -> String {
     format!("{FONT_CACHE_VERSION}:{family}")
 }
 
-// GitTurtle renders supplied repository bytes without reading or writing a
+// diffbrew renders supplied repository bytes without reading or writing a
 // renderer-owned user cache. System font discovery and in-memory metrics remain.
 fn cache_paths(_family_key: &str) -> Option<(PathBuf, PathBuf)> {
     None

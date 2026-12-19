@@ -1,4 +1,4 @@
-//! The image frame of GitTurtle's confined helper protocol, and the helper's
+//! The image frame of diffbrew's confined helper protocol, and the helper's
 //! side of it: AVIF ([`crate::avif`]) and JPEG 2000 ([`crate::jpeg2000_hayro`])
 //! decode only here, reached through [`crate::pdf_helper::serve`].
 //!

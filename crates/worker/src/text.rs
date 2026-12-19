@@ -1,7 +1,7 @@
 //! Text comparison and editor decoration helpers re-exported from
-//! `gitturtle_diff_ui`, plus worker-level test fixture helpers.
+//! `diffbrew_diff_ui`, plus worker-level test fixture helpers.
 
-pub use gitturtle_diff_ui::text::*;
+pub use diffbrew_diff_ui::text::*;
 
 /// A prepared text comparison whose unified patch has additions, removals and context, as
 /// the worker hands it to Compare, recovery and rewrite review.
@@ -16,7 +16,7 @@ pub fn decorated_patch_content() -> crate::worker::Content {
     let new = "context\nnew line\ntail\n".to_owned();
     let presentation = Arc::new(PatchPresentation::prepare(&patch));
     let split = Some(Arc::new(
-        gitturtle_diff_model::split_diff::SplitPresentation::prepare(&old, &new, &presentation),
+        diffbrew_diff_model::split_diff::SplitPresentation::prepare(&old, &new, &presentation),
     ));
     crate::worker::Content::Text {
         diagrams: None,

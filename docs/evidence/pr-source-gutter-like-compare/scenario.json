@@ -5,7 +5,7 @@
  "limitations": "Linux under XWayland at scale factor 1 only, window 1000x680, interface 13 pt with code 12 pt and 18 pt; the hunk-folded state does not apply (coordinator decision 2026-10-02: Compare's unified patch turns folding off); Source and Compare are compared by fill and per-column clearance measurements, not pixel by pixel, since a compare reads both frames at one position; Compare's patch has a ---/+++ header and three lines of leading context in its second hunk, so only the first hunk matches row for row; macOS, native Wayland, fractional scales, hover, scrolling, the accessibility tree and live GitHub are not covered",
  "window": [1000, 680],
  "roles": ["base", "cand"],
- "env": {"GITTURTLE_GITHUB_FIXTURE": "review"},
+ "env": {"DIFFBREW_GITHUB_FIXTURE": "review"},
  "fixture": {
   "name": "pr-source-gutter-like-compare",
   "description": "two commits on main: the first adds src/review/session.rs, the second changes it as PR #42 of the offline review fixture changes it, so Compare's first hunk is the PR's first hunk line for line (@@ -1,5 +1,7 @@) and its second hunk ends with the PR's rows 20/22 to 22/25",

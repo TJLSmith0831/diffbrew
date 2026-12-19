@@ -1,7 +1,7 @@
-//! Unified patch view re-exported from `gitturtle_diff_ui`, plus the
+//! Unified patch view re-exported from `diffbrew_diff_ui`, plus the
 //! repository-backed keyboard partial-staging GPUI tests.
 
-pub use gitturtle_diff_ui::diff_view::*;
+pub use diffbrew_diff_ui::diff_view::*;
 
 #[cfg(test)]
 #[path = "diff_view_tests.rs"]

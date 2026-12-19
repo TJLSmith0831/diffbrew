@@ -2,7 +2,7 @@
 //! Folder expansion belongs to the caller, so rebuilding cannot reopen a folder
 //! the user collapsed. Search temporarily reveals all matching descendants.
 
-use gitturtle_core::Branch;
+use diffbrew_core::Branch;
 use std::collections::{BTreeMap, HashSet};
 
 /// At most sixteen folder levels precede a leaf. Deeper name components remain

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Manually check a deployed GitTurtle site. Read-only; Python stdlib and curl."""
+"""Manually check a deployed diffbrew site. Read-only; Python stdlib and curl."""
 
 import argparse
 from datetime import datetime, timezone
@@ -19,7 +19,7 @@ from urllib.parse import urljoin, urlsplit, urlunsplit
 MAX_BYTES = 2 * 1024 * 1024
 MAX_REQUESTS = 10
 TOTAL_SECONDS = 120
-PROBE_PATH = "/__gitturtle_smoke__/missing/page?check=https&source=smoke"
+PROBE_PATH = "/__diffbrew_smoke__/missing/page?check=https&source=smoke"
 CERTIFICATE_PROBE = """
 import socket, ssl, sys
 context = ssl.create_default_context()
@@ -197,7 +197,7 @@ class Client:
         status, headers, body = self.request(self.base)
         require(status == 200, f"homepage returned HTTP {status}, expected 200")
         page = Page(body)
-        require(page.title.strip().startswith(("GitTurtle | ", "GitTurtle — ")) and len(page.title.strip()) > 12,
+        require(page.title.strip().startswith(("diffbrew | ", "diffbrew — ")) and len(page.title.strip()) > 12,
                 "unexpected homepage title")
         security_headers(headers, "homepage")
         # The proxied Pages HTML response may omit ETag. Stable static assets
@@ -291,7 +291,7 @@ def main():
         print(f"Explicit DNS override: {urlsplit(args.base_url).hostname} -> {args.resolve}; "
               "system DNS unchanged; TLS verification and hostname/SNI retained.", flush=True)
     try:
-        with tempfile.TemporaryDirectory(prefix="gitturtle-smoke-") as directory:
+        with tempfile.TemporaryDirectory(prefix="diffbrew-smoke-") as directory:
             Client(args.base_url, args.resolve, directory).check()
     except (SmokeFailure, OSError, ValueError, KeyError, subprocess.TimeoutExpired) as error:
         print(f"FAIL {error}", file=sys.stderr)

@@ -41,7 +41,7 @@ pub(crate) struct Context {
     pub(crate) removed: Mutex<Removed>,
 }
 
-/// GitTurtle patch (GITTURTLE-PATCH.md): selectable items, such as a list's
+/// diffbrew patch (DIFFBREW-PATCH.md): selectable items, such as a list's
 /// rows, that left the tree while their parent stayed, each kept on the bus
 /// with its `Accessible` interface and answering that parent
 /// (`PlatformNode::parent`) while the parent stays, the most recent
@@ -246,7 +246,7 @@ mod tests {
         (list.id(), list.children().map(|row| row.id()).collect())
     }
 
-    /// GitTurtle patch: a row that came back into its list and was taken
+    /// diffbrew patch: a row that came back into its list and was taken
     /// out again is the most recently kept, so the next one kept beyond the
     /// bound pushes out the oldest other row, not it: pushed out, its
     /// object would leave the bus, and AT-SPI's cache, as it is taken away.
@@ -265,7 +265,7 @@ mod tests {
         assert_eq!(removed.parent(ids[0]), Some(list));
     }
 
-    /// GitTurtle patch: the queue of kept rows holds each kept row once and
+    /// diffbrew patch: the queue of kept rows holds each kept row once and
     /// no other, however often one row comes back and is taken away again,
     /// as a search typed and erased does to the rows it filters out.
     #[test]

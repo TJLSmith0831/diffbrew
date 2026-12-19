@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Sign one trusted GitTurtle app; no build, download, release or ad-hoc fallback.
+"""Sign one trusted diffbrew app; no build, download, release or ad-hoc fallback.
 
 Produces both notarized and independently stapled Apple Silicon distribution
 artifacts using two sequential Apple notarytool submissions (so both the outer
-`.dmg` AND the inner `GitTurtle.app` carry stapled tickets and remain byte-for-
+`.dmg` AND the inner `diffbrew.app` carry stapled tickets and remain byte-for-
 byte identical between `.dmg` and `.zip`):
-  1. `GitTurtle-<VERSION>-aarch64-apple-darwin-<SOURCE12>-notarized.dmg`
-  2. `GitTurtle-<VERSION>-aarch64-apple-darwin-<SOURCE12>-notarized.zip`
+  1. `diffbrew-<VERSION>-aarch64-apple-darwin-<SOURCE12>-notarized.dmg`
+  2. `diffbrew-<VERSION>-aarch64-apple-darwin-<SOURCE12>-notarized.zip`
 
 The caller owns trusted archive verification, complete notices and release
 authorization. This helper's detached result is not a package manifest or C4
@@ -48,7 +48,7 @@ DEFAULT_DMG_BACKGROUND = ROOT / "assets/dmg/background.tiff"
 
 
 def _load_build_dmg():
-    spec = importlib.util.spec_from_file_location("gitturtle_build_dmg", BUILD_DMG_SCRIPT)
+    spec = importlib.util.spec_from_file_location("diffbrew_build_dmg", BUILD_DMG_SCRIPT)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -57,7 +57,7 @@ def _load_build_dmg():
 dmg_builder = _load_build_dmg()
 macos_bundle = dmg_builder.macos_bundle
 
-APP_ID = "com.gitturtle.GitTurtle"
+APP_ID = "com.diffbrew.diffbrew"
 MAX_OUTPUT = 2 * 1024 * 1024
 MAX_CERT_BYTES = 64 * 1024
 MAX_BUNDLE_ENTRIES = 30000
@@ -68,9 +68,9 @@ TARGETS = {"aarch64-apple-darwin": "arm64"}
 MACHO = {b"\xfe\xed\xfa\xce", b"\xce\xfa\xed\xfe", b"\xfe\xed\xfa\xcf",
          b"\xcf\xfa\xed\xfe", b"\xca\xfe\xba\xbe", b"\xbe\xba\xfe\xca",
          b"\xca\xfe\xba\xbf", b"\xbf\xba\xfe\xca"}
-CREDENTIALS = ("GITTURTLE_SIGNING_P12_BASE64", "GITTURTLE_SIGNING_P12_PASSWORD",
-               "GITTURTLE_NOTARY_KEY_BASE64", "GITTURTLE_NOTARY_KEY_ID",
-               "GITTURTLE_NOTARY_ISSUER_ID")
+CREDENTIALS = ("DIFFBREW_SIGNING_P12_BASE64", "DIFFBREW_SIGNING_P12_PASSWORD",
+               "DIFFBREW_NOTARY_KEY_BASE64", "DIFFBREW_NOTARY_KEY_ID",
+               "DIFFBREW_NOTARY_ISSUER_ID")
 # Labels whose child process manages a mounted staging DMG and should receive
 # SIGTERM briefly before SIGKILL so its signal-guarded hdiutil detach can run.
 GRACEFUL_TERMINATE_LABELS = frozenset({"build-dmg"})
@@ -268,7 +268,7 @@ def validate_bundle(app: Path, args) -> Path:
     macos_bundle.validate_app_structure(
         app, SigningError, max_entries=MAX_BUNDLE_ENTRIES, require_sparkle=True,
     )
-    executable = app / "Contents/MacOS/gitturtle"
+    executable = app / "Contents/MacOS/diffbrew"
     regular_file(executable)
     try:
         info = plistlib.loads(regular_file(app / "Contents/Info.plist", 256 * 1024))
@@ -310,7 +310,7 @@ def verify_archive_hygiene(archive: Path) -> None:
         macos_bundle.verify_zip_entries(
             archive,
             SigningError,
-            roots=("GitTurtle.app",),
+            roots=("diffbrew.app",),
             max_entries=MAX_BUNDLE_ENTRIES,
             max_expanded=MAX_EXPANDED_BYTES,
             require_sparkle=True,
@@ -577,7 +577,7 @@ def signing_keychain(command, private: Path, credentials: dict, report: dict, in
 def verify_identity(command, executable: Path, args, app: Path | None = None) -> dict:
     output, _ = command("verify-compiled-identity", [str(executable), "--build-info"], 15)
     identity = read_json(output, "compiled identity")
-    expected = {"application": "GitTurtle", "source_revision": args.source, "version": args.version,
+    expected = {"application": "diffbrew", "source_revision": args.source, "version": args.version,
                 "build": args.build_number, "target": args.target, "source_tree": "clean", "profile": "release"}
     if any(type(identity.get(key)) is not type(value) or identity.get(key) != value for key, value in expected.items()):
         raise SigningError("Compiled identity does not match the clean release input")
@@ -783,7 +783,7 @@ def _verify_mounted_dmg(
     Keeping the mountpoint outside the credential workspace ensures a stuck
     read-only kernel mount can never block deletion of temporary key files.
     """
-    mount_root = Path(tempfile.mkdtemp(prefix="gitturtle-dmg-mnt-")).resolve(strict=True)
+    mount_root = Path(tempfile.mkdtemp(prefix="diffbrew-dmg-mnt-")).resolve(strict=True)
     mountpoint = mount_root / "mnt"
     mountpoint.mkdir(mode=0o700, exist_ok=False)
     attached = False
@@ -808,8 +808,8 @@ def _verify_mounted_dmg(
         except (dmg_builder.DmgError, OSError):
             # Static message avoids echoing private $TMPDIR paths or raw mounted names into reports.
             raise SigningError("DMG layout verification failed") from None
-        mounted_app = mountpoint / "GitTurtle.app"
-        mounted_executable = mounted_app / "Contents/MacOS/gitturtle"
+        mounted_app = mountpoint / "diffbrew.app"
+        mounted_executable = mounted_app / "Contents/MacOS/diffbrew"
         if digest(mounted_executable) != expected_executable_sha256:
             raise SigningError("Mounted DMG executable differs from stapled app executable")
         command(
@@ -874,7 +874,7 @@ def sign(args, command_factory=Commands, environ=None, platform=None) -> dict:
               "pre_sign_executable_sha256": args.executable_sha256,
               "downloaded_package_gatekeeper_and_launch": "pending"}
     command = command_factory(report)
-    stem = f"GitTurtle-{args.version}-{args.target}-{args.source[:12]}-notarized"
+    stem = f"diffbrew-{args.version}-{args.target}-{args.source[:12]}-notarized"
     submitted = args.output / "notarization-input.zip"
     submitted_dmg = args.output / "notarization-input.dmg"
     partial = args.output / ".final.zip.partial"
@@ -887,11 +887,11 @@ def sign(args, command_factory=Commands, environ=None, platform=None) -> dict:
     final = args.output / final_name
     final_dmg = args.output / final_dmg_name
     try:
-        with tempfile.TemporaryDirectory(prefix="gitturtle-sign-") as temporary:
+        with tempfile.TemporaryDirectory(prefix="diffbrew-sign-") as temporary:
             # Resolve macOS /var -> /private/var (or /tmp -> /private/tmp) on our own freshly
             # created temp directory while keeping caller-supplied paths strictly un-resolved.
             private = Path(temporary).resolve(strict=True)
-            app = private / "GitTurtle.app"
+            app = private / "diffbrew.app"
             command("copy-trusted-app", ["/usr/bin/ditto", *DITTO_NO_METADATA, str(args.app), str(app)])
             staged_executable = validate_bundle(app, args)
             if digest(staged_executable) != args.executable_sha256:
@@ -910,7 +910,7 @@ def sign(args, command_factory=Commands, environ=None, platform=None) -> dict:
                     matches[0][1].startswith("Developer ID Application: ") and matches[0][1].endswith(f"({args.team_id})")
                 ):
                     raise SigningError("Imported identity does not match the expected certificate and team")
-                # Explicit allowlisted inside-out signing plan for Sparkle 2.10.1 + GitTurtle.app.
+                # Explicit allowlisted inside-out signing plan for Sparkle 2.10.1 + diffbrew.app.
                 # NEVER pass `--deep` when signing (ADR 0005 / docs/updater.md Section 6.4).
                 for step_label, rel, expected_id, explicit_id in macos_bundle.INSIDE_OUT_SIGNING_PLAN:
                     target_path = app if rel == "." else app / rel
@@ -932,9 +932,9 @@ def sign(args, command_factory=Commands, environ=None, platform=None) -> dict:
                 regular_file(submitted)
                 verify_archive_hygiene(submitted)
                 report["submitted_archive_sha256"] = digest(submitted)
-                # Submission 1: notarize GitTurtle.app so Contents/CodeResources is stapled
+                # Submission 1: notarize diffbrew.app so Contents/CodeResources is stapled
                 # before packing BOTH the .zip and the .dmg (enabling independent offline
-                # stapler validation of mounted GitTurtle.app after drag-to-Applications).
+                # stapler validation of mounted diffbrew.app after drag-to-Applications).
                 with notary_key_file(private, credentials[CREDENTIALS[2]]) as key:
                     authentication = ["--key", str(key), "--key-id", credentials[CREDENTIALS[3]], "--issuer", credentials[CREDENTIALS[4]]]
                     _notarize_once(
@@ -961,7 +961,7 @@ def sign(args, command_factory=Commands, environ=None, platform=None) -> dict:
                 verify_archive_hygiene(partial)
                 report["final_archive"] = {"name": final_name, "sha256": digest(partial), "bytes": partial.stat().st_size}
 
-                # Build custom-window ULFO .dmg containing the exact stapled GitTurtle.app
+                # Build custom-window ULFO .dmg containing the exact stapled diffbrew.app
                 # while AuthKey.p8 is wiped from disk, and verify layout before Submission 2.
                 expected_dmg_app = dmg_builder.app_snapshot(app)
                 expected_icon_sha = digest(app / "Contents/Resources/AppIcon.icns")
@@ -989,7 +989,7 @@ def sign(args, command_factory=Commands, environ=None, platform=None) -> dict:
                 report["dmg_signature"] = verify_dmg_signature(command, submitted_dmg, args)
                 report["submitted_dmg_sha256"] = digest(submitted_dmg)
                 # Submission 2: notarize the signed ULFO .dmg container so the .dmg itself
-                # carries a stapled ticket alongside the already-stapled inner GitTurtle.app.
+                # carries a stapled ticket alongside the already-stapled inner diffbrew.app.
                 with notary_key_file(private, credentials[CREDENTIALS[2]]) as key:
                     authentication = ["--key", str(key), "--key-id", credentials[CREDENTIALS[3]], "--issuer", credentials[CREDENTIALS[4]]]
                     _notarize_once(

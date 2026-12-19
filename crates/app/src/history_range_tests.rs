@@ -23,7 +23,7 @@ fn four_commit_repo(dir: &Path) -> GitRepository {
     repo
 }
 
-async fn settle_app(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+async fn settle_app(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     crate::views::tests::settle(app, cx).await;
     draw(cx);
 }
@@ -31,7 +31,7 @@ async fn settle_app(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
 async fn open_in_window<'a>(
     cx: &'a mut TestAppContext,
     repo: &GitRepository,
-) -> (Entity<GitTurtle>, &'a mut VisualTestContext) {
+) -> (Entity<Diffbrew>, &'a mut VisualTestContext) {
     cx.executor().allow_parking();
     crate::views::tests::init_app(cx);
     cx.update(|cx| {
@@ -40,11 +40,11 @@ async fn open_in_window<'a>(
         native_accessibility::bind_keys(cx);
     });
     let path = repo.path().to_owned();
-    let captured: std::rc::Rc<std::cell::RefCell<Option<Entity<GitTurtle>>>> = Default::default();
+    let captured: std::rc::Rc<std::cell::RefCell<Option<Entity<Diffbrew>>>> = Default::default();
     let observed = captured.clone();
     let (_, cx) = cx.add_window_view(move |window, cx| {
         let app = cx.new(|cx| {
-            let app = GitTurtle::new(
+            let app = Diffbrew::new(
                 Some(path),
                 Preferences::default(),
                 repository_tabs::Session::default(),
@@ -383,8 +383,8 @@ async fn stale_range_reply_is_discarded_by_generation_and_oid_check(cx: &mut Tes
         .compare_revisions(
             &oid2,
             &oid0,
-            gitturtle_core::ComparisonMode::Endpoints,
-            &gitturtle_core::HistoryCancellation::default(),
+            diffbrew_core::ComparisonMode::Endpoints,
+            &diffbrew_core::HistoryCancellation::default(),
         )
         .unwrap();
     assert_eq!(stale.files.len(), 2);

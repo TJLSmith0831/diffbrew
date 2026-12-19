@@ -32,7 +32,7 @@ impl OtpState {
         let blink_cursor = cx.new(BlinkCursor::new);
         let subscriptions = vec![
             cx.observe(&blink_cursor, |_, _, cx| cx.notify()),
-            // GitTurtle patch: as the input's state, no window-activation
+            // diffbrew patch: as the input's state, no window-activation
             // observer: GPUI's focus and blur reports on activation start and
             // stop the cursor of a drawn, focused field only
             // (`InputBaseState::new_in_mode`).

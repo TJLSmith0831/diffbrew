@@ -34,7 +34,7 @@ def assembly(after=False):
     vertices = b"".join(struct.pack("<3f", *point) for point in CUBE)
     indices = b"".join(struct.pack("<3H", *face) for face in FACES)
     document = {
-        "asset": {"version": "2.0", "generator": "GitTurtle synthetic GLB QA fixture"},
+        "asset": {"version": "2.0", "generator": "diffbrew synthetic GLB QA fixture"},
         "scene": 0, "scenes": [{"nodes": [0]}],
         "nodes": [
             {"name": "Assembly", "children": [1, 2, 3],
@@ -126,7 +126,7 @@ def dense_torus():
     outer = struct.unpack("<f", struct.pack("<f", 1.35))[0]
     minor = struct.unpack("<f", struct.pack("<f", .35))[0]
     document = {
-        "asset": {"version": "2.0", "generator": "GitTurtle synthetic GLB QA fixture"},
+        "asset": {"version": "2.0", "generator": "diffbrew synthetic GLB QA fixture"},
         "scene": 0, "scenes": [{"nodes": [0]}], "nodes": [{"mesh": 0}],
         "meshes": [{"primitives": [{"attributes": {"POSITION": 0}, "indices": 1}]}],
         "bufferViews": [

@@ -7,16 +7,16 @@
 //! The driver uses only what the panel had before its texts kept their lines
 //! from one frame to the next (`64631542`), so the same test module measures
 //! that base and a candidate. Build the test executable with
-//! `cargo test --locked --release -p gitturtle --bin gitturtle --no-run`
+//! `cargo test --locked --release -p diffbrew --bin diffbrew --no-run`
 //! and run it pinned to the performance cores, as
-//! `GITTURTLE_GITHUB_REST_BENCH_OUTPUT=<file.json> <executable> --ignored --exact
+//! `DIFFBREW_GITHUB_REST_BENCH_OUTPUT=<file.json> <executable> --ignored --exact
 //! github_view::rest_bench::panel_at_rest_release_benchmark --test-threads 1`.
 
 use super::*;
 use core::prelude::v1::test;
 
 /// The UI thread's frame at rest in the GitHub panel, for a release build:
-/// the panel open on the offline review fixture (`GITTURTLE_GITHUB_FIXTURE=review`'s
+/// the panel open on the offline review fixture (`DIFFBREW_GITHUB_FIXTURE=review`'s
 /// data, loaded as the panel's tests load it: its two PRs listed, the first
 /// open, signed in as the fixture's reviewer, with the first page of its
 /// conversations and its files), on the PR's Overview and on its Files with
@@ -31,15 +31,15 @@ use core::prelude::v1::test;
 /// (`CLOCK_THREAD_CPUTIME_ID`) and `wall_ms` the elapsed time, each with its
 /// median, p95 and p99 (nearest rank); `frames` counts the repository
 /// columns each timed update's draw laid out, which the benchmark asserts is
-/// one. Frames per series come from `GITTURTLE_GITHUB_REST_BENCH_FRAMES` (300
+/// one. Frames per series come from `DIFFBREW_GITHUB_REST_BENCH_FRAMES` (300
 /// unless set), after a tenth as many untimed; a debug build runs only as a
 /// check of the driver, at ten or fewer.
 #[gpui::test]
-#[ignore = "Opt-in release benchmark: set GITTURTLE_GITHUB_REST_BENCH_OUTPUT and run with --release --ignored"]
+#[ignore = "Opt-in release benchmark: set DIFFBREW_GITHUB_REST_BENCH_OUTPUT and run with --release --ignored"]
 async fn panel_at_rest_release_benchmark(cx: &mut TestAppContext) {
-    let output = std::env::var_os("GITTURTLE_GITHUB_REST_BENCH_OUTPUT")
+    let output = std::env::var_os("DIFFBREW_GITHUB_REST_BENCH_OUTPUT")
         .expect("the runner supplies the result destination");
-    let frames: usize = std::env::var("GITTURTLE_GITHUB_REST_BENCH_FRAMES")
+    let frames: usize = std::env::var("DIFFBREW_GITHUB_REST_BENCH_FRAMES")
         .map(|count| count.parse().expect("a whole number of frames"))
         .unwrap_or(300);
     let release = !std::hint::black_box(cfg!(debug_assertions));
@@ -80,7 +80,7 @@ async fn panel_at_rest_release_benchmark(cx: &mut TestAppContext) {
     crate::focus_ring::sweep::prepare(&app, cx);
     crate::views::tests::hold_quiet_reads_for_test(&app, cx);
     let pull = github::review::fixture_pull(false);
-    let captured = pull.capture(Repository::parse("gitturtle-fixture/native-review").unwrap());
+    let captured = pull.capture(Repository::parse("diffbrew-fixture/native-review").unwrap());
     let mut client = Client(UiTransport::Fixture { moved: false });
     let threads = client
         .review_threads(&captured, None, &OperationControl::default())
@@ -183,7 +183,7 @@ async fn panel_at_rest_release_benchmark(cx: &mut TestAppContext) {
 }
 
 /// Lets the panel's reads and the app's writers land, then draws.
-async fn settle(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) {
+async fn settle(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     let (operations_done, preferences_done) = app.read_with(cx, |app, _| {
         (
             app.operations.submit_read(|| Ok(())),

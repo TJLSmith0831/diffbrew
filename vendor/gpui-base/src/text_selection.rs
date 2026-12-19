@@ -224,7 +224,7 @@ pub struct TextSelectionRegistration {
     paint_order: bool,
     text_bounds: Vec<Bounds<Pixels>>,
     self_scroll: bool,
-    /// GitTurtle patch: virtualized list participants whose bounds equal their
+    /// diffbrew patch: virtualized list participants whose bounds equal their
     /// viewport mask report whether hidden content exists above/below so
     /// synthetic wheel auto-scroll activates when dragging past the edge.
     scrollable_above: bool,
@@ -252,7 +252,7 @@ impl TextSelectionRegistration {
         }
     }
 
-    /// GitTurtle patch: declares that a virtualized participant has off-screen
+    /// diffbrew patch: declares that a virtualized participant has off-screen
     /// content above or below its viewport bounds even when `bounds == mask`.
     pub fn with_scrollable(mut self, above: bool, below: bool) -> Self {
         self.scrollable_above = above;

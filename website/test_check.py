@@ -35,9 +35,9 @@ class PageChecks(unittest.TestCase):
 
     def _write_llms(self, routes):
         links = "\n".join(f"- [Page]({ORIGIN}{route})" for route in routes)
-        (self.public / "llms.txt").write_text(f"# GitTurtle\n\n{links}\n", encoding="utf-8")
+        (self.public / "llms.txt").write_text(f"# diffbrew\n\n{links}\n", encoding="utf-8")
         (self.public / "llms-full.txt").write_text(
-            f"# GitTurtle\n\nCanonical origin: {ORIGIN}/\n\n{links}\n",
+            f"# diffbrew\n\nCanonical origin: {ORIGIN}/\n\n{links}\n",
             encoding="utf-8",
         )
 
@@ -49,7 +49,7 @@ class PageChecks(unittest.TestCase):
             schemas.append({
                 "@context": "https://schema.org",
                 "@type": "SoftwareApplication",
-                "name": "GitTurtle",
+                "name": "diffbrew",
                 "url": f"{ORIGIN}/",
             })
         elif route.startswith(("/docs/", "/install/")):
@@ -64,7 +64,7 @@ class PageChecks(unittest.TestCase):
                 "mainEntityOfPage": {"@type": "WebPage", "@id": f"{ORIGIN}{route}"},
                 "isPartOf": {"@id": f"{ORIGIN}/#website"},
                 "about": {"@id": f"{ORIGIN}/#software"},
-                "author": {"@type": "Organization", "name": "GitTurtle"},
+                "author": {"@type": "Organization", "name": "diffbrew"},
             })
         schema_html = "".join(
             f'<script type="application/ld+json">{json.dumps(item)}</script>'
@@ -148,7 +148,7 @@ class PageChecks(unittest.TestCase):
         llms.write_text(orig_llms, encoding="utf-8")
 
         # Missing route in llms.txt rejected.
-        llms.write_text(f"# GitTurtle\n\n- [Home]({ORIGIN}/)\n- [Guides]({ORIGIN}/docs/)\n", encoding="utf-8")
+        llms.write_text(f"# diffbrew\n\n- [Home]({ORIGIN}/)\n- [Guides]({ORIGIN}/docs/)\n", encoding="utf-8")
         self.assertTrue(any(f"llms.txt: missing indexable route {ORIGIN}/docs/install/" in e for e in check_site(self.root)))
 
         # Broken canonical link in llms.txt rejected.
@@ -158,7 +158,7 @@ class PageChecks(unittest.TestCase):
 
         # Code blocks with non-HTML URLs in llms-full.txt do not trigger broken-link errors.
         llms_full.write_text(
-            orig_full + f"\n```sh\ncurl -fsSL {ORIGIN}/apt/gitturtle-archive-keyring.asc\n```\n",
+            orig_full + f"\n```sh\ncurl -fsSL {ORIGIN}/apt/diffbrew-archive-keyring.asc\n```\n",
             encoding="utf-8",
         )
         self.assertEqual(check_site(self.root), [])
@@ -230,12 +230,12 @@ class PageChecks(unittest.TestCase):
 
         md = html_to_markdown(
             '<div class="dock-cmd-bar"><span class="dock-cmd-title">APT setup</span></div>'
-            '<pre data-label="Ubuntu APT"><code>sudo apt install gitturtle</code></pre>'
+            '<pre data-label="Ubuntu APT"><code>sudo apt install diffbrew</code></pre>'
             '<div class="dock-cmd-foot"><p class="dock-cmd-hint">14 lines · scroll or copy</p>'
             '<button type="button" class="dock-expand">Show all</button></div>'
         )
         self.assertIn('**Ubuntu APT**', md)
-        self.assertIn('sudo apt install gitturtle', md)
+        self.assertIn('sudo apt install diffbrew', md)
         self.assertNotIn('APT setup', md)
         self.assertNotIn('14 lines', md)
         self.assertNotIn('Show all', md)
@@ -273,11 +273,11 @@ class PageChecks(unittest.TestCase):
             f"{REPOSITORY}/releases/latest",
             f"{REPOSITORY}/releases/tag/v0.1.0",
             f"{REPOSITORY}/releases/tag/v0.1.0-rc.1",
-            f"{REPOSITORY}/releases/download/v0.1.0/GitTurtle-0.1.0-abc123def456-linux-x86_64-release.tar.gz",
-            f"{REPOSITORY}/releases/download/v0.1.0/GitTurtle-0.1.0-aarch64-apple-darwin-abc123def456-notarized.dmg",
-            f"{REPOSITORY}/releases/download/v0.1.0/GitTurtle-0.1.0-aarch64-apple-darwin-abc123def456-notarized.dmg.sha256",
-            f"{REPOSITORY}/releases/download/v0.1.0/GitTurtle-0.1.0-aarch64-apple-darwin-abc123def456-notarized.dmg.manifest.json",
-            f"{REPOSITORY}/releases/download/v0.1.0/GitTurtle-0.1.0-aarch64-apple-darwin-abc123def456-notarized.zip",
+            f"{REPOSITORY}/releases/download/v0.1.0/diffbrew-0.1.0-abc123def456-linux-x86_64-release.tar.gz",
+            f"{REPOSITORY}/releases/download/v0.1.0/diffbrew-0.1.0-aarch64-apple-darwin-abc123def456-notarized.dmg",
+            f"{REPOSITORY}/releases/download/v0.1.0/diffbrew-0.1.0-aarch64-apple-darwin-abc123def456-notarized.dmg.sha256",
+            f"{REPOSITORY}/releases/download/v0.1.0/diffbrew-0.1.0-aarch64-apple-darwin-abc123def456-notarized.dmg.manifest.json",
+            f"{REPOSITORY}/releases/download/v0.1.0/diffbrew-0.1.0-aarch64-apple-darwin-abc123def456-notarized.zip",
             f"{REPOSITORY}/releases/download/v0.1.0-beta.2/SHA256SUMS",
         )
         for url in allowed:
@@ -306,7 +306,7 @@ class PageChecks(unittest.TestCase):
             f"https://user@github.com/FernandoX7/GitTurtle/releases",
             f"https://github.com./FernandoX7/GitTurtle/releases",
             f"https://raw.githubusercontent.com/FernandoX7/GitTurtle/main/README.md",
-            f"https://github.com/OtherOwner/GitTurtle/releases/latest",
+            f"https://github.com/OtherOwner/diffbrew/releases/latest",
             f"https://github.com/FernandoX7/GitTurtle/releases\\latest",
             f"https://github.com/FernandoX7/GitTurtle//releases",
             f"https://github.com/FernandoX7/GitTurtle/releases/%6catest",
@@ -365,10 +365,10 @@ class PageChecks(unittest.TestCase):
             '<title>Home</title><meta name="description" content="Home information">'
             f'<link rel="canonical" href="{ORIGIN}/">'
             '<script type="application/ld+json">{"@context":"https://schema.org",'
-            '"@type":"SoftwareApplication","name":"GitTurtle","url":"https://gitturtle.com/"}</script>'
+            '"@type":"SoftwareApplication","name":"diffbrew","url":"https://gitturtle.com/"}</script>'
         )
-        (pub / "llms.txt").write_text(f"# GitTurtle\n\n- [Home]({ORIGIN}/)\n", encoding="utf-8")
-        (pub / "llms-full.txt").write_text(f"# GitTurtle\n\nCanonical: {ORIGIN}/\n", encoding="utf-8")
+        (pub / "llms.txt").write_text(f"# diffbrew\n\n- [Home]({ORIGIN}/)\n", encoding="utf-8")
+        (pub / "llms-full.txt").write_text(f"# diffbrew\n\nCanonical: {ORIGIN}/\n", encoding="utf-8")
 
         mac_seed = bytes.fromhex("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60")
         mac_priv, mac_pub = helpers._make_sparkle_keypair(mac_seed)
@@ -504,10 +504,10 @@ class PageChecks(unittest.TestCase):
             '<title>Home</title><meta name="description" content="Home information">'
             f'<link rel="canonical" href="{ORIGIN}/">'
             '<script type="application/ld+json">{"@context":"https://schema.org",'
-            '"@type":"SoftwareApplication","name":"GitTurtle","url":"https://gitturtle.com/"}</script>'
+            '"@type":"SoftwareApplication","name":"diffbrew","url":"https://gitturtle.com/"}</script>'
         )
-        (pub / "llms.txt").write_text(f"# GitTurtle\n\n- [Home]({ORIGIN}/)\n", encoding="utf-8")
-        (pub / "llms-full.txt").write_text(f"# GitTurtle\n\nCanonical: {ORIGIN}/\n", encoding="utf-8")
+        (pub / "llms.txt").write_text(f"# diffbrew\n\n- [Home]({ORIGIN}/)\n", encoding="utf-8")
+        (pub / "llms-full.txt").write_text(f"# diffbrew\n\nCanonical: {ORIGIN}/\n", encoding="utf-8")
         # Pre-registered APT by-hash immutable rules pass cleanly before public/apt/ exists.
         self.assertEqual(check_site(site_root, write_sitemap=True), [])
 
@@ -517,7 +517,7 @@ class PageChecks(unittest.TestCase):
         (pub / "_redirects").unlink()
 
         keys = apt_helpers.generate_ephemeral_gpg_keypair(self.root)
-        keyring = self.root / "gitturtle-archive-keyring.asc"
+        keyring = self.root / "diffbrew-archive-keyring.asc"
         keyring.write_bytes(keys["pub_asc"])
         commit = "a" * 40
         amd = apt_helpers.make_synthetic_deb(self.root, version="0.1.5", commit=commit, arch="amd64")
@@ -563,7 +563,7 @@ class PageChecks(unittest.TestCase):
         inrel = pub / "apt/dists/stable/InRelease"
         orig_inrel = inrel.read_bytes()
         flipped = bytearray(orig_inrel)
-        flipped[orig_inrel.index(b"Origin: GitTurtle") + 8] ^= 0x01
+        flipped[orig_inrel.index(b"Origin: diffbrew") + 8] ^= 0x01
         inrel.write_bytes(bytes(flipped))
         self.assertTrue(any("gpgv rejected" in err for err in check_site(site_root)))
         inrel.write_bytes(orig_inrel)

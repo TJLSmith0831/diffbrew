@@ -940,12 +940,12 @@ async fn a_narrow_stash_detail_shows_every_stop_whole(cx: &mut gpui_kit::TestApp
         ],
     );
     let (host, root, cx) = window(cx, &repo);
-    gitturtle_ui::test_support::sweep::prepare_window(cx);
+    diffbrew_ui::test_support::sweep::prepare_window(cx);
     cx.simulate_resize(size(px(461.), px(490.)));
     let focus = root.read_with(cx, |root, _| root.focus.clone());
     let mut failures = Vec::new();
-    for interface in gitturtle_ui::test_support::sweep::SIZES {
-        gitturtle_ui::test_support::sweep::interface_size(cx, interface);
+    for interface in diffbrew_ui::test_support::sweep::SIZES {
+        diffbrew_ui::test_support::sweep::interface_size(cx, interface);
         let browser = open_stash_browser(&host, &repo, cx);
         let row = cx
             .debug_bounds("saved-stash-row-0")
@@ -960,16 +960,16 @@ async fn a_narrow_stash_detail_shows_every_stop_whole(cx: &mut gpui_kit::TestApp
             "the selected stash's inspection is drawn"
         );
         drop(browser);
-        gitturtle_ui::test_support::sweep::walk_root(
+        diffbrew_ui::test_support::sweep::walk_root(
             &focus,
             cx,
             "Stashes",
             interface,
             &mut failures,
         );
-        gitturtle_ui::test_support::sweep::close_dialogs(cx, "Stashes", interface, &mut failures);
+        diffbrew_ui::test_support::sweep::close_dialogs(cx, "Stashes", interface, &mut failures);
     }
-    gitturtle_ui::test_support::sweep::assert_whole(failures);
+    diffbrew_ui::test_support::sweep::assert_whole(failures);
 }
 
 /// Stashes' footer buttons stand on the compact frame (`button_frame`),

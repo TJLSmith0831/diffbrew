@@ -27,7 +27,7 @@ The Asahi development host (AArch64, 12 cores, Linux 7.1), release test executab
 
 (`8ac34dd0`.) The last fix pass moved no case by more than run-to-run noise except a caret move across a block in four 256 KB lines (+2.3 %, 2,350 → 2,404 µs, ranges disjoint) and the large cases' first frame, keystroke and line break (−0.5 to −0.8 %, disjoint).
 
-Decision: a frame drawn again copies every kept run's text because GPUI and AccessKit own each node ([gpui-base patch note](../../vendor/gpui-base/GITTURTLE-PATCH.md)); in the largest field that copy is the redraw's 1.2-1.4 ms with a screen reader and nothing without one, under a 4 ms budget for work a screen reader adds to a frame, so vendoring GPUI to keep unchanged nodes is not worth it. A keystroke, a line break or the first frame in a multi-megabyte field segments the whole text again (62-73 ms with a screen reader), which is over a frame and is queued as its own change (segment only what the edit touched); a caret move there costs about 8 ms.
+Decision: a frame drawn again copies every kept run's text because GPUI and AccessKit own each node ([gpui-base patch note](../../vendor/gpui-base/DIFFBREW-PATCH.md)); in the largest field that copy is the redraw's 1.2-1.4 ms with a screen reader and nothing without one, under a 4 ms budget for work a screen reader adds to a frame, so vendoring GPUI to keep unchanged nodes is not worth it. A keystroke, a line break or the first frame in a multi-megabyte field segments the whole text again (62-73 ms with a screen reader), which is over a frame and is queued as its own change (segment only what the edit touched); a caret move there costs about 8 ms.
 
 ## Working read and stage
 

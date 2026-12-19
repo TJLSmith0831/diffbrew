@@ -1,6 +1,6 @@
 //! Bounded ordinary-history windows over one captured, incremental traversal.
 use crate::{graph, worker};
-use gitturtle_core::Commit;
+use diffbrew_core::Commit;
 
 pub const PAGE_SIZE: usize = 500;
 const MAX_WINDOW_ROWS: usize = 5_000;
@@ -8,7 +8,7 @@ const MAX_WINDOW_BYTES: usize = 64 * 1024 * 1024;
 
 #[derive(Clone, Default)]
 pub struct State {
-    pub scope: Option<gitturtle_core::HistoryScope>,
+    pub scope: Option<diffbrew_core::HistoryScope>,
     pub offset: usize,
     pub next_offset: Option<usize>,
     /// The scope of the page read under way where it is not `scope`, as a
@@ -17,7 +17,7 @@ pub struct State {
     /// leaves paging as it was. Pinned as the page was asked for, a scope
     /// whose page never came stayed under the snapshot's rows, and Older
     /// then continued it there. Each page read sets it after
-    /// `GitTurtle::request`, which ends any earlier read's, and only that
+    /// `diffbrew::request`, which ends any earlier read's, and only that
     /// read's landing page takes it, so a page compares only its own read's
     /// scope. A read that replaces it, fails or is dropped (`request`), and
     /// a search or another tab that takes paging over meanwhile
@@ -25,7 +25,7 @@ pub struct State {
     /// `invalidate_read` or a bare generation bump, leaves it set until the
     /// next page read sets it again, harmless, as no page of that read
     /// lands.
-    pub reading: Option<gitturtle_core::HistoryScope>,
+    pub reading: Option<diffbrew_core::HistoryScope>,
 }
 
 impl State {

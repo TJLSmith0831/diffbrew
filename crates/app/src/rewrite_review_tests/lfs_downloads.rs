@@ -16,7 +16,7 @@ async fn the_review_offers_a_missing_side_s_download(cx: &mut gpui_kit::TestAppC
     let fixture = tempfile::tempdir().unwrap();
     let repo = tagged_repository(fixture.path());
     let store = |text: &str, bytes: &str| {
-        let oid = gitturtle_core::lower_hex(Sha256::digest(text));
+        let oid = diffbrew_core::lower_hex(Sha256::digest(text));
         let directory = repo
             .path()
             .join(".git/lfs/objects")
@@ -28,7 +28,7 @@ async fn the_review_offers_a_missing_side_s_download(cx: &mut gpui_kit::TestAppC
     let pointer = |text: &str| {
         format!(
             "version https://git-lfs.github.com/spec/v1\noid sha256:{}\nsize {}\n",
-            gitturtle_core::lower_hex(Sha256::digest(text)),
+            diffbrew_core::lower_hex(Sha256::digest(text)),
             text.len()
         )
     };
@@ -155,7 +155,7 @@ async fn the_review_offers_a_missing_side_s_download(cx: &mut gpui_kit::TestAppC
 /// The review of `app`'s repository inspecting `files`, `flow.mmd`
 /// chosen in Diagrams, which offers Download Before….
 fn reviewing_download(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut gpui::VisualTestContext,
     files: &[FileChange],
 ) -> Entity<SeriesBrowser> {
@@ -378,7 +378,7 @@ async fn the_review_s_form_and_confirmation_run_its_download(cx: &mut gpui_kit::
 /// Ends the review's download, failing with `failure` or succeeding,
 /// and lands any read its end asks for.
 fn end_download(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     browser: &Entity<SeriesBrowser>,
     cx: &mut gpui::VisualTestContext,
     failure: Option<&str>,
@@ -441,7 +441,7 @@ async fn a_review_closed_while_its_download_runs_hands_it_to_compare(
     let browser = reviewing_download(&app, cx, &files);
     let target = browser.read_with(cx, |browser, _| {
         let content = browser.content.as_deref().expect("flow.mmd's preview");
-        gitturtle_recovery_ui::host::preview_targets(content, &files[flow])
+        diffbrew_recovery_ui::host::preview_targets(content, &files[flow])
             .into_iter()
             .find_map(|(side, target)| (side == 0).then_some(target))
             .expect("Before's missing object")
@@ -591,12 +591,9 @@ async fn a_second_press_finds_the_form_open(cx: &mut gpui_kit::TestAppContext) {
     );
     let target = browser.read_with(cx, |browser, _| {
         let content = browser.content.as_deref().expect("the preview landed");
-        gitturtle_recovery_ui::host::preview_targets(
-            content,
-            &files[file_index(&files, "flow.mmd")],
-        )
-        .remove(0)
-        .1
+        diffbrew_recovery_ui::host::preview_targets(content, &files[file_index(&files, "flow.mmd")])
+            .remove(0)
+            .1
     });
     let opened = cx.update(|window, cx| {
         app.update(cx, |app, cx| {

@@ -14,7 +14,7 @@
 //! slot in the first frame.
 
 use crate::*;
-use gitturtle_core::{ChangeArea, RepositoryStatus};
+use diffbrew_core::{ChangeArea, RepositoryStatus};
 use std::{
     cell::{Cell, RefCell},
     path::Path,
@@ -88,7 +88,7 @@ pub(crate) struct Flight {
 /// control would light up under the still pointer and show its tooltip
 /// though the person never moved to it. Once they do, what arrived there
 /// shows neither, and takes no press from the pointer
-/// ([`GitTurtle::passes_over_press`]), until the pointer moves
+/// ([`diffbrew::passes_over_press`]), until the pointer moves
 /// ([`StillPointer::moved_to`]).
 pub(crate) struct StillPointer {
     /// Where the pointer came to rest.
@@ -126,9 +126,9 @@ impl StillPointer {
     /// answer for all
     /// that ask, so a control lights exactly when it takes a press: the rows
     /// as they land, which decide what the hover shows
-    /// ([`GitTurtle::rows_moved_under_pointer`]), the list's pointer-move
-    /// handler ([`GitTurtle::pointer_moved`]) and a press's own place
-    /// ([`GitTurtle::passes_over_press`]). Any change of place at all once
+    /// ([`diffbrew::rows_moved_under_pointer`]), the list's pointer-move
+    /// handler ([`diffbrew::pointer_moved`]) and a press's own place
+    /// ([`diffbrew::passes_over_press`]). Any change of place at all once
     /// counted, so a second click 1 px from a row's Stage pressed the Stage
     /// all that had taken the row's place and staged every file.
     fn moved_to(&self, position: Point<Pixels>) -> bool {
@@ -205,7 +205,7 @@ pub(crate) fn slot(slot: Slot, height: Pixels) -> AnyElement {
     .into_any_element()
 }
 
-impl GitTurtle {
+impl Diffbrew {
     /// Records where a row stands as its Stage or Unstage is submitted, so
     /// that it can travel when the rows the write produces arrive. Under
     /// reduced motion nothing departs.

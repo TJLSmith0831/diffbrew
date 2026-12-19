@@ -19,14 +19,14 @@ const PARTS: [&str; 5] = [
 
 /// Shows Compare's text in `mode` in a `width` × 490 window and opens Find
 /// over its first editor, as Primary+F there does.
-fn open_find(app: &Entity<GitTurtle>, cx: &mut VisualTestContext, mode: TextMode, width: f32) {
+fn open_find(app: &Entity<Diffbrew>, cx: &mut VisualTestContext, mode: TextMode, width: f32) {
     open_find_on(app, cx, mode, 0, width);
 }
 
 /// [`open_find`] over the editor of Split's `side`, Before's or After's,
 /// or the unified patch's.
 fn open_find_on(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     mode: TextMode,
     side: usize,
@@ -358,7 +358,7 @@ fn drawn_lines(
 }
 
 /// The editors of Split's sides, Before's and After's.
-fn split_editors(app: &Entity<GitTurtle>, cx: &mut VisualTestContext) -> [Entity<EditorState>; 2] {
+fn split_editors(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) -> [Entity<EditorState>; 2] {
     cx.update(|_, cx| {
         let split = app.read(cx).split_view.clone().expect("the split view");
         split.read(cx).editors().clone()
@@ -454,7 +454,7 @@ async fn escape_on_any_find_bar_control_closes_find_and_stays_in_compare(cx: &mu
 /// bar's foot and the footer, at least three, which it returns with the
 /// lines and whether the footer is drawn.
 fn split_find_holds(
-    app: &Entity<GitTurtle>,
+    app: &Entity<Diffbrew>,
     cx: &mut VisualTestContext,
     at: &str,
 ) -> (usize, usize, bool) {

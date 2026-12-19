@@ -1,4 +1,4 @@
-use gitturtle_core::{ChangeStatus, CoreError, GitRepository, TextPreview};
+use diffbrew_core::{ChangeStatus, CoreError, GitRepository, TextPreview};
 use std::{
     collections::BTreeMap,
     fs,
@@ -119,7 +119,7 @@ fn empty_repository_and_nested_discovery() {
 #[cfg(unix)]
 #[test]
 fn a_denied_repository_folder_could_not_be_checked_by_either_route() {
-    use gitturtle_core::finds_no_repository;
+    use diffbrew_core::finds_no_repository;
 
     // Root enters a mode-000 folder, so only a normal user is denied. Its
     // parent stays searchable, so the folder's own metadata still reads and
@@ -161,7 +161,7 @@ fn a_denied_repository_folder_could_not_be_checked_by_either_route() {
     }
     assert_eq!(
         repo.found_at_path().unwrap(),
-        gitturtle_core::FoundAtPath::Same
+        diffbrew_core::FoundAtPath::Same
     );
 }
 
@@ -199,7 +199,7 @@ impl Drop for DeniedFolder<'_> {
 #[cfg(unix)]
 #[test]
 fn a_parent_without_search_permission_could_not_be_checked() {
-    use gitturtle_core::{FoundAtPath, WriteCommand, could_not_check};
+    use diffbrew_core::{FoundAtPath, WriteCommand, could_not_check};
 
     // Root enters a mode-000 folder, so only a normal user is denied.
     if rustix::process::geteuid().is_root() {
@@ -260,7 +260,7 @@ fn a_parent_without_search_permission_could_not_be_checked() {
 #[cfg(unix)]
 #[test]
 fn a_folder_that_is_not_there_is_found_as_none() {
-    use gitturtle_core::{FoundAtPath, could_not_check};
+    use diffbrew_core::{FoundAtPath, could_not_check};
 
     let f = Fixture::new();
     let repo = f.open();
@@ -525,11 +525,11 @@ fn missing_wrong_type_and_invalid_ids_do_not_poison_batch_reader() {
 #[test]
 fn large_and_non_utf8_files_have_explicit_preview_states() {
     let f = Fixture::new();
-    f.write("large.txt", vec![b'x'; gitturtle_core::MAX_DIFF_BYTES + 1]);
+    f.write("large.txt", vec![b'x'; diffbrew_core::MAX_DIFF_BYTES + 1]);
     f.write("legacy.txt", b"legacy \xff encoding\n");
     f.write(
         "many-lines.txt",
-        "x\n".repeat(gitturtle_core::MAX_DIFF_LINES + 1),
+        "x\n".repeat(diffbrew_core::MAX_DIFF_LINES + 1),
     );
     f.write(
         "asset.png",
@@ -797,7 +797,7 @@ fn local_lfs_objects_are_verified_bounded_and_shared_across_worktrees() {
     let f = Fixture::new();
     let commit = f.commit("initial");
     let bytes = b"locally available LFS media\n";
-    let oid = gitturtle_core::lower_hex(Sha256::digest(bytes));
+    let oid = diffbrew_core::lower_hex(Sha256::digest(bytes));
     let object = f
         .root
         .join(".git/lfs/objects")
@@ -850,7 +850,7 @@ fn local_lfs_objects_are_verified_bounded_and_shared_across_worktrees() {
             .to_string()
             .contains("SHA-256")
     );
-    let empty_oid = gitturtle_core::lower_hex(Sha256::digest([]));
+    let empty_oid = diffbrew_core::lower_hex(Sha256::digest([]));
     assert_eq!(
         repo.local_lfs_object(&empty_oid, 0, 0).unwrap(),
         Some(vec![])
@@ -866,7 +866,7 @@ fn local_lfs_honors_relative_custom_storage_and_rejects_symlinks() {
     f.commit("initial");
     f.git(&["config", "lfs.storage", "custom-media"]);
     let bytes = b"media";
-    let oid = gitturtle_core::lower_hex(Sha256::digest(bytes));
+    let oid = diffbrew_core::lower_hex(Sha256::digest(bytes));
     let storage = f.root.join(".git/custom-media");
     let object = storage
         .join("objects")

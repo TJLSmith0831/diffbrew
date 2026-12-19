@@ -21,7 +21,7 @@ and macOS archives stay held
 ## `mac` 0.1.1
 
 **Resolved by the project owner's license review, November 15, 2026.** The owner
-decided that GitTurtle distributes `mac` 0.1.1 under its MIT option, and that its
+decided that diffbrew distributes `mac` 0.1.1 under its MIT option, and that its
 notice is the standard MIT License text with the copyright line
 `Copyright (c) Jonathan Reem`, the author the manifest and README below name.
 Upstream supplies no such file, so `dependencies.json` records the notice as
@@ -81,7 +81,7 @@ answers both questions below. It is recorded as a supplement in
 is no longer needed. The 0.11.3 findings below are kept as the record of that version.
 
 **Option chosen, November 15, 2026.** The project owner's license review decided
-that GitTurtle distributes `ufbx` 0.11.5 under its Unlicense option, which
+that diffbrew distributes `ufbx` 0.11.5 under its Unlicense option, which
 requires no attribution. The supplement's `note` records the choice. No text
 changed: the upstream `LICENSE` above and the native library's notice in
 `assets/` ship as before.
@@ -127,7 +127,7 @@ is to change the affected dependency after evaluating the application impact;
 that requires fresh dependency, native, and package validation.
 
 Regenerate the target-specific inventory with
-`python3 scripts/collect-third-party-licenses.py --require-complete --target x86_64-unknown-linux-gnu /tmp/gitturtle-release-licenses`
+`python3 scripts/collect-third-party-licenses.py --require-complete --target x86_64-unknown-linux-gnu /tmp/diffbrew-release-licenses`
 using a new output directory. Since November 15, 2026 the expected strict result
 for `x86_64-unknown-linux-gnu` and `aarch64-unknown-linux-gnu` is exit 0 with
 nothing listed (`mac-0.1.1` was listed until then, and `ufbx-0.11.3` before the
