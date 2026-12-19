@@ -3395,8 +3395,15 @@ async fn disabled_git_actions_keep_their_shape_on_the_toolbar(cx: &mut TestAppCo
                 }
             }
             busy(cx, true);
-            let [surface] = painted_fills(cx, "git-actions")[..] else {
-                panic!("{at}: the toolbar paints one fill");
+            // The actions' surface: the bar's, or the header's where the
+            // header holds them.
+            let toolbar = if cx.debug_bounds("git-actions").is_some() {
+                "git-actions"
+            } else {
+                "repository-header"
+            };
+            let [surface] = painted_fills(cx, toolbar)[..] else {
+                panic!("{at}: the {toolbar} paints one fill");
             };
             let surface = solid(surface);
             let disabled = placed(cx);

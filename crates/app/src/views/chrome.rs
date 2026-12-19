@@ -631,6 +631,25 @@ impl Diffbrew {
         } else {
             (None, status)
         };
+        // The Git action bar's controls where the header holds them: the
+        // branch picker and its state after the modes, Stash and the sync
+        // actions after the spacer.
+        let (leading, trailing_actions) = if let Some(form) = plan.actions {
+            let parts =
+                self.git_action_parts(false, form, true, self.sync_fit(false, window, cx), cx);
+            let leading: Vec<AnyElement> = std::iter::once(parts.branch_picker)
+                .chain(parts.sync_state)
+                .chain(parts.operation_state)
+                .collect();
+            let trailing: Vec<AnyElement> = (parts.stash.into_iter())
+                .chain(parts.actions)
+                .chain(parts.push_target)
+                .chain(parts.edge_action)
+                .collect();
+            (leading, trailing)
+        } else {
+            (Vec::new(), Vec::new())
+        };
         div()
             .debug_selector(|| "repository-header".into())
             .min_h(appearance::ui_size(48.))
@@ -742,6 +761,7 @@ impl Diffbrew {
                             })),
                     )
             })
+            .children(leading)
             // The spacer holds the status at its trailing end, and lays out
             // as if it were empty: it takes no room of its own.
             .when(trailing != (Trailing::OwnRow { spacer: false }), |header| {
@@ -754,6 +774,7 @@ impl Diffbrew {
                         .children(spaced),
                 )
             })
+            .children(trailing_actions)
             // History's root leaves Projects to its return action but keeps
             // its slot where that adds no row, so the name shares the same
             // room in every mode. On a row of their own the trailing
@@ -1013,6 +1034,7 @@ pub(super) struct ChromeWidths {
     pub(super) edge_compact: Pixels,
     pub(super) compact_branch: Pixels,
     pub(super) operation: Pixels,
+    pub(super) stash: Pixels,
     pub(super) fetch: Pixels,
     pub(super) pull: Pixels,
     pub(super) push: Pixels,
@@ -1061,6 +1083,7 @@ impl ChromeWidths {
             edge_compact: regular(&text.edge_compact, label),
             compact_branch: medium(&text.compact_branch),
             operation: regular(&text.operation, small),
+            stash: medium("Stash"),
             fetch: medium("Fetch"),
             pull: medium("Pull"),
             push: medium("Push"),
@@ -1409,6 +1432,9 @@ pub(super) struct HeaderPlan {
     /// History's root keeps the Projects slot among them; none for the
     /// compact row.
     pub(super) full: Option<(Trailing, bool)>,
+    /// The edge form of the Git action bar's controls where the full
+    /// header holds them ([`diffbrew::header_actions`]).
+    pub(super) actions: Option<empty_state::EdgeForm>,
     /// Where a running write's status goes, for its label, and its form.
     pub(super) operation: OperationLayout,
     /// The width the compact row gives the status where it goes there
@@ -1439,6 +1465,9 @@ pub(super) struct HeaderPlan {
 pub(super) struct HeaderControls {
     pub(super) projects: bool,
     pub(super) repository: bool,
+    /// The Git action bar's controls, with the repository edge in this
+    /// form, where the header holds them ([`diffbrew::header_actions`]).
+    pub(super) actions: Option<empty_state::EdgeForm>,
 }
 
 /// The full header's controls laid out in a window as `render_header` lays
@@ -1446,6 +1475,8 @@ pub(super) struct HeaderControls {
 pub(super) struct HeaderLayout {
     /// Each control's width and height, in order.
     pub(super) items: Vec<(Pixels, Pixels)>,
+    /// The Git action bar's controls' edge form, where they are among them.
+    pub(super) actions: Option<empty_state::EdgeForm>,
     /// Where the spacer stands among `items`, where the header keeps one.
     pub(super) spacer: Option<usize>,
     pub(super) trailing: Trailing,
@@ -1758,7 +1789,11 @@ impl Diffbrew {
                 widths,
                 window,
             ),
-            self.full_actions_height(page, widths, window),
+            if (self.header_actions(body_size(window).width, narrow, widths, window)).is_some() {
+                px(0.)
+            } else {
+                self.full_actions_height(page, widths, window)
+            },
         )
     }
 }
@@ -1989,6 +2024,7 @@ impl Diffbrew {
         );
         HeaderPlan {
             full: Some((trailing, slot)),
+            actions: layout.actions,
             operation: layout.operation,
             width: None,
             identity,
@@ -2032,12 +2068,22 @@ impl Diffbrew {
             (label("Changes"), widest)
         });
         let changes = (least.min(widths.changes), widest.max(widths.changes));
+        // The Git actions a repository's header can hold take the widths
+        // of their contents (the branch, the edge's line, the counts), so
+        // the answer is kept for those as well.
+        let actions = empty_state::EdgeForm::ORDER.map(|form| {
+            let (leading, trailing) = self.action_items(widths, form, true, window);
+            let total =
+                (leading.iter().chain(&trailing)).fold(px(0.), |sum, &(width, _)| sum + width);
+            f32::from(total).to_bits()
+        });
         let key = (
             line,
             window.scale_factor().to_bits(),
             f32::from(width).to_bits(),
             narrow,
             f32::from(changes.1).to_bits(),
+            actions,
         );
         BAR_ROOM.with_borrow_mut(|cache| {
             *cache.get(key, |_| {
@@ -2074,11 +2120,24 @@ impl Diffbrew {
             };
             self.header_layout(width, narrow, controls, false, &widths, window)
         };
-        [true, false].into_iter().any(|repository| {
+        // A repository's header holds the Git action bar's controls, in any
+        // of the edge's forms, or not, as the labels' widths decide
+        // (`header_actions`), so each is asked.
+        let [rich, plain, barest] = empty_state::EdgeForm::ORDER;
+        [
+            (true, Some(rich)),
+            (true, Some(plain)),
+            (true, Some(barest)),
+            (true, None),
+            (false, None),
+        ]
+        .into_iter()
+        .any(|(repository, actions)| {
             [true, false].into_iter().any(|projects| {
                 let controls = HeaderControls {
                     projects,
                     repository,
+                    actions,
                 };
                 let profiles = |changes: Pixels| {
                     to_bar_anywhere(px(0.), profile, |profile| {
@@ -2120,6 +2179,7 @@ impl Diffbrew {
         let fit = Self::compact_operation_width(status, name, widths, window);
         HeaderPlan {
             full: None,
+            actions: None,
             operation: match fit {
                 Some((_, form)) => OperationLayout {
                     place: OperationPlace::Spacer,
@@ -2240,8 +2300,55 @@ impl Diffbrew {
         let controls = HeaderControls {
             projects,
             repository: self.repository.is_some(),
+            actions: self.header_actions(width, narrow, widths, window),
         };
         self.header_layout(width, narrow, controls, operation, widths, window)
+    }
+
+    /// Where the full header `width` wide holds the Git action bar's
+    /// controls, the richest form of the repository edge it holds them in
+    /// (`EdgeForm::ORDER`): in a repository page, where every control, the
+    /// bar's among them, fits on the header's one row with the repository's
+    /// name at its least and Projects' slot kept, so the decision is the
+    /// same in every mode. Narrower, the bar keeps its own row, as it always
+    /// did, and the narrow header never holds it.
+    pub(super) fn header_actions(
+        &self,
+        width: Pixels,
+        narrow: bool,
+        widths: &ChromeWidths,
+        window: &Window,
+    ) -> Option<empty_state::EdgeForm> {
+        if narrow || self.page != AppPage::Repository || self.repository.is_none() {
+            return None;
+        }
+        empty_state::EdgeForm::ORDER.into_iter().find(|&form| {
+            let controls = HeaderControls {
+                projects: true,
+                repository: true,
+                actions: Some(form),
+            };
+            let layout = self.header_layout(width, narrow, controls, false, widths, window);
+            layout.trailing == Trailing::Shared
+                && wrapped_rows(&layout.items, layout.room, layout.gap).len() == 1
+        })
+    }
+
+    /// This frame's [`Self::header_actions`]: never in the compact chrome.
+    pub(crate) fn header_actions_now(
+        &self,
+        window: &Window,
+        cx: &App,
+    ) -> Option<empty_state::EdgeForm> {
+        if self.chrome(window, cx).is_compact() {
+            return None;
+        }
+        self.header_actions(
+            body_size(window).width,
+            narrow_header(window),
+            &self.chrome_widths(window),
+            window,
+        )
     }
 
     /// [`Self::full_header_layout`] with the `controls` given rather than
@@ -2259,7 +2366,12 @@ impl Diffbrew {
         let HeaderControls {
             projects,
             repository,
+            actions,
         } = controls;
+        let (leading, trailing_actions) = match actions {
+            Some(form) => self.action_items(widths, form, true, window),
+            None => (Vec::new(), Vec::new()),
+        };
         let rem = window.rem_size();
         let snap = |length: Pixels| window.pixel_snap(length);
         let scaled = |base: f32| snap(appearance::ui_size(base));
@@ -2295,6 +2407,8 @@ impl Diffbrew {
                 control,
             ));
         }
+        // The branch picker and the branch's state, after the modes.
+        items.extend(leading);
         let (room, gap) = (width - snap(rem * 0.75) * 2., snap(rem * 0.5));
         let (spacer, slot) = ((px(0.), px(0.)), (control, control));
         // The row Projects would take after the spacer: one the spacer or
@@ -2320,6 +2434,8 @@ impl Diffbrew {
             items.push(spacer);
             items.len() - 1
         });
+        // Stash and the sync actions, after the spacer.
+        items.extend(trailing_actions);
         if projects && trailing == Trailing::Shared {
             items.push(slot);
         }
@@ -2377,6 +2493,7 @@ impl Diffbrew {
         }
         HeaderLayout {
             items,
+            actions,
             spacer: spacer_at,
             trailing,
             operation: operation_layout,
@@ -2389,8 +2506,9 @@ impl Diffbrew {
     }
 
     /// The full action bar's height in a repository page
-    /// `width` wide, with the repository edge in its barest form, which the
-    /// bar keeps wherever a richer one would cost it a row (`edge_form`).
+    /// `width` wide, with the repository edge in its barest form and no
+    /// Stash, which the bar keeps wherever a richer form or Stash would cost
+    /// it a row (`edge_form`, `full_stash`).
     pub(super) fn full_actions_height(
         &self,
         width: Pixels,
@@ -2398,7 +2516,23 @@ impl Diffbrew {
         window: &Window,
     ) -> Pixels {
         let barest = empty_state::EdgeForm::ORDER[2];
-        self.full_actions_height_with(width, widths, barest, window)
+        self.full_actions_height_with(width, widths, barest, false, window)
+    }
+
+    /// Whether the full chrome draws Stash among the Git actions: always in
+    /// the header's row, which decided it fits there
+    /// (`header_actions`), and in the bar's own row where it costs the bar
+    /// no row, before a richer edge form does. Elsewhere the working file
+    /// menu's "Save changes to stash…" is the way to it.
+    pub(crate) fn full_stash(&self, window: &Window, cx: &App) -> bool {
+        if self.header_actions_now(window, cx).is_some() {
+            return true;
+        }
+        let widths = self.chrome_widths(window);
+        let page = self.full_actions_page(window, cx);
+        let barest = empty_state::EdgeForm::ORDER[2];
+        self.full_actions_height_with(page, &widths, barest, true, window)
+            <= self.full_actions_height_with(page, &widths, barest, false, window)
     }
 
     /// How the full action bar draws the repository edge: the richest form
@@ -2426,11 +2560,19 @@ impl Diffbrew {
                 ..barest
             };
         }
+        // Held by the header, the bar's controls take the form the header
+        // holds them in.
+        if let Some(form) = self.header_actions_now(window, cx) {
+            return form;
+        }
         let page = self.full_actions_page(window, cx);
-        let least = self.full_actions_height_with(page, &widths, barest, window);
+        let stash = self.full_stash(window, cx);
+        let least = self.full_actions_height_with(page, &widths, barest, stash, window);
         empty_state::EdgeForm::ORDER
             .into_iter()
-            .find(|form| self.full_actions_height_with(page, &widths, *form, window) <= least)
+            .find(|form| {
+                self.full_actions_height_with(page, &widths, *form, stash, window) <= least
+            })
             .unwrap_or(barest)
     }
 
@@ -2516,8 +2658,8 @@ impl Diffbrew {
         let widths = self.chrome_widths(window);
         let rem = window.rem_size();
         let snap = |length: Pixels| window.pixel_snap(length);
-        // Fetch, Pull and Push, and Push's remote caret: an edge stands in
-        // the counts' place.
+        // Stash, Fetch, Pull and Push, and Push's remote caret: an edge
+        // stands in the counts' place.
         let room = self.compact_line_room(self.compact_sync_actions(), &widths, window, cx);
         // The state's `px_2` box and each count's 12 px arrow, the two
         // `gap_2` apart, and each count's text a `gap_1` after its arrow.
@@ -2547,16 +2689,18 @@ impl Diffbrew {
         self.repository_width(window, cx)
     }
 
-    /// The full action bar's height in a repository page
-    /// `width` wide: `render_git_actions`' controls in order, wrapped as
-    /// layout wraps them, the repository edge in `form`.
-    pub(super) fn full_actions_height_with(
+    /// The full Git action bar's controls, each its width and height, as
+    /// `render_git_actions` draws them: those before its spacer (the branch
+    /// picker, the branch's state, a Git operation's), and those after it
+    /// (Stash, Fetch, Pull and Push, Push's remote caret and the edge's
+    /// action), the repository edge in `form`.
+    pub(super) fn action_items(
         &self,
-        width: Pixels,
         widths: &ChromeWidths,
         form: empty_state::EdgeForm,
+        stash: bool,
         window: &Window,
-    ) -> Pixels {
+    ) -> (ControlSizes, ControlSizes) {
         let rem = window.rem_size();
         let snap = |length: Pixels| window.pixel_snap(length);
         let scaled = |base: f32| snap(appearance::ui_size(base));
@@ -2564,8 +2708,6 @@ impl Diffbrew {
         let line = |size: Pixels| snap(line_height.to_pixels(size.into(), rem));
         let action = scaled(34.);
         let text = line(appearance::ui_text(11.));
-        // Medium kit Buttons: `px_3`, a 16 px icon and the label `gap_2`
-        // apart, the branch picker's caret after it, within its 280 px limit.
         let mut items = vec![(
             (snap(rem * 0.75) * 2. + px(16.) + snap(rem * 0.5) * 2. + widths.branch + snap(rem))
                 .min(snap(px(280.))),
@@ -2594,19 +2736,27 @@ impl Diffbrew {
                 items.push((inset + widths.operation, snap(rem * 0.25) * 2. + text));
             }
         }
-        items.push((px(0.), px(0.)));
-        for label in [widths.fetch, widths.pull, widths.push] {
-            items.push((
+        let mut trailing = Vec::new();
+        let stash = stash.then_some(widths.stash);
+        for label in stash
+            .into_iter()
+            .chain([widths.fetch, widths.pull, widths.push])
+        {
+            trailing.push((
                 snap(rem * 0.75) * 2. + scaled(16.) + snap(rem * 0.5) + label,
                 action,
             ));
         }
-        // The edge's action, after Push.
+        // The caret that picks Push's remote, where there is more than one.
+        if self.remotes.len() > 1 {
+            trailing.push((snap(rem * 0.75) * 2. + scaled(16.), action));
+        }
+        // The edge's action, last.
         if self
             .repository_edge()
             .is_some_and(|edge| edge.action().is_some())
         {
-            items.push((
+            trailing.push((
                 if form.labelled {
                     self.labelled_width(widths.edge_action, true, window)
                 } else {
@@ -2615,10 +2765,26 @@ impl Diffbrew {
                 scaled(28.),
             ));
         }
-        // The caret that picks Push's remote, where there is more than one.
-        if self.remotes.len() > 1 {
-            items.push((snap(rem * 0.75) * 2. + scaled(16.), action));
-        }
+        (items, trailing)
+    }
+
+    /// The full action bar's height in a repository page
+    /// `width` wide: `render_git_actions`' controls in order, wrapped as
+    /// layout wraps them, the repository edge in `form`.
+    pub(super) fn full_actions_height_with(
+        &self,
+        width: Pixels,
+        widths: &ChromeWidths,
+        form: empty_state::EdgeForm,
+        stash: bool,
+        window: &Window,
+    ) -> Pixels {
+        let rem = window.rem_size();
+        let snap = |length: Pixels| window.pixel_snap(length);
+        let scaled = |base: f32| snap(appearance::ui_size(base));
+        let (mut items, trailing) = self.action_items(widths, form, stash, window);
+        items.push((px(0.), px(0.)));
+        items.extend(trailing);
         let rows = wrapped_height(&items, width - snap(rem * 0.75) * 2., snap(rem * 0.5));
         (rows + snap(rem * 0.25) * 2.).max(scaled(46.)) + snap(px(1.))
     }
@@ -2638,7 +2804,10 @@ pub(crate) fn forget_chrome_text() {
 /// Changes. Without the scale factor a window moved to a monitor of another
 /// scale, or two windows on two, read each other's answer at one logical
 /// width, though the header snaps to each one's device pixels.
-pub(super) type BarRoomKey = (LineKey, u32, u32, bool, u32);
+pub(super) type BarRoomKey = (LineKey, u32, u32, bool, u32, [u32; 3]);
+
+/// Controls' widths and heights, in the order a row lays them out.
+pub(super) type ControlSizes = Vec<(Pixels, Pixels)>;
 
 thread_local! {
     /// The changes toggle's label without a count and its widest with one

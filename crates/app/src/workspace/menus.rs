@@ -747,6 +747,11 @@ pub(crate) mod confirmations {
         done: "Unstaged",
         state: "unstaged",
     };
+    pub(crate) const STASH: Action = Action {
+        icon: "stash",
+        done: "Stashed",
+        state: "stashed",
+    };
     pub(crate) const FETCH: Action = Action {
         icon: "fetch",
         done: "Fetched",

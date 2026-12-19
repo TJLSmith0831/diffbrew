@@ -790,7 +790,7 @@ async fn escape_returns_visible_focus_to_what_opened_the_panel(cx: &mut TestAppC
     let full = cx.debug_bounds("pull-requests").unwrap().size.width;
 
     // The header's button, which a click leaves unfocused.
-    for height in [980., 360.] {
+    for height in [980., 300.] {
         cx.simulate_resize(size(px(1480.), px(height)));
         draw(cx);
         let compact = cx.debug_bounds("pull-requests").unwrap().size.width < full;

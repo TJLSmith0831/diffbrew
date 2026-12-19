@@ -516,6 +516,7 @@ impl Diffbrew {
     ) -> AnyElement {
         let owner = cx.entity().downgrade();
         self.branch_picker(compact, narrow, most, cx)
+            .track_focus(&self.git_action_focus.picker)
             .app_menu(move |mut menu, _, cx| {
                 let Some(view) = owner.upgrade() else {
                     return menu;

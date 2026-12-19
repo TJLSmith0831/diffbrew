@@ -186,8 +186,12 @@ pub(crate) mod tests {
     /// says whether one did.
     fn tab_reaches(cx: &mut VisualTestContext, selector: &'static str) -> bool {
         let accent: Hsla = cx.read(|cx| rgb(palette(cx).accent).into());
-        for _ in 0..80 {
-            cx.simulate_keystrokes("tab");
+        // The control may hold focus already: the Git actions keep theirs
+        // as the window's size moves them (`GitActionFocus`).
+        for press in 0..80 {
+            if press > 0 {
+                cx.simulate_keystrokes("tab");
+            }
             draw(cx);
             let Some(control) = cx.debug_bounds(selector) else {
                 continue;
@@ -466,16 +470,21 @@ pub(crate) mod tests {
             "git-actions",
         );
         assert_eq!(compact_edge(cx).0.as_deref(), Some("No upstream"));
+        // The header's row holds the bar's controls at 1,280 px, with the
+        // short line; a wider row holds the whole one.
+        assert_eq!(shown("branch-edge").as_deref(), Some("No upstream"));
+        cx.simulate_resize(size(px(1920.), px(800.)));
+        draw(cx);
         assert_eq!(
             shown("branch-edge").as_deref(),
             Some("No upstream · Push sets one"),
-            "the whole line where the bar has room"
+            "the whole line where the row has room"
         );
     }
 
     /// A state drawn again with nothing changed builds none of its line's
     /// text: with no upstream, the Git action bar's line at 13 pt in a
-    /// 1280 × 800 window, whole with its caption, and at 18 pt in a 461 ×
+    /// 1920 × 800 window, whole with its caption, and at 18 pt in a 461 ×
     /// 490 half tile, a glyph whose tooltip joins the whole line and its
     /// explanation, is built in a frame drawn again with nothing changed
     /// without an allocation. Formatted in every frame, its element id was
@@ -489,7 +498,7 @@ pub(crate) mod tests {
         refresh(&app, cx).await;
         let mut steady = Vec::new();
         for (interface, (width, height), drawn) in [
-            (13, (1280., 800.), "No upstream · Push sets one"),
+            (13, (1920., 800.), "No upstream · Push sets one"),
             (18, (461., 490.), "No upstream"),
         ] {
             cx.update(|window, cx| appearance::apply_text_sizes(interface, 12, window, cx));

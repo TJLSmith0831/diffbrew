@@ -2992,13 +2992,95 @@ impl Diffbrew {
     /// icon keeps its label as its accessible name and tooltip, and a line
     /// without its caption, or a glyph, keeps the whole line as its name and
     /// in its tooltip.
+    /// The Git action bar: the branch picker, the branch's state and its
+    /// actions ([`GitActionParts`]) on a row of their own.
     pub(crate) fn render_git_actions(
         &self,
         compact: bool,
         edge_form: crate::empty_state::EdgeForm,
+        stash: bool,
         sync: crate::views::SyncFit,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        let p = palette(cx);
+        let GitActionParts {
+            branch_picker,
+            sync_state,
+            operation_state,
+            stash,
+            actions,
+            push_target,
+            edge_action,
+        } = self.git_action_parts(compact, edge_form, stash, sync, cx);
+        let row = if compact {
+            // The branch picker and sync state share a group that wraps as if
+            // it had no width, so the row breaks only when the actions alone
+            // overflow it; the group then gives up its room. The header's
+            // compact row keeps the room a focused control's ring takes above
+            // these, so this row keeps it only below them.
+            div()
+                .px_3()
+                .pb(appearance::button_ring_room(cx))
+                .flex()
+                .flex_wrap()
+                .items_center()
+                .gap_2()
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .flex()
+                        .items_center()
+                        .gap_2()
+                        .child(branch_picker)
+                        .children(sync_state)
+                        .children(operation_state),
+                )
+                .children(stash)
+                .children(actions)
+                .children(push_target)
+                .children(edge_action)
+        } else {
+            div()
+                .min_h(crate::appearance::ui_size(46.))
+                .px_3()
+                .py_1()
+                .flex()
+                .flex_wrap()
+                .items_center()
+                .gap_2()
+                .child(branch_picker)
+                .children(sync_state)
+                .children(operation_state)
+                .child(div().flex_1())
+                .children(stash)
+                .children(actions)
+                .children(push_target)
+                .children(edge_action)
+        };
+        div()
+            .debug_selector(|| "git-actions".into())
+            .flex()
+            .flex_col()
+            .flex_shrink_0()
+            .bg(rgb(p.panel))
+            .border_b_1()
+            .border_color(rgb(p.border))
+            .child(row)
+            .into_any_element()
+    }
+
+    /// The Git action bar's controls, which its own row draws
+    /// ([`Self::render_git_actions`]) or, where they fit beside its
+    /// controls, the repository header.
+    pub(crate) fn git_action_parts(
+        &self,
+        compact: bool,
+        edge_form: crate::empty_state::EdgeForm,
+        stash: bool,
+        sync: crate::views::SyncFit,
+        cx: &mut Context<Self>,
+    ) -> GitActionParts {
         let sync_form = sync.form;
         let p = palette(cx);
         let busy = self.operation_busy.is_some();
@@ -3058,11 +3140,16 @@ impl Diffbrew {
         let edge_action =
             edge.and_then(|edge| edge.action).map(|action| {
                 let labelled = edge_form.labelled && !compact;
+                let focus = &self.git_action_focus.edge;
                 let control = if labelled {
-                    button(action.id, action.label, action.symbol, false).secondary()
+                    button(action.id, action.label, action.symbol, false)
+                        .secondary()
+                        .track_focus(focus)
                 } else {
                     crate::views::compact_control_name(
-                        button(action.id, "", action.symbol, false).secondary(),
+                        button(action.id, "", action.symbol, false)
+                            .secondary()
+                            .track_focus(focus),
                         action.id,
                         action.label,
                     )
@@ -3179,11 +3266,49 @@ impl Diffbrew {
                 .text_color(rgb(p.warning))
                 .child(operation)
         });
+        // Stash, first of the full chrome's actions where it fits
+        // (`diffbrew::full_stash`): the working changes saved aside through
+        // the form the working file menu's "Save changes to stash…" opens,
+        // which stays the way to it elsewhere, so narrow rows keep their
+        // room.
+        let stash = (stash && !compact).then(|| {
+            let clean = (self.work_status.as_ref()).is_none_or(|status| status.entries.is_empty());
+            let tooltip: SharedString = if clean {
+                "No changes to stash".into()
+            } else {
+                "Save changes to a stash…".into()
+            };
+            #[cfg(test)]
+            crate::views::note_control_tooltip(&"stash".into(), &tooltip);
+            let mark = confirmations::sync("stash", &self.path, &[]);
+            let control = copy_feedback::confirming(
+                action_frame("stash").track_focus(&self.git_action_focus.stash),
+                rems(0.5),
+                copy_feedback::Fit::Within,
+                mark,
+                confirmations::STASH,
+                "Stash",
+                tooltip,
+                cx,
+            );
+            let missing = marked || unread || clean;
+            let unavailable = looks_busy || marked || if unread { unread_looks } else { clean };
+            refusing(control, || "stash".into(), busy || missing, unavailable)
+                .debug_selector(|| "stash".into())
+                .accessibility_label("Stash")
+                .on_click(cx.listener(|this, _, window, cx| {
+                    if this.refuse_unread_press(cx) {
+                        return;
+                    }
+                    this.open_stash_form(window, cx)
+                }))
+        });
         let actions = [("fetch", "Fetch"), ("pull", "Pull"), ("push", "Push")]
             .into_iter()
             .zip(&text.actions)
             .zip(marks)
-            .map(|(((id, label), action), mark)| {
+            .zip(&self.git_action_focus.sync)
+            .map(|((((id, label), action), mark), focus)| {
                 // A marked tab's repository is not the one its target names.
                 // One whose status no read has given waits for it, and
                 // looks it only as the unread look comes, its remotes and
@@ -3223,7 +3348,8 @@ impl Diffbrew {
                             "",
                             action.compact_tooltip.clone(),
                             cx,
-                        ),
+                        )
+                        .track_focus(focus),
                         id,
                         action.name.clone(),
                     )
@@ -3239,7 +3365,7 @@ impl Diffbrew {
                     // Its rest width decides where the bar wraps, so the
                     // past tense takes its icon's and label's room alone.
                     copy_feedback::confirming(
-                        action_frame(id),
+                        action_frame(id).track_focus(focus),
                         rems(0.5),
                         copy_feedback::Fit::Within,
                         mark,
@@ -3320,6 +3446,7 @@ impl Diffbrew {
             let tooltip: SharedString = format!("Push target · {current}").into();
             crate::views::note_control_tooltip(&"push-target".into(), &tooltip);
             Button::new("push-target")
+                .track_focus(&self.git_action_focus.push_target)
                 .debug_selector(|| "push-target".into())
                 .secondary()
                 .h(crate::appearance::ui_size(if compact { 28. } else { 34. }))
@@ -3353,60 +3480,15 @@ impl Diffbrew {
                     menu
                 })
         });
-        let row = if compact {
-            // The branch picker and sync state share a group that wraps as if
-            // it had no width, so the row breaks only when the actions alone
-            // overflow it; the group then gives up its room. The header's
-            // compact row keeps the room a focused control's ring takes above
-            // these, so this row keeps it only below them.
-            div()
-                .px_3()
-                .pb(appearance::button_ring_room(cx))
-                .flex()
-                .flex_wrap()
-                .items_center()
-                .gap_2()
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        .flex()
-                        .items_center()
-                        .gap_2()
-                        .child(branch_picker)
-                        .children(sync_state)
-                        .children(operation_state),
-                )
-                .children(actions)
-                .children(push_target)
-                .children(edge_action)
-        } else {
-            div()
-                .min_h(crate::appearance::ui_size(46.))
-                .px_3()
-                .py_1()
-                .flex()
-                .flex_wrap()
-                .items_center()
-                .gap_2()
-                .child(branch_picker)
-                .children(sync_state)
-                .children(operation_state)
-                .child(div().flex_1())
-                .children(actions)
-                .children(push_target)
-                .children(edge_action)
-        };
-        div()
-            .debug_selector(|| "git-actions".into())
-            .flex()
-            .flex_col()
-            .flex_shrink_0()
-            .bg(rgb(p.panel))
-            .border_b_1()
-            .border_color(rgb(p.border))
-            .child(row)
-            .into_any_element()
+        GitActionParts {
+            branch_picker,
+            sync_state,
+            operation_state: operation_state.map(IntoElement::into_any_element),
+            stash: stash.map(IntoElement::into_any_element),
+            actions: actions.map(IntoElement::into_any_element).collect(),
+            push_target: push_target.map(IntoElement::into_any_element),
+            edge_action: edge_action.map(IntoElement::into_any_element),
+        }
     }
 
     /// What the Git action bar's text is made of now, borrowed.
@@ -3435,6 +3517,44 @@ impl Diffbrew {
             unavailable: self.shown_tab_unavailable(),
             reading: self.working_status_unread(),
             not_read: self.working_status_not_read(),
+        }
+    }
+}
+
+/// The Git action bar's controls in the order they are drawn
+/// ([`Diffbrew::git_action_parts`]).
+pub(crate) struct GitActionParts {
+    pub(crate) branch_picker: AnyElement,
+    pub(crate) sync_state: Option<AnyElement>,
+    pub(crate) operation_state: Option<AnyElement>,
+    pub(crate) stash: Option<AnyElement>,
+    pub(crate) actions: Vec<AnyElement>,
+    pub(crate) push_target: Option<AnyElement>,
+    pub(crate) edge_action: Option<AnyElement>,
+}
+
+/// App-owned focus for the Git actions the full chrome draws on the bar's
+/// row or, where they fit, the header's (`diffbrew::header_actions`). The
+/// two rows sit under different element paths, so a Button's own focus,
+/// keyed by its path, would be a new one after the window crosses that
+/// width, and a control holding focus would lose it.
+pub(crate) struct GitActionFocus {
+    pub(crate) picker: FocusHandle,
+    pub(crate) stash: FocusHandle,
+    /// Fetch's, Pull's and Push's, in that order.
+    pub(crate) sync: [FocusHandle; 3],
+    pub(crate) push_target: FocusHandle,
+    pub(crate) edge: FocusHandle,
+}
+
+impl GitActionFocus {
+    pub(crate) fn new(cx: &mut App) -> Self {
+        Self {
+            picker: cx.focus_handle(),
+            stash: cx.focus_handle(),
+            sync: [cx.focus_handle(), cx.focus_handle(), cx.focus_handle()],
+            push_target: cx.focus_handle(),
+            edge: cx.focus_handle(),
         }
     }
 }

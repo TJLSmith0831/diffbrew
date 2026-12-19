@@ -1745,7 +1745,7 @@ impl Diffbrew {
         show_stash_form(form, window, cx);
     }
 
-    fn open_stash_form(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub(crate) fn open_stash_form(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.operation_busy.is_some() {
             return;
         }

@@ -1808,18 +1808,18 @@ pub(crate) mod tests {
         // divider beside it (`tags::ScrollCue::divider`), the header's below
         // it and the footer's above it, in the regions they took with it.
         for (selector, before) in [
-            ("file-history-header", laid_out(1201., 136., 279., 180.5)),
-            ("file-history-top-row", laid_out(1210.5, 145.5, 260., 28.)),
-            ("file-history-title", laid_out(1210.5, 149.5, 87., 19.5)),
-            ("close-file-history", laid_out(1399.5, 145.5, 71., 28.)),
-            ("file-history-from", laid_out(1210.5, 212., 225.5, 16.)),
-            (MESSAGE, laid_out(1201., 317.5, 279., 172.)),
-            ("commit-message-toolbar", laid_out(1201., 317.5, 279., 34.)),
+            ("file-history-header", laid_out(1201., 89., 279., 180.5)),
+            ("file-history-top-row", laid_out(1210.5, 98.5, 260., 28.)),
+            ("file-history-title", laid_out(1210.5, 102.5, 87., 19.5)),
+            ("close-file-history", laid_out(1399.5, 98.5, 71., 28.)),
+            ("file-history-from", laid_out(1210.5, 165., 225.5, 16.)),
+            (MESSAGE, laid_out(1201., 270.5, 279., 172.)),
+            ("commit-message-toolbar", laid_out(1201., 270.5, 279., 34.)),
             (
                 "commit-message-viewport",
-                laid_out(1201., 351.5, 279., 137.),
+                laid_out(1201., 304.5, 279., 137.),
             ),
-            (LIST, laid_out(1201., 489.5, 279., 387.)),
+            (LIST, laid_out(1201., 442.5, 279., 434.)),
             ("file-history-footer", laid_out(1201., 877.5, 279., 69.5)),
             ("newer-file-page", laid_out(1210.5, 909.5, 92., 28.)),
             ("older-file-page", laid_out(1309., 909.5, 92., 28.)),

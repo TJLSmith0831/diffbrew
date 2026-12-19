@@ -944,7 +944,8 @@ mod git_actions_text_tests {
     ) {
         let (_fixture, app, cx) = history_window(cx).await;
         hold_quiet_reads_for_test(&app, cx);
-        cx.simulate_resize(size(px(1480.), px(800.)));
+        // Wide enough for the header's row to hold the bar's whole lines.
+        cx.simulate_resize(size(px(1920.), px(800.)));
         draw(cx);
         let built = || GIT_ACTIONS_TEXT_BUILT.with(std::cell::Cell::get);
         // The text built by frames at rest.
@@ -1137,7 +1138,7 @@ mod git_actions_text_tests {
             "the compact counts lead their tooltip with the counts"
         );
         cx.update(|window, cx| appearance::apply_text_sizes(13, 12, window, cx));
-        cx.simulate_resize(size(px(1480.), px(800.)));
+        cx.simulate_resize(size(px(1920.), px(800.)));
         draw(cx);
 
         let head = app.read_with(cx, |app, _| {

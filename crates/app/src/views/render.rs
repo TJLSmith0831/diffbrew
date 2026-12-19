@@ -514,15 +514,21 @@ impl Diffbrew {
         })
         .named("repository-columns");
         div()
+            .debug_selector(|| "repository-page".into())
             .size_full()
             .flex()
             .flex_col()
-            .child(self.render_git_actions(
-                chrome.is_compact(),
-                self.edge_form(chrome.is_compact(), window, cx),
-                self.sync_fit(chrome.is_compact(), window, cx),
-                cx,
-            ))
+            // The header holds the bar's controls where they fit beside its
+            // own (`header_actions`).
+            .when(self.header_actions_now(window, cx).is_none(), |page| {
+                page.child(self.render_git_actions(
+                    chrome.is_compact(),
+                    self.edge_form(chrome.is_compact(), window, cx),
+                    !chrome.is_compact() && self.full_stash(window, cx),
+                    self.sync_fit(chrome.is_compact(), window, cx),
+                    cx,
+                ))
+            })
             .child(self.render_operation_state(self.repository_width(window, cx), window, cx))
             .child(columns)
             .into_any_element()

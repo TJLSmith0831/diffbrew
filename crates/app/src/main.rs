@@ -807,6 +807,9 @@ struct Diffbrew {
     /// theme again once (`diffbrew::show_display_preferences`).
     applied_contrast: bool,
     app_focus: FocusHandle,
+    /// The Git actions' focus, which their move between the bar and the
+    /// header keeps ([`workspace::GitActionFocus`]).
+    git_action_focus: workspace::GitActionFocus,
     focus: FocusHandle,
     file_focus: FocusHandle,
     /// Quick source's "Tracked source information", which stands where the
@@ -1106,6 +1109,7 @@ impl Diffbrew {
             applied_contrast: appearance::more_contrast(cx),
             // The window's root, which draws no ring, is no Tab stop.
             app_focus: cx.focus_handle(),
+            git_action_focus: workspace::GitActionFocus::new(cx),
             // History's commit list, and the file list Compare's changed
             // files, Working Changes' files and File history's revisions
             // share: each a Tab stop (`nav_focus`).

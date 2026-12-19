@@ -3642,9 +3642,9 @@ async fn the_project_pane_is_held_back_where_the_page_cannot_fit_beside_it(
         app.read_with(cx, |app, _| app.settings.project_pane),
         "461 × 490: the setting stays on"
     );
-    let actions = cx.debug_bounds("git-actions").expect("the page's actions");
+    let page = cx.debug_bounds("repository-page").expect("the page");
     assert_eq!(
-        (actions.left(), actions.size.width),
+        (page.left(), page.size.width),
         (px(0.), px(461.)),
         "461 × 490: the page takes the body's whole width"
     );
@@ -3653,9 +3653,9 @@ async fn the_project_pane_is_held_back_where_the_page_cannot_fit_beside_it(
     let pane = cx
         .debug_bounds("project-pane")
         .expect("1480 × 973: the pane is drawn");
-    let actions = cx.debug_bounds("git-actions").expect("the page's actions");
+    let page = cx.debug_bounds("repository-page").expect("the page");
     assert_eq!(
-        (actions.left(), actions.right()),
+        (page.left(), page.right()),
         (pane.right(), px(1480.)),
         "1480 × 973: the page beside the pane"
     );
@@ -3889,7 +3889,7 @@ async fn focus_in_the_project_pane_moves_to_the_page_as_the_pane_leaves(cx: &mut
             "{step}: focus is on a control the frame draws"
         );
         let ring = ring_of(cx, &focused);
-        let actions = cx.debug_bounds("git-actions").expect("the page's actions");
+        let page = cx.debug_bounds("repository-page").expect("the page");
         assert!(
             !ring.is_empty(),
             "{step}: the page's first stop draws its ring"
@@ -3897,8 +3897,8 @@ async fn focus_in_the_project_pane_moves_to_the_page_as_the_pane_leaves(cx: &mut
         for outline in &ring {
             assert!(outline.whole, "{step}: its ring is whole, {outline:?}");
             assert!(
-                actions.contains(&outline.bounds.center()),
-                "{step}: the stop lies in the page's actions, {outline:?} in {actions:?}"
+                page.contains(&outline.bounds.center()),
+                "{step}: the stop lies in the page, {outline:?} in {page:?}"
             );
         }
         cx.update(|window, cx| window.focus_prev(cx));

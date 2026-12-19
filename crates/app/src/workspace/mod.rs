@@ -1234,7 +1234,7 @@ mod actions;
 mod menus;
 mod working_view;
 
-pub(crate) use actions::{dialog_refusal, dialog_refusing};
+pub(crate) use actions::{GitActionFocus, dialog_refusal, dialog_refusing};
 #[cfg(test)]
 pub(in crate::workspace) use menus::GIT_ACTIONS_TEXT_BUILT;
 #[cfg(test)]
