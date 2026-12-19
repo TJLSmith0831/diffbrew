@@ -25,6 +25,16 @@ pub const OPTIONS_TOOLTIP: &str = "Hide whitespace-only changes, expand unchange
 /// closes the Options menu below a separator it reads as state rather than
 /// as the title of an empty group, as "Original Git diff" did.
 pub const ORIGINAL_CAPTION: &str = "Showing the original Git diff";
+/// The label of the agent-comment toggle that ends the review options, before
+/// the caption, in both the full and the collapsed row.
+pub const COMMENT_TOGGLE: &str = "Comment";
+
+/// The full row's Comment toggle and the row gap before it; the collapsed
+/// row keeps it in the Options menu.
+pub fn comment_toggle_width(window: &Window) -> Pixels {
+    window.rem_size() * 0.25
+        + diffbrew_ui::labelled_button_width(COMMENT_TOGGLE, &COMMENT_LABEL, window)
+}
 
 /// The caption while the review's own read failed, as past its limits, and
 /// its error replaces the diff: the content area shows no diff, original or
@@ -152,10 +162,12 @@ pub fn options_menu(options: Options, busy: bool, reset_disabled: bool) -> [Menu
 
 /// The width the review options take on one row as they first appear, with
 /// [`ORIGINAL_CAPTION`]: `px_3` on either side, six items `gap_1` apart, and
-/// five small buttons with `px_2` on either side of a `text_sm` label.
+/// five small buttons with `px_2` on either side of a `text_sm` label, then
+/// the Comment toggle.
 pub fn options_row_width(window: &Window) -> Pixels {
     let rem = window.rem_size();
-    rem * (2. * 0.75 + 5. * 0.25 + 5. * 2. * 0.5)
+    comment_toggle_width(window)
+        + rem * (2. * 0.75 + 5. * 0.25 + 5. * 2. * 0.5)
         + cached_width(&OPTIONS_ROW, &LineKey::current(window), || {
             let label = rem * 0.875;
             let context = context_label(Options::default().context);
@@ -195,4 +207,6 @@ thread_local! {
         const { std::cell::RefCell::new(None) };
     /// The collapsed row's Options label and the caption it shows, laid out.
     static COLLAPSED_CAPTION: TextWidth = const { std::cell::RefCell::new(None) };
+    /// The Comment toggle's label, laid out.
+    static COMMENT_LABEL: TextWidth = const { std::cell::RefCell::new(None) };
 }

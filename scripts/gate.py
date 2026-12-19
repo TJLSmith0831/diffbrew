@@ -79,6 +79,7 @@ GIT_ISOLATION_PREFIX = (
     "env " + " ".join(f"-u {name}" for name in GIT_ISOLATION_UNSET) + " GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=$(mktemp) "
 )
 FALLBACK_CRATES = {
+    "crates/agents": "diffbrew-agents",
     "crates/app": "diffbrew",
     "crates/diff-model": "diffbrew-diff-model",
     "crates/diff-ui": "diffbrew-diff-ui",

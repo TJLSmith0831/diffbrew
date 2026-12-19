@@ -38,6 +38,7 @@ gpui-kit = { version = "=0.10.0", features = [
     "tree-sitter-svelte",
     "tree-sitter-astro",
 ] }
+diffbrew-agents = { path = "../agents" }
 diffbrew-core = { path = "../git-core" }
 diffbrew-diff-model = { path = "../diff-model" }
 diffbrew-diff-ui = { path = "../diff-ui" }

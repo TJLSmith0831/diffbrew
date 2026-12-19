@@ -1443,6 +1443,7 @@ dependencies = [
  "anyhow",
  "ashpd",
  "block2 0.6.2",
+ "diffbrew-agents",
  "diffbrew-core",
  "diffbrew-diff-model",
  "diffbrew-diff-ui",
@@ -1481,6 +1482,14 @@ dependencies = [
  "sha2 0.11.3",
  "tempfile",
  "unicode-segmentation",
+]
+
+[[package]]
+name = "diffbrew-agents"
+version = "0.1.5"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

@@ -41,6 +41,7 @@ if str(_DEV_DIR) not in sys.path:
 import sync_adapters  # noqa: E402
 
 WORKSPACE_CRATE_SAFETY: tuple[tuple[str, str, str | None], ...] = (
+    ("crates/agents", "src/lib.rs", "#![forbid(unsafe_code)]"),
     ("crates/git-core", "src/lib.rs", "#![forbid(unsafe_code)]"),
     ("crates/theme", "src/lib.rs", "#![forbid(unsafe_code)]"),
     ("crates/diff-model", "src/lib.rs", "#![forbid(unsafe_code)]"),

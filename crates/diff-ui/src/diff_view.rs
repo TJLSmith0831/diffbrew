@@ -84,6 +84,9 @@ pub struct DiffView {
     editor: Entity<EditorState>,
     rows: Arc<[LineNumbers]>,
     change_rows: Arc<[usize]>,
+    /// The rows that carry an agent comment thread, marked in the gutter
+    /// ([`Self::set_comment_rows`]).
+    comment_rows: Arc<[usize]>,
     change_index: Option<usize>,
     column_width: f32,
     single_column: bool,
@@ -576,6 +579,14 @@ impl DiffView {
         self.focus_handle(cx)
             .is_focused(window)
             .then_some(partial.diff.area == ChangeArea::Staged)
+    }
+
+    /// Marks `rows` in the gutter as carrying a comment thread.
+    pub fn set_comment_rows(&mut self, rows: Vec<usize>, cx: &mut Context<Self>) {
+        if *self.comment_rows != *rows {
+            self.comment_rows = rows.into();
+            cx.notify();
+        }
     }
 
     /// The row the text's caret is on.
@@ -1386,6 +1397,7 @@ pub fn new_numbered(
             editor,
             rows,
             change_rows: Arc::from([]),
+            comment_rows: Arc::from([]),
             change_index: None,
             column_width,
             single_column,
@@ -1443,6 +1455,7 @@ impl Render for DiffView {
         let painted_scroll = Rc::clone(&self.pending_scroll);
         let gutter_origin = Rc::clone(&self.gutter_origin);
         let rows = Arc::clone(&self.rows);
+        let comment_rows = Arc::clone(&self.comment_rows);
         let trace_label = self.label.clone();
         let row_count = rows.len();
         let column_width = self.column_width * diffbrew_ui::appearance::code_scale();
@@ -1548,6 +1561,7 @@ impl Render for DiffView {
                         paint_gutter(
                             &editor,
                             &rows,
+                            &comment_rows,
                             column_width,
                             single_column,
                             soft_wrap,
@@ -2675,11 +2689,12 @@ impl Viewport {
 
 #[expect(
     clippy::too_many_arguments,
-    reason = "gutter painting takes editor, rows, column width, palette, soft_wrap, bounds, window, and context"
+    reason = "gutter painting takes editor, rows, comment rows, column width, soft_wrap, bounds, window, and context"
 )]
 fn paint_gutter(
     editor: &Entity<EditorState>,
     rows: &[LineNumbers],
+    comment_rows: &[usize],
     column_width: f32,
     single_column: bool,
     soft_wrap: bool,
@@ -2771,6 +2786,14 @@ fn paint_gutter(
                         size(bounds.size.width - px(1.), line_height),
                     ),
                     rgb(background),
+                ));
+            }
+            if comment_rows.contains(&row) {
+                // A comment thread's rows: an accent bar at the gutter's
+                // leading edge, the width of a focus ring's stroke.
+                window.paint_quad(fill(
+                    Bounds::new(point(bounds.origin.x, y), size(px(3.), line_height)),
+                    rgb(palette.accent),
                 ));
             }
             if !is_first_wrap_row {

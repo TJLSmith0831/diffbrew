@@ -888,6 +888,8 @@ impl Diffbrew {
         if self.page == AppPage::Repository {
             self.prepare_editor(false, window, cx);
         }
+        // The agent's edits land here: comment threads follow their lines.
+        self.sync_agent_comments(cx);
     }
 }
 

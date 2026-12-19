@@ -419,16 +419,19 @@ impl Diffbrew {
                     .size(px(self.settings.inspector_width))
                     .size_range(Self::inspector_range(width, &columns))
                     .flex_none()
-                    .child(match working_layout {
-                        Some(layout) if self.mode == WorkspaceMode::Working => self
-                            .render_working_inspector(
-                                layout,
-                                inspector_width,
-                                columns.pinned,
-                                window,
-                                cx,
-                            ),
-                        _ => self.render_inspector(files_header, window, cx),
+                    .child({
+                        let details = match working_layout {
+                            Some(layout) if self.mode == WorkspaceMode::Working => self
+                                .render_working_inspector(
+                                    layout,
+                                    inspector_width,
+                                    columns.pinned,
+                                    window,
+                                    cx,
+                                ),
+                            _ => self.render_inspector(files_header, window, cx),
+                        };
+                        self.render_inspector_tabs(details, cx)
                     }),
             );
         workspace.into_any_element()

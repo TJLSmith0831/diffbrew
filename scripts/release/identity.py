@@ -34,6 +34,7 @@ from collections.abc import Sequence
 
 SUPPORTED_PLATFORMS = ("aarch64-apple-darwin", "aarch64-unknown-linux-gnu", "x86_64-unknown-linux-gnu")
 MEMBERS = {
+    "crates/agents": "diffbrew-agents",
     "crates/app": "diffbrew",
     "crates/diff-model": "diffbrew-diff-model",
     "crates/diff-ui": "diffbrew-diff-ui",

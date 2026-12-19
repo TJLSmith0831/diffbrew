@@ -1673,6 +1673,8 @@ impl Diffbrew {
                         } else {
                             empty("Content unchanged", "Only the file mode or path changed.")
                         }
+                    } else if self.comment_mode() {
+                        self.render_comment_diff(cx)
                     } else if self.text_mode == TextMode::Unified
                         && let Some(view) = &self.patch_view
                     {
