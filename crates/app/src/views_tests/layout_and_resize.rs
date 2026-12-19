@@ -375,11 +375,7 @@ async fn a_preferred_file_that_arrives_is_centred_in_the_frame_that_resizes_its_
         app.update(cx, |app, cx| {
             app.preferred_file = Some(app.files[70].path().to_owned());
             let files = app.files.clone();
-            app.receive(
-                Output::Changes(files, std::time::Duration::ZERO),
-                window,
-                cx,
-            );
+            app.receive(Output::Changes(files), window, cx);
         })
     });
     assert_eq!(app.read_with(cx, |app, _| app.selected_file), Some(70));
@@ -3646,9 +3642,9 @@ async fn the_project_pane_is_held_back_where_the_page_cannot_fit_beside_it(
         app.read_with(cx, |app, _| app.settings.project_pane),
         "461 × 490: the setting stays on"
     );
-    let actions = cx.debug_bounds("git-actions").expect("the page's actions");
+    let page = cx.debug_bounds("repository-page").expect("the page");
     assert_eq!(
-        (actions.left(), actions.size.width),
+        (page.left(), page.size.width),
         (px(0.), px(461.)),
         "461 × 490: the page takes the body's whole width"
     );
@@ -3657,9 +3653,9 @@ async fn the_project_pane_is_held_back_where_the_page_cannot_fit_beside_it(
     let pane = cx
         .debug_bounds("project-pane")
         .expect("1480 × 973: the pane is drawn");
-    let actions = cx.debug_bounds("git-actions").expect("the page's actions");
+    let page = cx.debug_bounds("repository-page").expect("the page");
     assert_eq!(
-        (actions.left(), actions.right()),
+        (page.left(), page.right()),
         (pane.right(), px(1480.)),
         "1480 × 973: the page beside the pane"
     );
@@ -3893,7 +3889,7 @@ async fn focus_in_the_project_pane_moves_to_the_page_as_the_pane_leaves(cx: &mut
             "{step}: focus is on a control the frame draws"
         );
         let ring = ring_of(cx, &focused);
-        let actions = cx.debug_bounds("git-actions").expect("the page's actions");
+        let page = cx.debug_bounds("repository-page").expect("the page");
         assert!(
             !ring.is_empty(),
             "{step}: the page's first stop draws its ring"
@@ -3901,8 +3897,8 @@ async fn focus_in_the_project_pane_moves_to_the_page_as_the_pane_leaves(cx: &mut
         for outline in &ring {
             assert!(outline.whole, "{step}: its ring is whole, {outline:?}");
             assert!(
-                actions.contains(&outline.bounds.center()),
-                "{step}: the stop lies in the page's actions, {outline:?} in {actions:?}"
+                page.contains(&outline.bounds.center()),
+                "{step}: the stop lies in the page, {outline:?} in {page:?}"
             );
         }
         cx.update(|window, cx| window.focus_prev(cx));
@@ -3945,7 +3941,7 @@ fn tab_onto(cx: &mut VisualTestContext, selector: &'static str) -> FocusHandle {
 
 /// The page keeps its controls whether the project pane is drawn beside
 /// it or held back, each control's element ID the same in both forms
-/// (`page_alone`): a focused page Button, Targets in the page's actions,
+/// (`page_alone`): a focused page Button, the branch picker in the page's actions,
 /// Continue in a paused merge's banner or Import… in Settings' Your
 /// themes, keeps focus, drawn with its ring, as the window narrows from
 /// 1480 × 973 to 461 × 490 and widens again, and as the pane is turned
@@ -4031,7 +4027,7 @@ async fn the_page_keeps_focus_as_the_project_pane_comes_and_goes(cx: &mut TestAp
         }
         assert!(cx.debug_bounds("project-pane").is_some(), "{control}");
     };
-    for control in ["git-actions-toggle", "continue-operation"] {
+    for control in ["current-branch", "continue-operation"] {
         let focus = tab_onto(cx, control);
         crosses(cx, control, focus);
     }

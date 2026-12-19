@@ -389,6 +389,13 @@ impl Diffbrew {
         self.loading.is_some() || self.history_search_pending() || self.inspection_open()
     }
 
+    /// Whether another passive read holds the reader, which Changes'
+    /// scrolling diff waits behind: the reader runs one read at a time,
+    /// and each one it is given supersedes the rest.
+    pub(super) fn reader_held(&self) -> bool {
+        self.loading.is_some() || self.history_search_pending() || self.automatic.task.is_some()
+    }
+
     /// Whether File history, a revision inspection or Blame is open, which
     /// holds quiet reads off until it closes.
     fn inspection_open(&self) -> bool {
@@ -426,6 +433,10 @@ impl Diffbrew {
     }
 
     pub(super) fn try_automatic_refresh(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        // Every read calls this as it ends: the scrolling diff owed behind
+        // it goes first. A quiet read that starts after supersedes it, and
+        // it is owed again until that read ends.
+        self.try_working_patches(window, cx);
         if !self.automatic.can_start(
             self.page == AppPage::Repository,
             self.operation_busy.is_some(),

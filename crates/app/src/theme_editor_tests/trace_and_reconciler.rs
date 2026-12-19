@@ -1810,9 +1810,11 @@ fn picker_cards_keep_the_grid_geometry(cx: &mut TestAppContext) {
             "at {width} px the built-ins fill their rows: {tops:?}"
         );
         if width == 1440. {
+            // The brand theme made thirteen dark built-ins, one row more
+            // than twelve fill at four columns.
             assert!(
-                tops.len() <= 5,
-                "twenty built-ins take at most five rows at 1,440 × 900"
+                tops.len() <= 6,
+                "twenty-one built-ins take at most six rows at 1,440 × 900"
             );
         }
         assert_eq!(column(&custom[0]), *lefts.iter().next().unwrap());

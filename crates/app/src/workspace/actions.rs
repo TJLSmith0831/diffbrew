@@ -118,11 +118,6 @@ impl Diffbrew {
             }
             _ => None,
         };
-        let submitted_branch = match &command {
-            WriteCommand::Checkout { branch } => Some(branch.clone()),
-            WriteCommand::CreateBranch { name, .. } => Some(name.clone()),
-            _ => None,
-        };
         let success_notice = match &command {
             WriteCommand::Integration(diffbrew_core::IntegrationCommand::Resolve {
                 expected,
@@ -423,9 +418,6 @@ impl Diffbrew {
                 if succeeded && was_squash_merge && this.path.as_ref() == Some(&path) {
                     this.prefill_squash_message(path.clone(), window, cx);
                 }
-                if this.path.as_ref()==Some(&path) && succeeded && submitted_branch.as_deref().is_some_and(|branch| this.branch_name.read(cx).value().trim() == branch) {
-                    this.branch_name.update(cx,|input,cx|input.set_value("",window,cx));
-                }
                 let download = downloading_lfs.then(|| (succeeded, this.lfs_download_ends(lfs_failure, lfs_selection)));
                 this.read_after_write(&path, refresh_history || refused, download, window, cx);
                 if let Some((_, remote, local_branch, remote_branch)) = follow_up_push {
@@ -550,7 +542,7 @@ impl Diffbrew {
     ) -> Entity<WorkingInspectorLayout> {
         let previous_list = self.working_scroll.0.borrow().last_item_size;
         let viewport = window.viewport_size().height;
-        // Measure the list/composer body after Targets, feedback, the Changes
+        // Measure the list/composer body after the action bar, feedback, the Changes
         // header and wrapping path/selection controls have taken their space.
         let layout = self.working_layout.take().unwrap_or_else(|| {
             cx.new(|_| WorkingInspectorLayout {
@@ -2988,8 +2980,8 @@ impl Diffbrew {
 
     /// The Git action bar. `compact`, in a window too short for its full form
     /// (`views::Chrome`), it is one row of 28 px controls: the branch picker
-    /// and sync state give up their width first, and Fetch, Pull, Push and
-    /// Targets keep only their icons, their accessible names, and tooltips
+    /// and sync state give up their width first, and Fetch, Pull and Push
+    /// keep only their icons, their accessible names, and tooltips
     /// that lead with those names. Their actions, states and order are the
     /// full form's.
     /// `edge_form` is how the repository edge is drawn
@@ -3000,13 +2992,95 @@ impl Diffbrew {
     /// icon keeps its label as its accessible name and tooltip, and a line
     /// without its caption, or a glyph, keeps the whole line as its name and
     /// in its tooltip.
+    /// The Git action bar: the branch picker, the branch's state and its
+    /// actions ([`GitActionParts`]) on a row of their own.
     pub(crate) fn render_git_actions(
         &self,
         compact: bool,
         edge_form: crate::empty_state::EdgeForm,
+        stash: bool,
         sync: crate::views::SyncFit,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        let p = palette(cx);
+        let GitActionParts {
+            branch_picker,
+            sync_state,
+            operation_state,
+            stash,
+            actions,
+            push_target,
+            edge_action,
+        } = self.git_action_parts(compact, edge_form, stash, sync, cx);
+        let row = if compact {
+            // The branch picker and sync state share a group that wraps as if
+            // it had no width, so the row breaks only when the actions alone
+            // overflow it; the group then gives up its room. The header's
+            // compact row keeps the room a focused control's ring takes above
+            // these, so this row keeps it only below them.
+            div()
+                .px_3()
+                .pb(appearance::button_ring_room(cx))
+                .flex()
+                .flex_wrap()
+                .items_center()
+                .gap_2()
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .flex()
+                        .items_center()
+                        .gap_2()
+                        .child(branch_picker)
+                        .children(sync_state)
+                        .children(operation_state),
+                )
+                .children(stash)
+                .children(actions)
+                .children(push_target)
+                .children(edge_action)
+        } else {
+            div()
+                .min_h(crate::appearance::ui_size(46.))
+                .px_3()
+                .py_1()
+                .flex()
+                .flex_wrap()
+                .items_center()
+                .gap_2()
+                .child(branch_picker)
+                .children(sync_state)
+                .children(operation_state)
+                .child(div().flex_1())
+                .children(stash)
+                .children(actions)
+                .children(push_target)
+                .children(edge_action)
+        };
+        div()
+            .debug_selector(|| "git-actions".into())
+            .flex()
+            .flex_col()
+            .flex_shrink_0()
+            .bg(rgb(p.panel))
+            .border_b_1()
+            .border_color(rgb(p.border))
+            .child(row)
+            .into_any_element()
+    }
+
+    /// The Git action bar's controls, which its own row draws
+    /// ([`Self::render_git_actions`]) or, where they fit beside its
+    /// controls, the repository header.
+    pub(crate) fn git_action_parts(
+        &self,
+        compact: bool,
+        edge_form: crate::empty_state::EdgeForm,
+        stash: bool,
+        sync: crate::views::SyncFit,
+        cx: &mut Context<Self>,
+    ) -> GitActionParts {
         let sync_form = sync.form;
         let p = palette(cx);
         let busy = self.operation_busy.is_some();
@@ -3026,10 +3100,9 @@ impl Diffbrew {
         let narrow = compact && edge_form.glyph;
         let branch_picker = self.render_branch_picker(compact, narrow, sync.picker, cx);
         // The bar's text, built only when what it is made of changes
-        // ([`GitActionsInputs`]), and what else the frame reads of Targets'
-        // fields, borrowed from their text: Fetch's, Pull's and Push's
-        // confirmations for the target each acts on.
-        let (text, marks, remote_set, remote_branch_set, branch_empty) = {
+        // ([`GitActionsInputs`]), and Fetch's, Pull's and Push's
+        // confirmations for the remote target each acts on.
+        let (text, marks, remote_set, remote_branch_set) = {
             let inputs = self.git_actions_inputs(cx);
             let text = GIT_ACTIONS_TEXT.with_borrow_mut(|cache| {
                 cache
@@ -3054,7 +3127,6 @@ impl Diffbrew {
                 marks,
                 inputs.push_url.is_some(),
                 !remote_branch.is_empty(),
-                field_text(self.branch_name.read(cx)).is_empty(),
             )
         };
         // A repository at an edge (detached HEAD, no remote, no commits yet
@@ -3063,17 +3135,21 @@ impl Diffbrew {
         let edge = text.edge.as_ref();
         let glyph = edge.and_then(|edge| edge.glyph).filter(|_| narrow);
         let line_left = narrow && glyph.is_none();
-        // The edge's action joins the actions, after Push and before
-        // Targets, so in a half tile it wraps with Targets rather than
-        // pushing Push to a row of its own.
+        // The edge's action joins the actions, last, so in a half tile it
+        // wraps alone rather than pushing Push to a row of its own.
         let edge_action =
             edge.and_then(|edge| edge.action).map(|action| {
                 let labelled = edge_form.labelled && !compact;
+                let focus = &self.git_action_focus.edge;
                 let control = if labelled {
-                    button(action.id, action.label, action.symbol, false).secondary()
+                    button(action.id, action.label, action.symbol, false)
+                        .secondary()
+                        .track_focus(focus)
                 } else {
                     crate::views::compact_control_name(
-                        button(action.id, "", action.symbol, false).secondary(),
+                        button(action.id, "", action.symbol, false)
+                            .secondary()
+                            .track_focus(focus),
                         action.id,
                         action.label,
                     )
@@ -3190,12 +3266,50 @@ impl Diffbrew {
                 .text_color(rgb(p.warning))
                 .child(operation)
         });
+        // Stash, first of the full chrome's actions where it fits
+        // (`diffbrew::full_stash`): the working changes saved aside through
+        // the form the working file menu's "Save changes to stash…" opens,
+        // which stays the way to it elsewhere, so narrow rows keep their
+        // room.
+        let stash = (stash && !compact).then(|| {
+            let clean = (self.work_status.as_ref()).is_none_or(|status| status.entries.is_empty());
+            let tooltip: SharedString = if clean {
+                "No changes to stash".into()
+            } else {
+                "Save changes to a stash…".into()
+            };
+            #[cfg(test)]
+            crate::views::note_control_tooltip(&"stash".into(), &tooltip);
+            let mark = confirmations::sync("stash", &self.path, &[]);
+            let control = copy_feedback::confirming(
+                action_frame("stash").track_focus(&self.git_action_focus.stash),
+                rems(0.5),
+                copy_feedback::Fit::Within,
+                mark,
+                confirmations::STASH,
+                "Stash",
+                tooltip,
+                cx,
+            );
+            let missing = marked || unread || clean;
+            let unavailable = looks_busy || marked || if unread { unread_looks } else { clean };
+            refusing(control, || "stash".into(), busy || missing, unavailable)
+                .debug_selector(|| "stash".into())
+                .accessibility_label("Stash")
+                .on_click(cx.listener(|this, _, window, cx| {
+                    if this.refuse_unread_press(cx) {
+                        return;
+                    }
+                    this.open_stash_form(window, cx)
+                }))
+        });
         let actions = [("fetch", "Fetch"), ("pull", "Pull"), ("push", "Push")]
             .into_iter()
             .zip(&text.actions)
             .zip(marks)
-            .map(|(((id, label), action), mark)| {
-                // A marked tab's repository is not the one Targets name.
+            .zip(&self.git_action_focus.sync)
+            .map(|((((id, label), action), mark), focus)| {
+                // A marked tab's repository is not the one its target names.
                 // One whose status no read has given waits for it, and
                 // looks it only as the unread look comes, its remotes and
                 // branch being none until then.
@@ -3234,7 +3348,8 @@ impl Diffbrew {
                             "",
                             action.compact_tooltip.clone(),
                             cx,
-                        ),
+                        )
+                        .track_focus(focus),
                         id,
                         action.name.clone(),
                     )
@@ -3250,7 +3365,7 @@ impl Diffbrew {
                     // Its rest width decides where the bar wraps, so the
                     // past tense takes its icon's and label's room alone.
                     copy_feedback::confirming(
-                        action_frame(id),
+                        action_frame(id).track_focus(focus),
                         rems(0.5),
                         copy_feedback::Fit::Within,
                         mark,
@@ -3322,277 +3437,58 @@ impl Diffbrew {
                         );
                     }))
             });
-        let open = self.git_actions_open;
-        let targets = if compact {
-            crate::views::compact_control_name(
-                button("git-actions-toggle", "", "sliders", open),
-                "git-actions-toggle",
-                "Targets",
-            )
-            .tooltip(if open {
-                "Targets · Hide branch and remote targets"
-            } else {
-                "Targets · Show branch and remote targets"
-            })
-        } else {
-            button("git-actions-toggle", "Targets", "sliders", open).tooltip(if open {
-                "Hide branch and remote targets"
-            } else {
-                "Show branch and remote targets"
-            })
+        // Push's remote: the upstream's, else the first configured
+        // (`remote_defaults`). With more than one remote, the caret beside
+        // Push picks another until the branch or its upstream changes.
+        let push_target = (self.remotes.len() > 1).then(|| {
+            let owner = cx.entity().downgrade();
+            let current = field_text(self.remote_name.read(cx)).into_owned();
+            let tooltip: SharedString = format!("Push target · {current}").into();
+            crate::views::note_control_tooltip(&"push-target".into(), &tooltip);
+            Button::new("push-target")
+                .track_focus(&self.git_action_focus.push_target)
+                .debug_selector(|| "push-target".into())
+                .secondary()
+                .h(crate::appearance::ui_size(if compact { 28. } else { 34. }))
+                .dropdown_caret(true)
+                .accessibility_label(tooltip.clone())
+                .tooltip(tooltip)
+                .disabled(busy || marked)
+                .app_menu(move |mut menu, _, cx| {
+                    let Some(view) = owner.upgrade() else {
+                        return menu;
+                    };
+                    let this = view.read(cx);
+                    let wait = this.menu_wait();
+                    let current = field_text(this.remote_name.read(cx)).into_owned();
+                    menu = menu.label("Push to");
+                    for remote in this.remotes.iter().take(12) {
+                        let name = remote.name.clone();
+                        let owner = owner.clone();
+                        menu = menu.item(
+                            crate::native_accessibility::waiting_item(name.clone(), false, wait)
+                                .checked(name == current)
+                                .on_click(move |_, window, cx| {
+                                    let _ = owner.update(cx, |this, cx| {
+                                        this.remote_name.update(cx, |input, cx| {
+                                            input.set_value(name.clone(), window, cx)
+                                        });
+                                    });
+                                }),
+                        );
+                    }
+                    menu
+                })
+        });
+        GitActionParts {
+            branch_picker,
+            sync_state,
+            operation_state: operation_state.map(IntoElement::into_any_element),
+            stash: stash.map(IntoElement::into_any_element),
+            actions: actions.map(IntoElement::into_any_element).collect(),
+            push_target: push_target.map(IntoElement::into_any_element),
+            edge_action: edge_action.map(IntoElement::into_any_element),
         }
-        .debug_selector(|| "git-actions-toggle".into())
-        .toggled(open)
-        .on_click(cx.listener(|this, _, _, cx| {
-            this.git_actions_open = !this.git_actions_open;
-            cx.notify();
-        }));
-        let row = if compact {
-            // The branch picker and sync state share a group that wraps as if
-            // it had no width, so the row breaks only when the actions alone
-            // overflow it; the group then gives up its room. The header's
-            // compact row keeps the room a focused control's ring takes above
-            // these, so this row keeps it only below them.
-            div()
-                .px_3()
-                .pb(appearance::button_ring_room(cx))
-                .flex()
-                .flex_wrap()
-                .items_center()
-                .gap_2()
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        .flex()
-                        .items_center()
-                        .gap_2()
-                        .child(branch_picker)
-                        .children(sync_state)
-                        .children(operation_state),
-                )
-                .children(actions)
-                .children(edge_action)
-                .child(targets)
-        } else {
-            div()
-                .min_h(crate::appearance::ui_size(46.))
-                .px_3()
-                .py_1()
-                .flex()
-                .flex_wrap()
-                .items_center()
-                .gap_2()
-                .child(branch_picker)
-                .children(sync_state)
-                .children(operation_state)
-                .child(div().flex_1())
-                .children(actions)
-                .children(edge_action)
-                .child(targets)
-        };
-        div()
-            .debug_selector(|| "git-actions".into())
-            .flex()
-            .flex_col()
-            .flex_shrink_0()
-            .bg(rgb(p.panel))
-            .border_b_1()
-            .border_color(rgb(p.border))
-            .child(row)
-            .when(self.git_actions_open, |el| {
-                #[cfg(test)]
-                TARGETS_DESTINATION.set(Some(text.destination.clone()));
-                el.child(
-                    div()
-                        .px_4()
-                        .pb_3()
-                        .flex()
-                        .flex_col()
-                        .gap_2()
-                        .child(
-                            div()
-                                .flex()
-                                .flex_wrap()
-                                .items_end()
-                                .gap_3()
-                                .child(
-                                    div()
-                                        .flex()
-                                        .flex_col()
-                                        .gap_1()
-                                        .child(action_field_label(
-                                            "Find or create a branch",
-                                            p.muted,
-                                        ))
-                                        .child(
-                                            div()
-                                                .flex()
-                                                .items_center()
-                                                .gap_1()
-                                                .child(
-                                                    div().w(appearance::ui_size(170.)).child(
-                                                        refusing_input(
-                                                            Input::new(&self.branch_name)
-                                                                .aria_label(
-                                                                    "Branch to switch to or create",
-                                                                )
-                                                                .text_size(
-                                                                    crate::appearance::ui_text(12.),
-                                                                ),
-                                                            || "branch-name".into(),
-                                                            busy,
-                                                            looks_busy,
-                                                        ),
-                                                    ),
-                                                )
-                                                // Each reads Switched or Created where it was
-                                                // touched once Git reports success, though the
-                                                // name field it read has emptied.
-                                                .child(
-                                                    copy_feedback::feedback_button(
-                                                        confirmations::branch_form(
-                                                            "checkout-branch",
-                                                            &self.path,
-                                                        ),
-                                                        confirmations::SWITCH,
-                                                        "Switch",
-                                                        branch_form_tooltip(
-                                                            "checkout-branch",
-                                                            "Switch to the named local branch",
-                                                            marked,
-                                                        ),
-                                                        cx,
-                                                    )
-                                                    .map(|switch| {
-                                                        refusing(
-                                                            switch,
-                                                            || "checkout-branch".into(),
-                                                            busy || branch_empty || marked,
-                                                            looks_busy || branch_empty || marked,
-                                                        )
-                                                    })
-                                                    .on_click(cx.listener(|this, _, window, cx| {
-                                                        let branch = this
-                                                            .branch_name
-                                                            .read(cx)
-                                                            .value()
-                                                            .trim()
-                                                            .to_owned();
-                                                        let origin = confirmations::branch_form(
-                                                            "checkout-branch",
-                                                            &this.path,
-                                                        );
-                                                        this.write_from(
-                                                            WriteCommand::Checkout { branch },
-                                                            "Switching branch…",
-                                                            Some(origin.into()),
-                                                            window,
-                                                            cx,
-                                                        );
-                                                    })),
-                                                )
-                                                .child(
-                                                    copy_feedback::feedback_button(
-                                                        confirmations::branch_form(
-                                                            "create-branch",
-                                                            &self.path,
-                                                        ),
-                                                        confirmations::CREATE,
-                                                        "Create",
-                                                        branch_form_tooltip(
-                                                            "create-branch",
-                                                            "Create and switch to a branch from HEAD",
-                                                            marked,
-                                                        ),
-                                                        cx,
-                                                    )
-                                                    .map(|create| {
-                                                        refusing(
-                                                            create,
-                                                            || "create-branch".into(),
-                                                            busy || branch_empty || marked,
-                                                            looks_busy || branch_empty || marked,
-                                                        )
-                                                    })
-                                                    .on_click(cx.listener(|this, _, window, cx| {
-                                                        let name = this
-                                                            .branch_name
-                                                            .read(cx)
-                                                            .value()
-                                                            .trim()
-                                                            .to_owned();
-                                                        let origin = confirmations::branch_form(
-                                                            "create-branch",
-                                                            &this.path,
-                                                        );
-                                                        this.write_from(
-                                                            WriteCommand::CreateBranch {
-                                                                name,
-                                                                start_point: None,
-                                                            },
-                                                            "Creating branch…",
-                                                            Some(origin.into()),
-                                                            window,
-                                                            cx,
-                                                        );
-                                                    })),
-                                                ),
-                                        ),
-                                )
-                                .child(
-                                    div()
-                                        .w(px(1.))
-                                        .h(crate::appearance::ui_size(32.))
-                                        .mx_1()
-                                        .bg(rgb(p.border)),
-                                )
-                                .child(
-                                    div()
-                                        .w(appearance::ui_size(120.))
-                                        .flex()
-                                        .flex_col()
-                                        .gap_1()
-                                        .child(action_field_label("Remote", p.muted))
-                                        .child(refusing_input(
-                                            Input::new(&self.remote_name)
-                                                .aria_label("Git remote target")
-                                                .text_size(crate::appearance::ui_text(12.)),
-                                            || "remote-name".into(),
-                                            busy,
-                                            looks_busy,
-                                        )),
-                                )
-                                .child(
-                                    div()
-                                        .w(appearance::ui_size(200.))
-                                        .flex()
-                                        .flex_col()
-                                        .gap_1()
-                                        .child(action_field_label("Remote branch", p.muted))
-                                        .child(refusing_input(
-                                            Input::new(&self.remote_branch)
-                                                .aria_label("Remote branch target")
-                                                .text_size(crate::appearance::ui_text(12.)),
-                                            || "remote-branch".into(),
-                                            busy,
-                                            looks_busy,
-                                        )),
-                                ),
-                        )
-                        .child(
-                            div()
-                                .flex()
-                                .items_center()
-                                .gap_1p5()
-                                .text_size(crate::appearance::ui_text(11.))
-                                .text_color(rgb(p.muted))
-                                .child(icon("remote", 12., p.muted))
-                                .child(div().min_w_0().truncate().child(text.destination.clone())),
-                        ),
-                )
-            })
-            .into_any_element()
     }
 
     /// What the Git action bar's text is made of now, borrowed.
@@ -3621,6 +3517,44 @@ impl Diffbrew {
             unavailable: self.shown_tab_unavailable(),
             reading: self.working_status_unread(),
             not_read: self.working_status_not_read(),
+        }
+    }
+}
+
+/// The Git action bar's controls in the order they are drawn
+/// ([`Diffbrew::git_action_parts`]).
+pub(crate) struct GitActionParts {
+    pub(crate) branch_picker: AnyElement,
+    pub(crate) sync_state: Option<AnyElement>,
+    pub(crate) operation_state: Option<AnyElement>,
+    pub(crate) stash: Option<AnyElement>,
+    pub(crate) actions: Vec<AnyElement>,
+    pub(crate) push_target: Option<AnyElement>,
+    pub(crate) edge_action: Option<AnyElement>,
+}
+
+/// App-owned focus for the Git actions the full chrome draws on the bar's
+/// row or, where they fit, the header's (`diffbrew::header_actions`). The
+/// two rows sit under different element paths, so a Button's own focus,
+/// keyed by its path, would be a new one after the window crosses that
+/// width, and a control holding focus would lose it.
+pub(crate) struct GitActionFocus {
+    pub(crate) picker: FocusHandle,
+    pub(crate) stash: FocusHandle,
+    /// Fetch's, Pull's and Push's, in that order.
+    pub(crate) sync: [FocusHandle; 3],
+    pub(crate) push_target: FocusHandle,
+    pub(crate) edge: FocusHandle,
+}
+
+impl GitActionFocus {
+    pub(crate) fn new(cx: &mut App) -> Self {
+        Self {
+            picker: cx.focus_handle(),
+            stash: cx.focus_handle(),
+            sync: [cx.focus_handle(), cx.focus_handle(), cx.focus_handle()],
+            push_target: cx.focus_handle(),
+            edge: cx.focus_handle(),
         }
     }
 }

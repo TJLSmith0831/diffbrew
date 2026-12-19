@@ -20,13 +20,8 @@ pub const OPTIONS_TOOLTIP: &str = "Hide whitespace-only changes, expand unchange
      context (3, 12, 48, then 192 lines) or reset to the original diff. Source tabs keep exact \
      content; partial staging requires the original diff.";
 
-/// The caption while the review shows Git's own diff. Like the captions of
-/// the review's other states, it says what the review shows, so where it
-/// closes the Options menu below a separator it reads as state rather than
-/// as the title of an empty group, as "Original Git diff" did.
-pub const ORIGINAL_CAPTION: &str = "Showing the original Git diff";
-/// The label of the agent-comment toggle that ends the review options, before
-/// the caption, in both the full and the collapsed row.
+/// The label of the agent-comment toggle that ends the review options, in
+/// both the full and the collapsed row.
 pub const COMMENT_TOGGLE: &str = "Comment";
 
 /// The full row's Comment toggle and the row gap before it; the collapsed
@@ -43,18 +38,19 @@ pub fn comment_toggle_width(window: &Window) -> Pixels {
 pub const UNAVAILABLE_CAPTION: &str = "Review unavailable";
 
 /// The review bar's caption for `options`, or for a read whose error
-/// replaces the diff (`unavailable`), and whether it reads in the colour of
-/// a modified review rather than muted: it names what the content area
-/// shows.
-pub fn review_caption(options: Options, unavailable: bool) -> (&'static str, bool) {
+/// replaces the diff (`unavailable`): it names what the content area shows
+/// when that differs from Git's own diff. Git's own diff, the state nearly
+/// every review is in, has no caption, so the bar stays quiet until a
+/// review option changes what the diff shows.
+pub fn review_caption(options: Options, unavailable: bool) -> Option<&'static str> {
     if unavailable {
-        (UNAVAILABLE_CAPTION, true)
+        Some(UNAVAILABLE_CAPTION)
     } else if options.hide_whitespace {
-        ("Review filter active · exact source retained", true)
+        Some("Review filter active · exact source retained")
     } else if options != Options::default() {
-        ("Expanded context · partial staging unavailable", true)
+        Some("Expanded context · partial staging unavailable")
     } else {
-        (ORIGINAL_CAPTION, false)
+        None
     }
 }
 
@@ -161,13 +157,13 @@ pub fn options_menu(options: Options, busy: bool, reset_disabled: bool) -> [Menu
 }
 
 /// The width the review options take on one row as they first appear, with
-/// [`ORIGINAL_CAPTION`]: `px_3` on either side, six items `gap_1` apart, and
-/// five small buttons with `px_2` on either side of a `text_sm` label, then
-/// the Comment toggle.
+/// no caption: `px_3` on either side, five items `gap_1` apart, and five
+/// small buttons with `px_2` on either side of a `text_sm` label, then the
+/// Comment toggle.
 pub fn options_row_width(window: &Window) -> Pixels {
     let rem = window.rem_size();
     comment_toggle_width(window)
-        + rem * (2. * 0.75 + 5. * 0.25 + 5. * 2. * 0.5)
+        + rem * (2. * 0.75 + 4. * 0.25 + 5. * 2. * 0.5)
         + cached_width(&OPTIONS_ROW, &LineKey::current(window), || {
             let label = rem * 0.875;
             let context = context_label(Options::default().context);
@@ -178,7 +174,6 @@ pub fn options_row_width(window: &Window) -> Pixels {
                     ("Hide whitespace", label),
                     (&context, label),
                     ("Reset review", label),
-                    (ORIGINAL_CAPTION, appearance::ui_text(11.)),
                 ],
                 window,
             )

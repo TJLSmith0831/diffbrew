@@ -498,7 +498,8 @@ impl AppSettings {
         if system_is_light {
             ResolvedTheme::built_in(ThemeChoice::Daylight)
         } else if chosen.is_light {
-            ResolvedTheme::built_in(ThemeChoice::Midnight)
+            // A dark system turns a light choice into the brand theme.
+            ResolvedTheme::built_in(ThemeChoice::DiffBrew)
         } else {
             chosen
         }
@@ -2760,7 +2761,7 @@ mod tests {
                 } else if follow && system_is_light {
                     ThemeSelection::BuiltIn(ThemeChoice::Daylight)
                 } else {
-                    ThemeSelection::BuiltIn(ThemeChoice::Midnight)
+                    ThemeSelection::BuiltIn(ThemeChoice::DiffBrew)
                 };
                 assert_eq!(
                     resolved.selection, expected,
@@ -3908,7 +3909,7 @@ mod tests {
                 false,
                 true,
                 light,
-                ResolvedTheme::built_in(ThemeChoice::Midnight),
+                ResolvedTheme::built_in(ThemeChoice::DiffBrew),
             ),
             (false, true, dark, ResolvedTheme::custom(dark)),
         ] {
@@ -3931,7 +3932,7 @@ mod tests {
         settings.theme = ThemeSelection::BuiltIn(ThemeChoice::Porcelain);
         assert_eq!(
             settings.resolved_theme(false, &themes),
-            ResolvedTheme::built_in(ThemeChoice::Midnight)
+            ResolvedTheme::built_in(ThemeChoice::DiffBrew)
         );
     }
 

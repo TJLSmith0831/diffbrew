@@ -1032,7 +1032,7 @@ async fn a_keyboard_branch_menu_waits_for_its_writes_reload(cx: &mut TestAppCont
 /// ends, until that reload lands, held here, as a row's menu does.
 #[gpui::test]
 async fn the_branch_picker_waits_for_its_writes_reload(cx: &mut TestAppContext) {
-    const FIND: &str = "Find or create a branch…";
+    const FIND: &str = "New branch…";
     let (fixture, app, cx) = clean_history_for_menus(cx).await;
     hold_quiet_reads(&app, cx, true);
     let write = held(&app, cx, checkout_main());
@@ -1068,7 +1068,7 @@ async fn the_branch_picker_waits_for_its_writes_reload(cx: &mut TestAppContext) 
 /// the reload.
 #[gpui::test]
 async fn blame_held_open_across_a_write_refuses_nothing(cx: &mut TestAppContext) {
-    const FIND: &str = "Find or create a branch…";
+    const FIND: &str = "New branch…";
     let (fixture, app, cx) = clean_history_for_menus(cx).await;
     hold_quiet_reads(&app, cx, true);
     let write = held(&app, cx, checkout_main());
@@ -1439,7 +1439,7 @@ async fn a_row_selected_as_a_writes_reload_runs_keeps_its_keyboard_menu_refused(
 /// regained focus, every menu that follows writes refused meanwhile.
 #[gpui::test]
 async fn returning_through_the_active_tab_runs_a_writes_reload(cx: &mut TestAppContext) {
-    const FIND: &str = "Find or create a branch…";
+    const FIND: &str = "New branch…";
     let (fixture, app, cx) = clean_history_for_menus(cx).await;
     let write = held(&app, cx, checkout_main());
     cx.update(|window, cx| app.update(cx, |app, cx| app.show_settings(window, cx)));

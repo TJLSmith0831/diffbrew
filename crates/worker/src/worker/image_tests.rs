@@ -183,7 +183,7 @@ fn working_fixture() -> (Fixture, GitRepository, FileChange, Arc<Content>) {
     fs::write(fixture.0.join("file.txt"), "ours\n").unwrap();
     let repo = GitRepository::open(&fixture.0).unwrap();
     let entry = repo.status().unwrap().entries.remove(0);
-    let Output::WorkingPreview(file, content, _) = execute(
+    let Output::WorkingPreview(file, content) = execute(
         Job::WorkingPreview {
             head: None,
             repo: repo.clone(),
@@ -315,7 +315,7 @@ fn changed_files_preserve_detected_rename_paths_for_preview_identity() {
     );
     let oid = fixture.git(&["rev-parse", "HEAD"], b"");
     let repo = GitRepository::open(&fixture.0).unwrap();
-    let Output::Changes(files, _) = execute(
+    let Output::Changes(files) = execute(
         Job::Changes {
             repo: repo.clone(),
             oid,
@@ -793,7 +793,7 @@ fn a_preview_chosen_again_while_it_is_prepared_is_prepared_once() {
         prepare_split: false,
     };
     let shown = |output: Output| match output {
-        Output::Preview(content, _) => match &*content {
+        Output::Preview(content) => match &*content {
             Content::Notice(name) => name.clone(),
             _ => panic!("expected the test's notice"),
         },
@@ -828,10 +828,7 @@ fn a_preview_chosen_again_while_it_is_prepared_is_prepared_once() {
             started_tx.send(name.clone())?;
         }
         cancellation.check()?;
-        Ok(Output::Preview(
-            Arc::new(Content::Notice(name)),
-            Duration::ZERO,
-        ))
+        Ok(Output::Preview(Arc::new(Content::Notice(name))))
     });
     let next_started = || started.recv_timeout(Duration::from_secs(10)).unwrap();
 
@@ -937,10 +934,7 @@ fn superseding_back_and_closing_stop_a_previews_token_watching_work() {
             stopped_tx.send(cancellation.history.is_cancelled())?;
         }
         cancellation.check()?;
-        Ok(Output::Preview(
-            Arc::new(Content::Notice(name)),
-            Duration::ZERO,
-        ))
+        Ok(Output::Preview(Arc::new(Content::Notice(name))))
     });
     fn next<T>(receiver: &mpsc::Receiver<T>) -> T {
         receiver.recv_timeout(Duration::from_secs(20)).unwrap()
@@ -964,7 +958,7 @@ fn superseding_back_and_closing_stop_a_previews_token_watching_work() {
         restarted = next(&started);
     }
     assert_eq!(restarted, "capture.md", "chosen again, prepared anew");
-    if let Ok(Ok(Output::Preview(content, _))) = block_on(between) {
+    if let Ok(Ok(Output::Preview(content))) = block_on(between) {
         assert!(
             matches!(&*content, Content::Notice(name) if name == "other.md"),
             "the file chosen in between answers only for itself"
@@ -1004,7 +998,7 @@ fn added_file(fixture: &Fixture, name: &str, bytes: &[u8]) -> FileChange {
 }
 
 fn captured_preview(repo: &GitRepository, file: FileChange) -> Arc<Content> {
-    let Output::Preview(content, _) = execute(
+    let Output::Preview(content) = execute(
         Job::Preview {
             origins: Default::default(),
             repo: repo.clone(),
@@ -1204,7 +1198,7 @@ fn check_glb_working_preview(before: &[u8], after: &[u8]) {
     for bytes in [after, b"invalid GLB".as_slice(), after] {
         fs::write(fixture.0.join("assembly.glb"), bytes).unwrap();
         let entry = repo.status().unwrap().entries.remove(0);
-        let Output::WorkingPreview(_, content, _) = execute(
+        let Output::WorkingPreview(_, content) = execute(
             Job::WorkingPreview {
                 head: None,
                 repo: repo.clone(),
@@ -1254,7 +1248,7 @@ fn check_glb_lfs_retry(bytes: &[u8]) {
     let mut cache = PreviewCache::default();
     let mut session = RepositorySession::default();
     let mut preview = |expected_entries| {
-        let Output::Preview(content, _) = execute(
+        let Output::Preview(content) = execute(
             Job::Preview {
                 origins: Default::default(),
                 repo: repo.clone(),
@@ -1335,7 +1329,7 @@ fn meshopt_glb_lfs_comparison_keeps_verified_side_and_retries_missing_or_corrupt
         let mut cache = PreviewCache::default();
         let mut session = RepositorySession::default();
         let mut preview = |expected_cached| {
-            let Output::Preview(content, _) = execute(
+            let Output::Preview(content) = execute(
                 Job::Preview {
                     repo: repo.clone(),
                     file: file.clone(),
@@ -1491,7 +1485,7 @@ fn meshopt_glb_working_lfs_keeps_pointer_targets_and_retries_without_index_or_wo
             fs::write(&objects[1], MESHOPT_GLB_AFTER).unwrap();
         }
         let entry = repo.status().unwrap().entries.remove(0);
-        let Output::WorkingPreview(file, content, _) = execute(
+        let Output::WorkingPreview(file, content) = execute(
             Job::WorkingPreview {
                 repo: repo.clone(),
                 entry,
@@ -1630,7 +1624,7 @@ fn mermaid_working_and_quick_open_keep_exact_staging_and_review_sources() {
     fs::write(fixture.0.join("README.md"), new).unwrap();
     let repo = GitRepository::open(&fixture.0).unwrap();
     let index = fs::read(fixture.0.join(".git/index")).unwrap();
-    let Output::WorkingPreview(_, content, _) = execute(
+    let Output::WorkingPreview(_, content) = execute(
         Job::WorkingPreview {
             head: None,
             repo: repo.clone(),
@@ -1799,7 +1793,7 @@ fn quick_open_and_working_changes_share_bounded_media_routing() {
     fs::write(fixture.0.join("sound.wav"), changed).unwrap();
     let repo = GitRepository::open(&fixture.0).unwrap();
     let entry = repo.status().unwrap().entries.remove(0);
-    let Output::WorkingPreview(_, content, _) = execute(
+    let Output::WorkingPreview(_, content) = execute(
         Job::WorkingPreview {
             head: None,
             repo: repo.clone(),
@@ -2026,7 +2020,7 @@ fn a_failing_lfs_side_leaves_the_other_sides_preview_and_offers_no_download() {
             &mut RepositorySession::default(),
         )
         .unwrap_or_else(|error| panic!("{name}: the whole preview failed: {error:#}"));
-        let Output::Preview(content, _) = output else {
+        let Output::Preview(content) = output else {
             panic!("{name}: expected a preview")
         };
         let Content::Text {
@@ -2056,7 +2050,7 @@ fn a_failing_lfs_side_leaves_the_other_sides_preview_and_offers_no_download() {
     // With no text to show beside the pointer the file is a notice, which
     // still says what is wrong with the side that failed.
     let file = modified(oversize.as_bytes(), b"\0binary\n");
-    let Output::Preview(content, _) = execute(
+    let Output::Preview(content) = execute(
         Job::Preview {
             origins: Default::default(),
             repo,
@@ -2115,7 +2109,7 @@ fn a_notice_about_the_local_store_is_read_again_and_one_about_the_pointer_is_kep
             old_mode: "100644".into(),
             new_mode: "100644".into(),
         };
-        let Output::Preview(content, _) = execute(
+        let Output::Preview(content) = execute(
             Job::Preview {
                 origins: Default::default(),
                 repo: repo.clone(),
@@ -2217,7 +2211,7 @@ fn a_markdown_file_stored_as_two_pointers_renders_only_with_both_objects_local()
             old_mode: if old.is_some() { "100644" } else { "000000" }.into(),
             new_mode: "100644".into(),
         };
-        let Output::Preview(content, _) = execute(
+        let Output::Preview(content) = execute(
             Job::Preview {
                 origins: Default::default(),
                 repo: repo.clone(),
@@ -2327,7 +2321,7 @@ fn an_image_side_that_stays_its_pointer_offers_nothing_to_open() {
             old_mode: "100644".into(),
             new_mode: "100644".into(),
         };
-        let Output::Preview(content, _) = execute(
+        let Output::Preview(content) = execute(
             Job::Preview {
                 origins: Default::default(),
                 repo: repo.clone(),
@@ -2454,7 +2448,7 @@ fn a_failing_image_or_model_side_says_the_shared_words() {
             old_mode: "100644".into(),
             new_mode: "100644".into(),
         };
-        let Output::Preview(content, _) = execute(
+        let Output::Preview(content) = execute(
             Job::Preview {
                 origins: Default::default(),
                 repo: repo.clone(),
@@ -2537,7 +2531,7 @@ fn a_failing_pointer_beside_mermaid_says_what_is_wrong_in_diagrams() {
             old_mode: "100644".into(),
             new_mode: "100644".into(),
         };
-        let Output::Preview(content, _) = execute(
+        let Output::Preview(content) = execute(
             Job::Preview {
                 origins: Default::default(),
                 repo: repo.clone(),
@@ -2638,7 +2632,7 @@ fn a_mixed_markdown_preview_renders_the_regular_side() {
             old_mode: "100644".into(),
             new_mode: "100644".into(),
         };
-        let Output::Preview(content, _) = execute(
+        let Output::Preview(content) = execute(
             Job::Preview {
                 origins: Default::default(),
                 repo: repo.clone(),
@@ -2712,7 +2706,7 @@ fn lfs_preview_retries_misses_and_caches_verified_content() {
         .unwrap();
         assert_eq!(cache.entries.len(), expected_cached_entries);
         match output {
-            Output::Preview(content, _) => content,
+            Output::Preview(content) => content,
             _ => panic!("expected preview"),
         }
     };
@@ -2790,7 +2784,7 @@ fn lfs_text_preview_retries_missing_pointer_and_displays_verified_content() {
     )
     .unwrap();
     assert!(
-        matches!(missing, Output::Preview(content, _) if matches!(content.as_ref(), Content::Text { new, .. } if new == &pointer))
+        matches!(missing, Output::Preview(content) if matches!(content.as_ref(), Content::Text { new, .. } if new == &pointer))
     );
     assert!(cache.entries.is_empty());
     let directory = fixture
@@ -2813,7 +2807,7 @@ fn lfs_text_preview_retries_missing_pointer_and_displays_verified_content() {
     )
     .unwrap();
     assert!(
-        matches!(available, Output::Preview(content, _) if matches!(content.as_ref(), Content::Text { new, partial, .. } if new.as_bytes() == SVG && partial.is_none()))
+        matches!(available, Output::Preview(content) if matches!(content.as_ref(), Content::Text { new, partial, .. } if new.as_bytes() == SVG && partial.is_none()))
     );
     assert_eq!(cache.entries.len(), 1);
 }
@@ -2864,7 +2858,7 @@ fn lfs_text_preview_resolves_the_side_whose_object_is_local() {
     )
     .unwrap();
     assert!(
-        matches!(shown, Output::Preview(content, _) if matches!(content.as_ref(), Content::Text { old, new, partial, lfs_missing, .. } if old.as_bytes() == SVG && new == &missing && partial.is_none() && *lfs_missing == [false, true]))
+        matches!(shown, Output::Preview(content) if matches!(content.as_ref(), Content::Text { old, new, partial, lfs_missing, .. } if old.as_bytes() == SVG && new == &missing && partial.is_none() && *lfs_missing == [false, true]))
     );
     assert!(cache.entries.is_empty());
 }
@@ -2921,7 +2915,7 @@ fn a_missing_lfs_side_beside_a_binary_notice_is_not_cached() {
         )
         .unwrap()
         {
-            Output::Preview(content, _) => content,
+            Output::Preview(content) => content,
             _ => panic!("{at}: expected a preview"),
         };
         let missing = preview(&mut cache);
@@ -2977,7 +2971,7 @@ fn a_working_preview_marks_a_missing_lfs_object_and_offers_its_download() {
     let pointer = working_missing_pointer(&fixture);
     let repo = GitRepository::open(&fixture.0).unwrap();
     let entry = repo.status().unwrap().entries.remove(0);
-    let Output::WorkingPreview(file, content, _) = execute(
+    let Output::WorkingPreview(file, content) = execute(
         Job::WorkingPreview {
             head: None,
             repo,
@@ -4549,4 +4543,62 @@ fn a_watch_setup_failure_is_the_repository_gone_unless_it_is_still_there() {
         "the filesystem check still holds"
     );
     gone(&half, confined, "its HEAD deleted");
+}
+
+/// Changes' scrolling diff reads every listed file's patch from its first
+/// hunk on, and a file past its line budget says so instead of its lines.
+#[test]
+fn working_patches_read_each_file_within_their_budget() {
+    let fixture = Fixture::new();
+    fs::write(fixture.0.join("small.txt"), "one\n").unwrap();
+    fixture.git(&["add", "small.txt"], b"");
+    fixture.git(
+        &["-c", "commit.gpgsign=false", "commit", "-qm", "Base"],
+        b"",
+    );
+    fs::write(fixture.0.join("small.txt"), "two\n").unwrap();
+    let huge: String = (0..=prepare::FILE_PATCH_LINES)
+        .map(|n| format!("{n}\n"))
+        .collect();
+    fs::write(fixture.0.join("huge.txt"), huge).unwrap();
+    let repo = GitRepository::open(&fixture.0).unwrap();
+    let index = fs::read(fixture.0.join(".git/index")).unwrap();
+    let files = repo
+        .status()
+        .unwrap()
+        .entries
+        .into_iter()
+        .map(|entry| (entry, diffbrew_core::ChangeArea::Unstaged))
+        .collect();
+    let Output::WorkingPatches(patches) = execute(
+        Job::WorkingPatches { repo, files },
+        &mut PreviewCache::default(),
+        &active(),
+        &mut RepositorySession::default(),
+    )
+    .unwrap() else {
+        panic!("working patches")
+    };
+    let by_name = |name: &str| {
+        patches
+            .iter()
+            .find(|patch| patch.entry.path.ends_with(name))
+            .unwrap_or_else(|| panic!("{name}'s section"))
+    };
+    assert_eq!(
+        by_name("small.txt").lines.as_deref().unwrap(),
+        ["@@ -1 +1 @@", "-one", "+two"]
+    );
+    assert!(
+        by_name("huge.txt")
+            .lines
+            .as_ref()
+            .is_err_and(|why| why.contains("Open it")),
+        "a file past its budget leaves its lines to Open"
+    );
+    assert_eq!(
+        fs::read(fixture.0.join(".git/index")).unwrap(),
+        index,
+        "a passive read writes no index"
+    );
 }

@@ -184,7 +184,7 @@ python3 "diffbrew-0.1.5-3e5c0be49198-linux-${ARCH}-release/install.py"
   </tr>
   <tr>
     <th width="50%">Searchable Shortcuts &amp; Native Accessibility</th>
-    <th width="50%">20 Built-in Themes &amp; Live Theme Editor</th>
+    <th width="50%">21 Built-in Themes &amp; Live Theme Editor</th>
   </tr>
   <tr>
     <td valign="top">
@@ -193,7 +193,7 @@ python3 "diffbrew-0.1.5-3e5c0be49198-linux-${ARCH}-release/install.py"
     </td>
     <td valign="top">
       <img src="docs/screenshots/readme/theme-editor.png" alt="DiffBrew's custom theme editor with live readability feedback" width="100%">
-      <br><sub>Pick from <b>twenty built-in</b> light and dark palettes or craft <b>up to 32 themes</b> with live OKLab/WCAG readability warnings and shareable JSON export/import.</sub>
+      <br><sub>Pick from <b>twenty-one built-in</b> light and dark palettes or craft <b>up to 32 themes</b> with live OKLab/WCAG readability warnings and shareable JSON export/import.</sub>
     </td>
   </tr>
 </table>
@@ -210,7 +210,7 @@ DiffBrew treats Linux desktops as first-class citizens — matching [Omarchy](ht
 
 <table>
   <tr>
-    <th width="50%">Twenty Built-in Light &amp; Dark Palettes</th>
+    <th width="50%">Twenty-One Built-in Light &amp; Dark Palettes</th>
     <th width="50%">Live Omarchy 3.x / 4.x Theme &amp; Font Sync</th>
   </tr>
   <tr>
@@ -266,10 +266,10 @@ See the complete [user guide](docs/user-guide.md#current-source-features).
 </details>
 
 <details>
-<summary><b>Explore all 20 built-in themes, custom Theme Editor &amp; Accessibility</b></summary>
+<summary><b>Explore all 21 built-in themes, custom Theme Editor &amp; Accessibility</b></summary>
 
-- **Twenty built-in themes:**
-  - *Dark (12):* Midnight, Graphite, Tokyo Night, Catppuccin Mocha, Nord, Deep Sea, Ember, Solarized Dark, One Dark, Rosé Pine, Dracula, Kanagawa Wave.
+- **Twenty-one built-in themes:**
+  - *Dark (13):* DiffBrew (default), Midnight, Graphite, Tokyo Night, Catppuccin Mocha, Nord, Deep Sea, Ember, Solarized Dark, One Dark, Rosé Pine, Dracula, Kanagawa Wave.
   - *Light (8):* Braden, Porcelain, Sandstone, Solarized Light, One Light, Rosé Pine Dawn, Alucard, Kanagawa Lotus.
 - **Custom Theme Editor:** Create **up to 32 themes** across 21 color roles with live OKLab/WCAG readability warnings and shareable `.diffbrew-theme.json` export/import.
 - **OS & desktop theme integration:** Follow-system Light/Dark switching, macOS system accent tint, live Omarchy 3.x/4.x theme & `omarchy font set` reload, and Pop!_OS COSMIC / freedesktop XDG portal dark mode, desktop accent color, text scaling, and font antialiasing.

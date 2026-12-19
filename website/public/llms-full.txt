@@ -260,7 +260,7 @@ Native macOS chrome, Quick Look previews, trackpad gestures, and Keychain creden
 
 [Explore desktop & theme support →](https://gitturtle.com/docs/omarchy-and-themes/)
 
-On any desktop, choose from [20 built-in themes](https://gitturtle.com/docs/omarchy-and-themes/#custom) or craft up to 32 custom contrast-checked themes of your own.
+On any desktop, choose from [21 built-in themes](https://gitturtle.com/docs/omarchy-and-themes/#custom) or craft up to 32 custom contrast-checked themes of your own.
 
 ![diffbrew tiled beside a terminal on Omarchy in Tokyo Night, Catppuccin Latte, and Gruvbox.](https://gitturtle.com/assets/omarchy-desktop.png)
 
@@ -412,7 +412,7 @@ Unstaged edits stay in the working tree, and a failed commit retains your draft 
 
 ### Send your branch to a remote
 
-Use the current-branch menu to switch, create, or merge a branch with explicit merge strategy options (default, fast-forward only, no fast-forward, or squash). **Targets** shows the selected remote and destination branch. **Fetch** updates remote-tracking refs, **Pull** lets you choose fast-forward only, merge, rebase, or rebase with autostash, and **Push** publishes your current local branch to the chosen destination. Its first successful push sets the upstream. Each operation starts from your explicit action.
+Use the current-branch menu to switch, create, or merge a branch with explicit merge strategy options (default, fast-forward only, no fast-forward, or squash). With more than one remote, the menu beside **Push** picks the remote. **Fetch** updates remote-tracking refs, **Pull** lets you choose fast-forward only, merge, rebase, or rebase with autostash, and **Push** publishes your current local branch to the chosen destination. Its first successful push sets the upstream. Each operation starts from your explicit action.
 
 ### Ignore, discard, or stash changes
 

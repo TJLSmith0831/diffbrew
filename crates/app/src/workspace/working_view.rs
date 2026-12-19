@@ -1189,10 +1189,8 @@ impl Diffbrew {
         let remote_branch = self.remote_branch.read(cx).value().trim().to_owned();
         let local_branch = status.branch.clone().unwrap_or_default();
         if remote.is_empty() || remote_branch.is_empty() || local_branch.is_empty() {
-            self.operation_error = Some(
-                "Configure a branch and remote target in Targets before using Commit & Push."
-                    .into(),
-            );
+            self.operation_error =
+                Some("Switch to a branch with a remote before using Commit & Push.".into());
             cx.notify();
             return;
         }
@@ -1450,8 +1448,7 @@ impl Diffbrew {
         let remote = self.remote_name.read(cx).value().trim().to_owned();
         let branch = self.remote_branch.read(cx).value().trim().to_owned();
         if remote.is_empty() || branch.is_empty() {
-            self.operation_error =
-                Some("Configure a remote and remote branch in Targets before pulling.".into());
+            self.operation_error = Some("Add a remote before pulling.".into());
             cx.notify();
             return;
         }
@@ -2105,7 +2102,11 @@ impl Diffbrew {
                 self.files.clear();
                 self.file_paths.reset();
                 self.selected_file = None;
+                self.request_working_patches(window, cx);
             }
+        } else if quiet && self.mode == WorkspaceMode::Working && self.working_selected.is_none() {
+            // A change on disk reaches the scrolling diff too.
+            self.request_working_patches(window, cx);
         }
         entries_changed
     }
@@ -2233,8 +2234,8 @@ impl Diffbrew {
     /// wait for the read, saying it as Changes does
     /// ([`READING_WORKING_TREE`]). With no status they once read a
     /// detached HEAD and no remote: "Detached HEAD", "Switch to a local
-    /// branch before pulling or pushing" and "No configured remote
-    /// selected · Check Targets", and until the snapshot landed they still
+    /// branch before pulling or pushing" and "No remote
+    /// configured", and until the snapshot landed they still
     /// did, its status read not yet started.
     pub(crate) fn working_status_unread(&self) -> bool {
         self.work_status.is_none()
@@ -2534,6 +2535,9 @@ impl Diffbrew {
         let repo = repo.clone();
         self.mode = WorkspaceMode::Working;
         self.working_selected = Some((index, area));
+        self.working_diff = None;
+        self.working_diff_task = None;
+        self.working_diff_owed = false;
         self.clear_preview();
         self.files.clear();
         self.file_paths.reset();
@@ -3192,7 +3196,7 @@ impl Diffbrew {
     /// One file row's Stage, or Unstage where `staged`, from its control or,
     /// where the control has left a narrow row, its menu. `path`, the row's
     /// file, confirms on its row's control in the area it moves to.
-    pub(super) fn stage_working_paths(
+    pub(crate) fn stage_working_paths(
         &mut self,
         paths: Vec<PathBuf>,
         path: &std::path::Path,

@@ -1,8 +1,8 @@
 use crate::*;
 use diffbrew_core::ChangeArea;
 pub(crate) use diffbrew_ui::{
-    BUSY_REASON, PlaceholderFit, WaitingTooltip, placeholder_fit, refusing, refusing_input,
-    text_tooltip, waiting_tooltip,
+    BUSY_REASON, PlaceholderFit, WaitingTooltip, placeholder_fit, refusing, text_tooltip,
+    waiting_tooltip,
 };
 #[cfg(test)]
 pub(crate) use diffbrew_ui::{WAITING_TEXTS_FORMATTED, cut_to_fit, refusals};
@@ -1230,42 +1230,24 @@ pub(crate) type LfsView = (FileChange, WorkspaceMode, u64);
 /// the heading's "preview".
 pub(crate) const LANDING_INTERRUPTED: &str = "The diff could not be read again. Refresh to retry.";
 
-/// Targets' Switch's or Create's tooltip, noted under `id` for a test:
-/// what it does, and on a marked tab the mark's reason after it, as a
-/// refused control says why ([`WaitingTooltip`]). Both stayed available
-/// there, toward a repository the tab can no longer open.
-pub(in crate::workspace) fn branch_form_tooltip(
-    id: &'static str,
-    purpose: &'static str,
-    marked: bool,
-) -> SharedString {
-    let tooltip = if marked {
-        format!("{purpose} · {}", crate::branch_actions::UNAVAILABLE_REASON).into()
-    } else {
-        SharedString::new_static(purpose)
-    };
-    crate::views::note_control_tooltip(&id.into(), &tooltip);
-    tooltip
-}
-
 mod actions;
 mod menus;
 mod working_view;
 
-pub(crate) use actions::{dialog_refusal, dialog_refusing};
+pub(crate) use actions::{GitActionFocus, dialog_refusal, dialog_refusing};
 #[cfg(test)]
 pub(in crate::workspace) use menus::GIT_ACTIONS_TEXT_BUILT;
+#[cfg(test)]
+pub(crate) use menus::working_row_id;
 pub(in crate::workspace) use menus::{
     ComposerBranch, Count, GIT_ACTIONS_TEXT, GitActionsInputs, GitActionsText, SyncInputs,
-    action_field_label, action_inset, field_text, remote_defaults,
+    action_inset, field_text, remote_defaults,
 };
 pub(crate) use menus::{
     FILTERING_ROWS, FILTERING_ROWS_REASON, MenuRow, NOT_READ_REASON, READING_WORKING_TREE,
     REFRESHING_ROWS, REFRESHING_ROWS_REASON, WorkingMenu, WorkingRowIds, action_frame,
     confirmations, display_remote_url, retained_area, working_follow, working_row_menu,
 };
-#[cfg(test)]
-pub(crate) use menus::{TARGETS_DESTINATION, working_row_id};
 
 #[cfg(test)]
 pub(crate) use working_view::FILE_FORMS;

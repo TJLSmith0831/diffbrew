@@ -17,8 +17,13 @@ pub(crate) fn draw(cx: &mut VisualTestContext) {
 pub(crate) async fn settle(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     for _ in 0..8 {
         cx.executor().run_until_parked();
-        let (has_task, has_status) =
-            app.read_with(cx, |app, _| (app.task.is_some(), app.status_task.is_some()));
+        // The window's read, or Changes' scrolling diff beside it.
+        let (has_task, has_status) = app.read_with(cx, |app, _| {
+            (
+                app.task.is_some() || app.working_diff_task.is_some(),
+                app.status_task.is_some(),
+            )
+        });
         if !has_task && !has_status {
             break;
         }
@@ -32,10 +37,14 @@ pub(crate) async fn settle(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) {
     cx.executor().run_until_parked();
     let tasks = cx.update(|_, cx| {
         app.update(cx, |app, _| {
-            [app.task.take(), app.status_task.take()]
-                .into_iter()
-                .flatten()
-                .collect::<Vec<_>>()
+            [
+                app.task.take(),
+                app.status_task.take(),
+                app.working_diff_task.take(),
+            ]
+            .into_iter()
+            .flatten()
+            .collect::<Vec<_>>()
         })
     });
     for task in tasks {
@@ -893,6 +902,7 @@ pub(crate) async fn history_window_from(
 pub(crate) fn init_app(cx: &mut TestAppContext) {
     preferences::fresh_test_settings_directory();
     cx.update(|cx| {
+        diffbrew_ui::desktop_text::register_bundled_fonts(cx);
         gpui_kit::init(cx);
         image_lifetime::init(cx);
         native_accessibility::set_overlay_room(cx);
@@ -1073,7 +1083,7 @@ pub(super) fn predicted_chrome(
 }
 
 /// The chrome controls `ringed` looks for, in their Tab order.
-pub(super) const CHROME_CONTROLS: [&str; 11] = [
+pub(super) const CHROME_CONTROLS: [&str; 10] = [
     "page-back",
     "history-tab",
     "changes-tab",
@@ -1084,7 +1094,6 @@ pub(super) const CHROME_CONTROLS: [&str; 11] = [
     "fetch",
     "pull",
     "push",
-    "git-actions-toggle",
 ];
 
 /// The control among `CHROME_CONTROLS` whose focus ring is painted: the

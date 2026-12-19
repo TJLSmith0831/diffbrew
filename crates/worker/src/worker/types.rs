@@ -5,7 +5,7 @@ use crate::{graph, text::PatchPresentation};
 use anyhow::Result;
 use diffbrew_core::{Branch, Commit, FileChange, GitRepository, Worktree};
 use gpui_kit::SharedString;
-use std::{collections::HashMap, path::PathBuf, sync::Arc, time::Duration};
+use std::{collections::HashMap, path::PathBuf, sync::Arc};
 
 pub struct Snapshot {
     pub repository: GitRepository,
@@ -23,7 +23,6 @@ pub struct Snapshot {
     pub graph_notice: Option<String>,
     /// Each commit's local and remote branches, HEAD's first, then its tags.
     pub refs: HistoryReferences,
-    pub elapsed: Duration,
     /// An explicit Open whose branch or worktree scope no longer resolves
     /// reads All history instead and names the vanished scope here once.
     pub vanished_scope: Option<VanishedScope>,
@@ -502,6 +501,12 @@ pub enum Job {
         head: Option<String>,
         prepare_split: bool,
     },
+    /// Every listed change's patch, in list order, for Changes' scrolling
+    /// diff ([`FilePatch`]).
+    WorkingPatches {
+        repo: GitRepository,
+        files: Vec<(diffbrew_core::StatusEntry, diffbrew_core::ChangeArea)>,
+    },
     Open {
         path: PathBuf,
         scope: Option<Scope>,
@@ -537,6 +542,7 @@ impl Job {
         match self {
             Self::Preview { .. }
             | Self::WorkingPreview { .. }
+            | Self::WorkingPatches { .. }
             | Self::TrackedPreview { .. }
             | Self::ReviewText { .. }
             | Self::PrepareSplit { .. } => Lane::Preview,
@@ -559,7 +565,7 @@ impl Job {
 pub enum Output {
     HistoryReleased,
     HistoryPage(HistoryPageResult),
-    ReviewText(Arc<Content>, Duration),
+    ReviewText(Arc<Content>),
     SplitPrepared(Arc<Content>),
     RevisionComparison(diffbrew_core::RevisionComparison),
     RevisionTargets(Vec<String>),
@@ -569,25 +575,34 @@ pub enum Output {
     SearchHistory(SearchResult),
     FileHistory(diffbrew_core::FileHistoryPage),
     QuietRefresh(Box<QuietRefresh>),
-    WorkingPreview(FileChange, Arc<Content>, Duration),
+    WorkingPreview(FileChange, Arc<Content>),
+    WorkingPatches(Arc<Vec<FilePatch>>),
     /// A Quick Open source's read (`Job::TrackedPreview`): its content and
     /// the file's mode as read, the working file's own where the source is
     /// the working tree, where a `chmod +x` shows before anything is staged.
     TrackedPreview {
         mode: String,
         content: Arc<Content>,
-        elapsed: Duration,
     },
     Snapshot(Box<Snapshot>),
-    Changes(Vec<FileChange>, Duration),
-    Preview(Arc<Content>, Duration),
+    Changes(Vec<FileChange>),
+    Preview(Arc<Content>),
+}
+
+/// One file's section in Changes' scrolling diff (`Job::WorkingPatches`).
+pub struct FilePatch {
+    pub entry: diffbrew_core::StatusEntry,
+    pub area: diffbrew_core::ChangeArea,
+    /// The patch's lines from its first hunk header on, its `diff`, `index`,
+    /// `---` and `+++` lines left to the section's header; or why the
+    /// section shows none, which its Open answers.
+    pub lines: Result<Vec<String>, String>,
 }
 
 pub struct HistoryPageResult {
     pub page: diffbrew_core::HistoryTraversalPage,
     pub graph: Vec<graph::GraphRow>,
     pub graph_notice: Option<String>,
-    pub elapsed: Duration,
 }
 
 pub struct SearchResult {

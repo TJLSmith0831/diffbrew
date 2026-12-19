@@ -612,56 +612,17 @@ async fn compact_fetch_says_fetched_in_its_tooltip_and_keeps_its_name(cx: &mut T
     cx.update(|window, cx| appearance::apply_text_sizes(13, 12, window, cx));
 }
 
-/// Targets' Create reads Created where it was clicked once the branch is
-/// created and switched to, though its name field empties, and Switch reads
-/// Switched; each is announced once without the window-wide notice. A switch
-/// chosen from the branch picker's menu confirms on the picker once it names
-/// that branch: its check takes the branch icon's place.
+/// A switch chosen from the branch picker's menu confirms on the picker
+/// once it names that branch: its check takes the branch icon's place.
 #[gpui::test]
-async fn create_switch_and_the_pickers_switch_confirm_where_they_were_asked(
-    cx: &mut TestAppContext,
-) {
+async fn the_pickers_switch_confirms_on_the_picker(cx: &mut TestAppContext) {
     let (fixture, app, cx) = history_window(cx).await;
     fixture_git(
         &fixture.path().join("narrow"),
         &["reset", "--hard", "--quiet"],
     );
     let repository = app.read_with(cx, |app, _| app.path.clone());
-    let name_branch = |cx: &mut VisualTestContext, name: &str| {
-        let name = name.to_owned();
-        cx.update(|window, cx| {
-            app.update(cx, |app, cx| {
-                app.git_actions_open = true;
-                app.branch_name
-                    .update(cx, |input, cx| input.set_value(name, window, cx));
-                cx.notify();
-            })
-        });
-        draw(cx);
-    };
-    for (id, state, branch, outcome) in [
-        (
-            "create-branch",
-            "created",
-            "feature",
-            "Created and switched to feature",
-        ),
-        ("checkout-branch", "switched", "main", "Switched to main"),
-    ] {
-        name_branch(cx, branch);
-        let rest = bounds(cx, id);
-        assert_eq!(confirms(cx, id, state), Some(false), "{id}");
-        click(cx, id);
-        finish(&app, cx, id, |cx| confirms(cx, id, state) == Some(true));
-        assert_eq!(bounds(cx, id), rest, "{id} keeps its bounds");
-        assert_eq!(announced(cx).unwrap().1, outcome);
-        app.read_with(cx, |app, cx| {
-            assert_eq!(app.operation_notice, None);
-            assert_eq!(app.branch_name.read(cx).value(), "", "the field emptied");
-        });
-        wait(cx, RESTORE_AFTER);
-        assert_eq!(confirms(cx, id, state), Some(false), "{id}");
-    }
+    fixture_git(&fixture.path().join("narrow"), &["branch", "feature"]);
 
     let icon = || {
         crate::views::CONTROL_ICONS

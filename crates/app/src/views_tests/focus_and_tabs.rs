@@ -3395,8 +3395,15 @@ async fn disabled_git_actions_keep_their_shape_on_the_toolbar(cx: &mut TestAppCo
                 }
             }
             busy(cx, true);
-            let [surface] = painted_fills(cx, "git-actions")[..] else {
-                panic!("{at}: the toolbar paints one fill");
+            // The actions' surface: the bar's, or the header's where the
+            // header holds them.
+            let toolbar = if cx.debug_bounds("git-actions").is_some() {
+                "git-actions"
+            } else {
+                "repository-header"
+            };
+            let [surface] = painted_fills(cx, toolbar)[..] else {
+                panic!("{at}: the {toolbar} paints one fill");
             };
             let surface = solid(surface);
             let disabled = placed(cx);
@@ -3584,11 +3591,16 @@ async fn review_options_menu_announces_its_toggle_checked(cx: &mut TestAppContex
         // The caption the 461 px row has no room for closes the menu as
         // text in secondary text, not as a fourth, unavailable item, and
         // says what the review shows rather than titling an empty group.
-        let caption = if checked {
-            "Review filter active · exact source retained"
-        } else {
-            "Showing the original Git diff"
-        };
+        // Git's own diff has no caption, so the menu ends at Reset review.
+        if !checked {
+            assert!(
+                cx.debug_bounds("menu-item: Review filter active · exact source retained · Label")
+                    .is_none(),
+                "no caption for Git's own diff"
+            );
+            return;
+        }
+        let caption = "Review filter active · exact source retained";
         // It reads as a heading by the section labels' 11 px medium, not
         // by colour alone.
         let muted = cx.update(|_, cx| gpui_kit::component::Theme::global(cx).muted_foreground);
@@ -3713,7 +3725,7 @@ async fn context_control_says_what_it_does_and_how_much(cx: &mut TestAppContext)
     );
 }
 
-/// "Showing the original Git diff" and the other captions start where
+/// The review captions start where
 /// the buttons' labels do when they wrap to a line of their own.
 #[gpui::test]
 async fn review_caption_aligns_with_the_button_labels(cx: &mut TestAppContext) {
@@ -3738,8 +3750,8 @@ async fn review_caption_aligns_with_the_button_labels(cx: &mut TestAppContext) {
     cx.simulate_resize(size(px(1260.), px(680.)));
     draw(cx);
     // The full row, its caption on a line of its own: the column holds
-    // the row as it first appears, with "Showing the original Git diff"
-    // and the Comment toggle, but not with the longer caption.
+    // the row as it first appears, with the Comment toggle, but not with
+    // the longer caption.
     let column = cx.debug_bounds("preview-content").unwrap().size.width;
     let needed = crate::text_review::OPTIONS_ROW
         .with(|cache| cache.borrow().as_ref().map(|(_, labels)| *labels))

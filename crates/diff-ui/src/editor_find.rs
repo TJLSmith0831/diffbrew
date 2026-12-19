@@ -2165,8 +2165,8 @@ mod tests {
 
     /// Every app editor (patches, files, conflicts and review text) draws code
     /// as typed: the kit editor the wrapper renders gets the code features of
-    /// the family it draws in, whichever the desktop supplies, and the bundled
-    /// family, which has no ligatures, none. Features a caller chose win.
+    /// the family it draws in, whichever the desktop supplies or the bundled
+    /// JetBrains Mono. Features a caller chose win.
     #[gpui_kit::test]
     fn editors_draw_code_without_ligatures(cx: &mut gpui_kit::TestAppContext) {
         use gpui_kit::{AppContext as _, Styled as _, component::input::EditorState};
@@ -2189,7 +2189,7 @@ mod tests {
 
         code_family(diffbrew_ui::desktop_text::BUNDLED_CODE_FAMILY, cx);
         let bundled = rendered(super::Editor::new(&state), cx).expect("code features");
-        assert!(bundled.tag_value_list().is_empty(), "{bundled:?}");
+        assert_eq!(bundled.is_calt_enabled(), Some(false), "{bundled:?}");
 
         // A family the caller refined on the editor is the one it draws in.
         let refined = rendered(super::Editor::new(&state).font_family("Desktop Mono"), cx);

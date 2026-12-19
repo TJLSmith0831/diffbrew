@@ -48,7 +48,12 @@ pub enum ThemeChoice {
     Alucard,
     KanagawaWave,
     KanagawaLotus,
+    /// The brand theme: the DiffBrew brand kit's forest greens, mocha accent
+    /// and cream text. New installs start here; an unknown stored theme still
+    /// reads as Midnight, as older builds read it.
     #[default]
+    #[serde(rename = "diffbrew")]
+    DiffBrew,
     #[serde(other)]
     Midnight,
 }
@@ -1052,7 +1057,8 @@ pub fn composite(layer: RgbaColor, surface: u32) -> u32 {
 }
 
 impl ThemeChoice {
-    pub const ALL: [Self; 20] = [
+    pub const ALL: [Self; 21] = [
+        Self::DiffBrew,
         Self::Midnight,
         Self::Daylight,
         Self::Graphite,
@@ -1077,6 +1083,7 @@ impl ThemeChoice {
 
     pub fn label(self) -> &'static str {
         match self {
+            Self::DiffBrew => "DiffBrew",
             Self::Midnight => "Midnight",
             Self::Graphite => "Graphite",
             Self::Daylight => "Braden",
@@ -1102,6 +1109,7 @@ impl ThemeChoice {
 
     pub fn description(self) -> &'static str {
         match self {
+            Self::DiffBrew => "Deep forest · mocha",
             Self::Midnight => "Deep slate · mint",
             Self::Daylight => "Soft white · evergreen",
             Self::Graphite => "Warm charcoal · lilac",
@@ -1238,6 +1246,34 @@ impl ThemeChoice {
                 removed_background: 0x472b37,
                 hunk: 0xb4c7ee,
                 line_number: 0xbda6b6,
+            },
+            // The brand kit: Deep Forest #1f2b24, Pine #354b3b, Matcha #91a879,
+            // Mocha #b87d4b, Latte #dcc8ad and Cream #f7f3ea. Secondary text,
+            // the gutter and status hues are tuned for small native labels.
+            Self::DiffBrew => Palette {
+                canvas: 0x1f2b24,
+                panel: 0x243229,
+                subtle: 0x212e26,
+                hover: 0x2d3e33,
+                border: 0x3e5645,
+                text: 0xf7f3ea,
+                muted: 0xb9c4b8,
+                // Tuned: Mocha lightened for 3:1 on selected and hovered selected rows.
+                accent: 0xca8e5b,
+                accent_foreground: 0x101813,
+                accent_hover: 0xd9a070,
+                accent_active: 0xbd8251,
+                selected: 0x354b3b,
+                // Tuned: Matcha lightened for 4.5:1 in its diff tile.
+                added: 0x98ae80,
+                removed: 0xe8958a,
+                modified: 0xe6b489,
+                renamed: 0xc2abe3,
+                warning: 0xe6b489,
+                added_background: 0x2c3d2c,
+                removed_background: 0x3a2a26,
+                hunk: 0x6fb3a8,
+                line_number: 0x9aa79c,
             },
             Self::Midnight => Palette {
                 canvas: 0x10151f,

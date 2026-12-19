@@ -407,7 +407,7 @@ async fn compact_controls_carry_their_accessible_names(cx: &mut TestAppContext) 
         )
     );
     // Labelled, the controls name themselves: from 1260 px the review
-    // row holds its buttons, Comment among them, and "Showing the original Git diff" whole.
+    // row holds its buttons whole, Comment among them.
     // Only the commit's Actions keeps its icon in the default 320 px
     // inspector, where the unit tests' text system leaves its label and
     // caret 10.5 px short beside the labelled copy controls (IBM Plex
@@ -895,7 +895,11 @@ async fn chrome_prediction_matches_the_laid_out_header_and_action_bar(cx: &mut T
                     (drawn - header).abs() < px(0.01),
                     "{at}: header {drawn:?}, predicted {header:?}"
                 );
-                let drawn = cx.debug_bounds("git-actions").unwrap().size.height;
+                // Where the header holds the bar's controls, the bar is
+                // not drawn and is predicted to take no height.
+                let drawn = cx
+                    .debug_bounds("git-actions")
+                    .map_or(px(0.), |bar| bar.size.height);
                 assert!(
                     (drawn - actions).abs() < px(0.01),
                     "{at}: action bar {drawn:?}, predicted {actions:?}"
@@ -1047,7 +1051,7 @@ fn chrome_tab_order(app: &Entity<Diffbrew>, cx: &mut VisualTestContext) -> Vec<&
         {
             order.push(control);
         }
-        if order.last() == Some(&"git-actions-toggle") {
+        if order.last() == Some(&"push") {
             break;
         }
     }
@@ -1112,7 +1116,6 @@ async fn compact_chrome_keeps_each_control(cx: &mut TestAppContext) {
     for (selector, name) in [
         ("history-tab", "History"),
         ("pull-requests", "Pull requests"),
-        ("git-actions-toggle", "Targets"),
     ] {
         assert_eq!(names.get(selector), Some(&name), "{selector}");
     }
@@ -1157,7 +1160,6 @@ async fn compact_chrome_keeps_each_control(cx: &mut TestAppContext) {
         "fetch",
         "pull",
         "push",
-        "git-actions-toggle",
     ] {
         let control = cx.debug_bounds(selector).unwrap();
         let before = popups(cx);
@@ -1170,7 +1172,7 @@ async fn compact_chrome_keeps_each_control(cx: &mut TestAppContext) {
         draw(cx);
     }
 
-    // And each acts. Opening Targets keeps the compact form it opened in.
+    // And each acts.
     let click = |cx: &mut VisualTestContext, selector: &'static str| {
         let control = cx.debug_bounds(selector).unwrap();
         cx.simulate_click(control.center(), Modifiers::default());
@@ -1182,11 +1184,6 @@ async fn compact_chrome_keeps_each_control(cx: &mut TestAppContext) {
     click(cx, "history-tab");
     settle(&app, cx).await;
     assert!(app.read_with(cx, |app, _| app.mode == WorkspaceMode::History));
-    for open in [true, false] {
-        click(cx, "git-actions-toggle");
-        assert_eq!(app.read_with(cx, |app, _| app.git_actions_open), open);
-        assert!(predicted_chrome(&app, cx).1.is_compact());
-    }
     click(cx, "pull-requests");
     settle(&app, cx).await;
     assert!(
@@ -2782,12 +2779,8 @@ async fn the_header_reads_the_line_height_once_a_frame(cx: &mut TestAppContext) 
                 .unwrap_or_else(|| panic!("{function} ends"));
         (start + 2)..=(end + 1)
     };
-    let functions = [
-        "operation_status_size",
-        "header_layout",
-        "full_actions_height_with",
-    ]
-    .map(|function| (function, body(function)));
+    let functions = ["operation_status_size", "header_layout", "action_items"]
+        .map(|function| (function, body(function)));
     for (width, height, compact) in [(1480., 800., false), (700., 330., true)] {
         cx.simulate_resize(size(px(width), px(height)));
         draw(cx);
@@ -3184,7 +3177,7 @@ async fn the_bars_room_for_cancel_follows_the_width_and_text_size_alone(cx: &mut
 /// The bar's room for Cancel ([`diffbrew::full_bar_room`]) is kept
 /// wherever some header's contents send the widest label's status to the
 /// bar, and only there: at 13 and 18 pt, at full-header widths from 461
-/// to 1,480 px, every set of controls with Changes and the profile's
+/// to 2,400 px, past where a header holding the Git actions sends it, every set of controls with Changes and the profile's
 /// label sampled across their ranges a few pixels apart sends it there
 /// only where the room is kept, and the room is kept at some widths and
 /// not at others; and at the widest width that keeps it, below the one
@@ -3217,12 +3210,20 @@ async fn the_bars_room_for_cancel_holds_for_every_header_s_contents(cx: &mut Tes
             // apart, that send the widest status to the bar in a header
             // `width` wide.
             let sends = |width: Pixels, step: (f32, f32)| {
-                [(true, true), (true, false), (false, true), (false, false)]
+                let [rich, plain, barest] = crate::empty_state::EdgeForm::ORDER;
+                [true, false]
                     .into_iter()
-                    .find_map(|(repository, projects)| {
+                    .flat_map(|projects| {
+                        [Some(rich), Some(plain), Some(barest), None]
+                            .map(|actions| (true, projects, actions))
+                            .into_iter()
+                            .chain([(false, projects, None)])
+                    })
+                    .find_map(|(repository, projects, actions)| {
                         let controls = HeaderControls {
                             projects,
                             repository,
+                            actions,
                         };
                         samples(least, most, step.0).find_map(|changes| {
                             samples(px(0.), limit, step.1).find_map(|profile| {
@@ -3246,7 +3247,7 @@ async fn the_bars_room_for_cancel_holds_for_every_header_s_contents(cx: &mut Tes
                     })
             };
             let room = |width: Pixels| app.full_bar_room(width, narrow(width), &widths, window);
-            for width in (461..=1480).step_by(13) {
+            for width in (461..=2400).step_by(13) {
                 let width = px(width as f32);
                 let room = room(width);
                 if !room {
@@ -3426,15 +3427,15 @@ async fn the_bars_room_and_widths_are_kept_for_each_scale_factor(cx: &mut TestAp
 /// The labelled Cancel is drawn as wide as the wider of its labels, the
 /// room the header keeps for it, so pressing it, which turns "Cancel
 /// operation" to the shorter "Cancelling…", moves nothing: in a
-/// 1,480 px window at the default size, where the header draws Cancel
-/// labelled, Cancel and the end of the progress label keep their bounds
+/// 1,920 px window at the default size, where the header draws Cancel
+/// labelled beside the Git actions it holds, Cancel and the end of the progress label keep their bounds
 /// across the press, as the whole group does. Drawn at its label's
 /// width, Cancel shrank as it was pressed and the group's label moved
 /// after it.
 #[gpui::test]
 async fn the_labelled_cancel_keeps_its_width_when_pressed(cx: &mut TestAppContext) {
     let (_fixture, app, cx) = working_window(cx).await;
-    cx.simulate_resize(size(px(1480.), px(980.)));
+    cx.simulate_resize(size(px(1920.), px(980.)));
     settle(&app, cx).await;
     let held = hold_stage_all(&app, cx);
     cx.executor()

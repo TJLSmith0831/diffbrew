@@ -342,7 +342,7 @@ pub(super) fn assert_recaptured(
 /// History's Refresh marked it, keeping the status read before. With the
 /// operation executor held, the accepted snapshot's status read waits:
 /// in the frame the mark clears in, and in Changes opened after it,
-/// there is no count, branch, remote, Targets value or row from before,
+/// there is no count, branch, remote, remote target or row from before,
 /// and Fetch, Pull, Push and Commit refuse. Opened again in place, the
 /// tab kept the status read before, so until the read landed Push
 /// pushed the third repository's `main` to its own `origin`, and Commit
@@ -457,7 +457,6 @@ pub(super) async fn assert_a_capture_shows_nothing_from_before(
                 title.set_value("The person's title", window, cx)
             });
             app.show_history(window, cx);
-            app.git_actions_open = true;
         })
     });
     crate::views::tests::settle(&app, cx).await;
@@ -576,7 +575,6 @@ pub(super) async fn assert_a_capture_shows_nothing_from_before(
         assert_eq!(app.page, AppPage::Repository, "the snapshot installed");
         assert!(!app.shown_tab_unavailable(), "its mark cleared");
         assert!(app.status_task.is_some(), "its status read waits");
-        app.git_actions_open = true;
         cx.notify();
     });
     let frame = |cx: &mut VisualTestContext| {
@@ -595,8 +593,6 @@ pub(super) async fn assert_a_capture_shows_nothing_from_before(
         cx.simulate_click(bounds.center(), gpui::Modifiers::default());
         assert_eq!(app.read_with(cx, |app, _| app.operation_busy), None, "{at}");
     };
-    let destination = || crate::workspace::TARGETS_DESTINATION.with(|line| line.borrow().clone());
-    let a = bare_a.display().to_string();
     frame(cx);
     // Refused at once, Fetch, Pull and Push look it once the read has
     // lasted a moment, as a write's look waits (`track_unread_look`).
@@ -609,23 +605,18 @@ pub(super) async fn assert_a_capture_shows_nothing_from_before(
         "no count from before"
     );
     assert_ne!(picker().as_deref(), Some("before"), "no branch from before");
-    assert!(
-        destination().is_none_or(|line| !line.contains("before") && !line.contains(&a)),
-        "Targets names no remote from before: {:?}",
-        destination()
-    );
     app.read_with(cx, |app, cx| {
         assert!(app.header_status().is_none(), "no status from before");
         assert!(app.remotes.is_empty(), "no remote from before");
         assert_eq!(
             app.remote_name.read(cx).value().as_ref(),
             "",
-            "Targets' remote"
+            "no remote target from before"
         );
         assert_eq!(
             app.remote_branch.read(cx).value().as_ref(),
             "",
-            "Targets' branch"
+            "no remote branch from before"
         );
     });
     // History lists and retains nothing of the replaced repository and
@@ -741,10 +732,12 @@ pub(super) async fn assert_a_capture_shows_nothing_from_before(
         assert_eq!(app.operation_notice, None, "nothing ran");
     });
     frame(cx);
-    assert_eq!(
-        destination().as_deref(),
-        Some(format!("Push to origin/team/third · {}", bare_b.display()).as_str()),
-        "Targets name its own remote"
+    let push = crate::views::CONTROL_TOOLTIPS
+        .with(|tooltips| tooltips.borrow().get("push").cloned())
+        .unwrap_or_default();
+    assert!(
+        push.ends_with(" to origin/team/third"),
+        "Push names its own remote: {push}"
     );
     assert_eq!(
         read(&bare_b, &["for-each-ref"]).as_deref(),

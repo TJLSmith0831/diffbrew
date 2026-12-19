@@ -396,6 +396,13 @@ pub(crate) struct RepositoryWorkspace {
     pub(crate) remotes: Vec<diffbrew_core::Remote>,
     pub(crate) working_rows: Vec<workspace::WorkingRow>,
     pub(crate) working_selected: Option<(usize, diffbrew_core::ChangeArea)>,
+    /// Changes' scrolling diff, shown while no file is chosen.
+    pub(crate) working_diff: Option<views::WorkingDiff>,
+    /// The scrolling diff's read in flight, on its own beside the window's
+    /// one read (`request`): replacing or clearing it drops its reply.
+    pub(crate) working_diff_task: Option<Task<()>>,
+    /// The scrolling diff is owed a read, held while another read runs.
+    pub(crate) working_diff_owed: bool,
     pub(crate) working_scroll: UniformListScrollHandle,
     pub(crate) working_selection: working_selection::Selection,
     pub(crate) operation_notice: Option<String>,
@@ -453,6 +460,9 @@ impl RepositoryWorkspace {
             remotes: Vec::new(),
             working_rows: Vec::new(),
             working_selected: None,
+            working_diff: None,
+            working_diff_task: None,
+            working_diff_owed: false,
             working_scroll: UniformListScrollHandle::new(),
             working_selection: working_selection::Selection::default(),
             operation_notice: None,
@@ -710,7 +720,6 @@ struct Diffbrew {
     hub: Entity<projects::ProjectHub>,
     commit_title: Entity<InputState>,
     commit_message: Entity<TextareaState>,
-    branch_name: Entity<InputState>,
     branch_input_scope: BranchInputScope,
     remote_name: Entity<InputState>,
     remote_branch: Entity<InputState>,
@@ -727,14 +736,12 @@ struct Diffbrew {
     /// collapsed mode menu so resizing between them transfers focus cleanly.
     text_mode_focus: [FocusHandle; TextMode::COUNT],
     text_mode_menu_focus: FocusHandle,
-    git_actions_open: bool,
     layout_trace: Option<(
         Size<Pixels>,
         appearance::custom::ThemeSelection,
         appearance::Density,
         u8,
         u8,
-        bool,
     )>,
     worker: Worker,
     task: Option<Task<()>>,
@@ -800,6 +807,9 @@ struct Diffbrew {
     /// theme again once (`diffbrew::show_display_preferences`).
     applied_contrast: bool,
     app_focus: FocusHandle,
+    /// The Git actions' focus, which their move between the bar and the
+    /// header keeps ([`workspace::GitActionFocus`]).
+    git_action_focus: workspace::GitActionFocus,
     focus: FocusHandle,
     file_focus: FocusHandle,
     /// Quick source's "Tracked source information", which stands where the
@@ -921,7 +931,6 @@ impl Diffbrew {
                 .placeholder(workspace::DESCRIPTION_PLACEHOLDER)
                 .rows(5)
         });
-        let branch_name = cx.new(|cx| InputState::new(window, cx).placeholder("feature/my-change"));
         let remote_name = cx.new(|cx| InputState::new(window, cx).placeholder("Remote"));
         let remote_branch = cx.new(|cx| InputState::new(window, cx).placeholder("Remote branch"));
         let settings_drafts = settings::DraftState::new(settings.default_branch.clone());
@@ -1039,7 +1048,6 @@ impl Diffbrew {
             hub: hub.clone(),
             commit_title,
             commit_message,
-            branch_name,
             branch_input_scope: BranchInputScope::default(),
             remote_name,
             remote_branch,
@@ -1050,7 +1058,6 @@ impl Diffbrew {
             columns_panel_focus: cx.focus_handle(),
             text_mode_focus: std::array::from_fn(|_| cx.focus_handle()),
             text_mode_menu_focus: cx.focus_handle(),
-            git_actions_open: false,
             layout_trace: None,
             worker: Worker::new(),
             task: None,
@@ -1102,6 +1109,7 @@ impl Diffbrew {
             applied_contrast: appearance::more_contrast(cx),
             // The window's root, which draws no ring, is no Tab stop.
             app_focus: cx.focus_handle(),
+            git_action_focus: workspace::GitActionFocus::new(cx),
             // History's commit list, and the file list Compare's changed
             // files, Working Changes' files and File history's revisions
             // share: each a Tab stop (`nav_focus`).
@@ -1237,7 +1245,7 @@ impl Diffbrew {
                 cx.notify();
             },
         ));
-        for input in [&this.branch_name, &this.remote_name, &this.remote_branch] {
+        for input in [&this.remote_name, &this.remote_branch] {
             this.subscriptions
                 .push(cx.subscribe_in(input, window, |_, _, event, _, cx| {
                     if matches!(event, InputEvent::Change) {
@@ -1566,8 +1574,8 @@ impl Diffbrew {
     /// path does before its read, and as a fresh capture's accepted snapshot
     /// does before its status read starts (`tab_snapshot_accepted`): the
     /// working status with its rows, selection and staged counts, the
-    /// remotes, the integration state, the Git identity and Targets' remote
-    /// fields, the navigation's branches and worktrees. So nothing from
+    /// remotes, the integration state, the Git identity and Push's remote
+    /// target, the navigation's branches and worktrees. So nothing from
     /// another Git directory is shown or acted on until that repository's
     /// own read lands, and Fetch, Pull, Push, Commit and Stage refuse as
     /// they do with nothing read yet.
@@ -1716,11 +1724,8 @@ impl Diffbrew {
         match output {
             Output::HistoryReleased => {}
             Output::HistoryPage(result) => self.receive_history_page(result, window, cx),
-            Output::ReviewText(content, elapsed) => {
-                self.status = format!(
-                    "Text review prepared · {:.1} ms",
-                    elapsed.as_secs_f64() * 1000.
-                );
+            Output::ReviewText(content) => {
+                self.status = "Text review prepared".into();
                 self.receive_text_review(content, window, cx);
             }
             Output::SplitPrepared(content) => {
@@ -1779,22 +1784,19 @@ impl Diffbrew {
             | Output::SearchHistory(_)
             | Output::FileHistory(_) => {} // Applied by their own bounded subscriptions.
             Output::QuietRefresh(_) => {} // Applied by the quiet-read subscription.
-            Output::WorkingPreview(file, content, elapsed) => {
+            Output::WorkingPreview(file, content) => {
                 if self.mode != WorkspaceMode::Working {
                     return;
                 }
                 self.files = vec![file];
                 self.refresh_file_filter(window, cx);
                 self.selected_file = Some(0);
-                self.receive(Output::Preview(content, elapsed), window, cx);
+                self.receive(Output::Preview(content), window, cx);
             }
-            Output::TrackedPreview {
-                mode,
-                content,
-                elapsed,
-            } => {
+            Output::WorkingPatches(_) => {} // Applied by its own read (`request_working_patches`).
+            Output::TrackedPreview { mode, content } => {
                 self.land_quick_source(mode);
-                self.receive(Output::Preview(content, elapsed), window, cx);
+                self.receive(Output::Preview(content), window, cx);
             }
             Output::Snapshot(snapshot) => {
                 let snapshot = *snapshot;
@@ -1805,8 +1807,7 @@ impl Diffbrew {
                 self.history_updates.captured(&snapshot);
                 self.history_paging = history_paging::State::from_snapshot(&snapshot);
                 self.status = format!(
-                    "Local snapshot · {:.0} ms · {} · {}",
-                    snapshot.elapsed.as_secs_f64() * 1000.,
+                    "Local snapshot · {} · {}",
                     counted(snapshot.branches.len(), "branch", "branches"),
                     counted(snapshot.worktrees.len(), "worktree", "worktrees")
                 );
@@ -1827,8 +1828,6 @@ impl Diffbrew {
                 let resolved = snapshot.repository.path().to_owned();
                 if self.branch_input_scope.opened(&resolved) {
                     self.nav_search
-                        .update(cx, |input, cx| input.set_value("", window, cx));
-                    self.branch_name
                         .update(cx, |input, cx| input.set_value("", window, cx));
                 }
                 self.restore_commit_draft(resolved, window, cx);
@@ -1890,12 +1889,8 @@ impl Diffbrew {
                 }
                 self.run_pending_search(window, cx);
             }
-            Output::Changes(files, elapsed) => {
-                self.status = format!(
-                    "{} · file list {:.1} ms",
-                    changed_files(files.len()),
-                    elapsed.as_secs_f64() * 1000.
-                );
+            Output::Changes(files) => {
+                self.status = changed_files(files.len());
                 self.files = files;
                 self.refresh_file_filter(window, cx);
                 if !self.files.is_empty() {
@@ -1917,13 +1912,13 @@ impl Diffbrew {
                 }
                 self.restore_tab_file(window, cx);
             }
-            Output::Preview(content, elapsed) => {
+            Output::Preview(content) => {
                 // A reply for a comparison that is no longer shown is
                 // dropped, with the document bookmark that waited for it,
                 // should its generation still match: Back cancels the
                 // comparison's read, restored with its tab or not, but a
-                // restored one's reply once landed after Back, wrote "… ·
-                // content read" over History's status line and kept a
+                // restored one's reply once landed after Back, wrote its
+                // changed-file count over History's status line and kept a
                 // comparison nothing showed. Another page shown over Compare
                 // keeps it, for the return.
                 if !matches!(self.mode, WorkspaceMode::Compare | WorkspaceMode::Working) {
@@ -1931,15 +1926,11 @@ impl Diffbrew {
                     return;
                 }
                 // A working preview's `files` is the one previewed file.
-                let summary = if self.mode == WorkspaceMode::Working {
+                self.status = if self.mode == WorkspaceMode::Working {
                     self.working_summary()
                 } else {
                     changed_files(self.files.len())
                 };
-                self.status = format!(
-                    "{summary} · content read {:.1} ms",
-                    elapsed.as_secs_f64() * 1000.
-                );
                 match content.as_ref() {
                     Content::Text {
                         diagrams,
@@ -5359,7 +5350,7 @@ mod late_preview_tests {
     /// Back left, no comparison is kept and the document bookmark that
     /// waited for the reply goes with it. The read once ran on after Back,
     /// a PDF side's helper to its 10 s deadline, and its reply, dropped
-    /// since, once wrote "1 changed file · content read N ms" over
+    /// since, once wrote "1 changed file" over
     /// History's status line and kept the comparison nothing showed. Not
     /// left, the same restore shows its comparison.
     #[gpui::test]
@@ -5426,7 +5417,11 @@ mod late_preview_tests {
         app.read_with(cx, |app, _| {
             assert!(app.mode == WorkspaceMode::Compare);
             assert!(app.content.is_some(), "the restored comparison shows");
-            assert!(app.status.contains("content read"), "{}", app.status);
+            assert_eq!(
+                app.status,
+                changed_files(app.files.len()),
+                "the preview's reply landed"
+            );
             assert!(app.repository_tabs.document_restore.is_none());
         });
     }

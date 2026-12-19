@@ -1233,8 +1233,9 @@ impl Diffbrew {
             }
             let count_width = scope_count_width(&count, window);
             let shows_count = count_width <= room;
-            let shows_name =
-                shows_count && room - count_width - gap >= scope_name_min_width(&scope, window);
+            let name_room = room - count_width - gap;
+            let shows_name = shows_count && name_room >= scope_name_min_width(&scope, window);
+            let name_fit = scope_name_fit(&scope, name_room, window);
             // The branch icon names what the row may have cut, formatted only
             // when its tooltip is shown.
             let summary = (scope.clone(), count.clone());
@@ -1264,7 +1265,8 @@ impl Diffbrew {
                             label.child(
                                 name(scope)
                                     .debug_selector(|| "history-scope-name".into())
-                                    .min_w_0(),
+                                    .min_w_0()
+                                    .max_w(name_fit),
                             )
                         })
                         .when(shows_count, |label| {
@@ -1297,9 +1299,24 @@ impl Diffbrew {
                 )
                 .into_any_element()
         } else {
+            // The name takes the room the labelled row leaves it, the least
+            // the row counted it plus what the column has past that row.
+            let room = column
+                - labelled_scope_toolbar_width(
+                    &count,
+                    &scope,
+                    cue.as_ref().map(|cue| cue.label.as_ref()),
+                    window,
+                )
+                + scope_name_min_width(&scope, window);
+            let fit = scope_name_fit(&scope, room, window);
             toolbar
                 .child(icon("branch", 15., colors.accent))
-                .child(name(scope).debug_selector(|| "history-scope-name".into()))
+                .child(
+                    name(scope)
+                        .debug_selector(|| "history-scope-name".into())
+                        .max_w(fit),
+                )
                 .child(count_label(count).debug_selector(|| "history-scope-count".into()))
                 .children(cue.as_ref().map(|cue| notice(cue, true)))
                 .child(div().flex_1())
@@ -2822,7 +2839,7 @@ fn compact_scope_room(column: Pixels, window: &Window) -> Pixels {
 pub(super) fn scope_name_min_width(scope: &str, window: &Window) -> Pixels {
     cached_text_width(&SCOPE_NAME, scope, window, || {
         let size = window.text_style().font_size.to_pixels(window.rem_size());
-        let whole = shaped_width(scope, size, FontWeight::MEDIUM, window).ceil();
+        let whole = scope_name_width(scope, window).ceil();
         scope
             .char_indices()
             .find(|(_, c)| !(c.is_whitespace() || c.is_ascii_punctuation()))
@@ -2830,6 +2847,31 @@ pub(super) fn scope_name_min_width(scope: &str, window: &Window) -> Pixels {
                 let cut = format!("{}…", &scope[..start + c.len_utf8()]);
                 (shaped_width(&cut, size, FontWeight::MEDIUM, window).floor() + px(1.)).min(whole)
             })
+    })
+}
+
+/// The widest box the scope name takes in `room`: its whole width, or,
+/// where that does not fit, a box GPUI truncates the name in. GPUI draws a
+/// line whole wherever its box is short of it by less than the pixel it
+/// floors the line's width to (`LineWrapper::should_truncate_line`), so
+/// "All history", 85.8 px, ran 0.8 px past an 85 px box, its last glyph
+/// cut, rather than taking its ellipsis.
+fn scope_name_fit(scope: &str, room: Pixels, window: &Window) -> Pixels {
+    let whole = scope_name_width(scope, window);
+    let fit = if room >= whole.ceil() {
+        whole.ceil()
+    } else {
+        room.min(whole.floor() - px(1.))
+    };
+    fit.min(px(190.))
+}
+
+/// The scope name's whole width, unrounded, in the inherited interface font
+/// and size at its medium weight.
+fn scope_name_width(scope: &str, window: &Window) -> Pixels {
+    cached_text_width(&SCOPE_NAME_WHOLE, scope, window, || {
+        let size = window.text_style().font_size.to_pixels(window.rem_size());
+        shaped_width(scope, size, FontWeight::MEDIUM, window)
     })
 }
 
@@ -3355,6 +3397,7 @@ thread_local! {
     pub(super) static SCOPE_COUNT: TextWidth = const { RefCell::new(None) };
     static SCOPE_NOTICE: TextWidth = const { RefCell::new(None) };
     pub(super) static SCOPE_NAME: TextWidth = const { RefCell::new(None) };
+    static SCOPE_NAME_WHOLE: TextWidth = const { RefCell::new(None) };
     static SUBJECT_TITLE: RefCell<Option<(LineKey, Pixels)>> = const { RefCell::new(None) };
     static GRAPH_TITLE: RefCell<Option<(LineKey, Pixels)>> = const { RefCell::new(None) };
     static SHA_DIGITS: RefCell<Option<(LineKey, Pixels)>> = const { RefCell::new(None) };

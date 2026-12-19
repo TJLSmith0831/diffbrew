@@ -177,7 +177,7 @@ fn every_built_in_hover_steps_off_subtle() {
 
 #[test]
 fn shared_button_fills_lift_every_surface_and_keep_the_label_readable() {
-    assert_eq!(ThemeChoice::ALL.len(), 20);
+    assert_eq!(ThemeChoice::ALL.len(), 21);
     for choice in ThemeChoice::ALL {
         let palette = choice.palette();
         let (hover, pressed) = (

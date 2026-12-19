@@ -963,20 +963,21 @@ fn captions_name_what_the_content_area_shows() {
     };
     assert_eq!(
         review_caption(Options::default(), false),
-        (ORIGINAL_CAPTION, false)
+        None,
+        "Git's own diff needs no caption"
     );
     assert_eq!(
         review_caption(hidden, false),
-        ("Review filter active · exact source retained", true)
+        Some("Review filter active · exact source retained")
     );
     assert_eq!(
         review_caption(expanded, false),
-        ("Expanded context · partial staging unavailable", true)
+        Some("Expanded context · partial staging unavailable")
     );
     for options in [Options::default(), hidden, expanded] {
         assert_eq!(
             review_caption(options, true),
-            (UNAVAILABLE_CAPTION, true),
+            Some(UNAVAILABLE_CAPTION),
             "{options:?}"
         );
     }

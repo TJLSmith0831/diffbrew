@@ -445,7 +445,6 @@ const LAID_OUT: &[&str] = &[
     "edge-create-branch",
     "files-pane",
     "git-actions",
-    "git-actions-toggle",
     "history-clear-search",
     "history-column-0",
     "history-column-1",

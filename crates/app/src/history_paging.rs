@@ -90,7 +90,6 @@ impl Diffbrew {
             page,
             graph,
             graph_notice,
-            elapsed,
         } = result;
         if page.commits.is_empty() {
             let end = page.offset;
@@ -195,10 +194,9 @@ impl Diffbrew {
             self.history_scroll.scroll_to_item(0, ScrollStrategy::Top);
         }
         self.status = format!(
-            "History rows {}–{} · {:.1} ms · captured snapshot{}",
+            "History rows {}–{} · captured snapshot{}",
             self.history_paging.offset + usize::from(!self.visible.is_empty()),
             self.history_paging.offset + self.visible.len(),
-            elapsed.as_secs_f64() * 1000.,
             if self.automatic.retained_commit.is_some() {
                 " · selected comparison retained"
             } else {

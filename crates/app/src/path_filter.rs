@@ -296,7 +296,7 @@ mod tests {
         };
         use diffbrew_core::ChangeStatus;
         use gpui::{AppContext, Entity, component::Root};
-        use std::{cell::RefCell, rc::Rc, sync::Arc, sync::mpsc, time::Duration};
+        use std::{cell::RefCell, rc::Rc, sync::Arc, sync::mpsc};
 
         fn file(path: &str) -> FileChange {
             FileChange {
@@ -353,7 +353,6 @@ mod tests {
                         Output::WorkingPreview(
                             file(path),
                             Arc::new(Content::Notice("Captured working comparison".into())),
-                            Duration::ZERO,
                         ),
                         window,
                         cx,

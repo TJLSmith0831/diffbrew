@@ -516,6 +516,7 @@ impl Diffbrew {
     ) -> AnyElement {
         let owner = cx.entity().downgrade();
         self.branch_picker(compact, narrow, most, cx)
+            .track_focus(&self.git_action_focus.picker)
             .app_menu(move |mut menu, _, cx| {
                 let Some(view) = owner.upgrade() else {
                     return menu;
@@ -537,44 +538,28 @@ impl Diffbrew {
                     .as_ref()
                     .and_then(|status| status.branch.as_deref())
                     .or_else(|| this.unread_branch());
-                let query = this.branch_name.read(cx).value().trim().to_lowercase();
-                menu = menu
-                    .label(if query.is_empty() {
-                        "Switch branch".to_owned()
-                    } else {
-                        format!("Branches matching “{query}”")
-                    })
-                    .max_h(px(430.))
-                    .scrollable(true);
-                let find_owner = owner.clone();
-                let find_path = path.clone();
+                menu = menu.label("Switch branch").max_h(px(430.)).scrollable(true);
+                let new_owner = owner.clone();
+                let new_path = path.clone();
                 #[cfg(test)]
                 PICKER_ITEMS.with(|items| items.borrow_mut().clear());
                 menu = picker_item(
                     menu,
-                    native_accessibility::waiting_item("Find or create a branch…", false, wait)
-                        .on_click(move |_, window, cx| {
-                            let _ = find_owner.update(cx, |this, cx| {
-                                if this.path == find_path
-                                    && this.page == AppPage::Repository
-                                    && this.operation_busy.is_none()
-                                {
-                                    this.git_actions_open = true;
-                                    this.branch_name.read(cx).focus_handle(cx).focus(window, cx);
-                                    cx.notify();
+                    native_accessibility::waiting_item("New branch…", false, wait).on_click(
+                        move |_, window, cx| {
+                            let _ = new_owner.update(cx, |this, cx| {
+                                if this.path == new_path {
+                                    this.open_new_branch(window, cx);
                                 }
                             });
-                        }),
+                        },
+                    ),
                 )
                 .separator();
                 let candidates: Vec<_> = this
                     .branches
                     .iter()
-                    .filter(|branch| {
-                        !branch.remote
-                            && Some(branch.name.as_str()) != current
-                            && (query.is_empty() || branch.name.to_lowercase().contains(&query))
-                    })
+                    .filter(|branch| !branch.remote && Some(branch.name.as_str()) != current)
                     .take(CHOICE_LIMIT + 1)
                     .collect();
                 // The current branch is ticked and cannot be switched to,
@@ -1374,6 +1359,16 @@ impl Diffbrew {
         cx: &mut Context<Self>,
     ) {
         self.prepare_integration(format!("refs/heads/{branch}"), rebase, window, cx);
+    }
+
+    /// New branch…, from the branch picker or a detached HEAD's edge: names
+    /// a branch to create at HEAD and switch to. Without a HEAD commit there
+    /// is nothing to start it at, so it opens nothing.
+    pub(crate) fn open_new_branch(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(head) = self.header_status().and_then(|status| status.head.clone()) else {
+            return;
+        };
+        self.open_create_branch_at(head, window, cx);
     }
 
     pub(super) fn open_create_branch_at(

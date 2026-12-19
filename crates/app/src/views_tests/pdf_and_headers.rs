@@ -2365,11 +2365,7 @@ async fn changes_reports_the_working_tree_in_the_status_bar(cx: &mut TestAppCont
     let (fixture, app, cx) = history_window_from(cx, &history_script(2, 1)).await;
     settle(&app, cx).await;
     let status = |cx: &mut VisualTestContext| cx.read(|cx| app.read(cx).status.clone());
-    assert!(
-        status(cx).starts_with("1 changed file · "),
-        "{}",
-        status(cx)
-    );
+    assert_eq!(status(cx), "1 changed file");
 
     // The import leaves the index empty, so notes.txt is a staged deletion.
     let worktree = fixture.path().join("narrow");
@@ -2394,11 +2390,7 @@ async fn changes_reports_the_working_tree_in_the_status_bar(cx: &mut TestAppCont
         })
     });
     settle(&app, cx).await;
-    assert!(
-        status(cx).starts_with("3 working changes · 1 staged · content read "),
-        "{}",
-        status(cx)
-    );
+    assert_eq!(status(cx), "3 working changes · 1 staged");
 
     cx.update(|window, cx| app.update(cx, |app, cx| app.back_to_history(window, cx)));
     settle(&app, cx).await;
@@ -3308,7 +3300,8 @@ async fn narrow_large_text_keeps_the_changed_files_count_whole(cx: &mut TestAppC
 /// layout: these are the bounds its fixed minimums gave (the rail, a
 /// 177 px column and a 240 px inspector at 461 px; a 209 px column at
 /// 493 px), measured on origin/main at f695dce, 8 px higher. The page
-/// starts at y 199, where it started at 207: the header's profile picker
+/// starts at y 199 at 461 px, where it started at 207, and at y 170.5 at
+/// 493 px, where the Git action bar, with no Targets toggle, keeps one row: the header's profile picker
 /// is 28 px tall, as Settings beside it is, so the row of trailing
 /// controls the header wraps onto in these windows is 8 px shorter than
 /// the 36 px picker made it, and the page below takes those 8 px: the
@@ -3328,10 +3321,9 @@ async fn default_text_size_keeps_the_narrow_layout(cx: &mut TestAppContext) {
     };
     // Where the page starts below the tab strip, the wrapped header and
     // the Git action bar.
-    let page = 199.;
-    for (width, height, column, inspector, files_top) in [
-        (461., 490., 177., 222., page + 119.),
-        (493., 526., 209., 254., page + 135.5),
+    for (page, width, height, column, inspector, files_top) in [
+        (199., 461., 490., 177., 222., 199. + 119.),
+        (170.5, 493., 526., 209., 254., 170.5 + 148.5),
     ] {
         cx.simulate_resize(size(px(width), px(height)));
         draw(cx);
@@ -3379,7 +3371,7 @@ async fn default_text_size_keeps_the_narrow_layout(cx: &mut TestAppContext) {
     // title field (`short_working_inspector_keeps_a_whole_file_row_and_
     // whole_controls`); origin/main left the controls 136 px and the list
     // 6 px.
-    for (width, height, inspector) in [(461., 490., 221.), (493., 526., 253.)] {
+    for (page, width, height, inspector) in [(199., 461., 490., 221.), (170.5, 493., 526., 253.)] {
         cx.simulate_resize(size(px(width), px(height)));
         draw(cx);
         assert_eq!(
@@ -3394,4 +3386,68 @@ async fn default_text_size_keeps_the_narrow_layout(cx: &mut TestAppContext) {
             "at {width}"
         );
     }
+}
+
+/// Changes with no file chosen shows every change in one scrolling diff,
+/// each file's section under its own header; Open shows that file alone,
+/// and All changes comes back to the scroll.
+#[gpui::test]
+async fn changes_scrolls_every_file_and_opens_one(cx: &mut TestAppContext) {
+    let (fixture, app, cx) = history_window_from(cx, &history_script(2, 1)).await;
+    settle(&app, cx).await;
+    let worktree = fixture.path().join("narrow");
+    for name in ["a.txt", "b.txt"] {
+        std::fs::write(worktree.join(name), format!("{name} line\n")).unwrap();
+    }
+    cx.update(|window, cx| app.update(cx, |app, cx| app.show_working(window, cx)));
+    settle(&app, cx).await;
+    draw(cx);
+    let sections = |cx: &mut VisualTestContext| {
+        app.read_with(cx, |app, _| {
+            app.working_diff.as_ref().map(|diff| {
+                diff.patches
+                    .iter()
+                    .map(|patch| patch.entry.path.display().to_string())
+                    .collect::<Vec<_>>()
+            })
+        })
+    };
+    let shown = sections(cx).expect("the scrolling diff");
+    assert!(
+        shown.contains(&"a.txt".to_owned()) && shown.contains(&"b.txt".to_owned()),
+        "a section for each changed file: {shown:?}"
+    );
+    assert!(
+        cx.debug_bounds("working-diff").is_some(),
+        "drawn in the pane"
+    );
+    let a = shown.iter().position(|path| path == "a.txt").unwrap();
+    let open = cx
+        .debug_bounds(format!("working-diff-open-{a}").leak())
+        .map(|bounds| bounds.center());
+    // The header's Open, or the same through the app where the list has not
+    // placed it on screen yet.
+    match open {
+        Some(center) => {
+            cx.simulate_click(center, gpui::Modifiers::default());
+        }
+        None => cx.update(|window, cx| app.update(cx, |app, cx| app.open_patch(a, window, cx))),
+    }
+    settle(&app, cx).await;
+    draw(cx);
+    assert!(
+        app.read_with(cx, |app, _| app.working_selected.is_some()
+            && app.working_diff.is_none()),
+        "Open shows the file alone"
+    );
+    let back = cx.debug_bounds("all-changes").expect("All changes");
+    cx.simulate_click(back.center(), gpui::Modifiers::default());
+    settle(&app, cx).await;
+    draw(cx);
+    assert!(app.read_with(cx, |app, _| app.working_selected.is_none()));
+    assert_eq!(
+        sections(cx),
+        Some(shown),
+        "All changes reads the scroll again"
+    );
 }

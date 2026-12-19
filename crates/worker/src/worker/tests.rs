@@ -21,12 +21,12 @@ fn job_name(job: Job) -> String {
 }
 
 fn notice(message: &str) -> Output {
-    Output::Preview(Arc::new(Content::Notice(message.into())), Duration::ZERO)
+    Output::Preview(Arc::new(Content::Notice(message.into())))
 }
 
 fn message(output: Output) -> String {
     match output {
-        Output::Preview(content, _) => match &*content {
+        Output::Preview(content) => match &*content {
             Content::Notice(message) => message.clone(),
             _ => panic!("expected notice"),
         },
@@ -550,7 +550,7 @@ fn lazy_split_defers_allocation_until_requested_and_keeps_cache_bytes_exact() {
     };
 
     // 1. Unified preview leaves split uncomputed and accounts exact bytes.
-    let Output::Preview(unified, _) = execute(
+    let Output::Preview(unified) = execute(
         Job::Preview {
             repo: repo.clone(),
             file: file.clone(),
@@ -617,7 +617,7 @@ fn lazy_split_defers_allocation_until_requested_and_keeps_cache_bytes_exact() {
     // 5. Cache hit with prepare_split=true upgrades an un-upgraded entry in place.
     cache.insert(key.clone(), Arc::clone(&unified));
     assert_eq!(cache.bytes, unified.bytes());
-    let Output::Preview(hit_upgraded, _) = execute(
+    let Output::Preview(hit_upgraded) = execute(
         Job::Preview {
             repo,
             file,

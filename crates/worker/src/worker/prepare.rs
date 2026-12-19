@@ -9,7 +9,7 @@ use super::session::{
 #[cfg(test)]
 use super::types::Lane;
 use super::types::{
-    Content, HistoryReferences, ImageMetadata, ImageSide, Job, MissingScope, Output,
+    Content, FilePatch, HistoryReferences, ImageMetadata, ImageSide, Job, MissingScope, Output,
     PreviewRuntimeSnapshot, QuietHistory, QuietPreview, QuietRefresh, Scope, SearchResult,
     Snapshot, VanishedScope, WorkingSelection, WorkingState,
 };
@@ -28,7 +28,6 @@ use gpui_kit::RenderImage;
 use std::{
     path::{Path, PathBuf},
     sync::{Arc, Mutex},
-    time::Instant,
 };
 
 #[cfg(test)]
@@ -105,7 +104,6 @@ pub(super) fn execute_metadata(
     cancellation: &Cancellation,
     session: &mut RepositorySession,
 ) -> Result<Output> {
-    let start = Instant::now();
     cancellation.check()?;
     match job {
         Job::ReleaseHistory => {
@@ -447,7 +445,7 @@ pub(super) fn execute_metadata(
             // the scope again; a vanished one opens All history, never an
             // unavailable repository. A tab's repository gone from its root
             // says so in its own words.
-            let mut snapshot = read_snapshot(
+            let snapshot = read_snapshot(
                 path.clone(),
                 (root.as_deref(), git_dir.as_ref()),
                 scope.as_ref(),
@@ -466,16 +464,16 @@ pub(super) fn execute_metadata(
                 worded_open_failure(&path, no_repository_of_its_own(uncaptured, error))
             })?;
             cancellation.check()?;
-            snapshot.elapsed = start.elapsed();
             Ok(Output::Snapshot(Box::new(snapshot)))
         }
         Job::Changes { repo, oid, parent } => {
             let changes = repo.changes_with_renames(&oid, parent)?;
             cancellation.check()?;
-            Ok(Output::Changes(changes, start.elapsed()))
+            Ok(Output::Changes(changes))
         }
         Job::Preview { .. }
         | Job::WorkingPreview { .. }
+        | Job::WorkingPatches { .. }
         | Job::TrackedPreview { .. }
         | Job::ReviewText { .. }
         | Job::PrepareSplit { .. } => {
@@ -490,7 +488,6 @@ pub(super) fn execute_preview(
     cache: &mut PreviewCache,
     cancellation: &Cancellation,
 ) -> Result<Output> {
-    let start = Instant::now();
     cancellation.check()?;
     match job {
         Job::ReviewText {
@@ -507,7 +504,7 @@ pub(super) fn execute_preview(
                 cancellation.check()?;
                 content = upgraded;
             }
-            Ok(Output::ReviewText(content, start.elapsed()))
+            Ok(Output::ReviewText(content))
         }
         Job::PrepareSplit { content, cache_key } => {
             let upgraded = if let Some(upgraded) = ensure_split_in_content(&content) {
@@ -536,11 +533,7 @@ pub(super) fn execute_preview(
                 );
                 let content =
                     prepare_preview(&repo, &file, &origins, false, options, cache, cancellation)?;
-                return Ok(Output::TrackedPreview {
-                    mode,
-                    content,
-                    elapsed: start.elapsed(),
-                });
+                return Ok(Output::TrackedPreview { mode, content });
             }
             let (mode, bytes) = repo.read_tracked_working_file(&entry)?;
             cancellation.check()?;
@@ -584,7 +577,6 @@ pub(super) fn execute_preview(
             Ok(Output::TrackedPreview {
                 mode: file.new_mode,
                 content: Arc::new(content),
-                elapsed: start.elapsed(),
             })
         }
         Job::WorkingPreview {
@@ -603,7 +595,11 @@ pub(super) fn execute_preview(
                 options,
                 cancellation,
             )?;
-            Ok(Output::WorkingPreview(file, content, start.elapsed()))
+            Ok(Output::WorkingPreview(file, content))
+        }
+        Job::WorkingPatches { repo, files } => {
+            let patches = working_patches(&repo, files, options, cancellation)?;
+            Ok(Output::WorkingPatches(Arc::new(patches)))
         }
         Job::Preview {
             repo,
@@ -620,10 +616,68 @@ pub(super) fn execute_preview(
                 cache,
                 cancellation,
             )?;
-            Ok(Output::Preview(content, start.elapsed()))
+            Ok(Output::Preview(content))
         }
         _ => anyhow::bail!("Metadata job routed to preview lane"),
     }
+}
+
+/// The most patch lines Changes' scrolling diff holds across its files, and
+/// in any one file: past them a section says so and leaves the file to Open,
+/// so a huge working tree costs a bounded read and a bounded list.
+pub(crate) const WORKING_PATCH_LINES: usize = 20_000;
+pub(crate) const FILE_PATCH_LINES: usize = 3_000;
+
+fn working_patches(
+    repo: &GitRepository,
+    files: Vec<(diffbrew_core::StatusEntry, diffbrew_core::ChangeArea)>,
+    options: PreviewRuntimeSnapshot,
+    cancellation: &Cancellation,
+) -> Result<Vec<FilePatch>> {
+    let mut left = WORKING_PATCH_LINES;
+    let mut patches = Vec::with_capacity(files.len());
+    for (entry, area) in files {
+        cancellation.check()?;
+        let lines = if left == 0 {
+            Err("Not shown here, to keep Changes quick. Open it to review.".to_owned())
+        } else if entry.conflicted {
+            Err("Conflicted. Open it to resolve.".to_owned())
+        } else if entry.is_untracked_directory() {
+            Err("Untracked folder or nested repository.".to_owned())
+        } else {
+            match repo
+                .worktree_preview_with_algorithm(&entry, area, options.diff_algorithm)
+                .map(|preview| preview.preview)
+            {
+                Ok(TextPreview::Patch(patch)) => {
+                    let lines: Vec<String> = patch
+                        .lines()
+                        .skip_while(|line| !line.starts_with("@@"))
+                        .map(str::to_owned)
+                        .collect();
+                    if lines.len() > FILE_PATCH_LINES.min(left) {
+                        Err(format!(
+                            "{} changed lines, too many to show here. Open it to review.",
+                            lines.len()
+                        ))
+                    } else {
+                        left -= lines.len();
+                        Ok(lines)
+                    }
+                }
+                Ok(TextPreview::Binary) => Err("Binary file. Open it to view.".to_owned()),
+                Ok(TextPreview::TooLarge { .. }) => {
+                    Err("Too large to show here. Open it to review.".to_owned())
+                }
+                Ok(TextPreview::Submodule { .. }) => {
+                    Err("Submodule change. Open it to view.".to_owned())
+                }
+                Err(error) => Err(format!("{error:#}")),
+            }
+        };
+        patches.push(FilePatch { entry, area, lines });
+    }
+    Ok(patches)
 }
 
 fn prepare_working_preview(
@@ -890,7 +944,6 @@ pub(super) fn read_snapshot(
     cancellation: &Cancellation,
     session: &mut RepositorySession,
 ) -> Result<Snapshot> {
-    let start = Instant::now();
     cancellation.check()?;
     let repository = session.open(&path, root, git_dir)?;
     cancellation.check()?;
@@ -986,7 +1039,6 @@ pub(super) fn read_snapshot(
         graph,
         graph_notice,
         refs,
-        elapsed: start.elapsed(),
         vanished_scope,
         shallow: false,
     })

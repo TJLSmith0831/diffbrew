@@ -8,7 +8,7 @@ use std::cell::RefCell;
 /// was built from without building anything: the bar formatted its edge's
 /// lines or its counts with their tooltip, Fetch's, Pull's and Push's
 /// tooltips and names, the operation in progress and the branch and target
-/// they name in every frame, and copied Targets' fields to read them, only
+/// they name in every frame, and copied the remote target to read it, only
 /// to draw the same text. The text is built again only when one of these
 /// changes (`diffbrew::render_git_actions`); it reads no font, size or
 /// width, and holds every form a frame can draw, so a resize, a text size
@@ -21,12 +21,12 @@ pub(super) struct GitActionsInputs<'a> {
     /// Whether a remote is configured, which decides the edge with the
     /// status (`RepositoryEdge::of`).
     pub(super) remotes: bool,
-    /// Targets' remote and remote branch, trimmed, which Fetch, Pull and
+    /// The remote target and remote branch, trimmed, which Fetch, Pull and
     /// Push act on.
     pub(super) remote: Cow<'a, str>,
     pub(super) remote_branch: Cow<'a, str>,
     /// The push URL of the configured remote `remote` names, if one does:
-    /// Fetch, Pull and Push wait for one, and Targets says where Push goes.
+    /// Fetch, Pull and Push wait for one.
     pub(super) push_url: Option<Cow<'a, str>>,
     /// The running write's label once its spell looks busy, which Fetch,
     /// Pull and Push say in place of their own tooltips.
@@ -103,9 +103,6 @@ pub(super) struct GitActionsText {
     pub(super) operation: Option<SharedString>,
     /// Fetch's, Pull's and Push's, in that order.
     pub(super) actions: [ActionText; 3],
-    /// What Targets says under its fields: where Push goes, or that no
-    /// remote is configured.
-    pub(super) destination: SharedString,
 }
 
 /// An edge's lines in each form the bar draws, its glyph and its action
@@ -208,11 +205,15 @@ impl GitActionsText {
                     // that failed, which read as a detached HEAD too.
                     NOT_READ_REASON.into()
                 } else if inputs.push_url.is_none() {
-                    "No configured remote selected · Check Targets".into()
+                    if inputs.remotes {
+                        "Choose a remote from the menu beside Push".into()
+                    } else {
+                        "No remote configured".into()
+                    }
                 } else if id != "fetch" && detached {
                     "Switch to a local branch before pulling or pushing".into()
                 } else if id != "fetch" && remote_branch.is_empty() {
-                    "Choose a remote branch in Targets".into()
+                    "No remote branch to pull or push".into()
                 } else {
                     match id {
                         "fetch" => format!("Fetch from {remote}"),
@@ -230,24 +231,6 @@ impl GitActionsText {
         Self {
             operation: (status.and_then(|status| status.operation.as_deref()))
                 .map(|operation| format!("{operation} in progress").into()),
-            // A marked tab's remote and branch are those from before, which
-            // the line once named as where Push goes. With no status read
-            // yet, it said "No remote configured" before the read.
-            destination: if inputs.unavailable {
-                crate::branch_actions::UNAVAILABLE_REASON.into()
-            } else if inputs.reading {
-                READING_WORKING_TREE.into()
-            } else if inputs.not_read {
-                NOT_READ_REASON.into()
-            } else {
-                inputs.push_url.as_deref().map_or_else(
-                    || {
-                        "No remote configured · branch and commit actions are available locally"
-                            .into()
-                    },
-                    |url| format!("Push to {target} · {}", display_remote_url(url)).into(),
-                )
-            },
             edge,
             sync,
             actions,
@@ -270,9 +253,6 @@ thread_local! {
     /// How many times the Git action bar's text was built
     /// ([`GitActionsText::build`]), for a test.
     pub(super) static GIT_ACTIONS_TEXT_BUILT: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
-    /// The line Targets last drew under its fields, for a test to read back.
-    pub(crate) static TARGETS_DESTINATION: std::cell::RefCell<Option<SharedString>> =
-        const { std::cell::RefCell::new(None) };
 }
 
 /// What the composer says it commits to (`diffbrew::composer_branch`).
@@ -767,6 +747,11 @@ pub(crate) mod confirmations {
         done: "Unstaged",
         state: "unstaged",
     };
+    pub(crate) const STASH: Action = Action {
+        icon: "stash",
+        done: "Stashed",
+        state: "stashed",
+    };
     pub(crate) const FETCH: Action = Action {
         icon: "fetch",
         done: "Fetched",
@@ -819,16 +804,10 @@ pub(crate) mod confirmations {
     }
 
     /// The action bar's Fetch, Pull or Push (`id`) of `repository` toward
-    /// `target`, its remote and branches, so changing Targets leaves the
+    /// `target`, its remote and branches, so changing the target leaves the
     /// next target's control at rest.
     pub(crate) fn sync(id: &'static str, repository: &Option<PathBuf>, target: &[&str]) -> Mark {
         Mark::new(id, (repository, target))
-    }
-
-    /// Targets' Create (`create-branch`) or Switch (`checkout-branch`) of
-    /// `repository`, whose name field empties once the branch is created.
-    pub(crate) fn branch_form(id: &'static str, repository: &Option<PathBuf>) -> Mark {
-        Mark::new(id, repository)
     }
 
     /// The branch picker while it shows `branch` of `repository`: a switch
@@ -902,14 +881,6 @@ pub(crate) fn action_frame(id: impl Into<ElementId>) -> Button {
         .px(action_inset())
         .text_size(crate::appearance::ui_text(12.))
         .font_weight(FontWeight::MEDIUM)
-}
-
-pub(super) fn action_field_label(label: &'static str, color: u32) -> impl IntoElement {
-    div()
-        .text_size(crate::appearance::ui_text(10.))
-        .text_color(rgb(color))
-        .font_weight(FontWeight::MEDIUM)
-        .child(label)
 }
 
 /// How the Working list brings the selected file's row into view, where it

@@ -273,22 +273,15 @@ async fn a_refusing_control_is_announced_unavailable_before_it_dims(cx: &mut Tes
     );
 }
 
-/// A write's busy look waits in History, Targets and the Activity
-/// dialog as it does in Changes: Latest, Targets' branch and remote
-/// fields and Activity's Refresh and Browse reflog refuse at once and
-/// are announced so, the fields read-only, but dim only once the write
-/// has run 200 ms. They dimmed the moment any write started.
+/// A write's busy look waits in History and the Activity dialog as it
+/// does in Changes: Latest and Activity's Refresh and Browse reflog refuse
+/// at once and are announced so, but dim only once the write has run
+/// 200 ms. They dimmed the moment any write started.
 #[gpui::test]
-async fn history_targets_and_activity_dim_only_once_a_write_looks_busy(cx: &mut TestAppContext) {
+async fn history_and_activity_dim_only_once_a_write_looks_busy(cx: &mut TestAppContext) {
     use crate::workspace::refusals::{self, Refusal};
     let (_fixture, app, cx) = history_window_from(cx, history_script(40, 3)).await;
     cx.simulate_resize(size(px(1480.), px(980.)));
-    cx.update(|_, cx| {
-        app.update(cx, |app, cx| {
-            app.git_actions_open = true;
-            cx.notify();
-        })
-    });
     draw(cx);
     let frame = |cx: &mut VisualTestContext| {
         cx.update(|window, cx| {
@@ -296,12 +289,7 @@ async fn history_targets_and_activity_dim_only_once_a_write_looks_busy(cx: &mut 
             window.draw(cx).clear(cx);
         });
     };
-    let page = [
-        "history-newest",
-        "branch-name",
-        "remote-name",
-        "remote-branch",
-    ];
+    let page = ["history-newest"];
     let dialog = ["activity-refresh", "activity-reflog"];
     let seen = |keys: &[&'static str]| {
         keys.iter()
@@ -488,7 +476,7 @@ async fn pickers_banners_and_dialogs_dim_only_once_a_write_looks_busy(cx: &mut T
         (
             "current-branch",
             &[
-                "Find or create a branch…",
+                "New branch…",
                 "Manage another branch…",
                 "Tags…",
                 "Worktrees…",
@@ -540,7 +528,7 @@ async fn pickers_banners_and_dialogs_dim_only_once_a_write_looks_busy(cx: &mut T
     // A menu opened while a write runs is built again, in place, when it
     // ends: its items read available without reopening it.
     for (picker, item) in [
-        ("current-branch", "Find or create a branch…"),
+        ("current-branch", "New branch…"),
         ("profile-button", "Manage profiles…"),
     ] {
         let held = held_write(&app, cx);
@@ -2131,7 +2119,7 @@ mod waiting_menus {
             (
                 "current-branch",
                 &[
-                    "Find or create a branch…",
+                    "New branch…",
                     "Current branch settings…",
                     "Manage another branch…",
                     "Create from a remote branch…",

@@ -514,15 +514,21 @@ impl Diffbrew {
         })
         .named("repository-columns");
         div()
+            .debug_selector(|| "repository-page".into())
             .size_full()
             .flex()
             .flex_col()
-            .child(self.render_git_actions(
-                chrome.is_compact(),
-                self.edge_form(chrome.is_compact(), window, cx),
-                self.sync_fit(chrome.is_compact(), window, cx),
-                cx,
-            ))
+            // The header holds the bar's controls where they fit beside its
+            // own (`header_actions`).
+            .when(self.header_actions_now(window, cx).is_none(), |page| {
+                page.child(self.render_git_actions(
+                    chrome.is_compact(),
+                    self.edge_form(chrome.is_compact(), window, cx),
+                    !chrome.is_compact() && self.full_stash(window, cx),
+                    self.sync_fit(chrome.is_compact(), window, cx),
+                    cx,
+                ))
+            })
             .child(self.render_operation_state(self.repository_width(window, cx), window, cx))
             .child(columns)
             .into_any_element()
@@ -569,7 +575,6 @@ impl Render for Diffbrew {
                 self.settings.density,
                 self.settings.interface_text_size,
                 self.settings.code_text_size,
-                self.git_actions_open,
             );
             if self.layout_trace != Some(layout) {
                 self.layout_trace = Some(layout);
@@ -580,14 +585,13 @@ impl Render for Diffbrew {
                     appearance::custom::ThemeSelection::Omarchy => "omarchy".into(),
                 };
                 eprintln!(
-                    "diffbrew.layout viewport={:.0}x{:.0} configured_theme={} density={:?} interface={} code={} targets={}",
+                    "diffbrew.layout viewport={:.0}x{:.0} configured_theme={} density={:?} interface={} code={}",
                     f32::from(layout.0.width),
                     f32::from(layout.0.height),
                     configured_theme,
                     layout.2,
                     layout.3,
-                    layout.4,
-                    layout.5
+                    layout.4
                 );
             }
         }

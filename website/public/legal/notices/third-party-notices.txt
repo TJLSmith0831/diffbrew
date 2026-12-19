@@ -139,16 +139,16 @@ by the OS/user; distribution of those components would require a separate review
   `crates/theme/src/sources.rs`.
   MIT asks for nothing beyond those notices; theme names are used descriptively
   and imply no endorsement.
-- Linux builds embed DejaVu Sans Mono 2.37 (Regular, Bold, Oblique and Bold
-  Oblique, unmodified) as the code font, with its provenance and hashes (assets/fonts/dejavu-sans-mono/README.md).
-  Preserve its Bitstream Vera, public-domain DejaVu and Arev
-  notice (docs/licenses/assets/dejavu-fonts-LICENSE). They also embed IBM Plex
+- Every build embeds JetBrains Mono 2.304 (Regular, Bold, Italic and Bold
+  Italic, unmodified) as the code font, with its provenance and hashes (assets/fonts/jetbrains-mono/README.md),
+  under the SIL Open Font License 1.1. Preserve its
+  notice (docs/licenses/assets/jetbrains-mono-OFL.txt). Linux builds also embed IBM Plex
   Sans 3.005 (Regular, Medium, SemiBold, Bold, Italic and Bold Italic, unmodified)
   as the interface font, with its provenance and hashes (assets/fonts/ibm-plex-sans/README.md),
   under the SIL Open Font License 1.1 with IBM's Reserved Font Name "Plex".
   Preserve its notice (docs/licenses/assets/ibm-plex-sans-LICENSE.txt), keep the
   faces unmodified and unrenamed, and do not sell them by themselves. macOS builds
-  embed no font and use installed system fonts. Linux builds for x86-64 and
+  use the installed system font for the interface. Linux builds for x86-64 and
   AArch64 also link the hayro PDF renderer (`Apache-2.0 OR MIT`), which embeds Foxit's standard-font
   substitutes extracted from PDFium (BSD-3-Clause, `assets/LICENSE_FOXIT` and
   `assets/README.md` in `hayro-font`), Adobe's predefined CMaps (BSD-3-Clause,

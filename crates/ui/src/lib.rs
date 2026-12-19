@@ -72,12 +72,10 @@ where
     format!("{count} {}", if count == T::from(1) { one } else { many })
 }
 
+/// The code family: the bundled JetBrains Mono on every platform
+/// ([`desktop_text::BUNDLED_CODE_FAMILY`]).
 pub fn mono() -> &'static str {
-    if cfg!(target_os = "macos") {
-        "Menlo"
-    } else {
-        "DejaVu Sans Mono"
-    }
+    desktop_text::BUNDLED_CODE_FAMILY
 }
 
 pub fn primary_label() -> &'static str {
